@@ -1413,7 +1413,34 @@ c      dimension psi(ki,*),r(*),z(*)
 cyup      call pfit(psi(i-1,j-1), r(i-1), z(j-1), rpos, zpos, ki, pzone,
 cyup     *  dum, dum)
  126  pzone= max(pzone,psiax)
-      izone= INT(sqrt(pzone-psiax)*drutpi + 1.d0)  !YuP[2022-12] INT()
+      izone= izone_psi(pzone,psiax,drutpi,mfm1) !SF[2026-12-27]
 
       return
       end subroutine zone
+
+
+      integer function izone_psi(pzone_,psiax_,drutpi_,mfm1_)
+      implicit integer (i-n), real*8 (a-h,o-z)
+c..................................................................
+c     SF[2026-12-27] Index of FREYA zone at pol.flux pzone.
+c     The profiles and cross sections used by FREYA are set in frstup at
+c     eqpsi(1:mfm1), so the zones must be those of the eqpsi grid
+c     (see eqrhopsi.f):
+c     nconteq.ne."psigrid": uniform in pol.flux. This was always looked
+c        up as uniform in sqrt(pol.flux), i.e. in a wrong zone.
+c     nconteq.eq."psigrid": flux at the R-grid points, which is
+c        closer to uniform in sqrt(pol.flux).
+c     Here, drutpi= mfm1/sqrt(psilim-psiax), see freya.
+c     Same as the fix in cql3d-m by B.Biswas [2026-11-24].
+c..................................................................
+      include 'param.h'
+      include 'comm.h'  ! for nconteq
+
+      if (nconteq.ne."psigrid") then
+         izone_psi= INT((pzone_-psiax_)*drutpi_**2/mfm1_ + 1.d0)
+      else
+         izone_psi= INT(sqrt(pzone_-psiax_)*drutpi_ + 1.d0)
+      endif
+
+      return
+      end function izone_psi

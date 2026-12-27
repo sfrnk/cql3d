@@ -4911,7 +4911,7 @@ c
      .            dum,dum)
             endif
             pzone= MAX(pzone,psiax)
-            izone= INT(SQRT(pzone-psiax)*drutpi +1.d0) !YuP[2022-12] INT()
+            izone= izone_psi(pzone,psiax,drutpi,mfm1) !SF[2026-12-27]
 c            write(*,*) 'izone-inject = ',izone
           endif ! codeid
 c
@@ -4965,6 +4965,7 @@ cBH131015      external  RANDOM_my             ! random number generator
       integer nebin !IN  nebin==ne_tk in cqlinput
       integer nout !IN
       integer izone !OUT
+      integer izone_psi !external func
       real*8 x0,y0,z0,vx0,vy0,vz0 !IN/OUT
       real*8 dzi,dri,psiax,droti !IN
       real*8 debin !IN debin==de_tk in cqlinput
@@ -5141,7 +5142,7 @@ c
           p1    = (area3*psi(ir,iz)   + area4*psi(ir+1,iz)
      .          +  area2*psi(ir,iz+1) + area1*psi(ir+1,iz+1))*dri*dzi
           p1     =  MAX (p1,psiax)
-          izone1 = SQRT (p1-psiax)*drutpi + 1.0
+          izone1 = izone_psi(p1,psiax,drutpi,mfm1) !SF[2026-12-27]
           if (izone1 .le. mfm1) then
             ne1     = ne1 + 1
             i1(ne1) = izone1
@@ -5289,7 +5290,7 @@ cyup     *   dum, dum)
      
         endif
         pzone=  MAX(pzone,psiax)
-        izone= INT(SQRT(pzone-psiax)*drutpi + 1.d0)
+        izone= izone_psi(pzone,psiax,drutpi,mfm1) !SF[2026-12-27]
 c        write(*,*) '** izone = ',izone,psiax
       endif
 c

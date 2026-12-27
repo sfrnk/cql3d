@@ -12,6 +12,14 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[371] Bug fix in freya.f, zfreya.f: FREYA looked up its zones as
+  uniform in sqrt(pol.flux), but for nconteq.ne."psigrid" (default)
+  the profiles and cross-sections are on a grid uniform in pol.flux.
+  Beam ions were born with plasma parameters of a wrong surface.
+  Added function izone_psi. Same as the fix in cql3d-m by B.Biswas
+  [2026-11-24], except for how nconteq is obtained. Affects test 5
+  and all runs with FREYA. See [SF, 2026-12-27]
+
 c[370] Bug fix in tdrmshst.f, for ampfmod="enabled": the area
   element dlpsii*drpmconz used in ampfsoln did not have the factor
   (R0*Bpol0)/(R*Bpol), i.e. distance between flux surfaces was taken
