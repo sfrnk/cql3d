@@ -1203,6 +1203,15 @@ CMPIINSERT_ENDIF_RANK
       endif
  205  format('WARNING: resetting noncntrl=0, for efswtch as specified')
 
+      if (locquas.eq."enabled" .and. negyrg.lt.1) then
+         !SF[2026-12-27] The local electron density used by locquas is 
+         !in densz(,,negyrg,), last energy bin, which is for all 
+         !energies. With negyrg=0 [default], it was not calculated.
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'WARNING: resetting negyrg=1, for locquas=enabled'
+CMPIINSERT_ENDIF_RANK
+         negyrg=1
+      endif
       if (negyrg.gt.negyrga) stop 'check negyrg'
 
       if (negyrga.gt.jx) stop 'check negyrga.le.jx, to use tam1,tam2'

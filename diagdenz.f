@@ -121,7 +121,10 @@ c..................................................................
       denn=0.
       do 200 ku=ngen+1,ntotal
         if (ku .eq. kelecm) go to 200
-        denn=denn+reden(ku,lr_)
+        !SF[2026-12-27] Skip copies of general species, which are 
+        !already counted above, and added factor bnumb().
+        if (kg_copy(ku).ne.0) go to 200
+        denn=denn+reden(ku,lr_)*bnumb(ku)
  200  continue
       xlndnz(ngen+1,nw)=xlndnz(ngen+1,nw)+denn*zmaxpsi(lr_)
       do 201 l=iorbstr,iorbend

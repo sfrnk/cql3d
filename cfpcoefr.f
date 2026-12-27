@@ -258,8 +258,9 @@ c.......................................................................
           call bavdens(k)
         else
           do 59 i=1,iy
-            bavdn(i,l_)=denpar(k,ls_)
-            bavpd(i,l_)=denpar(k,ls_)*sinn(i,l_)
+            !SF[2026-12-27] index l_ --> lr_, as used below
+            bavdn(i,lr_)=denpar(k,ls_)
+            bavpd(i,lr_)=denpar(k,ls_)*sinn(i,l_)
  59       continue
         endif
 
@@ -790,6 +791,11 @@ c..................................................................
 c..................................................................
       call tmr_start(kt_cfpsumm)
             do 380 iii=1,imax(ileff,lr_)
+              !SF[2026-12-27] As in cfpcoefn: odd m do not contribute 
+              !to the bounce average for trapped particles.
+              if(symtrap.eq."enabled")then
+                if(iii.ge.itl+1 .and. mod(m,2).eq.1) goto 380
+              endif
               do 370 ii=0,1
                 if (madd.eq.2 .and. ii.eq.0) goto 370
                 i=iii*ii-(iy+1-iii)*(ii-1)

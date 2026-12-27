@@ -163,7 +163,11 @@ c..................................................................
           energ=enrgypa(kelecm,ls_)*ergtkev
         endif
 
-      elseif (kelecg.gt.1 .and. kelecm.gt. 1) then
+      elseif (kelecg.ge.1 .and. kelecm.gt.1 .and. 
+     +        .not.ANY(kg_copy(ngen+1:ntotal).eq.kelecg)) then
+        !SF[2026-12-27] Was: kelecg.gt.1, so that it was skipped when 
+        !electrons are the 1st species. Skip it only if the Maxwellian 
+        !electrons are a copy of the general species.
         dense=reden(kelec,lr_)+reden(kelecm,lr_)
         km=kelecm
         energ=(reden(kelecg,lr_)*energy(kelecg,lr_)+reden(km,lr_)*

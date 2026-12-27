@@ -12,6 +12,22 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[373] Bug fixes in collision terms. (a) cfpleg: for eqsym="none",
+  trapped particles were left out of the Legendre coefficients at
+  l=lz, which is at the Bmax point only for eqsym.ne."none"; in test
+  4 the change is up to 0.4% in f and 2% in powers, and the error in
+  density conservation is 3 times smaller. (b) cfpcoefr
+  (relativ="fully"): odd m skipped for trapped particles, as in
+  cfpcoefn; index lr_ for bavdn,bavpd in CQLP. (c)
+  locquas="enabled": bavdn was set only at the 1st surface
+  (bavdens); the electron density was not defined for negyrg=0
+  (ainsetva now sets negyrg=1), counted twice the ions that are both
+  general and Maxwellian, and had no factor bnumb for Maxwellian
+  ions (diagdenz). (d) cfpgamma: average over the two electron
+  species for Debye length now also done when the general electrons
+  are species 1, unless the Maxwellian electrons are a copy of them.
+  See [SF, 2026-12-27]
+
 c[372] With colmodl=3, the Maxwellian species that supplies the p0
   part of collisions of a general species with itself does not have
   to be in the namelist anymore: if missing, it is added in ainspec

@@ -68,7 +68,10 @@ c     passing particles for CQL3D (or all particles for CQLP)
  100  continue
 
       if (cqlpmod.eq."enabled") go to 200 !skip another loop below.
-      if (l.eq.lz .or. imax(l,lr_).eq.itl) go to 200
+      !SF[2026-12-27] Was: l.eq.lz, which is the Bmax point only for
+      !eqsym.ne."none". For eqsym="none", l=lz is back near the low 
+      !field side, and trapped particles do pass it.
+      if (l.eq.lz_bmax(lr_) .or. imax(l,lr_).eq.itl) go to 200
 
 c     particles in trapped region but passing poloidal position l
 c     Note: dcofleg(imax) includes contribution up to turning point

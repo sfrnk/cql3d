@@ -77,7 +77,8 @@ c..................................................................
         temc3(iii)=temc3(i)
         temc4(iii)=temc4(i)
  40   continue
-      call dcopy(iymax,temc3,1,bavdn,1)  !YuP[2021-03-12] iy-->iymax
+      !SF[2026-12-27] Was: copied to bavdn(1,1) for any lr_
+      call dcopy(iymax,temc3,1,bavdn(1,lr_),1)
       
       
       ! Symmetrize around pitch=pi/2  
