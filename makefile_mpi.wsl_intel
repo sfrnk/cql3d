@@ -1,0 +1,34 @@
+# makefile for the MPI version of CQL3D on WSL2/Ubuntu with Intel ifx and Intel MPI
+#
+# Installing the compiler.  oneAPI 2026.1 is the last release supporting
+# Ubuntu 22.04, so the versioned packages are used here:
+#   wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
+#     | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
+#   echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" \
+#     | sudo tee /etc/apt/sources.list.d/oneAPI.list
+#   sudo apt update
+#   sudo apt install intel-oneapi-compiler-fortran-2026.1 intel-oneapi-mpi-devel-2021.18
+# Other packages:  sudo apt install gfortran libnetcdf-dev libnetcdff-dev libx11-dev
+#
+# PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
+# Build:     source /opt/intel/oneapi/setvars.sh
+#            make -j8 -f makefile_mpi.wsl_intel
+# Run:       mpirun -np 4 ./xcql3d_mpi.wsl_intel   (needs -np 2 or more)
+# setvars.sh puts Intel's mpirun first in PATH; use a separate shell for the
+# gfortran/OpenMPI version.
+
+NAME      = xcql3d_mpi.wsl_intel
+OBJDIR    = obj_wsl_intel
+COMPILER  = mpiifx
+
+# -real-size 64 is the equivalent of gfortran -fdefault-real-8.
+# -heap-arrays avoids stack overflows from large automatic arrays.
+CSPECIAL  = -real-size 64 -fp-model precise -heap-arrays -nowarn -xHost
+OPTIMIZE  = -O2
+# For debugging:
+#OPTIMIZE  = -g -O0 -traceback -check bounds
+
+# libpgplot is built with gfortran and needs its runtime library.
+EXTRALIBS = -L$(dir $(shell gfortran -print-file-name=libgfortran.so)) -lgfortran
+
+include makefile_mpi.wsl_common
