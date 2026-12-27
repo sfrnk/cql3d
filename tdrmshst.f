@@ -407,6 +407,13 @@ CAYP201124 eqbpol and eqdell and dlpgpsii can be zeroes, added logic to avoid
          ! This is the integral over dl_pol*Btor(pol.dist)/B0 
          ! Constant at each ll surface: 
          btor_r = dabs(fpsi(ll)) !This is Btor*R  ! YuP: abs() is ok?
+         !SF[2026-12-27] dlpsii*drpmconz is used in ampfsoln as the 
+         !poloidal area between flux surfaces.  Distance between 
+         !surfaces is drpmconz only at the outboard midplane.  At other
+         !points it is drpmconz*(R0*Bpol0)/(R*Bpol), from |grad(psi)|=
+         !R*Bpol.  Factor (R0*Bpol0)/(R*Bpol) is now included; without
+         !it the area was ~30% too small in elongated plasmas.
+         rbpol0= solr(1,ll)*eqbpol(1,ll)
          do l=2,lorbit(ll)
             lm=l-1
 cYuP            dlpsii(ll)=dlpsii(ll)+(es(l,ll)-es(l-1,ll))*
@@ -423,7 +430,16 @@ cAYP201124 solr can be zero, added logic to avoid
             else
             btor_lm= btor_r/solr(lm,ll) !== fpsiar/R at l-1
             endif
-            dlpsii(ll)= dlpsii(ll) +eqdell(l,ll)*0.5*(btor_lm+btor_l)
+            drfac_l= one
+            drfac_lm=one
+            if(rbpol0.gt.zero)then
+              if(solr(l,ll)*eqbpol(l,ll).gt.zero)
+     +           drfac_l= rbpol0/(solr(l,ll)*eqbpol(l,ll))
+              if(solr(lm,ll)*eqbpol(lm,ll).gt.zero)
+     +           drfac_lm=rbpol0/(solr(lm,ll)*eqbpol(lm,ll))
+            endif
+            dlpsii(ll)= dlpsii(ll) +eqdell(l,ll)*0.5*
+     +                  (btor_lm*drfac_lm + btor_l*drfac_l)
             !it uses dl_pol == eqdell(l,ll)
          enddo
 cAYP201124 bmidplne can be zero, added logic to avoid

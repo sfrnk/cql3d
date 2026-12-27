@@ -12,6 +12,14 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[370] Bug fix in tdrmshst.f, for ampfmod="enabled": the area
+  element dlpsii*drpmconz used in ampfsoln did not have the factor
+  (R0*Bpol0)/(R*Bpol), i.e. distance between flux surfaces was taken
+  as constant along the surface. The area was ~30% too small in
+  shaped plasmas, so the induced electric field was too small.
+  Checked: total area agrees with sum(darea) within 1%, and toroidal
+  current with that in tddiag. See [SF, 2026-12-27]
+
 c[369] Bug fix in impavnc0.f: lbdry="conscalm" is documented as
   "conserv" plus rescaling, but at v=0 it was treated like none of
   the options: equations at each pitch angle were solved separately,
