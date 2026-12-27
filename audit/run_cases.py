@@ -34,6 +34,19 @@ CASES = {
     '7': ([TRANSP + 'drrdrout', TRANSP + 'drrdrin', TRANSP + 'drrdrin_2X'],
           {'eqdsk_MST': 'eqdsk_MST', 'eqdsk': 'eqdsk_MST'}),
 }
+ITER = os.path.join(REPO, 'sample_data', 'iter_sn2')      # not in git
+if os.path.isdir(ITER):
+    # 300 x 600 x 60, two general species, RF diffusion from full-wave codes.
+    # Needs about 10 GB per rank; the input is converted by iter_input.py.
+    CASES['iter'] = ([os.path.join(ITER, 'cqlinput')],
+                     {f: os.path.join(ITER, f) for f in ('eqdsk', 'du0u0_input_1', 'du0u0_input_2')})
+# NBI case. Its equilibrium g128742.00335 is not in the repo; another NSTX
+# equilibrium can stand in to exercise the code (results are then not physical).
+NSTX_EQDSK = [os.path.join(REPO, 'g128742.00335'),
+              os.path.expanduser('~/codes/plasma_state/geq2ps/g104403.nstx')]
+for eq in filter(os.path.exists, NSTX_EQDSK):
+    CASES['beam'] = ([os.path.join(REPO, 'cqlinput_nstx_freya')], {'g128742.00335': eq})
+    break
 DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7']
 # Test 4 needs genray.nc from GENRAY's test10, which is not in this repo. The
 # archived CQL3D output of test 4 holds every ray variable CQL3D reads, so it is
@@ -56,9 +69,19 @@ def set_surfaces(text, n):
     rya = [0.01 + i*(0.975 - 0.01)/(n - 1) for i in range(n)]
     lines = [' rya(1)='] + ['  ' + ' '.join(f'{r:.8f}' for r in rya[i:i + 5])
                             for i in range(0, n, 5)]
-    setup = text.lower().index('&setup\n')
-    end = text.lower().index('&end', setup)     # the last value in a group wins
-    return text[:end] + '\n'.join(lines).lstrip() + '\n ' + text[end:]
+    setup = re.search(r'^\s*&setup\s*$', text, re.I | re.M).end()
+    end = setup + re.search(r'^\s*(&end|/)', text[setup:], re.I | re.M).start()
+    return text[:end] + '\n' + '\n'.join(lines) + '\n' + text[end:]   # last value wins
+
+
+def add_settings(text, extra):
+    """Append GROUP:ASSIGNMENTS strings at the end of the namelist groups."""
+    for item in extra:
+        group, values = item.split(':', 1)
+        start = re.search(r'^\s*&%s\s*$' % group, text, re.I | re.M).end()
+        end = start + re.search(r'^\s*(&end|/)', text[start:], re.I | re.M).start()
+        text = text[:end] + '\n ' + values + '\n' + text[end:]
+    return text
 
 
 def run_case(name, a, settings):
@@ -83,9 +106,14 @@ def run_case(name, a, settings):
         cmd = a.mpirun.split() + ['-np', str(a.np)] + cmd
     ok, wall = True, 0.0
     for i, inp in enumerate(inputs):
+        if name == 'iter':
+            conv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'iter_input.py')
+            inp = os.path.join(d, 'cqlinput.converted')
+            subprocess.run([sys.executable, '-I', conv, '--duplicates', CASES[name][0][i], inp],
+                           check=True, stdout=subprocess.DEVNULL)
         text = open(os.path.join(TESTS, inp), encoding='latin-1').read()
         with open(os.path.join(d, 'cqlinput'), 'w', encoding='latin-1') as f:
-            text = set_scalars(text, settings)
+            text = add_settings(set_scalars(text, settings), a.add)
             f.write(set_surfaces(text, a.lrz) if a.lrz else text)
         log = os.path.join(d, 'log' if len(inputs) == 1 else f'log{i + 1}')
         t = time.time()
@@ -111,6 +139,8 @@ def main():
     p.add_argument('--jobs', type=int, default=1)
     p.add_argument('--lrz', type=int, default=0,
                    help='number of flux surfaces, equally spaced (default: as in the test)')
+    p.add_argument('--add', action='append', default=[], metavar='GROUP:ASSIGNMENTS',
+                   help='append namelist settings, e.g. setup:soln_method="itsol"')
     p.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
     a = p.parse_args()
     a.out = os.path.abspath(a.out)
@@ -119,7 +149,7 @@ def main():
     bad = 0
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
         for name, ok, wall in ex.map(lambda c: run_case(c, a, settings), names):
-            print(f'test{name:4s} {"ok  " if ok else "FAIL"} {wall:8.2f} s', flush=True)
+            print(f'test{name:5s} {"ok  " if ok else "FAIL"} {wall:8.2f} s', flush=True)
             bad += not ok
     sys.exit(bad != 0)
 
