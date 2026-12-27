@@ -12,6 +12,12 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[377] Text attributes in netcdfrw2.f and netcdfrf.f: 16 of them had
+  length larger than the text, so that undefined characters were
+  written to the .nc files. New reference results for the regression
+  tests, test_results_261227.zip, and a script to compare with them,
+  check_results.py. See README_cql3d_tests. [SF, 2026-12-27]
+
 c[376] Bug fixes in transport and bootstrap current: (a) trans.h:
   sign of the pinch term in sfu, used for the particle balance check
   and for the flux at the edge; the balance in tdtrchk is now at

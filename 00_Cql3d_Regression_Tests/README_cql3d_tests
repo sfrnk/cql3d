@@ -5,6 +5,31 @@ Execute tests.sh with bash commands in ./tests.sh.
 Type ./tests.sh, or scrape each test sequence into the terminal.
 Can compare results with the runs in test_results_yymmdd.zip.
 
+Automatic run and comparison (December 2026), from the main directory:
+  python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --np 4 --out DIR
+  python3 00_Cql3d_Regression_Tests/check_results.py DIR
+It compares all variables in the .nc files with test_results_261227.zip and
+prints PASSED or FAILED. Tolerances are based on the spread between serial
+gfortran, MPI gfortran and MPI Intel builds. After an intended change of
+results, make a new archive, see "check_results.py --help".
+
+test_results_261227.zip: present reference, version git_cql3d_261227.2, after
+  the bug fixes c[366]-c[377] in a_change.h. Test 4 uses the ray data saved in 
+  test_results_201026.zip.
+test_results_201026.zip: results of 2020, for the record. Differences from the
+  present results: volume and area of the outermost bin are the same, while they 
+  were wrong in versions from a1ea4e9 to c[365]; Zeff (test 7), beam deposition 
+  (test 5), Legendre coefficients for eqsym="none" (test 4), and order of 
+  pol, z, bbpsi in the .nc files (all tests) were corrected.
+
+Test data still needed (to be asked from B.Harvey and Yu.Petrov):
+- g128742.00335, the equilibrium for cqlinput_nstx_freya, and its results.
+- A working cqlinput for vlfmod="enabled" with electron cyclotron resonance.
+- Runs known to be correct with knock-on electrons (test 3 has 
+  knockon="enabled", but nso=0 turns the source off), with
+  ampfmod="enabled", and with pellets.
+See audit/coverage.md for what is not tested.
+
 test1.0/test1.1   Dreicer runaway electron rates
 ===============
 Runaway calculation, for comparison with Kulrud,Sun et al.,  PRL (1973)

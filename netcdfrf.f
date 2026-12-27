@@ -550,7 +550,7 @@ c         Do nothing: no storage defined.
          call ncaptc2(ncid,vid,'units',NCCHAR,12,
      +        'cgs/vnorm**4',istatus)
          vid=ncvdef2(ncid,'urfc',NCDOUBLE,3,dims,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,51,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,50,
      +     'u * BA<c/(psi**0.5*c0) QL Dtu> * v_par0*tau_bounce',istatus)
          call ncaptc2(ncid,vid,'long_name',NCCHAR,39,
      +        'Above: c=cos(theta),c0=c at B0, t=theta',istatus)
@@ -1731,7 +1731,7 @@ c--------------------------
       if (netcdfshort.eq.'long_urf') then
 
          vid=ncvdef2(ncid,'rdcc',NCDOUBLE,3,dims,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,51,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,50,
      +     'u * BA<c/(psi**0.5*c0) QL Dtu> * v_par0*tau_bounce',istatus)
          call ncaptc2(ncid,vid,'long_name',NCCHAR,39,
      +        'Above: c=cos(theta),c0=c at B0, t=theta',istatus)

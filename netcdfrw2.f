@@ -1066,7 +1066,7 @@ c     Output current calculated from eqdsk:
      +                     'radians',istatus)
 
       vid=ncvdef2(ncid,'bbpsi',NCDOUBLE,2,z_dims(2),istatus)
-      call ncaptc2(ncid,vid,'long_name',NCCHAR,12,
+      call ncaptc2(ncid,vid,'long_name',NCCHAR,11,
      +           'B(z)/B(z=0)',istatus)
 
       vid=ncvdef2(ncid,'imax',NCLONG,2,z_dims(2),istatus)
@@ -1102,13 +1102,13 @@ c     Output current calculated from eqdsk:
      +                     'cms',istatus)
 
       vid=ncvdef2(ncid,'beampon',NCDOUBLE,0,0,istatus)
-      call ncaptc2(ncid,vid,'long_name',NCCHAR,28,
+      call ncaptc2(ncid,vid,'long_name',NCCHAR,27,
      +          'On time, per cylce, of beam',istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,4,
      +                     'secs',istatus)
 
       vid=ncvdef2(ncid,'beampoff',NCDOUBLE,0,0,istatus)
-      call ncaptc2(ncid,vid,'long_name',NCCHAR,29,
+      call ncaptc2(ncid,vid,'long_name',NCCHAR,28,
      +          'Off time, per cylce, of beam',istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,4,
      +                     'secs',istatus)
@@ -1168,7 +1168,7 @@ Cdeltarhop     +        "Norm'd to rhomax*|x*vnorm|",istatus)
      +        'radians',istatus)
 
          vid=ncvdef2(ncid,'deltarz',NCDOUBLE,3,delta_dims,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,46,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,44,
      +        'Orbit shift TO BA FS vs local theta,R,Z,/|v|',istatus)
          call ncaptc2(ncid,vid,'long_name',NCCHAR,49,
      +        'Thus, co-current ions at any R,Z have neg deltarz',
@@ -1181,7 +1181,7 @@ Cdeltarhop     +        "Norm'd to rhomax*|x*vnorm|",istatus)
      +        istatus)
 
          vid=ncvdef2(ncid,'delta_bdb0',NCDOUBLE,2,delta_dims,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,54,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,53,
      +        'Ratio of mag fld B at deltarz R,Z over B0 at midplane',
      +        istatus)
          call ncaptc2(ncid,vid,'units',NCCHAR,8,
@@ -1867,7 +1867,7 @@ c
          call check_err(istatus)
          
          vid=ncvdef2(ncid,'powrfl',NCDOUBLE,3,dims_powrf,istatus)
-         call ncaptc2(ncid,vid,'long_name0',NCCHAR,46,
+         call ncaptc2(ncid,vid,'long_name0',NCCHAR,45,
      +        'RF power densities due to salphal(1:nmodsdim)',istatus)
          call ncaptc2(ncid,vid,'long_name1',NCCHAR,40,
      +        '(For multi-harmonic or multi-mode cases)',istatus)
@@ -2143,7 +2143,7 @@ cBH100912:  Option to output specific curr and rf pwr at each time step
       vid=ncvdef2(ncid,'pwrrf',NCDOUBLE,3,currv_dims(1:3),istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,47,
      +        'Specific RF Power Density pwrrf(u) at each step',istatus)
-      call ncaptc2(ncid,vid,'units',NCCHAR,44,
+      call ncaptc2(ncid,vid,'units',NCCHAR,41,
      +          'W/cm^3 (int:0,1 over dx =RF power density',istatus)
       call ncaptc2(ncid,vid,'comment',NCCHAR,34,
      +           'Facility set up for single species',istatus)
@@ -5191,11 +5191,11 @@ c end of sgbaek
      +        'Mnemonic run identifier',istatus)
 
       vid=ncvdef2(ncid,'grid_type',NCCHAR,1,chardim,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,35,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,34,
      +        'Indicates xpar-prp or x-theta grid',istatus)
 
       vid=ncvdef2(ncid,'lrz',NCLONG,0,0,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,34,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,33,
      +        'Number of FPd radial surface bins',istatus)
          call check_err(istatus)
 
@@ -5205,7 +5205,7 @@ c end of sgbaek
          call check_err(istatus)
 
       vid=ncvdef2(ncid,'ll_netcdf',NCLONG,1,rdim,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,40,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,39,
      +        'Radial bin numbers where data is stored',istatus)
          call check_err(istatus)
 
@@ -5335,11 +5335,11 @@ cBH021028: For now, simply stop.
      +        'Mnemonic run identifier',istatus)
 
       vid=ncvdef2(ncid,'grid_type',NCCHAR,1,chardim,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,36,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,34,
      +        'Indicates xpar-prp or x-theta grid',istatus)
 
       vid=ncvdef2(ncid,'lrz',NCLONG,0,0,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,34,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,33,
      +        'Number of FPd radial surface bins',istatus)
          call check_err(istatus)
 
@@ -5349,7 +5349,7 @@ cBH021028: For now, simply stop.
          call check_err(istatus)
 
       vid=ncvdef2(ncid,'ll_netcdf',NCLONG,1,rdim,istatus)
-         call ncaptc2(ncid,vid,'long_name',NCCHAR,40,
+         call ncaptc2(ncid,vid,'long_name',NCCHAR,39,
      +        'Radial bin numbers where data is stored',istatus)
          call check_err(istatus)
 
@@ -6867,7 +6867,7 @@ c     Define netCDF variables
      +                     'keV',istatus)
 
       vid=ncvdef2(ncid,'rmag',NCDOUBLE,0,0,istatus)
-      call ncaptc2(ncid,vid,'long_name',NCCHAR,27,
+      call ncaptc2(ncid,vid,'long_name',NCCHAR,26,
      +          'Magnetic axis major radius',istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,3,
      +           'cms',istatus)
