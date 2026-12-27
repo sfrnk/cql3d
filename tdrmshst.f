@@ -134,6 +134,13 @@ c     (should not run with lrzmax=2, as cubic spline not defined)
           d2areamd(1)=0.0
           d2areamd(lrzmax)=(areamid(lrzmax) - areamid(lrzmax-1)) /
      /      (worka(lrzmax)   - worka(lrzmax-1))
+        endif
+        !SF[2026-12-27] The upper boundary of the last bin is the LCFS,
+        !for any lrzmax. In [2021-02-26] this section was moved inside
+        !of the lrzmax=3 condition above, to skip it for lrzmax=1. 
+        !That left volmid,areamid(lrzmax) at the surface traced from
+        !rpmconz(lrzmax), and the volume of last bin was 4-10% too small.
+        if (lrzmax .ge. 3) then
           call coeff1(lrzmax,worka(1),volmid(1),d2volmid,i1p,1,workk)
           call terp1(lrzmax,worka(1),volmid(1),d2volmid,-psilim,1,tab,
      +    itab)
@@ -143,8 +150,7 @@ c     (should not run with lrzmax=2, as cubic spline not defined)
      +    itab)
           areamid(lrzmax)=tab(1)
           psivalm(lrzmax)=psilim
-        endif ! YuP[2021-02-26] Moved this if , to include few lines above,
-              ! Which are only for the case of lrzmax=3
+        endif ! lrzmax.ge.3
               
         if(cqlpmod.ne."enabled")then
           if(lrz.lt.3)then !YuP[2021-11-17] added check/stop for coeff1

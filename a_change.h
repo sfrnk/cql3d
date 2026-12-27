@@ -10,6 +10,17 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.2"
+------------------------------
+c[366] Bug fix in tdrmshst.f: the volume and area of the outermost
+  radial bin were 4-10% too small (1% in tests 2 and 3), so volume
+  integrals such as powers_int were too small. The section that sets
+  the upper boundary of the last bin at the LCFS had been moved
+  inside of an lrzmax=3 condition [2021-02-26]. Now used for all
+  lrzmax>=3. See [SF, 2026-12-27]
+
+
+------------------------------
 version="git_cql3d_261227.1"
 ------------------------------
 c[365] Added wall-clock timers: timers.f, timers.h.
