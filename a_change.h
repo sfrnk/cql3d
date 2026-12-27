@@ -12,6 +12,13 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[369] Bug fix in impavnc0.f: lbdry="conscalm" is documented as
+  "conserv" plus rescaling, but at v=0 it was treated like none of
+  the options: equations at each pitch angle were solved separately,
+  and f(v=0) varied by 2-5% over pitch angle (test 6). Now treated
+  as "conserv" and "consscal". Same as in cql3d-m. See [SF,
+  2026-12-27]
+
 c[368] Bug fix in ainpla.f, diaggnde.f, diaggnde2.f: with
   izeff="backgrnd", Zeff counted an ion twice if it is both general
   and Maxwellian (test 7: Zeff=3.5 instead of 6 as in input). Added

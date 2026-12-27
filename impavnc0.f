@@ -590,7 +590,8 @@ c.................................................................
             do 2003 indexsww=1,inew
               ieq=ieq+1
               if (j .eq. 1 .and. (lbdry(k).ne."conserv" .and. 
-     +          lbdry(k).ne."consscal")) then
+     +          lbdry(k).ne."consscal" .and.
+     +          lbdry(k).ne."conscalm")) then !SF[2026-12-27] +conscalm
                 rhs(ieq)=f_(iyh,1,k,l_) ! YuP: Why iyh?  BH: all same
               else ! includes j=1 when lbdry(k).eq."conserv"
                 if(indexsww.le.ipassbnd) then
@@ -1593,7 +1594,8 @@ c.......................................................................
             if (soln_method.eq.'direct'.or.soln_method.eq.'itsol1') then
 
 cBH050804 bugfix, adding following if clause:
-              if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal")then
+              if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal"
+     +           .and. lbdry(k).ne."conscalm")then !SF[2026-12-27]
 
                 do jcont=1,nvar
 !              if(l_.eq.8)then
@@ -1695,7 +1697,8 @@ c.......................................................................
               ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
 
 cBH050804 bugfix, adding following if clause:
-              if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal")then
+              if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal"
+     +           .and. lbdry(k).ne."conscalm")then !SF[2026-12-27]
 
                 do jcont=1,nvar
                    icoeff=icoeff+1
@@ -1788,7 +1791,8 @@ c.......................................................................
               ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
 
 cBH050804 bugfix, adding following if clause:
-              if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal")then
+              if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal"
+     +           .and. lbdry(k).ne."conscalm")then !SF[2026-12-27]
 
                 do jcont=1,nvar
                    icoeff=icoeff+1
