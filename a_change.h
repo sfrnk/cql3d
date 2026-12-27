@@ -12,6 +12,12 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[374] Bug fixes: (a) coefload: the loss rate for lossmode with
+  gone<0 used u instead of the speed u/gamma; changes test 5 at 1e-6
+  level, matters for relativistic electrons. (b) ainpla, imp_type=7
+  (Xe): 4 values were assigned to a_imp(0:54), reading beyond the
+  list. See [SF, 2026-12-27]
+
 c[373] Bug fixes in collision terms. (a) cfpleg: for eqsym="none",
   trapped particles were left out of the Legendre coefficients at
   l=lz, which is at the Bmax point only for eqsym.ne."none"; in test

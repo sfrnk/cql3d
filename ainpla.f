@@ -239,7 +239,8 @@ CMPIINSERT_INCLUDE
          allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
          fmass_imp=131.*proton !(131.3)
          a_imp(:)=0.d0
-         a_imp=   (/65,  65,  63,  61/ ) ! Set the rest to 0?
+         !SF[2026-12-27] Was a_imp=(/../), 4 values for 0:54 array
+         a_imp(0:3)=   (/65,  65,  63,  61/ ) ! Set the rest to 0?
          do kstate=0,nstates
          bnumb_imp(kstate)= kstate*1.d0 
          enddo

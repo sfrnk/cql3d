@@ -25,7 +25,8 @@ c..................................................................
       do 30 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         do 31 j=1,jx
           if(gone(i,j,k,indxlr_).lt.zero) then ! lost
-            gon(i,j)=vnorm*x(j)*gone(i,j,k,indxlr_)/tau(i,lr_)
+            !SF[2026-12-27] Speed is u/gamma (was: u)
+            gon(i,j)=vnorm*x(j)/gamma(j)*gone(i,j,k,indxlr_)/tau(i,lr_)
           elseif(gone(i,j,k,indxlr_).eq.zero)then ! confined
             gon(i,j)=zero
           else
