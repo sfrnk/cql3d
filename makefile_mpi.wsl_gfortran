@@ -13,7 +13,8 @@ COMPILER  = mpifort.openmpi
 
 # -fdefault-real-8 is the setting recommended in README (190724).
 CSPECIAL  = -std=legacy -fdefault-real-8 -fdefault-double-8 -march=native
-OPTIMIZE  = -O2
+# -O3 rather than -O2: gfortran 11 only vectorizes loops at -O3.
+OPTIMIZE  = -O3
 # For debugging:
 #OPTIMIZE  = -g -O0 -fbacktrace -fcheck=bounds
 

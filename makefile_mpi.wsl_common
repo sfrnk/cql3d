@@ -121,7 +121,7 @@ $(OBJDIR)/%.o: %.f $(INCLUDES) mpi/doparallel.py mpi/mpins_par.f mpi/patterns.mp
 	$(PYTHON) mpi/doparallel.py $< $(OBJDIR)/$*_mpitmp.f mpi/mpins_par.f
 	$(COMPILE) $(OBJDIR)/$*_mpitmp.f -o $@
 
-# -O2 has broken the construction of the adas_dir file names in zfreya.f
+# Optimization above -O1 has broken the construction of the adas_dir file names in zfreya.f
 # (BH180825, see makefile_gfortran64.Ubuntu).
 $(OBJDIR)/zfreya.o: OPTIMIZE = -O1
 
