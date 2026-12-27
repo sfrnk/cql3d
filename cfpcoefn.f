@@ -15,6 +15,11 @@ c..................................................................
       include 'param.h'
       include 'comm.h'
       include 'timers.h'
+
+      !SF[2026-12-27] For cfpsumlm:
+      real*8, allocatable, save :: tlm(:,:,:)
+      integer, allocatable, save :: llm(:),mlm(:)
+
 c
       data naccel/100/
       ialpha=2
@@ -640,28 +645,20 @@ cBH180906:  ecl() can be dimension to cover just the range of
 cBH180906   general species k's.
 cBH180906   The coding also needs adding to cfpcoefr.f.
 
-      do 600 l=iorbstr,iorbend
-        ileff=l
-        if (cqlpmod.eq."enabled") ileff=ls_
+      if (.not.allocated(tlm)) then
+        !SF[2026-12-27] Velocity-dependent factors, for cfpsumlm
+        allocate(tlm(jx,lz*(mx+1),6),llm(lz*(mx+1)),mlm(lz*(mx+1)))
+      endif
 
-        do 500 k=1,ngen
+c     loop over gen. species k, as background species
+      do 600 k=1,ngen
 c.................................................................
 c     Jump out if this species is not to be used as a background species
 cBH180901: This comment doesn't make much sense, as kfield(k) here is not
 cBH180901: related to a background species.  Maybe the comment is
 cBH180901: mistakenly copied from above.
 c..................................................................
-          if (kfield(k).eq."disabled") go to 500
-
-c     zero ca, cb,.., cf  : 
-CPTR>>>REPLACE PTR-BCASTCACD
-          ca=zero !call bcast(ca,zero,iyjx)
-          cb=zero !call bcast(cb,zero,iyjx)
-          cc=zero !call bcast(cc,zero,iyjx)
-          cd=zero !call bcast(cd,zero,iyjx)
-          ce=zero !call bcast(ce,zero,iyjx)
-          cf=zero !call bcast(cf,zero,iyjx)
-CPTR<<<END PTR-BCASTCACD
+          if (kfield(k).eq."disabled") go to 600
 
           mu1=0
           mu2=mx
@@ -671,12 +668,19 @@ CPTR<<<END PTR-BCASTCACD
             mu2=mx
             mu3=1
           endif
-          do 400 m=mu1,mu2,mu3
+
             if (colmodl.eq.4 .and. n.ge.naccel) then
               call dcopy(iyjx2,fxsp(0,0,k,l_),1,temp3(0,0),1)
             else
               call dcopy(iyjx2,f(0,0,k,l_),1,temp3(0,0),1)
             endif
+          nlm=0
+
+      do 500 l=iorbstr,iorbend
+        ileff=l
+        if (cqlpmod.eq."enabled") ileff=ls_
+
+          do 400 m=mu1,mu2,mu3
 
 c     compute V_m_b in tam1(j), for given l, m and gen. species b
 c     coeff. of Legendre decomposition of f (using temp3)
@@ -917,259 +921,27 @@ c.......................................................................
       call tmr_stop(kt_cfpint)
       call tmr_flops(kt_cfpint,161.d0*jx)
 
-c$$$c     sum over m
-c$$$            do 380 iii=1,imax(ileff,lr_)
-c$$$              do 370 ii=0,1
-c$$$                if (madd.eq.2 .and. ii.eq.0) goto 370
-c$$$                i=iii*ii-(iy+1-iii)*(ii-1)
-c$$$                do 360 j=2,jx
-c$$$                  ca(i,j)=ca(i,j)+ss(i,ileff,m,lr_)*tam2(j)*gamefac(j)
-c$$$                  cb(i,j)=cb(i,j)+ss(i,ileff,m,lr_)*tam3(j)*gamefac(j)
-c$$$                  cc(i,j)=cc(i,j)+ssy(i,ileff,m,lr_)*tam4(j)*gamefac(j)
-c$$$                  cd(i,j)=cd(i,j)+sinz(i,ileff,lr_)*
-c$$$     *              ssy(i,ileff,m,lr_)*tam5(j)*gamefac(j)
-c$$$                  ce(i,j)=ce(i,j)+sinz(i,ileff,lr_)*
-c$$$     *              ssy(i,ileff,m,lr_)*tam4(j)*gamefac(j)
-c$$$                  cf(i,j)=cf(i,j)+sinz(i,ileff,lr_)*
-c$$$     *              (ss(i,ileff,m,lr_)*tam6(j)+ssyy(i,ileff,m,lr_)
-c$$$     +              *tam7(j))*gamefac(j)
-c$$$ 360            continue
-c$$$ 370          continue
-c$$$ 380        continue
-c$$$c     end of loop over m
-c     sum over m: Add contribution from each m
-              !Note: for CQLP, ileff= l= l_=ls_, index along s
-      call tmr_start(kt_cfpsumm)
-              do 380 iii=1,imax(ileff,lr_)
-                if(symtrap.eq."enabled")then !YuP[2021-04-02] added symtrap condition
-                  !Note that this skipping (goto 380)
-                  !is only valid for bounce-averaging process.
-                  !It should not be applied for CQLP (which runs with 
-                  !symtrap='disabled' only)
-                  if(iii.ge.itl+1 .and. mod(m,2).eq.1) goto 380 !YuP-111202
-                endif
-                !YuP-111202: This removes a bug in the calculation of
-                !YuP-111202: collisional contribution to C,D, and F.
-                !YuP-111202: Check YuP Email to BH, 111201
-                !YuP-111202: 
-                !In trap region: no contribution from m=1,3,5...
-                !The contribution from m=0,2,4,... will provide proper
-                !parity in theta0-(pi/2): even parity for ca,cb,cf; 
-                !odd parity for cc,cd,ce (they are ~ dPm/dtheta). 
-                !No further symmetrization needed.
-                ! [but only valid for CQL3D]
-                do 370 ii=0,1
-                i=iii*ii-(iy_(l_)+1-iii)*(ii-1) ! i=iy+1-iii or i=iii
-                !YuP[2021-03-11] iy-->iy_(l_)
-                !CQLP: l=index along field line, 
-                !      and here l takes the single value of l_
-                !CQL3D: l=index along pol.angle, scanning 1:lz range,
-                !      while l_ is fixed (given radial index)
-                do 360 j=2,jx
-                 ca(i,j)=ca(i,j)+ss(i,ileff,m,lr_)*tam2(j)*gamefac(j,k) !YuP[2019-07-26] k index added
-                 cb(i,j)=cb(i,j)+ss(i,ileff,m,lr_)*tam3(j)*gamefac(j,k) !YuP[2019-07-26] k index added
-                 cc(i,j)=cc(i,j)+ssy(i,ileff,m,lr_)*tam4(j)*gamefac(j,k) !YuP[2019-07-26] k index added
-                  cd(i,j)=cd(i,j)+sinz(i,ileff,lr_)*
-     *              ssy(i,ileff,m,lr_)*tam5(j)*gamefac(j,k) !YuP[2019-07-26] k index added
-                  ce(i,j)=ce(i,j)+sinz(i,ileff,lr_)*
-     *              ssy(i,ileff,m,lr_)*tam4(j)*gamefac(j,k) !YuP[2019-07-26] k index added
-                  cf(i,j)=cf(i,j)+sinz(i,ileff,lr_)*
-     *              (ss(i,ileff,m,lr_)*tam6(j)+ssyy(i,ileff,m,lr_)
-     +              *tam7(j))*gamefac(j,k) !YuP[2019-07-26] k index added
- 360            continue ! j
- 370          continue ! ii
- 380          continue ! iii
-      call tmr_stop(kt_cfpsumm)
-      iitmr=imax(ileff,lr_)
-      if (symtrap.eq."enabled" .and. mod(m,2).eq.1)
-     +  iitmr=min(iitmr,itl)
-      call tmr_flops(kt_cfpsumm,46.d0*(jx-1)*iitmr)
+c     Save the factors that depend on velocity, for this l and m. 
+c     The sum over l and m is done in cfpsumlm. !SF[2026-12-27]
+            nlm=nlm+1
+            llm(nlm)=ileff
+            mlm(nlm)=m
+            do j=1,jx
+              tlm(j,nlm,1)=tam2(j)*gamefac(j,k)
+              tlm(j,nlm,2)=tam3(j)*gamefac(j,k)
+              tlm(j,nlm,3)=tam4(j)*gamefac(j,k)
+              tlm(j,nlm,4)=tam5(j)*gamefac(j,k)
+              tlm(j,nlm,5)=tam6(j)*gamefac(j,k)
+              tlm(j,nlm,6)=tam7(j)*gamefac(j,k)
+            enddo
+ 400      continue ! m (Legendre)
+c     end of loop over orbit l
+ 500  continue
 
- 400      continue ! m, starting at l 313
-
-      call tmr_start(kt_cfpbavg)
-          if (madd.eq.2 .or. symtrap.ne."enabled") goto 430
-
-c     symmetrize in trap region (if symtrap.eq."enabled")
-          do 420 i=itl+1,iyh
-            iu=iy_(l_)+1-i !YuP[2021-03-11] iy-->iy_(l_)
-            !CQLP: l=index along field line, 
-            !      and here l takes the single value of l_
-            !CQL3D: l=index along pol.angle, scanning 1:lz range,
-            !      while l_ is fixed (given radial index)
-            do 410 j=2,jx
-              ca(i,j)=.5*(ca(i,j)+ca(iu,j))
-              cb(i,j)=.5*(cb(i,j)+cb(iu,j))
-              cf(i,j)=.5*(cf(i,j)+cf(iu,j))
-              xq=sign(half,cc(i,j))
-              xr=sign(half,cd(i,j))
-              xs=sign(half,ce(i,j))
-              cd(i,j)=xr*(abs(cd(i,j))+abs(cd(iu,j)))
-              cc(i,j)=xq*(abs(cc(i,j))+abs(cc(iu,j)))
-              ce(i,j)=xs*(abs(ce(i,j))+abs(ce(iu,j)))
-              ca(iu,j)=ca(i,j)
-              cb(iu,j)=cb(i,j)
-              cc(iu,j)=-cc(i,j)
-              cd(iu,j)=-cd(i,j)
-              ce(iu,j)=-ce(i,j)
-              cf(iu,j)=cf(i,j)
- 410        continue
- 420      continue
- 430      continue
-
-c.......................................................................
-c     add contribution to each gen. species A_kk,.., including charge,
-c     ln(Lambda) and mass coefficients.
-c.......................................................................
-
-          do 490 kk=1,ngen
-            if (colmodl.eq.4) then
-              if (kk.eq.kelecg .and. k.eq.kelecg) goto 490
-              if (kk.ne.kelecg .and. k.eq.ngen) goto 490
-            endif
-            anr1=gama(kk,k)*satioz2(k,kk)*one_
-            if (anr1.lt.em90) goto 490
-CPTR>>>REPLACE PTR-DSCALCACD
-            call dscal(iymax*jx,anr1,ca(1,1),1) !-YuP: size of ca..cf: iy*jx
-            call dscal(iymax*jx,anr1,cb(1,1),1)
-            call dscal(iymax*jx,anr1,cc(1,1),1)
-            call dscal(iymax*jx,anr1,cd(1,1),1)
-            call dscal(iymax*jx,anr1,ce(1,1),1)
-            call dscal(iymax*jx,anr1,cf(1,1),1)
-            call dscal(iymax*jx,satiom(kk,k),ca(1,1),1)
-            call dscal(iymax*jx,satiom(kk,k),cd(1,1),1)
-            !YuP[2021-03-11] Changed iy-->iymax 
-            !(just in case if iy is changed by iy=iy_(l_) somewhere)
-CPTR<<<END PTR-DSCALCACD
-
-            
-c.......................................................................
-c     Note: At this point, ca, ..,cf(i,j) are the coeff. from gen. species k
-c     at a given orbit position l.
-c.......................................................................
-
-            if (cqlpmod .ne. "enabled") then
-
-c     Perform the bounce averaging
-              do 480 i=1,imax(l,lr_)
-                !CQLP: l=index along field line, 
-                !      and here l takes the single value of l_
-                !CQL3D: l=index along pol.angle, here scanning 1:lz range,
-                !      while l_ is fixed (given radial index)
-                ii=iy_(l_)+1-i !YuP[2021-03-11] iy-->iy_(l_) Here: CQL3D
-                ax=abs(coss(i,l_))*dtau(i,l,lr_)
-                ay=tot(i,l,lr_)/sqrt(bbpsi(l,lr_))
-                az=ay*tot(i,l,lr_)
-
-cBH091031                ax1=ax
-cBH091031                !i.e, not bounce pt interval:
-cBH091031                if (l.eq.lz .or. lmax(i,lr_).ne.l) goto 440
-cBH091031                ax1=ax+dtau(i,l+1,lr_)*abs(coss(i,l_))
-cBH091031 440            continue
-                if (eqsym.ne."none") then       !i.e. up-down symm
-                   !if not bounce interval
-                   if(l.eq.lz .or. l.ne.lmax(i,lr_)) then
-                      ax1=ax
-                   else !bounce interval: additional contribution
-                      ax1=ax+dtau(i,l+1,lr_)*abs(coss(i,l_))
-                   endif
-                else  !eqsym="none"
-                   if (l.lt.lz_bmax(lr_) .and. l.eq.lmax(i,lr_))then
-                      !trapped, with tips between l and l+1 (above midplane)
-                      ax1=ax+dtau(i,l+1,lr_)*abs(coss(i,l_)) 
-                      !-YuP  Note: dtau(i,l+1,lr_)=0
-                   elseif (l.gt.lz_bmax(lr_) .and. l.eq.lmax(i+iyh,lr_))
-     +                then 
-                      !trapped, with tips between l and l-1 (below midplane)     
-                      ax1=ax+dtau(i,l-1,lr_)*abs(coss(i,l_)) !NB:l-1
-                      !-YuP  Note: dtau(i,l-1,lr_)=0
-                   else 
-                      !passing (i<itl), or trapped but with tips at other l;
-                      !also, at l=lz_bmax, includes last trapped particle i=itl
-                      !(for such particle, lmax(itl)=lz_bmax; see micxinil)
-                      ax1=ax
-                   endif
-                endif
-
-                do 450 j=2,jx
-                  cal(i,j,kk,l_)=cal(i,j,kk,l_)+ax1*ca(i,j)
-                  cbl(i,j,kk,l_)=cbl(i,j,kk,l_)+ax1*cb(i,j)
-                  ccl(i,j,kk,l_)=ccl(i,j,kk,l_)+ax*tot(i,l,lr_)*cc(i,j)
-                  cdl(i,j,kk,l_)=cdl(i,j,kk,l_)+ax*ay*cd(i,j)
-                  cel(i,j,kk,l_)=cel(i,j,kk,l_)+ax*ay*ce(i,j)
-                  cfl(i,j,kk,l_)=cfl(i,j,kk,l_)+ax*az*cf(i,j)
-cBH180906: This is a point to accumalate contributions to expanded
-cBH180906: eal/ebl/ecl arrays saving coll contributions to each general
-cBH180906: species from itself and other species.
- 450            continue
-                if (madd.eq.2) goto 470
-                do 460 j=2,jx
-                  cal(ii,j,kk,l_)=cal(ii,j,kk,l_)+ax1*ca(ii,j)
-                  cbl(ii,j,kk,l_)=cbl(ii,j,kk,l_)+ax1*cb(ii,j)
-                  ccl(ii,j,kk,l_)=ccl(ii,j,kk,l_)+ax*tot(ii,l,lr_)
-     1              *cc(ii,j)
-                  cdl(ii,j,kk,l_)=cdl(ii,j,kk,l_)+ax*ay*cd(ii,j)
-                  cel(ii,j,kk,l_)=cel(ii,j,kk,l_)+ax*ay*ce(ii,j)
-                  cfl(ii,j,kk,l_)=cfl(ii,j,kk,l_)+ax*az*cf(ii,j)
-cBH180906: This is a point to accumalate contributions to expanded
-cBH180906: eal/ebl/ecl arrays saving coll contributions to each general
-cBH180906: species from itself and other species.
- 460            continue
- 470            continue
- 480          continue ! i=1,imax(l,lr_)
-
-            else ! (cqlpmod.eq."enabled")
-              do 485 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_) Here: CQLP
-                !CQLP: l=index along field line, 
-                !      and here l takes the single value of l_
-                !CQL3D: l=index along pol.angle, scanning 1:lz range,
-                !      while l_ is fixed (given radial index)
-                do 486 j=2,jx
-                  cal(i,j,kk,l_)=cal(i,j,kk,l_)+ca(i,j) 
-                  cbl(i,j,kk,l_)=cbl(i,j,kk,l_)+cb(i,j)
-                  ccl(i,j,kk,l_)=ccl(i,j,kk,l_)+cc(i,j)
-                  cdl(i,j,kk,l_)=cdl(i,j,kk,l_)+cd(i,j)
-                  cel(i,j,kk,l_)=cel(i,j,kk,l_)+ce(i,j)
-                  cfl(i,j,kk,l_)=cfl(i,j,kk,l_)+cf(i,j)
- 486            continue
- 485          continue
-            endif
-
-CPTR>>>REPLACE PTR-DSCAL2
-            fscal= one/anr1
-            call dscal(iymax*jx,fscal,ca(1,1),1)
-            call dscal(iymax*jx,fscal,cb(1,1),1)
-            call dscal(iymax*jx,fscal,cc(1,1),1)
-            call dscal(iymax*jx,fscal,cd(1,1),1)
-            call dscal(iymax*jx,fscal,ce(1,1),1)
-            call dscal(iymax*jx,fscal,cf(1,1),1)
-            call dscal(iymax*jx,one/satiom(kk,k),ca(1,1),1)
-            call dscal(iymax*jx,one/satiom(kk,k),cd(1,1),1)
-            !YuP[2021-03-11] Changed iy-->iymax 
-            !(just in case if iy is changed by iy=iy_(l_) somewhere)
-CPTR<<<END PTR-DSCAL2
-
- 490      continue ! kk=1,ngen
-      call tmr_stop(kt_cfpbavg)
-      call tmr_flops(kt_cfpbavg,12.d0*(jx-1)*(iyh-itl)
-     +  +ngen*(16.d0*iymax*jx+24.d0*(jx-1)*imax(l,lr_)))
+c     Sum over l and m, bounce average, and add to all gen. species
+      call cfpsumlm(k,madd,nlm,llm,mlm,jx,lz*(mx+1),tlm)
 
 c     end of loop over gen. species k
- 500    continue ! k=1,ngen
-
-ccc      kk=1
-ccc      do i=1,iy
-ccc         prnt1(i)=ca(i,2)
-ccc         prnt2(i)=cb(i,2)
-ccc         prnt3(i)=cc(i,2)
-ccc         prnt4(i)=cd(i,2)
-ccc         prnt5(i)=ce(i,2)
-ccc         prnt6(i)=cf(i,2)
-ccc      enddo
-      lll=l_  !to create point to stop
-
-
-c     end of loop over orbit l
  600  continue
 
 ccc      kk=1

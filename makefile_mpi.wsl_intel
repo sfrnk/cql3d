@@ -8,7 +8,7 @@
 #     | sudo tee /etc/apt/sources.list.d/oneAPI.list
 #   sudo apt update
 #   sudo apt install intel-oneapi-compiler-fortran-2026.1 intel-oneapi-mpi-devel-2021.18
-# Other packages:  sudo apt install gfortran libnetcdf-dev libnetcdff-dev libx11-dev
+# Other packages:  sudo apt install gfortran libnetcdf-dev libnetcdff-dev libx11-dev libopenblas-dev
 #
 # PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     source /opt/intel/oneapi/setvars.sh

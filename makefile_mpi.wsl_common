@@ -22,6 +22,20 @@ $(error $(COMPILER) not found. See the notes at the top of $(firstword $(MAKEFIL
 endif
 endif
 
+# BLAS and LAPACK: "openblas" (tuned; sudo apt install libopenblas-dev), or
+# "reference" (r8blas.f, included here; no library needed, but 5-50 times slower
+# for matrix products). Run "make clean" when changing it.
+BLAS     ?= openblas
+ifeq ($(BLAS),openblas)
+BLASSRC   = blas_openblas.f
+BLASLIB   = -lopenblas
+else ifeq ($(BLAS),reference)
+BLASSRC   = r8blas.f
+BLASLIB   =
+else
+$(error BLAS must be openblas or reference)
+endif
+
 INCLUDES  = advnce.h comm.h frcomm.h frname.h frname_decl.h name.h  \
 	param.h trans.h wpadvnc.h name_decl.h mpilib.h timers.h
 # adc*.f are needed by ainpla.f, which calls ADCDO.
@@ -35,7 +49,7 @@ SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	ainsetpa.f  ainsetva.f  ainspec.f  ainvnorm.f ampfar.f \
 	aminmx.f bavdens.f  bavgmax.f  baviorbt.f   \
 	bcast.f  bsl.f  bsu.f  cfpcoefc.f  cfpcoefn.f  \
-	cfpcoefr.f  cfpgamma.f  cfpleg.f     \
+	cfpcoefr.f  cfpgamma.f  cfpleg.f cfpsumlm.f     \
 	cfpmodbe.f  cfpsymt.f  coefefad.f  coefefld.f  coefegad.f  \
 	coeffpad.f  coefload.f  coefmidt.f  coefmidv.f   \
 	coefrfad.f  coefstup.f  coefsyad.f  coefwti.f  \
@@ -66,7 +80,7 @@ SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	pltrstv.f  pltrun.f pltstrml.f  pltvec.f  pltvectr.f  \
 	pltvflux.f  profaxis.f  profiles.f prppr.f   \
 	prpprctr.f  psif.f  psifp.f  psifppy.f  psifpy.f  psiinv.f  \
-	r8lsode.f  r8subs.f  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
+	r8lsode.f  r8subs.f $(BLASSRC)  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
 	restvty.f  rf.f  sigalloc.f  siggy.f  sigmax.f  sigsetup.f  \
 	sigv5d.f sigfn.f      sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \
@@ -107,7 +121,7 @@ OBJECTS   = $(SOURCES:%.f=$(OBJDIR)/%.o)
 # -I. finds the cql3d headers from OBJDIR; /usr/include has netcdf.inc.
 INCLUDE   = -I. -I/usr/include
 LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
-LIBS      = -lnetcdff -lnetcdf -lpgplot -lX11 $(EXTRALIBS)
+LIBS      = -lnetcdff -lnetcdf -lpgplot -lX11 $(BLASLIB) $(EXTRALIBS)
 COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OPTIMIZE) $(INCLUDE)
 LOAD      = $(COMPILER) -o $(NAME) $(LDSPECIAL)
 

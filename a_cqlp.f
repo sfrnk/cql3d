@@ -261,6 +261,7 @@ CMPIINSERT_BARRIER
 
       call cpu_time(tarray(1))    !This is an f95 intrinsic subroutine
       !------------!
+      call blasinit !SF[2026-12-27] in r8blas.f or blas_openblas.f
       call tmr_init
       call tmr_start(kt_total)
       call abchief !-> calls tdchief (only)

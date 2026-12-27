@@ -12,6 +12,16 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[378] Speed, no change in results except roundoff: (a) cfpsumlm.f
+  (new): the sum over Legendre order m and poloidal position l, and
+  the bounce average, of the collisional coefficients in cfpcoefn
+  and cfpcoefr are done as matrix products (dgemm). (b) The bundled
+  reference BLAS/LAPACK routines are moved from r8subs.f to
+  r8blas.f. The WSL makefiles link OpenBLAS instead by default
+  (blas_openblas.f); BLAS=reference selects r8blas.f. Other
+  makefiles use r8blas.f. OpenBLAS is limited to one thread per
+  rank, unless OPENBLAS_NUM_THREADS is set. [SF, 2026-12-27]
+
 c[377] Text attributes in netcdfrw2.f and netcdfrf.f: 16 of them had
   length larger than the text, so that undefined characters were
   written to the .nc files. New reference results for the regression
