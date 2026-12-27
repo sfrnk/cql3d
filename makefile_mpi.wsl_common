@@ -36,6 +36,19 @@ else
 $(error BLAS must be openblas or reference)
 endif
 
+# Sparse LU for the velocity-space equations (lu_method in cqlinput): "umfpack"
+# (sudo apt install libsuitesparse-dev), or "none". Uses UMFPACK if installed.
+SPARSELU ?= $(if $(wildcard /usr/include/suitesparse/umfpack.h),umfpack,none)
+ifeq ($(SPARSELU),umfpack)
+LUSRC     = lu_umfpack.f
+LULIB     = -lumfpack
+else ifeq ($(SPARSELU),none)
+LUSRC     = lu_none.f
+LULIB     =
+else
+$(error SPARSELU must be umfpack or none)
+endif
+
 INCLUDES  = advnce.h comm.h frcomm.h frname.h frname_decl.h name.h  \
 	param.h trans.h wpadvnc.h name_decl.h mpilib.h timers.h
 # adc*.f are needed by ainpla.f, which calls ADCDO.
@@ -80,7 +93,7 @@ SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	pltrstv.f  pltrun.f pltstrml.f  pltvec.f  pltvectr.f  \
 	pltvflux.f  profaxis.f  profiles.f prppr.f   \
 	prpprctr.f  psif.f  psifp.f  psifppy.f  psifpy.f  psiinv.f  \
-	r8lsode.f  r8subs.f $(BLASSRC)  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
+	r8lsode.f  r8subs.f $(BLASSRC) $(LUSRC)  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
 	restvty.f  rf.f  sigalloc.f  siggy.f  sigmax.f  sigsetup.f  \
 	sigv5d.f sigfn.f      sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \
@@ -121,7 +134,7 @@ OBJECTS   = $(SOURCES:%.f=$(OBJDIR)/%.o)
 # -I. finds the cql3d headers from OBJDIR; /usr/include has netcdf.inc.
 INCLUDE   = -I. -I/usr/include
 LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
-LIBS      = -lnetcdff -lnetcdf -lpgplot -lX11 $(BLASLIB) $(EXTRALIBS)
+LIBS      = -lnetcdff -lnetcdf -lpgplot -lX11 $(LULIB) $(BLASLIB) $(EXTRALIBS)
 COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OPTIMIZE) $(INCLUDE)
 LOAD      = $(COMPILER) -o $(NAME) $(LDSPECIAL)
 

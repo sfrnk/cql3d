@@ -547,6 +547,16 @@
 **      default: manymat="disabled".   Only implemented for
 **      soln_method="direct"
 **
+**  lu_method="auto"[default], solver for soln_method="direct":
+**               "umfpack" if the code was compiled with it, else 
+**               "lapack".
+**           ="umfpack", sparse LU from the UMFPACK library. Same 
+**               equations and solution (to roundoff) as "lapack", but 
+**               the unknowns are eliminated in a better order, and only 
+**               nonzero coefficients are stored. Much faster and much
+**               less memory for large iy,jx.
+**           ="lapack", banded LU, dgbtrf/dgbtrs.
+**
 **  soln_method="direct"[default],  use lapack dgbtrf/dgbtrs direct
 **               LU factorization and solve of the velocity-space
 **               equations.
@@ -554,6 +564,7 @@
 **               in LAPACK storage system (with many zeroes).
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
+**               See lu_method for the choice of solver.
 **             ="itsol", obtains v-space coeffs in A(,) directly.
 **               Uses SPARSKIT2 iterative GMRES solver with
 **               ilut drop-tolerance preconditioner for v-space solve,

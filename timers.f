@@ -162,7 +162,8 @@ CMPIINSERT_INCLUDE
      +  'urfb0'    , 'diagscal' , 'diagcoef' , 'diagimpd' , 'diagnde'  ,
      +  'efiter'   , 'tdtransp' , 'wptrans'  , 'diagtr'   , 'fusion'   ,
      +  'sxr'      , 'npa'      , 'plots'    , 'output'   , 'netcdf'   ,
-     +  'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'   /
+     +  'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'  ,
+     +  'lusymb'   /
       nranks=1
       myrank=0
 CMPIINSERT_TIMER_RANK

@@ -55,7 +55,7 @@ SOURCES  = a_cqlp.f  abchief.f  achief1.f  achiefn.f  aclear.f  ainalloc.f  \
 	pltrstv.f  pltrun.f pltstrml.f  pltvec.f  pltvectr.f  \
 	pltvflux.f  profaxis.f  profiles.f prppr.f   \
 	prpprctr.f  psif.f  psifp.f  psifppy.f  psifpy.f  psiinv.f  \
-	r8lsode.f  r8subs.f r8blas.f  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
+	r8lsode.f  r8subs.f r8blas.f lu_none.f  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
 	restvty.f  rf.f  sigalloc.f  siggy.f  sigmax.f  sigsetup.f  \
         sigv5d.f sigfn.f      sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \

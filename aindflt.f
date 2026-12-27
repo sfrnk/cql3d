@@ -496,6 +496,7 @@ c**   while CQL3D uses [Gauss, cm]. Need to specify input values:
       syncrad="disabled"
       softxry="disabled"
       soln_method="direct"
+      lu_method="auto" !SF[2026-12-27] For soln_method="direct"
       tandem="disabled"
       taunew="disabled"
       tavg="disabled"

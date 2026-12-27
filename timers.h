@@ -5,7 +5,7 @@ c     To add a timer: add a kt_ name here, raise ntimers, and give
 c     its label in the same position in tmr_names in timers.f.
 c
       integer ntimers, ntmrstk
-      parameter(ntimers=54, ntmrstk=40)
+      parameter(ntimers=55, ntmrstk=40)
       integer kt_total
       parameter(kt_total=1)          ! whole run, abchief
       integer kt_init
@@ -114,6 +114,8 @@ c
       parameter(kt_mpirecv=53)       ! MPI receive on rank 0, with waiting
       integer kt_mpibarr
       parameter(kt_mpibarr=54)       ! MPI barriers (load imbalance)
+      integer kt_lusymb
+      parameter(kt_lusymb=55)        ! sparse LU: ordering, once per surface
 c     tmr_excl, tmr_incl: seconds without/with nested timers.
 c     tmr_flop: floating-point operations reported by tmr_flops.
       integer*8 ktmr_tick(ntmrstk), ktmr_last, ktmr_rate

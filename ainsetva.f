@@ -1675,6 +1675,26 @@ CMPIINSERT_ENDIF_RANK
          endif
       endif
 
+c     LU solver for soln_method="direct" !SF[2026-12-27]
+      if (lu_method.ne."auto" .and. lu_method.ne."umfpack" .and.
+     +    lu_method.ne."lapack") then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'ainsetva: lu_method should be auto, umfpack, lapack'
+CMPIINSERT_ENDIF_RANK
+         STOP 'ainsetva: wrong lu_method'
+      endif
+      if (lu_method.eq."umfpack" .and. lusphave().eq.0) then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'WARNING: compiled without UMFPACK. Resetting '//
+     +             'lu_method umfpack ==> lapack'
+CMPIINSERT_ENDIF_RANK
+         lu_method="lapack"
+      endif
+      if (lu_method.eq."auto") then
+         lu_method="lapack"
+         if (lusphave().eq.1) lu_method="umfpack"
+      endif
+
 c     Necessary for some code logic:
       if (transp.eq."disabled" .and. soln_method.eq.'it3drv') then
 CMPIINSERT_IF_RANK_EQ_0

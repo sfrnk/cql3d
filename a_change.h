@@ -12,6 +12,16 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[379] New option lu_method for soln_method="direct": "umfpack" uses
+  the sparse LU of the UMFPACK library (lu_umfpack.f; lu_none.f if
+  compiled without it), "lapack" the banded LU as before. Default
+  "auto" takes umfpack if compiled in. The equations and the
+  solution are the same, to roundoff; the unknowns are eliminated in
+  a better order, and the band matrix (1 GB per rank at
+  iy,jx=300,600) is not needed. The WSL makefiles use UMFPACK if it
+  is installed (libsuitesparse-dev); SPARSELU=none or umfpack
+  overrides this. New timer lusymb. [SF, 2026-12-27]
+
 c[378] Speed, no change in results except roundoff: (a) cfpsumlm.f
   (new): the sum over Legendre order m and poloidal position l, and
   the bounce average, of the collisional coefficients in cfpcoefn

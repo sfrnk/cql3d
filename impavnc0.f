@@ -35,6 +35,11 @@ cBH080303    Using f95 intrinsic subroutine, cpu_time
       dimension  zmatcont(12), janelt(12)
       character*1 transpose
 
+c     Sparse matrix by rows, for lu_method="umfpack" !SF[2026-12-27]
+      integer, allocatable, save :: ialu(:),jalu(:)
+      real*8, allocatable, save :: aalu(:)
+      logical lsparse
+
 c.................................................................
 c     matrix declared as pointer
 c     need inewjmax in common to use with pointer
@@ -353,7 +358,17 @@ c     Allocate space for abd and ipivot.
 c YuP-101231  New logic for allocation: 
 c simply check whether the array is already allocated or not.
 c..................................................................
-      if (soln_method.eq.'direct'.or.soln_method.eq.'itsol1') then      
+      lsparse= soln_method.eq.'direct' .and. lu_method.eq.'umfpack'
+      if (lsparse) then
+        !At most 12 coeffs in a row, except inew+1 in one row for j=1.
+        lenalu=12*inewjx+iymax+4
+        if (allocated(jalu)) then
+          if (size(jalu).lt.lenalu .or. size(ialu).lt.inewjx+1)
+     +      deallocate(ialu,jalu,aalu)
+        endif
+        if (.not.allocated(jalu)) 
+     +    allocate(ialu(inewjx+1),jalu(lenalu),aalu(lenalu))
+      elseif (soln_method.eq.'direct'.or.soln_method.eq.'itsol1') then
         lenabd=md1abd*inewjmax
         if(md1abd.lt.(2*ml+mu+1))then
           STOP 'impavnc0/direct: md1abd.lt.(2*ml+mu+1) detected. stop'
@@ -795,10 +810,14 @@ c     reinitialize to zero matrix and rhs
 c
 c          write(*,*)'impavnc0:size(rhs) ',size(rhs)
           if (soln_method.eq.'direct' .or. soln_method.eq.'itsol1') then
-              abd=zero !YuP[2019-04-24] was 0.
+              if (lsparse) then
+                ialu(1)=0
+              else
+                abd=zero !YuP[2019-04-24] was 0.
+                ipivot(1:inewjx_(l_))=0
+              endif
               do i=1,inewjx_(l_)
                 rhs(i)=zero !YuP[2019-04-24] was 0.
-                 ipivot(i)=0
               enddo
           elseif (soln_method.eq.'itsol') then
               do i=1,inewjx_(l_)
@@ -1597,6 +1616,9 @@ cBH050804 bugfix, adding following if clause:
               if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal"
      +           .and. lbdry(k).ne."conscalm")then !SF[2026-12-27]
 
+                if (lsparse) then
+                  call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
+                else
                 do jcont=1,nvar
 !              if(l_.eq.8)then
               !if(j.le.2)then
@@ -1609,17 +1631,22 @@ cBH050804 bugfix, adding following if clause:
                   abd(ibandpieq-janelt(jcont),janelt(jcont))=
      +              zmatcont(jcont)
                 end do
+                endif
 
               else  !i.e.,lbdry(k).eq. ("conserv" or "consscal")
 
 
               if (j .ne. 1) then
 
+                if (lsparse) then
+                  call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
+                else
                 do jcont=1,nvar
                   !write(*,*)'2.  janelt(jcont)=',janelt(jcont)
                   abd(ibandpieq-janelt(jcont),janelt(jcont))=
      +              zmatcont(jcont)
                 end do
+                endif
 
 cBH050804 bugfix:              else
 cBH070419:             elseif (lbdry(k).eq."conserv") then
@@ -1656,11 +1683,15 @@ c     i<iy,j=1: f(i)-f(iy)=0.
                   janelt(2)=inew
                             rhs(ieq)=zero !YuP[2019-04-24] was 0.
                             xnorm=2.d0 !YuP[2019-04-24] was 2.0
+                if (lsparse) then
+                  call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
+                else
                   do jcont=1,nvar
                   !write(*,*)'3.  janelt(jcont)=',janelt(jcont)
                     abd(ibandpieq-janelt(jcont),janelt(jcont))=
      +                zmatcont(jcont)
                   end do
+                endif
                 else
 c     i=iy
 c   Replace equation by sum of equations for i=1,iy, 
@@ -1673,10 +1704,14 @@ c   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
                   nvar=inew + 1
                   rhs(ieq)=zrhsj1
                   call impnorm(xnorm,zavarj1,rhs(ieq),nvar)
+                if (lsparse) then
+                  call luspadd(ieq,nvar,ijaj1,zavarj1,ialu,jalu,aalu)
+                else
                   do jcont=1,nvar
                   !write(*,*)'4.  ijaj1(jcont)=',ijaj1(jcont)
                  abd(ibandpieq-ijaj1(jcont),ijaj1(jcont))=zavarj1(jcont) !here direct
                   end do
+                endif
                 endif  ! on ieq.lt.new/else
 
               endif  ! on j.ne.1/else
@@ -2395,17 +2430,24 @@ c          call sgbtrf(inewjx,inewjx,ml,mu,abd,md1abd,ipivot,info)
 !          endif
           !write(*,*)'before dgbtrf: ml,mu,sum(abd)',ml,mu,sum(abd)
       call tmr_start(kt_dgbtrf)
+          if (lsparse) then
+            call luspfac(l_,lrors,inewjx,ialu,jalu,aalu,flop,info)
+      call tmr_stop(kt_dgbtrf)
+      call tmr_flops(kt_dgbtrf,flop)
+          else
           call dgbtrf(inewjx,inewjx,ml,mu,abd(1:md1abd,1:inewjx),md1abd,
      &                ipivot(1:inewjx),info)
       call tmr_stop(kt_dgbtrf)
       call tmr_flops_gbtrf(kt_dgbtrf,inewjx,ml,mu,ipivot)
+          endif ! lsparse
 !          if(sum(ipivot).lt.0)then
 !           WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd,
 !     &     sum(abd),sum(ipivot), size(abd),size(ipivot) 
 !            pause  
 !          endif 
           if (info .ne. 0) then
-           WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd,
+           if (.not.lsparse) 
+     &     WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd,
      &     sum(abd),sum(ipivot), size(abd),size(ipivot)    
             PRINT *,
      &'ERR after sgbtrf in impavnc0: n,l_,kopt,icount_ampf,info,factor',
@@ -2427,11 +2469,17 @@ cBH080303        tm1 = etime(tm)
         transpose = 'n'
 c        call sgbtrs(transpose,inewjx,ml,mu,inbrhs,abd,md1abd,ipivot
       call tmr_start(kt_dgbtrs)
+        if (lsparse) then
+          call luspsol(inewjx,ialu,jalu,aalu,rhs,flop,info)
+      call tmr_stop(kt_dgbtrs)
+      call tmr_flops(kt_dgbtrs,flop)
+        else
         call dgbtrs(transpose,inewjx,ml,mu,inbrhs,
      &       abd(1:md1abd,1:inewjx),md1abd,
      &       ipivot(1:inewjx),rhs(1:inewjx),inewjx,info)
       call tmr_stop(kt_dgbtrs)
       call tmr_flops(kt_dgbtrs,dble(inewjx)*(4.d0*ml+2.d0*mu+1.d0))
+        endif ! lsparse
      
         if (info .ne. 0) then
           PRINT *,' warning after sgbtrs in impavnc0: info = ',info
@@ -2710,6 +2758,38 @@ c-YuP      endif
 
       return
       end subroutine impavnc0
+
+
+      subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)
+      implicit none
+c     Append row ieq, with nvar coefficients coef in columns jcol, to 
+c     the sparse matrix. Rows come in order. The columns are sorted.
+c     If a column is given twice, the last coefficient is used, as in
+c     the band storage. Columns are counted from 0 in jalu.
+c     !SF[2026-12-27]
+      integer ieq,nvar,jcol(nvar),ialu(*),jalu(*),jv,k,k0,k1
+      real*8 coef(nvar),aalu(*)
+      k0=ialu(ieq)
+      k1=k0
+      do jv=1,nvar
+        k=k1
+        do while (k.gt.k0)
+          if (jalu(k).le.jcol(jv)-1) exit
+          k=k-1
+        enddo
+        if (k.gt.k0 .and. jalu(max(k,1)).eq.jcol(jv)-1) then
+          aalu(k)=coef(jv)
+        else
+          jalu(k+2:k1+1)=jalu(k+1:k1)
+          aalu(k+2:k1+1)=aalu(k+1:k1)
+          jalu(k+1)=jcol(jv)-1
+          aalu(k+1)=coef(jv)
+          k1=k1+1
+        endif
+      enddo
+      ialu(ieq+1)=k1
+      return
+      end
 
 
 
