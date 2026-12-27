@@ -10,6 +10,18 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.1"
+------------------------------
+c[365] Added wall-clock timers: timers.f, timers.h.
+  Calls to tmr_start(kt_xxx)/tmr_stop(kt_xxx) around the phases of
+  the run and the main kernels, and in the MPI blocks of
+  mpi/mpins_par.f. Each run writes <mnemonic>_timing.csv, with
+  calls, inclusive and exclusive time and an operation count for
+  each timer and MPI rank. Summarize it with audit/timing_report.py.
+  No change in the results. timers.f is added to all makefiles.
+  See [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_251215.2"
 ------------------------------
 c[364] Changed dimensions of arrays ilowp,iupp,ifct1_,ifct2_

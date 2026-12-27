@@ -12,6 +12,7 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
       include 'name.h'
 CMPIINSERT_INCLUDE
 
@@ -65,6 +66,7 @@ c     namelist input and parameters which are set in code before
 c     compilation.
 c.................................................................
       if (noplots.ne."enabled1") then
+      call tmr_start(kt_plots)
         call pltinit   ! Initiates PGPLOT
         call ainplt
         open(unit=2,file='cqlinput',status='old')
@@ -72,6 +74,7 @@ c.................................................................
         close(2)
         call ainsetpa          !  re-set according to setup0 nml
         call ainpltpa ! plots out the parameters
+      call tmr_stop(kt_plots)
       endif
 
 
@@ -92,7 +95,9 @@ c-BH:  depdends on lrzmax.ge.4 (BH120308: check this).
          nefiter=1              ! counts iterations; elecfld iterations for
                                 ! one flux surface are not functional; 
                             ! set nefiter to 1 for logic control in impavnc0
+      call tmr_start(kt_init)
          call achief1           ! YuP: only called during n=0; Why needed?
+      call tmr_stop(kt_init)
                                 ! BH:  In the past, at least, this call with
                                 !      lrzmax=1, time-stepped the soln
                                 !      to n=nstop in achiefn.
@@ -103,7 +108,9 @@ c     call routine which controls array initialization
 c     (and sets n=0, n_(1:lrors)=0 though call aindflt1).
 c..................................................................
 
+      call tmr_start(kt_init)
       call tdinitl !-> call ainitial !-> finit,losscone,sourcee,frnfreya,...
+      call tmr_stop(kt_init)
          ! tdinitl-> eqcoord-> eqfndpsi-> eqorbit-> trace flux surf.
          ! solr(l,lr_), solz(l,lr_) are R,Z coords. of flux surface      
       dtr0=dtr
@@ -127,7 +134,9 @@ CMPIINSERT_IF_RANK_EQ_0
       endif
       
       if (netcdfnm.ne."disabled") then
+      call tmr_start(kt_netcdf)
          call netcdfrw2(0)
+      call tmr_stop(kt_netcdf)
       endif
 CMPIINSERT_ENDIF_RANK
 
@@ -135,6 +144,7 @@ c.......................................................................
 c     LOOP OVER TIME-STEP n
 c.......................................................................
  10   continue  !Loop back point, from end of subroutine
+      call tmr_start(kt_step)
 
 CMPIINSERT_BARRIER
 CMPIINSERT_STARTTIMESTEP
@@ -167,8 +177,10 @@ c.......................................................................
 CMPIINSERT_IF_RANK_EQ_0      
         WRITE(*,*)'tdchief/nonvphi: call frnfreya, n=',n,'time=',timet
 CMPIINSERT_ENDIF_RANK
+      call tmr_start(kt_frstup)
         call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp,beampoffp,
      .                nbeamsp,hibrzp,mfm1p,noplots,kfrsou,src_nbi_ep)
+      call tmr_stop(kt_frstup)
       endif
       endif !(frmodp.eq."enabled") !YuP[2025-12-12] added if
       
@@ -197,9 +209,11 @@ c           Determine if in an on-period of the beam pulse cycle
                  ibeampon=1
                  if (ibeamponp.eq.0.and.nbctime.ne.0) then
                  write(*,*)'tdchief/nbctime:frnfreya,n=',n,'time=',timet
+      call tmr_start(kt_frstup)
                    call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp,
      +                 beampoffp,nbeamsp,hibrzp,mfm1p,noplots,kfrsou(1)
      &                 ,src_nbi_ep)
+      call tmr_stop(kt_frstup)
                    ibeamponp=1
                  endif
               else
@@ -245,9 +259,13 @@ c.......................................................................
         dtreff=dtr / 2.0
         dttr=dtreff
 c     radial transport
+      call tmr_start(kt_tdtransp)
         if (cqlpmod .ne. "enabled") call tdtrrsou
+      call tmr_stop(kt_tdtransp)
 c     parallel transport
+      call tmr_start(kt_wptrans)
         if (cqlpmod.eq."enabled" .and. n.ge.nontran) call wparsou
+      call tmr_stop(kt_wptrans)
       endif
 
 c..................................................................
@@ -258,7 +276,9 @@ c..................................................................
       t_urf3=0.      
       if (urfmod.ne."disabled") then
         call cpu_time(t_urf1) !-.-.-.-.-.-.-.-.-.-.-.-.-.
+      call tmr_start(kt_urfchief)
         call urfchief
+      call tmr_stop(kt_urfchief)
         call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 CMPIINSERT_IF_RANK_EQ_0
         WRITE(*,*) 'tdchief after urfchief'
@@ -267,7 +287,9 @@ c       Set up netcdf store of rf data.
 CMPIINSERT_IF_RANK_EQ_0
         if (netcdfnm.ne."disabled" .and. n.eq.0) then
            do krf=1,mrf !YuP:04-2010: Separate data file for each wave type krf
+      call tmr_start(kt_netcdf)
               call netcdfrf(0,krf) !kopt=0: initialize and write grids,...
+      call tmr_stop(kt_netcdf)
               WRITE(*,*) 'after netcdfrf(0,krf)  krf=', krf
            enddo
         endif
@@ -280,7 +302,9 @@ CMPIINSERT_ENDIF_RANK
               !(mrf is supposed to be >0 when urfmod.ne."disabled")
               do krf=1,mrf !YuP[2020-10-19] was krf=1,mrfn
                ! We only need to plot for each wave type, not each wave mode
+      call tmr_start(kt_plots)
                call tdplteq(krf) ! separate page with rays for each krf type
+      call tmr_stop(kt_plots)
               enddo
            endif
         endif
@@ -291,8 +315,10 @@ c     cqlpmod.eq.enabled:
 c     Compute parallel electric field from Poisson equation
 c.......................................................................
 
+      call tmr_start(kt_wptrans)
       if (transp.eq."enabled" .and. cqlpmod.eq."enabled")
      +  call wpelecf(11)  ! eleven, not ll
+      call tmr_stop(kt_wptrans)
 
 c.......................................................................
 c     cqlpmod.eq.enabled:
@@ -309,7 +335,9 @@ c.......................................................................
       !.................................................................
       if(cfp_integrals.eq.'enabled')then
       !YuP[08-2017][2020-07-02] Added:
+      call tmr_start(kt_cfpmaxw)
         if (ntotal.gt.ngen) call cfp_integrals_maxw
+      call tmr_stop(kt_cfpmaxw)
       !Calculate certain integrals 
       ! needed for subr. cfpcoefn.
       ! These integrals describe a contribution to BA coll.coefs
@@ -333,7 +361,9 @@ c.......................................................................
          ilend=lrors
          do ll=1,ilend
             call tdnflxs(ll) 
+      call tmr_start(kt_achiefn)
             call achiefn(kopt) ! achiefn(2) here (cqlpmod="enabled")
+      call tmr_stop(kt_achiefn)
          enddo
          call efld_cd(dsz(1:ls),ls,vnorm, 
      &       flux1(0:ls+1),flux2(0:ls+1),elparnw(0:ls+1),flux0)
@@ -423,8 +453,10 @@ c        Find dtr for this time-step
          enddo
          !Copy current distribution f into f_ (later f is restored from f_)
          ! f_(0:iy+1,0:jx+1,kelec,:)=f(0:iy+1,0:jx+1,kelec,:) !amp-far
+      call tmr_start(kt_copyf)
          call dcopy(iyjx2*lrors,f(0:iymax+1,0:jx+1,1:1,1:lrors),1,
      &                         f_(0:iymax+1,0:jx+1,1:1,1:lrors),1) !ampfmod=enabled
+      call tmr_stop(kt_copyf)
          ! For amp-far - one species (kelecg)
          ! f() will store fg,fh, then f() is restored from f_() [impavnc0,Line~2590]
 c        Bring background profiles up to time step n
@@ -434,7 +466,9 @@ cBH191002 Tried removing following line, along with adjustment of n in
 cBH191002 profiles.f, but the resulting test runs were too different.
 cBH191002 This could be investigated, to clarify why.  Seems like a repeat
 cBH191002 call to me.    
+      call tmr_start(kt_profil)
          call profiles ! if(ampfmod.eq.'enabled' .and. n+1.ge.nonampf)
+      call tmr_stop(kt_profil)
                        ! skip elecfld background profiles
          !YuP[2019-12-18] Save reden(kelecg,ll) and energy(kelecg,ll)
          !They could be modified around call_tdboothi 
@@ -496,7 +530,9 @@ CMPIINSERT_MPIWORKER
               !    ! for all flux surfaces on mpirank=0, then broadcast results
               !    mpiworker=0
               ! endif
+      call tmr_start(kt_achiefn)
                call achiefn(kopt) !kopt=3 here !Increments n by 1, for each ll
+      call tmr_stop(kt_achiefn)
                                   !Gives fh,fg(,,1,ll) for each ll.
                                   !it_ampf is passed in common block
                ! YuP test/printout (comment when not needed):
@@ -520,8 +556,10 @@ CMPIINSERT_SEND_RECV_AMPF
 CMPIINSERT_BARRIER
             !Restore distribution f from f_ (done on all cores):
             !f(0:iy+1,0:jx+1,kelec,:)=f_(0:iy+1,0:jx+1,kelec,:) !amp-far: restore
+      call tmr_start(kt_copyf)
             call dcopy(iyjx2*lrors,f_(0:iymax+1,0:jx+1,1:1,1:lrors),1,
      &                              f(0:iymax+1,0:jx+1,1:1,1:lrors),1) !ampfmod=enabled
+      call tmr_stop(kt_copyf)
             
 ! broadcast fh and fg for iyjx2*1*lrz index range:
 CMPIINSERT_BCAST_DISTRIBUTION_AMPF
@@ -537,7 +575,9 @@ CMPIINSERT_BARRIER
             !YuP: just in case, for proper vaue of n:
             n=n_(1) ! not advanced yet.
             nn=n+1 ! advanced by +1, for saving solution [elecfldn(ll,nn,it)]
+      call tmr_start(kt_ampfsoln)
             call ampfsoln(it,nn) !here nn=nonampf,...,nstop
+      call tmr_stop(kt_ampfsoln)
             !ampfsoln uses fg,fh,f_() functions at ALL ll (radial indexes)
             ! Presently, ampfdiff does nothing, i.e. gives iflag=1
             ! In future, refine this, making it=it(1:lrz).
@@ -603,8 +643,10 @@ c     Copy current distribution f(old,prev.step) into f_
       !This also gives overflow: f_=f 
       ! But using dcopy() is ok (with range specified, or not specified - same)
       !write(*,*)'tdchief-597 sum(f_),sum(f)=',sum(f_),sum(f)
+      call tmr_start(kt_copyf)
       call dcopy(iyjx2*ngen*lrors,f(0:iymax+1,0:jx+1,1:ngen,1:lrors),1,
      &                           f_(0:iymax+1,0:jx+1,1:ngen,1:lrors),1)
+      call tmr_stop(kt_copyf)
             !write(*,*)'tdchief-522 after f_ to f', sum(f_),sum(f)
 
       if (transp.eq."enabled" .and. n.ne.0 .and. adimeth.ne."enabled"
@@ -628,11 +670,13 @@ c     ampfmod.eq.enabled .and. n.ge.nonampf [Check this for
 c     the eseswtch case also.]
 c..................................................
 
+      call tmr_start(kt_profil)
       if(nefiter.eq.1) then 
          call profiles
              !write(*,*)'tdchief[587]/profiles: n,n_(1)',n,n_(1)
          if(cqlpmod.ne."enabled")  call impurity_update         
       endif ! (nefiter.eq.1)
+      call tmr_stop(kt_profil)
                  
 c.......................................................................
 cBH131103      do 1 ll=1,ilend   !ilend=lrz for cqlpmod.ne.'enabled'
@@ -714,7 +758,9 @@ c         ! for all flux surfaces on mpirank=0, then broadcast results
 c         mpiworker=0
 c      endif
 
+      call tmr_start(kt_achiefn)
         call achiefn(0)  !--> if implct='enabled', calls impavnc0
+      call tmr_stop(kt_achiefn)
 
 CMPIINSERT_SEND_RECV
 c     It will send or recv data, but only in case of
@@ -799,6 +845,7 @@ CMPIINSERT_BCAST_SOURCE
 CMPIINSERT_BCAST_XLNCUR
 CMPIINSERT_BCAST_SORPW_NBI
       call cpu_time(t_after_soln) !-.-.-.-.-.-.-.-.-.-.-.-.-.
+      call tmr_start(kt_diagscal)
 
       do ll=1,ilend  ! Re-scale f if needed; 
         call tdnflxs(ll) ! determine l_,lr_, etc.
@@ -824,6 +871,7 @@ CMPIINSERT_BCAST_SORPW_NBI
         enddo ! k
       enddo ! ll
 
+      call tmr_stop(kt_diagscal)
       call cpu_time(t_after_diag1) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 
 c..................................................................
@@ -843,7 +891,9 @@ c..................................................................
             if(nefiter_(l_).ge.1) then
               nefiter_in=nefiter_(l_) ! remember the input value of nefiter.
               ! re-adjust elecfld(l_) if target current is not achieved:
+      call tmr_start(kt_efiter)
               call eflditer ! nefiter_(l_) is both in and out; now in comm.h !
+      call tmr_stop(kt_efiter)
               ! If target current is achieved, nefiter_(l_)->0 for this flux surface.
               nefiter_out=nefiter_(l_)
               nefiter_all=nefiter_all+nefiter_out 
@@ -938,6 +988,7 @@ CMPIINSERT_ENDIF_RANK
         call tdnflxs(ll) ! determine l_,lr_, etc.
         call cfpgamma ! Re-calc. Coul.Log for the new distr.func.
         do k=1,ngen  ! Compute density gains and losses, and powers.
+      call tmr_start(kt_diagcoef)
            call coefstup(k) ! To define da...df coeffs, gon(i,j), etc
            call coefmidv(da,1)
            call coefmidv(db,2)
@@ -947,12 +998,21 @@ CMPIINSERT_ENDIF_RANK
            call coefmidt(df,3)
            call coefwtj(k)
            call coefwti(k)
+      call tmr_stop(kt_diagcoef)
+      call tmr_start(kt_diagimpd)
            call diagimpd(k) !->diagentr , get sgain(1:8,k)
+      call tmr_stop(kt_diagimpd)
         enddo ! k
+      call tmr_start(kt_diagnde)
         call achiefn(1) !-> call diaggnde: <energy>, density, energy transfer
+      call tmr_stop(kt_diagnde)
         !  Write out distributions and meshes (controlled by namelist):
+      call tmr_start(kt_output)
         if (n .ge. nstop) call dskout(ll)
+      call tmr_stop(kt_output)
+      call tmr_start(kt_output)
         if (n .ge. nstop) call dsk_gr
+      call tmr_stop(kt_output)
       enddo ! ll
       !write(*,*)'tdchief-935 sum(f_),sum(f)=',sum(f_),sum(f)
       !YuP[2020-02-11] Moved the updating of profiles here,  
@@ -999,11 +1059,14 @@ c.......................................................................
           ! The radial transport (tdtr...) routines follow. Store the results
           ! of the velocity space split in fvn. Then call the transport
           ! subroutine, tdtransp.
+      call tmr_start(kt_tdtransp)
           call tdtransp
           call tdtrsavf
+      call tmr_stop(kt_tdtransp)
         else  ! (cqlpmod.eq."enabled")  CQLP:
           ! Parallel transport.
           !First compute E_n+1/2 from Poisson and modify velsou accordingly
+      call tmr_start(kt_wptrans)
           call wpelecf(2)
           !BH,YuP[2021-03-08] Presumably the usage of noffso(1,1) here
           ! is accidental.  Renaming it into n_sub_wp,
@@ -1019,6 +1082,7 @@ c.......................................................................
           !write(*,*)'tdchief-986 sum(f_),sum(f)=',sum(f_),sum(f)
           !Restore the time step:
           dtreff=dtreff*n_sub_wp !YuP/was: noffso(1,1)*dtreff
+      call tmr_stop(kt_wptrans)
         endif ! on cqlpmod
       endif  ! on transp, etc.
       endif  ! on soln_method.ne.it3drv
@@ -1041,6 +1105,7 @@ c.......................................................................
 c.......................................................................
 c     Diagnostics (if transp=enabled)
 c.......................................................................
+      call tmr_start(kt_diagtr)
       do 30 ll=1,lrors
 c......................................................................
 c     determine local variables depending on flux surface (l_, iy,..)
@@ -1112,19 +1177,24 @@ c$$$            enddo
      +          (iplot.ne.0 .or. n.ge.nstop) ) then
                 !YuP[2017-11-27] Added n.ge.nstop, similar to achiefn
 c$$$            if ( iplot.ne.0) then
+      call tmr_start(kt_plots)
               call pltmain ! and only when transp.eq."enabled" here
+      call tmr_stop(kt_plots)
             endif
           endif ! n.ge.nstop ...
 c.......................................................................
 c     write some radially dependent netcdf output, similar to pltmain.
 c.......................................................................
+      call tmr_start(kt_netcdf)
           call netcdfmain
+      call tmr_stop(kt_netcdf)
         endif !End of transp="enabled" if-block
 c......................................................................
 c     Store updated information.
 c......................................................................
         call tdtoaray
  30   continue !  ll=1,lrors
+      call tmr_stop(kt_diagtr)
 CMPIINSERT_BARRIER
  
  
@@ -1160,7 +1230,9 @@ c     compute some radial diagnostics.
 c.......................................................................
 
 c%OS  still to verify and change if cqlpmod=enabled
+      call tmr_start(kt_diagtr)
       call tddiag
+      call tmr_stop(kt_diagtr)
 
 c.......................................................................
 c     Calc fusion rates, if sigmamod=enabled
@@ -1168,7 +1240,9 @@ c.......................................................................
 
         if (sigmamod.eq."enabled" .and. msig.gt.0) then
           icall="notfrst"
+      call tmr_start(kt_fusion)
           call sigv(icall)
+      call tmr_stop(kt_fusion)
         endif ! sigmamod
 
 c.......................................................................
@@ -1190,7 +1264,9 @@ CMPIINSERT_ENDIF_RANK
             iplotsxr='no'
             if (iplt3d.ne.0 .or. n.eq.nstop .and. noplots.ne.'enabled1')
      +           iplotsxr='yes'
+      call tmr_start(kt_sxr)
             call tdsxray(icall,iplotsxr) !Soft Xray diagnostic
+      call tmr_stop(kt_sxr)
             !if(n.eq.nstop)WRITE(*,*)'tdchief/aft. tdsxray rank=',mpirank
             call tdnflxs(ilold)
          endif
@@ -1203,7 +1279,9 @@ c.......................................................................
 
         if (npa_diag.ne."disabled".and.niong.ne.0) then
            if (n.eq.nstop .or. npa_diag.eq.'ncdf_all') then 
+      call tmr_start(kt_npa)
               call tdnpadiag(icall)
+      call tmr_stop(kt_npa)
            endif   
         endif
 
@@ -1216,16 +1294,20 @@ c.......................................................................
       if ((iplt3d.ne.0 .or. n.eq.nstop).and.lrzmax .ge. 3) then
         icall="notfrst"
         if (noplots.ne."enabled1") then
+      call tmr_start(kt_plots)
           call tdpltmne
 c         if equilibrium changed during run:
 C%OS      if (eqmod.eq."enabled".and.n.ge.nstop) call tdplteq
             ! Plot the change in Total N of ptcles as a func of rho, for different time.
             call plt_fow_cons ! Can be used for ZOW
+      call tmr_stop(kt_plots)
         endif
       endif
 
       if (n.eq.nstop.and.pltra.eq."enabled") then
+      call tmr_start(kt_plots)
         call pltrun
+      call tmr_stop(kt_plots)
       endif
 
 c.......................................................................
@@ -1233,14 +1315,20 @@ c     write radial information
 c.......................................................................
       write(*,*)'tdchief/before tdoutput: iplt3d,n=',iplt3d,n
       if (iplt3d.ne.0 .or. n.eq.nstop) then
+      call tmr_start(kt_output)
         call tdoutput(2)
+      call tmr_stop(kt_output)
       endif
 
       ! f(R,Z,u,theta):  ![2023-09-26] Copied from CQL3D-FOW version
+      call tmr_start(kt_output)
       if (f4d_out.ne."disabled" .and. n.eq.nstop) call f4dwrite ![2023-09-26]
+      call tmr_stop(kt_output)
 
       ! f(pol.angle, vpar, mu) at fixed rho==f3d_rho :
+      call tmr_start(kt_output)
       if (f3d_out.ne."disabled" .and. n.eq.nstop) call f3dwrite ![2023-09-26]
+      call tmr_stop(kt_output)
 
 c.......................................................................
 c     write netCDF output file, if netcdfnm.ne."disabled"
@@ -1256,10 +1344,14 @@ CMPIINSERT_IF_RANK_EQ_0
                endif
             enddo
          endif
+      call tmr_start(kt_netcdf)
          call netcdfrw2(1)
+      call tmr_stop(kt_netcdf)
          if (urfmod.eq."enabled") then
             do krf=1,mrf !YuP:04-2010: Separate data file for each wave type krf
+      call tmr_start(kt_netcdf)
                call netcdfrf(1,krf)
+      call tmr_stop(kt_netcdf)
             enddo
          endif
       endif
@@ -1312,6 +1404,7 @@ CMPIINSERT_ENDIF_RANK
 
 CMPIINSERT_BARRIER
       call tdtloop
+      call tmr_stop(kt_step)
 
       if (n .lt. nstop) go to 10 !-> next time step
 

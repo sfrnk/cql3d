@@ -10,6 +10,7 @@ cBH171014: species for each beamline.
 c.................................................................
       include 'param.h'
       include 'frcomm.h'
+      include 'timers.h'
 CMPIINSERT_INCLUDE
 
 c     ONETWO DIVERGENCE: SEE COMMENTS AT BEGINNING OF FREYA
@@ -140,7 +141,9 @@ CMPIINSERT_IF_RANK_EQ_0
       WRITE(*,*)'frnfreya/bef.freya: kbsp,ibstart=',kbsp,ibstart
 CMPIINSERT_ENDIF_RANK
 
+      call tmr_start(kt_freya)
       call freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax,kbsp,ibstart)
+      call tmr_stop(kt_freya)
 
 CMPIINSERT_IF_RANK_EQ_0      
       WRITE(*,*) 'frnfreya: ------> Done calling freya. k=',k
@@ -178,8 +181,10 @@ c..................................................................
 c     Now determine the source arrays used in CQL3D
 c..................................................................
 
+      call tmr_start(kt_freyasou)
       call freyasou(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep,
      1  bmsprd,multiply,multiplyn,ibstart)
+      call tmr_stop(kt_freyasou)
 CMPIINSERT_IF_RANK_EQ_0
       WRITE(*,*) 'frnfreya: Done freyasou. k=',k
 CMPIINSERT_ENDIF_RANK
@@ -200,8 +205,10 @@ c..................................................................
 c..................................................................
 c     Plot the FREYA birth points.
 c..................................................................
+      call tmr_start(kt_plots)
         call frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep,
      1    nfrplt,frplt,k)
+      call tmr_stop(kt_plots)
         !YuP[2018-01-24] added species identification k
 
       enddo  !On kbsp

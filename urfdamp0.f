@@ -31,6 +31,7 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
 CMPIINSERT_INCLUDE
 
 cyup      character*8 ifirst
@@ -77,9 +78,13 @@ ccc      do 6 ll=1,lrz ! Loop over flux surfaces
       do 5 krfmode=1,mrfn ! loop over wave modes.
 ccc          call tdnflxs(lmdpln(ll)) !-> Determine l_, lr_, etc.
           if (n.gt.0 .and. urfdmp.eq."secondd") then
+      call tmr_start(kt_urfdamp2)
              call urfdamp2(krfmode)
+      call tmr_stop(kt_urfdamp2)
           else
+      call tmr_start(kt_urfdamp1)
              call urfdamp1(krfmode)
+      call tmr_stop(kt_urfdamp1)
           endif
  5    continue ! krfmode=1,mrfn ! loop over wave modes.
 ccc 6    continue ! ll

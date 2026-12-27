@@ -23,7 +23,7 @@ endif
 endif
 
 INCLUDES  = advnce.h comm.h frcomm.h frname.h frname_decl.h name.h  \
-	param.h trans.h wpadvnc.h name_decl.h mpilib.h
+	param.h trans.h wpadvnc.h name_decl.h mpilib.h timers.h
 # adc*.f are needed by ainpla.f, which calls ADCDO.
 # mpilib.f is omitted: mpi/mpins_par.f inserts newer versions of its routines.
 SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
@@ -71,7 +71,7 @@ SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	sigv5d.f sigfn.f      sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \
 	sourc0.f  sourcee.f  sourcef.f  sourceko.f sourcpwr.f   \
-	synchrad.f  tdbootst.f tdboothi.f  tdchief.f  tddiag.f  \
+	synchrad.f  timers.f  tdbootst.f tdboothi.f  tdchief.f  tddiag.f  \
 	tddsig.f  tdeqdsk.f  tdfinterp.f  tdinitl.f  tdinlegw.f  \
 	tdinterp.f  tdnflxs.f  tdnpa.f  tdnpadiag.f  tdnpa0.f  \
 	tdnpacxcs.f  tdnpalam.f  tdnpabscs.f  tdoutput.f   \

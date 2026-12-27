@@ -14,6 +14,7 @@ c     at the orbit position l=l_ and do not perform the bounce-averages.
 c..................................................................
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
 c
       data naccel/100/
       ialpha=2
@@ -679,7 +680,10 @@ CPTR<<<END PTR-BCASTCACD
 
 c     compute V_m_b in tam1(j), for given l, m and gen. species b
 c     coeff. of Legendre decomposition of f (using temp3)
+      call tmr_start(kt_cfpleg)
             call cfpleg(m,ileff,1) !-> tam1
+      call tmr_stop(kt_cfpleg)
+      call tmr_flops(kt_cfpleg,4.d0*jx*imax(ileff,lr_))
 !            do j=1,jx
 !              if((j/15)*15.eq.j)then
 !              write(*,*)' after cfpleg: m, V_m=tam1(j)=',m,tam1(j)
@@ -697,6 +701,7 @@ c     coeff. of Legendre decomposition of f (using temp3)
             tam9(1)=0.
 
 c     prepare arrays for computation of M_m, N_m, R_m and E_m
+      call tmr_start(kt_cfpint)
             do 301 j=2,jx
               jm=j-1
               tam20(j)=.5*dxm5(j)*
@@ -909,6 +914,8 @@ c.......................................................................
               tam6(j)=.5*gamma(j)*xi(j)*sgx(j)
               tam7(j)=.5*gamsqr(j)*x2i(j)*sg(j)
  350        continue
+      call tmr_stop(kt_cfpint)
+      call tmr_flops(kt_cfpint,161.d0*jx)
 
 c$$$c     sum over m
 c$$$            do 380 iii=1,imax(ileff,lr_)
@@ -932,6 +939,7 @@ c$$$ 380        continue
 c$$$c     end of loop over m
 c     sum over m: Add contribution from each m
               !Note: for CQLP, ileff= l= l_=ls_, index along s
+      call tmr_start(kt_cfpsumm)
               do 380 iii=1,imax(ileff,lr_)
                 if(symtrap.eq."enabled")then !YuP[2021-04-02] added symtrap condition
                   !Note that this skipping (goto 380)
@@ -971,9 +979,15 @@ c     sum over m: Add contribution from each m
  360            continue ! j
  370          continue ! ii
  380          continue ! iii
+      call tmr_stop(kt_cfpsumm)
+      iitmr=imax(ileff,lr_)
+      if (symtrap.eq."enabled" .and. mod(m,2).eq.1)
+     +  iitmr=min(iitmr,itl)
+      call tmr_flops(kt_cfpsumm,46.d0*(jx-1)*iitmr)
 
  400      continue ! m, starting at l 313
 
+      call tmr_start(kt_cfpbavg)
           if (madd.eq.2 .or. symtrap.ne."enabled") goto 430
 
 c     symmetrize in trap region (if symtrap.eq."enabled")
@@ -1136,6 +1150,9 @@ CPTR>>>REPLACE PTR-DSCAL2
 CPTR<<<END PTR-DSCAL2
 
  490      continue ! kk=1,ngen
+      call tmr_stop(kt_cfpbavg)
+      call tmr_flops(kt_cfpbavg,12.d0*(jx-1)*(iyh-itl)
+     +  +ngen*(16.d0*iymax*jx+24.d0*(jx-1)*imax(l,lr_)))
 
 c     end of loop over gen. species k
  500    continue ! k=1,ngen

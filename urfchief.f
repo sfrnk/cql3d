@@ -63,6 +63,7 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
 CMPIINSERT_INCLUDE
 
 c...................................................................
@@ -118,13 +119,17 @@ c...................................................................
         if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
         write(*,*)'call urfread: n, nurf=',n,nurf
         endif
+      call tmr_start(kt_urfread)
         call urfread
+      call tmr_stop(kt_urfread)
 
 c...................................................................
 c     Obtain segregation of ray data by flux surface
 c...................................................................
 
+      call tmr_start(kt_urfread)
         call urffflx
+      call tmr_stop(kt_urfread)
 
 c...................................................................
 c     Save initial power in the rays
@@ -141,15 +146,21 @@ c...................................................................
 c     Initialize Bessel function table
 c...................................................................
 
+      call tmr_start(kt_urfread)
         call urfbes
+      call tmr_stop(kt_urfread)
 
 c...................................................................
 c     Initialize packed data and do damping
 c...................................................................
 
+      call tmr_start(kt_urfpack)
         call urfpack
+      call tmr_stop(kt_urfpack)
              
+      call tmr_start(kt_urfdamp0)
         call urfdamp0(irfpwr,iopt)       
+      call tmr_stop(kt_urfdamp0)
        
       elseif (iopt .eq. 2) then
 
@@ -158,7 +169,9 @@ c     compute damping and power but do not update delpwr according
 c     to what has been absorbed before => compatible with lrz<lrzmax
 c.......................................................................
 
+      call tmr_start(kt_urfdamp0)
         call urfdamp0(irfpwr,iopt)
+      call tmr_stop(kt_urfdamp0)
 
       elseif (irfpwr.gt.0)  then
         irfpwr=irfpwr-1
@@ -167,7 +180,9 @@ c...................................................................
 c     do damping
 c...................................................................
 
+      call tmr_start(kt_urfdamp0)
         call urfdamp0(irfpwr,iopt)
+      call tmr_stop(kt_urfdamp0)
 
       elseif (irfitr1.gt.0)  then
         irfitr1=irfitr1-1
@@ -179,7 +194,9 @@ c...................................................................
 cpu      call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 cpu      write(*,*)'urfchief t2=', t_urf2-t_urf1
       
+      call tmr_start(kt_urfdamp0)
         call urfdamp0(0,iopt)
+      call tmr_stop(kt_urfdamp0)
         
 cpu      call cpu_time(t_urf3) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 cpu      write(*,*)'urfchief t3=', t_urf3-t_urf1
@@ -196,26 +213,36 @@ c...................................................................
         nraypts1=nraypts1+nrfstep2
         nraypts2=nraypts2+nrfstep2
         nraypts3=nraypts3+nrfstep2
+      call tmr_start(kt_output)
         call urfwrite
+      call tmr_stop(kt_output)
         call urfrays(initrf,nraypts1,nraypts2,nraypts3)
         if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
            write(*,*)'call urfread: n, nurf,irfitr2,irfitr3='
      +         ,n,nurf,irfitr2,irfitr3
         endif
+      call tmr_start(kt_urfread)
         call urfread
+      call tmr_stop(kt_urfread)
 
 c...................................................................
 c     Obtain re-segregation by flux surface of ray data
 c...................................................................
 
+      call tmr_start(kt_urfread)
         call urffflx
+      call tmr_stop(kt_urfread)
 
 c...................................................................
 c     Extend packed data and do damping
 c...................................................................
 
+      call tmr_start(kt_urfpack)
         call urfpack
+      call tmr_stop(kt_urfpack)
+      call tmr_start(kt_urfdamp0)
         call urfdamp0(0,iopt)
+      call tmr_stop(kt_urfdamp0)
 
       elseif(irfitr3.ge.0 .and. nrfitr3.gt.0 .and. irfitr2.gt.0)  then
         irfitr2=irfitr2-1
@@ -224,7 +251,9 @@ c...................................................................
 c     do damping
 c...................................................................
 
+      call tmr_start(kt_urfdamp0)
         call urfdamp0(0,iopt)
+      call tmr_stop(kt_urfdamp0)
       endif
 
 
@@ -234,7 +263,9 @@ c     Radial surfaces: lrz (and not lrors)
 c     Generate B,C,E and F
 c..................................................................
       call cpu_time(t_urf1) !-.-.-.-.-.-.-.-.-.-.-.-.-.
+      call tmr_start(kt_urfb0)
       call urfb0  ! YuP-110222: Now includes all lr_ internally 
+      call tmr_stop(kt_urfb0)
       call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
       
 CMPIINSERT_IF_RANK_EQ_0

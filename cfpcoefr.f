@@ -11,6 +11,7 @@ c     at the orbit position l=l_ and do not perform the bounce-averages.
 c..................................................................
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
 c
 c..................................................................
 c     These represent the derivatives of the function gamma^n alpha^m
@@ -394,7 +395,9 @@ c     zero ca, cb,.., cf  :
 c     compute V_m_b in tam1(j), for given l, m and gen. species b
 c     coeff. of Legendre decomposition of f
 
+      call tmr_start(kt_cfpleg)
             call cfpleg(m,ileff,1)
+      call tmr_stop(kt_cfpleg)
 
 c.................................................................
 c     Calculate the integrals prior to using them
@@ -405,6 +408,7 @@ c..................................................................
             ! But we assume that at v->0 all Legendre coeffs. are zero except m=0.
             ! Then, we are only interested in l2=-2,-1,0,+1. 
             ! For such l2, tam2&3(1)->0
+      call tmr_start(kt_cfpint)
             do 315 l1=-1,m+2   !!! YuP-> Was: 0,m+2
               do 316 l2=-1+l1,m+1
                 do 301 j=2,jx
@@ -781,8 +785,10 @@ c..................................................................
      *          .5*gamman(j,-1)*tam2(j)*cnorm2i)
               tam12(j)=anr1*gman(-1,2,j)*tam1(j)/cnorm2
  350        continue
+      call tmr_stop(kt_cfpint)
        
 c..................................................................
+      call tmr_start(kt_cfpsumm)
             do 380 iii=1,imax(ileff,lr_)
               do 370 ii=0,1
                 if (madd.eq.2 .and. ii.eq.0) goto 370
@@ -801,12 +807,14 @@ c..................................................................
  360            continue
  370          continue
  380        continue
+      call tmr_stop(kt_cfpsumm)
 c...................................................................
        
 !!!          pause
  
  400      continue ! m (Legendre)
 
+      call tmr_start(kt_cfpbavg)
           if (madd.eq.2 .or. symtrap.ne."enabled") goto 430
 
 c     symmetrize in trap region
@@ -939,6 +947,7 @@ cBH091031 440            continue
             call dscal(iyjx,one/satiom(kk,k),ca(1,1),1)
             call dscal(iyjx,one/satiom(kk,k),cd(1,1),1)
  490      continue
+      call tmr_stop(kt_cfpbavg)
 
 c     end of loop over gen. species k
  500    continue

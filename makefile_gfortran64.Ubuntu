@@ -12,7 +12,7 @@ NAME      = xcql3d_gfortran64
 COMPILER=	gfortran
 BUILDER=	$(COMPILER)
 INCLUDES  = advnce.h comm.h frcomm.h frname.h frname_decl.h name.h  \
-	param.h trans.h wpadvnc.h name_decl.h
+	param.h trans.h wpadvnc.h name_decl.h timers.h
 SOURCES  =	adcaut.f  adcdo.f   adce.f   adcerc.f \
 	adcfnm.f   adcout.f  adcset.f  adctip.f \
 	adcbrm.f   adcdrc.f  adcei.f   adcexc.f \
@@ -59,7 +59,7 @@ SOURCES  =	adcaut.f  adcdo.f   adce.f   adcerc.f \
         sigv5d.f sigfn.f      sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \
 	sourc0.f  sourcee.f  sourcef.f  sourceko.f sourcpwr.f   \
-	synchrad.f  tdbootst.f tdboothi.f  tdchief.f  tddiag.f  \
+	synchrad.f  timers.f  tdbootst.f tdboothi.f  tdchief.f  tddiag.f  \
 	tddsig.f  tdeqdsk.f  tdfinterp.f  tdinitl.f  tdinlegw.f  \
 	tdinterp.f  tdnflxs.f  tdnpa.f  tdnpadiag.f  tdnpa0.f  \
 	tdnpacxcs.f  tdnpalam.f  tdnpabscs.f  tdoutput.f   \

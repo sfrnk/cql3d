@@ -4,7 +4,7 @@ SHELL     = /bin/sh
 NAME      = xcql3d_gfortran64
 COMPILER=	gfortran
 BUILDER=	$(COMPILER)
-INCLUDES  = frcomm.h frname.h frname_decl.h name.h trans.h wpadvnc.h
+INCLUDES  = frcomm.h frname.h frname_decl.h name.h trans.h wpadvnc.h timers.h
 SOURCES  =   param.f03 cqcomm.f03 r8subs.f03 advnce.f03 pltmain.f03 \
 	pltdf.f03 eqrhopsi.f03 equilib.f03 \
 	impavnc0.f03  frplteq.f03 tdeqdsk.f03  \
@@ -51,7 +51,7 @@ SOURCES  =   param.f03 cqcomm.f03 r8subs.f03 advnce.f03 pltmain.f03 \
 	sigv5d.f sigfn.f sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \
 	sourc0.f  sourcee.f  sourcef.f  sourceko.f sourcpwr.f   \
-	synchrad.f  tdbootst.f tdboothi.f  tdchief.f  tddiag.f  \
+	synchrad.f  timers.f  tdbootst.f tdboothi.f  tdchief.f  tddiag.f  \
 	tddsig.f  tdfinterp.f  tdinitl.f  tdinlegw.f  \
 	tdinterp.f  tdnflxs.f  tdnpa.f  tdnpadiag.f  tdnpa0.f  \
 	tdnpacxcs.f  tdnpalam.f  tdnpabscs.f  tdoutput.f   \

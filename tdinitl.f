@@ -12,6 +12,7 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
 
       include 'name.h'
 CMPIINSERT_INCLUDE     
@@ -198,6 +199,7 @@ c.......................................................................
         ls=ls/2+1
       endif
 
+      call tmr_start(kt_iniequil)
       do 110 ll=lrzmax,1,-1
 
 c.......................................................................
@@ -234,6 +236,7 @@ c..................................................................
         call tdtoarad
 
  110  continue ! ll=lrzmax,1,-1
+      call tmr_stop(kt_iniequil)
 
 CMPIINSERT_IF_RANK_EQ_0      
       do ir=1,lrz
@@ -315,6 +318,7 @@ cl    1.1.3 First Loop over spatial variable index for which the equations
 c     will be solved to compute y-mesh on all l_ indices
 c     (this takes micxinit out of ainitial subroutine)
 c.....................................................................
+      call tmr_start(kt_inimesh)
       do 113 ll=lrors,1,-1
 
 c......................................................................
@@ -390,6 +394,7 @@ c.......................................................................
 
 c....................................................................
 c     Set some more radial mesh quantities.
+      call tmr_stop(kt_inimesh)
       call tdrmshst !must be called AFTER: aingeom,tdtoarad,micxinit,micxinil
       write(*,*)'aft tdrmshst 1'
 c....................................................................
@@ -431,6 +436,7 @@ cl    1.2 Loop over spatial variable index for which the equations will be
 c     solved. Compute initial distributions and sources etc.
 c.....................................................................
 
+      call tmr_start(kt_inisurf)
       do 120 ll=lrors,1,-1
 
 c......................................................................
@@ -466,6 +472,7 @@ c..................................................................
         call tdtoaray
         
  120  continue !ll
+      call tmr_stop(kt_inisurf)
 CMPIINSERT_BARRIER
  
 c----------------------------------------------------------------------
@@ -629,7 +636,9 @@ c..................................................................
 c..................................................................
 c     print initial output and plot equilibrium surfaces
 c..................................................................
+      call tmr_start(kt_output)
       call tdoutput(1)
+      call tmr_stop(kt_output)
       if (noplots.ne."enabled1") then
       if((eqmod.eq."enabled") .or.
      &   (eqmod.eq."disabled" .and. psimodel.eq."spline") )then

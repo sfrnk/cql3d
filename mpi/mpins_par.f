@@ -98,8 +98,11 @@ CMPIINSERT_MPIWORKER_IJ
             mpiworker=0
          endif
 CMPIINSERT_BARRIER
+      call tmr_on_barr
       call MPI_BARRIER(MPI_COMM_WORLD,mpiierr)
+      call tmr_off_barr
 CMPIINSERT_BCAST_RDC_GRID
+      call tmr_on_bcast
       call MPI_BCAST(n_uprp,1,
      +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(n_upar,1,
@@ -112,7 +115,9 @@ CMPIINSERT_BCAST_RDC_GRID
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(upar_max,1,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_RDC
+      call tmr_on_bcast
       call MPI_BCAST(rho_a,n_psi,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(uprp,n_uprp,
@@ -127,7 +132,9 @@ CMPIINSERT_BCAST_RDC
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(rdc_cqlf,n_uprp*n_upar*n_psi,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_NRAYN
+      call tmr_on_bcast
       call MPI_BCAST(nrayn,1,
      +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(nray,nmodsa,
@@ -138,12 +145,16 @@ CMPIINSERT_BCAST_NRAYN
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(omega,nmodsa,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_NRAYELTS
+      call tmr_on_bcast
       call MPI_BCAST(nrayelts,1,
      +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(nrayelt,nrayn*mrfn,
      +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_RAYS_DATA
+      call tmr_on_bcast
       call MPI_BCAST(nharm1,nmodsa,
      +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(nharms,nmodsa,
@@ -210,10 +221,14 @@ CMPIINSERT_BCAST_RAYS_DATA
      +     MPI_DOUBLE_COMPLEX,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(cwezde,nrayelts*nrayn*mrfn,
      +     MPI_DOUBLE_COMPLEX,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_DISTRIBUTION
+      call tmr_on_bcast
       call MPI_BCAST(f,iyjx2*ngen*lrors,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_COLL_COEFFS
+      call tmr_on_bcast
       call MPI_BCAST(cal,iyjx*ngen*lrors,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(cbl,iyjx*ngen*lrors,
@@ -230,13 +245,19 @@ CMPIINSERT_BCAST_COLL_COEFFS
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(ebl,iyjx*ngen*2*lrors,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_SCAL
+      call tmr_on_bcast
       call MPI_BCAST(scal,iyjx*ngen*lrors,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_VELSOU
+      call tmr_on_bcast
       call MPI_BCAST(velsou,iyjx2*ngen*(lrors+2),
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_SOURCE
+      call tmr_on_bcast
       call MPI_BCAST(source,iyjx2*ngen*lrz,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(srckotot(1:lrz),lrz,
@@ -251,15 +272,21 @@ CMPIINSERT_BCAST_SOURCE
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(jxcrit(1:ngen,1:lrz),ngen*lrz,
      +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_XLNCUR
+      call tmr_on_bcast
       call MPI_BCAST(xlncur(1:ngen,1:lrz),ngen*lrz,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(xlncurt(1:lrz),lrz,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_SORPW_NBI
+      call tmr_on_bcast
       call MPI_BCAST(sorpw_nbi(1:ngen,1:lrz),ngen*lrz,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_BCAST_ENTR
+      call tmr_on_bcast
       call MPI_BCAST(entr(k,-1,l_),1,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(entr(k,0,l_),1,
@@ -286,6 +313,7 @@ CMPIINSERT_BCAST_ENTR
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(pwrrf(1,k,l_),jx,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_IF_RANK_NE_0_RETURN
       if(mpirank.ne.0) return 
 CMPIINSERT_IF_RANK_EQ_0
@@ -295,6 +323,7 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
 CMPIINSERT_ENDIF_RANK
       endif  ! for if(mpirank.eq.***)
 CMPIINSERT_SEND_RECV
+      call tmr_on_send
       if(soln_method.eq.'direct' .and. lrzmax.gt.1) then
       ! Parallelization for the impavnc0 solver is limited 
       ! for soln_method='direct' (for now)
@@ -302,13 +331,17 @@ CMPIINSERT_SEND_RECV
          call send_data ! send or recv data on f and coll.coeffs.
       endif
       endif
+      call tmr_off_send
 CMPIINSERT_SEND_RECV_ENTR
+      call tmr_on_send
       if(mpirank.eq.0.or.mpirank.eq.mpiworker) then
          call send_entr(k,lefct) 
          !send/recv entr(k,:,l_),pwrrf,pwrrfs(:,k,l_)
       endif
+      call tmr_off_send
       
 CMPIINSERT_SEND_URFPWR
+      call tmr_on_send
 c         PRINT*,'SEND_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
          ! Count number of elements for this ray
          irayis=0 
@@ -339,8 +372,10 @@ c         PRINT*,'SEND_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
      +        MPI_COMM_WORLD,mpiierr)
 c         PRINT*,'SEND_urfpwr: krf,iray,mpirank=',krf,iray,mpirank
       !-----------------------------------------------------------
+      call tmr_off_send
       
 CMPIINSERT_RECV_URFPWR
+      call tmr_on_recv
       if(mpirank.eq.0) then !-------------------------------------------
 c         PRINT*,'recv_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
          call MPI_RECV(ipwr, nrayelts,
@@ -372,8 +407,10 @@ c         PRINT*,'recv_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
 c         PRINT*,'recv_urfpwr: mpikrf,mpiray,mpisz=',
 c     +                        mpikrf,mpiray,mpisz
       endif !-----------------------------------------------------------
+      call tmr_off_recv
       
 CMPIINSERT_BCAST_URFPWR
+      call tmr_on_bcast
       call MPI_BCAST(urfpwr,nrayelts*nrayn*mrfn,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(urfpwrc,nrayelts*nrayn*mrfn,
@@ -384,8 +421,10 @@ CMPIINSERT_BCAST_URFPWR
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(salphac,nrayelts*nrayn*mrfn,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
      
 CMPIINSERT_SEND_URFB0
+      call tmr_on_send
       if(mpirank.eq.mpiworker) then !-----------------------------------
         mpisz=iyjx*lrz ! number of elements in urfb(i,j,lr)
         call dcopy(mpisz,urfb(1,1,1,krf),1,  urfbwk(0*mpisz+1),1) !         1 : mpisz
@@ -399,7 +438,9 @@ CMPIINSERT_SEND_URFB0
      +       0, mpitag, 
      +       MPI_COMM_WORLD,mpiierr)
       endif !-----------------------------------------------------------
+      call tmr_off_send
 CMPIINSERT_RECV_URFB0
+      call tmr_on_recv
       if(mpirank.eq.0) then !-------------------------------------------
         mpisz=iyjx*lrz ! number of elements in urfb(i,j,lr)
         mpisz3=2*mpisz ! storage size for urfb,urfc
@@ -423,15 +464,19 @@ CMPIINSERT_RECV_URFB0
         enddo
         enddo ! ll
       endif !-----------------------------------------------------------
+      call tmr_off_recv
 
 CMPIINSERT_BCAST_URFB0
+      call tmr_on_bcast
       call MPI_BCAST(urfb,iyjx*lrz*mrfn,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(urfc,iyjx*lrz*mrfn,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 
 
 CMPIINSERT_SEND_EFLUXWK
+      call tmr_on_send
       if(mpirank.eq.mpiworker) then !-----------------------------------
         call dcopy(mpisz,efluxwk(1,i),1,tem2(1),1)
         mpitag= i ! i=1,lrzmax
@@ -440,7 +485,9 @@ CMPIINSERT_SEND_EFLUXWK
      +       0, mpitag, 
      +       MPI_COMM_WORLD,mpiierr)
       endif !-----------------------------------------------------------
+      call tmr_off_send
 CMPIINSERT_RECV_EFLUXWK
+      call tmr_on_recv
       if(mpirank.eq.0) then !-------------------------------------------
         call MPI_RECV(tem2, mpisz,
      +       MPI_DOUBLE_PRECISION,
@@ -450,8 +497,10 @@ CMPIINSERT_RECV_EFLUXWK
         mpil_=mpitag ! determine which radial surface sent the data
         call dcopy(mpisz,tem2(1),1,efluxwk(1,mpil_),1)
       endif !-----------------------------------------------------------
+      call tmr_off_recv
       
 CMPIINSERT_SEND_FUS
+      call tmr_on_send
       if(mpirank.eq.mpiworker) then !-----------------------------------
         mpisz=4
         call dcopy(mpisz, fuspwrv(1,lr_), 1,buff(0*mpisz+1),1)
@@ -464,7 +513,9 @@ CMPIINSERT_SEND_FUS
      +       0, mpitag, 
      +       MPI_COMM_WORLD,mpiierr)
       endif !-----------------------------------------------------------
+      call tmr_off_send
 CMPIINSERT_RECV_FUS
+      call tmr_on_recv
       if(mpirank.eq.0) then !-------------------------------------------
         mpisz=4
         call MPI_RECV(buff, mpisz*4,
@@ -478,16 +529,22 @@ CMPIINSERT_RECV_FUS
         call dcopy(mpisz, buff(2*mpisz+1),1, sigf(1,mpil_),   1)
         call dcopy(mpisz, buff(3*mpisz+1),1, sigm(1,mpil_),   1)
       endif !-----------------------------------------------------------
+      call tmr_off_recv
 
 CMPIINSERT_BCAST_EFLUX
+      call tmr_on_bcast
       call MPI_BCAST(eflux(1,nn),nena,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 
 CMPIINSERT_BCAST_EFLUX_NPA
+      call tmr_on_bcast
       call MPI_BCAST(eflux_npa(1,nn),nen_npa,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 
 CMPIINSERT_BCAST_FUS
+      call tmr_on_bcast
       call MPI_BCAST(fuspwrv(1,1),4*lrors,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(fuspwrm(1,1),4*lrors,
@@ -496,6 +553,7 @@ CMPIINSERT_BCAST_FUS
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(sigm(1,1),4*lrors,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
      
 CMPIINSERT_STARTTIME
       if(mpirank.eq.0) then
@@ -526,10 +584,12 @@ CMPIINSERT_SUB_SEND_DATA
 
       if(mpirank.eq.0) then ! receive data from other ranks
          if (.NOT.ALLOCATED(buff)) allocate(buff(mpisz))
+      call tmr_on_recv
          call MPI_RECV(buff, mpisz, 
      &        MPI_DOUBLE_PRECISION, 
      &        MPI_ANY_SOURCE, MPI_ANY_TAG, 
      &        MPI_COMM_WORLD,mpistatus,mpiierr)
+      call tmr_off_recv
          mpil_=mpistatus(MPI_TAG) ! determine which flux surface
          call dcopy(mpifsz,buff(1:mpifsz),1,           
      &     f(0:iy+1,0:jx+1,1:ngen,mpil_),1)
@@ -653,10 +713,12 @@ CMPIINSERT_SUB_SEND_ENTR
       include 'mpilib.h'
       dimension buff(1+jx)
       if(mpirank.eq.0) then ! receive data from other ranks
+      call tmr_on_recv
          call MPI_RECV(buff, 1+jx, 
      &        MPI_DOUBLE_PRECISION, 
      &        MPI_ANY_SOURCE, MPI_ANY_TAG, 
      &        MPI_COMM_WORLD,mpistatus,mpiierr)
+      call tmr_off_recv
          mpitag=mpistatus(MPI_TAG)
          lefct_=mpitag-2 ! determine which lefct was sent
          entr(k,lefct_,l_)=buff(1) ! for a given lefct
@@ -717,10 +779,12 @@ CMPIINSERT_SUB_SEND_DATA_AMPF
 
       if(mpirank.eq.0) then ! receive data from other ranks
          if (.NOT.ALLOCATED(buff)) allocate(buff(mpisz))
+      call tmr_on_recv
          call MPI_RECV(buff, mpisz, 
      &        MPI_DOUBLE_PRECISION, 
      &        MPI_ANY_SOURCE, MPI_ANY_TAG, 
      &        MPI_COMM_WORLD,mpistatus,mpiierr)
+      call tmr_off_recv
          mpil_=mpistatus(MPI_TAG) ! determine which flux surface
          call dcopy(mpif1,buff(1:mpif1),1,           
      &     fh(0:iy+1,0:jx+1,1:1,mpil_),1)
@@ -840,6 +904,7 @@ CMPIINSERT_SUB_SEND_DATA_AMPF
 CMPIINSERT_
 
 CMPIINSERT_SEND_RECV_AMPF
+      call tmr_on_send
       if(soln_method.eq.'direct' .and. lrzmax.gt.1) then
       ! Parallelization for the impavnc0 solver is limited 
       ! for soln_method='direct' (for now)
@@ -847,11 +912,21 @@ CMPIINSERT_SEND_RECV_AMPF
          call send_data_ampf ! send or recv data on fh,fg,coll.coeffs.
       endif
       endif
+      call tmr_off_send
 CMPIINSERT_
 
 CMPIINSERT_BCAST_DISTRIBUTION_AMPF
+      call tmr_on_bcast
       call MPI_BCAST(fh,iyjx2*1*lrz,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
       call MPI_BCAST(fg,iyjx2*1*lrz,
      +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
 CMPIINSERT_
+CMPIINSERT_TIMER_RANK
+      nranks=mpisize
+      myrank=mpirank
+CMPIINSERT_TIMER_GATHER
+      call MPI_GATHER(buf,5*ntimers,MPI_DOUBLE_PRECISION,
+     +     bufall,5*ntimers,MPI_DOUBLE_PRECISION,0,
+     +     MPI_COMM_WORLD,mpiierr)

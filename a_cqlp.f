@@ -245,6 +245,7 @@ c     which the code has been compiled on.
 c
 c..................................................................
 
+      include 'timers.h'
       real*4 tarray(2)
 
 CMPIINSERT_INCLUDE
@@ -260,7 +261,11 @@ CMPIINSERT_BARRIER
 
       call cpu_time(tarray(1))    !This is an f95 intrinsic subroutine
       !------------!
+      call tmr_init
+      call tmr_start(kt_total)
       call abchief !-> calls tdchief (only)
+      call tmr_stop(kt_total)
+      call tmr_report
       !------------!
       call cpu_time(tarray(2))
 

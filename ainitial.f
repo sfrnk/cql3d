@@ -10,6 +10,7 @@ c............................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
       include 'name.h'
 CMPIINSERT_INCLUDE     
 c.......................................................................
@@ -113,7 +114,9 @@ c...........................................................
 c     call driver routine which initializes analytic sources.
 c...........................................................
 
+      call tmr_start(kt_source)
       if (l_ .eq. lmdpln_) call sourcee !before[2022-02-11]
+      call tmr_stop(kt_source)
 !     In CQL3D case, lmdpln_=radial_index (which is l_ in this case),
 !     so the above condition is met at every l_;
 !     In CQLP, lmdpln_=1, while l_ is index along field line,
@@ -164,13 +167,17 @@ c.....................................................................
 c     Call plotting routine...
 c.....................................................................
 
+      call tmr_start(kt_plots)
       call pltmain
+      call tmr_stop(kt_plots)
 
 c.....................................................................
 c     print out some parameters
 c.......................................................................
 
+      call tmr_start(kt_output)
       if (lrzmax.eq.1 .and.(cqlpmod.ne."enabled")) call tdoutput(1)
+      call tmr_stop(kt_output)
       !YuP[2021-02-26] added (cqlpmod.ne."enabled") 
 
 

@@ -31,6 +31,7 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
 CMPIINSERT_INCLUDE     
  
       character cptline*80
@@ -92,7 +93,9 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
 !YuP[2020-02-11] no need in n.ne.1   if (n.ne.1 .and. nefiter.eq.1) call sourcee
       if (nefiter.eq.1) then
         !call sourcee !before [2022-02-11]
+      call tmr_start(kt_source)
         if (l_ .eq. lmdpln_) call sourcee !after[2022-02-11]
+      call tmr_stop(kt_source)
       endif
 !        if (ioutput(1).ge.2) then !YuP[2020] diagnostic printout
 !         write(*,*)'achief[89/kopt0]sourcee: xlncur(1,l_)=',
@@ -101,17 +104,23 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
       ! Note: at n=0 sourcee is called from ainitial
       ! First call to achiefn is with n=0, then advanced in tdchief.
       !generate collisional F.P. coefficients...
+      call tmr_start(kt_cfpmaxw)
        call cfpcoefc ! time-consuming calculations
+      call tmr_stop(kt_cfpmaxw)
       !call implicit time advancement routine if implct.eq."enabled"
       !write(*,*)'achiefn before impavnc0',l_
+      call tmr_start(kt_impavnc)
       if (implct .eq. "enabled") call impavnc0(kopt)
+      call tmr_stop(kt_impavnc)
       !write(*,*)'achiefn aft impavnc0',l_
 CMPIINSERT_ENDIF_RANK
 
 c...........................................................
 c     call splitting time advancement if implct = "disabled"
 c...........................................................
+      call tmr_start(kt_impavnc)
       if (implct .ne. "enabled") call exsweep
+      call tmr_stop(kt_impavnc)
       
       go to 999 !-> return/end
 
@@ -146,7 +155,9 @@ cBH131107:  NEED to check this n=0 issue.
 CMPIINSERT_IF_RANK_EQ_MPIWORKER
 
 !YuP[2020-02-11] no need in n.ne.1  if (n.ne.1 .and.(it_ampf.eq.1)) call sourcee !determine particle sources..(sourceko)
+      call tmr_start(kt_source)
         if (it_ampf.eq.1) call sourcee !determine particle sources..(sourceko)
+      call tmr_stop(kt_source)
         !YuP[2020-01] Added (it_ampf.eq.1): Reuse sources from 1st iteration.
 !         write(*,*)'achief[139/kopt3]sourcee: xlncur(1,l_)=',
 !     +    n,xlncur(1,l_)
@@ -154,10 +165,14 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
         ! First call to achiefn is with n=0, then advanced in tdchief.
         ! MPI is in ll index.
         !collisional F.P. coefficients:
+      call tmr_start(kt_cfpmaxw)
         if (it_ampf.eq.1) call cfpcoefc ! time-consuming calculations
+      call tmr_stop(kt_cfpmaxw)
         !YuP[2020-01] Added (it_ampf.eq.1): Reuse coll.coeffs from 1st iteration.
         !call implicit time advancement:
+      call tmr_start(kt_impavnc)
         if (implct .eq. "enabled") call impavnc0(kopt) ! kopt=3
+      call tmr_stop(kt_impavnc)
 cBH110309:  Restore n
 cBH110309:        n=n-1
 CMPIINSERT_ENDIF_RANK
@@ -222,16 +237,24 @@ c..................................................
       !YuP was: if (lrzmax.eq.1) then
       if (lrzmax.eq.1 .and.(cqlpmod.ne."enabled") ) then
          !YuP[2021-02-26] added (cqlpmod.ne."enabled")
+      call tmr_start(kt_output)
         if (n.eq.nstop .or. iplot.ne.0) call tdoutput(2) !here: lrzmax=1
+      call tmr_stop(kt_output)
+      call tmr_start(kt_plots)
         if (n.eq.nstop .or. iplot.ne.0) call pltmain !here: lrzmax=1
+      call tmr_stop(kt_plots)
         if (n.eq.nstop.and.pltra.eq."enabled") then
+      call tmr_start(kt_plots)
            call pltrun  !here: lrzmax=1
+      call tmr_stop(kt_plots)
         endif
 ccc        if (netcdfnm.ne."disabled" .and. nstop.ne.0) then
 ccc           call netcdfrw2(1) !YuP: Why here? Also called from tdchief
 ccc        endif
         if(n.eq.nstop) then
+      call tmr_start(kt_output)
            call dskout(l_)
+      call tmr_stop(kt_output)
            call pgend
 cBH080106           cputime=etime(tarray)
            call cpu_time(cputime)
@@ -253,12 +276,18 @@ c..................................................
          !YuP[2021-03-03] added .or.(cqlpmod.eq."enabled")
          !For CQLP, lrzmax is set to 1, but ls (where FPE is solved) is not 1
             if (n.ge.nstop) then
+      call tmr_start(kt_plots)
               call pltmain !here:(lrzmax.gt.1)or(cqlpmod.eq."enabled"), nstop
+      call tmr_stop(kt_plots)
+      call tmr_start(kt_netcdf)
               call netcdfmain
+      call tmr_stop(kt_netcdf)
               go to 999 !-> return/end
             endif
             if (iplot.ne.0) then ! iplot>0 when n=nplot(i) for some i
+      call tmr_start(kt_plots)
               call pltmain !here (lrzmax.gt.1)or(cqlpmod.eq."enabled"), n<nstop
+      call tmr_stop(kt_plots)
             endif
          endif
       endif

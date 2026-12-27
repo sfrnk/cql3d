@@ -19,6 +19,7 @@ c.................................................................
 
       include 'param.h'
       include 'comm.h'
+      include 'timers.h'
       include 'advnce.h'
 
 CMPIINSERT_INCLUDE     
@@ -433,7 +434,9 @@ c     The routine coefstup(k) adds into the above arrays all the
 c     relevant physics.
 c.................................................................
 
+      call tmr_start(kt_coefstup)
         call coefstup(k)
+      call tmr_stop(kt_coefstup)
         
 c.................................................................
 c     Determine whether matrix factorization and related space
@@ -470,6 +473,7 @@ c     which coefficient is being treated.
 c     first the velocity flux..
 c.................................................................
 
+      call tmr_start(kt_coefmid)
         call coefmidv(da,1)
         call coefmidv(db,2)
         call coefmidv(dc,3)
@@ -495,12 +499,14 @@ c.................................................................
 
         call coefwtj(k)
         call coefwti(k)
+      call tmr_stop(kt_coefmid)
         
 c.................................................................
 c     Loop-back point for eseswtch or ampfmod calculations
 c.................................................................
 
  10     continue
+      call tmr_start(kt_assemble)
 
 c.................................................................
 c     Proceed to setup coeffs and call the Gaussian elimination routine.
@@ -1942,6 +1948,7 @@ c     Thus matrix and rhs are defined
 c..................................................................
 
         endif     ! on factor
+      call tmr_stop(kt_assemble)
 
 c        write(*,*)'impavnc0:  factor =',factor
 
@@ -1961,6 +1968,7 @@ c     Add the coefficients into the above velocity space coeffs
 c..................................................................
 
         if (soln_method.eq.'it3drv' .and. ilast_lr.eq.1) then
+      call tmr_start(kt_tdtranspn)
         call tdtranspn
 
 c Use SPARSKIT (in BLASSM/blassm.f) CSR addition routine aplb,
@@ -1986,6 +1994,7 @@ c         columns in A.
         call aplb(ieq_tot,ieq_tot,1,a_csr,ja_csr,ia_csr,
      +            ar_csr,jar_csr,iar_csr,ac_csr,jac_csr,iac_csr,
      +            icsrijc,jw_ilu,ierr)
+      call tmr_stop(kt_tdtranspn)
 
 CMPIINSERT_IF_RANK_EQ_0
        WRITE(*,*)'impavnc0 aft.aplb: ieq_tot, iyjx*lrz, ierr',
@@ -2093,6 +2102,7 @@ c-YuP        write (*,*) ' ++ ILUT Preconditioner ++++ '
 c-YuP        write (*,*) ' ++ droptol =, lfil.le.n_rows_A  ++ ',droptol,lfil0
 
         call cpu_time(tm1)
+      call tmr_start(kt_ilut)
 cBH070523:  Change array input to be first element,
 cBH070523:  per compiler results for lf95 by Ershov:       
 c        call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0,droptol,
@@ -2162,6 +2172,7 @@ CMPIINSERT_ENDIF_RANK
            endif
         endif
         
+      call tmr_stop(kt_ilut)
         call cpu_time(tm(1))
         tm1= tm(1) - tm1
 c        write(*,*)'impavnc0: icount_imp, time for ilut tm1=',
@@ -2282,6 +2293,7 @@ c     Set prmres error tolerance and max iterations internally:
 
 
        call cpu_time(tm1)
+      call tmr_start(kt_gmres)
 
 c--------------------------------------------------------------
 c     call PGMRES
@@ -2332,6 +2344,7 @@ CMPIINSERT_ENDIF_RANK
           endif
        endif       
        
+      call tmr_stop(kt_gmres)
        call cpu_time(tm(1))
        tm1= tm(1) - tm1
 c       write(*,*)'impavnc0: time for pgmres tm1=',tm1
@@ -2377,8 +2390,11 @@ c          call sgbtrf(inewjx,inewjx,ml,mu,abd,md1abd,ipivot,info)
 !     &                             val_min,val_max,val_sum
 !          endif
           !write(*,*)'before dgbtrf: ml,mu,sum(abd)',ml,mu,sum(abd)
+      call tmr_start(kt_dgbtrf)
           call dgbtrf(inewjx,inewjx,ml,mu,abd(1:md1abd,1:inewjx),md1abd,
      &                ipivot(1:inewjx),info)
+      call tmr_stop(kt_dgbtrf)
+      call tmr_flops_gbtrf(kt_dgbtrf,inewjx,ml,mu,ipivot)
 !          if(sum(ipivot).lt.0)then
 !           WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd,
 !     &     sum(abd),sum(ipivot), size(abd),size(ipivot) 
@@ -2406,9 +2422,12 @@ cBH080303        tm1 = etime(tm)
         inbrhs = 1
         transpose = 'n'
 c        call sgbtrs(transpose,inewjx,ml,mu,inbrhs,abd,md1abd,ipivot
+      call tmr_start(kt_dgbtrs)
         call dgbtrs(transpose,inewjx,ml,mu,inbrhs,
      &       abd(1:md1abd,1:inewjx),md1abd,
      &       ipivot(1:inewjx),rhs(1:inewjx),inewjx,info)
+      call tmr_stop(kt_dgbtrs)
+      call tmr_flops(kt_dgbtrs,dble(inewjx)*(4.d0*ml+2.d0*mu+1.d0))
      
         if (info .ne. 0) then
           PRINT *,' warning after sgbtrs in impavnc0: info = ',info
@@ -2418,6 +2437,7 @@ c       tm1 = etime(tm) - tm1
 c       write(*,*)'impavnc0: time for dgbtrs tm1=',tm1
 
        endif  !on soln_method.eq.'direct'
+      call tmr_start(kt_unpack)
      
 
 c     Deallocate it3d related storage
@@ -2565,6 +2585,7 @@ cBH-YuP:         endif ! "scale"
 	                       !number for ll-flux surface.	
 						                 
        enddo  !  On ll ; finished with updating f
+      call tmr_stop(kt_unpack)
        
 !       WRITE(*,'(a,4i6,a)')
 !     +  'impavnc:sol.found,f updtd. Mpirank,l_,kopt,icount_ampf,factor',
