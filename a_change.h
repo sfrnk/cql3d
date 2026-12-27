@@ -12,6 +12,17 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[372] With colmodl=3, the Maxwellian species that supplies the p0
+  part of collisions of a general species with itself does not have
+  to be in the namelist anymore: if missing, it is added in ainspec
+  (ainspec_addmaxw), with the data of the general species. Results
+  are identical to those with the species in namelist. No change for
+  namelists that have it. Before, the code stopped (or, before 2022,
+  ran without these collisions). See colmodl in cqlinput_help. Also
+  corrected: for colmodl=0 and ngen>1, kfield(0) was written if only
+  some of the general species are also Maxwellian. See [SF,
+  2026-12-27]
+
 c[371] Bug fix in freya.f, zfreya.f: FREYA looked up its zones as
   uniform in sqrt(pol.flux), but for nconteq.ne."psigrid" (default)
   the profiles and cross-sections are on a grid uniform in pol.flux.

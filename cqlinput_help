@@ -1681,6 +1681,24 @@
 **    electrons. The colmodl=3 option would "see" the contribution
 **    from the background electrons as the p0'th component and the
 **    other components would come from the general species electrons.
+**        [2026-12-27] The Maxwellian species does not have to be given:
+**    for each general species k without a Maxwellian species of the 
+**    same bnumb and fmass, the code adds one with the density and 
+**    temperature data of species k (nmax is increased; see "Added 
+**    Maxwellian species" in the printout, and subroutine 
+**    ainspec_addmaxw). Same results as with the species in namelist.
+**      - The density and temperature of species k must be given in the
+**        namelist also with iprozeff.ne."disabled".
+**      - A Maxwellian species given in the namelist is used as is, 
+**        also if its density differs from species k. Then the p0
+**        component is for the density of the Maxwellian species.
+**        Example: beam ions as general and thermal ions as Maxwellian.
+**      - The added species does not follow density changes due to 
+**        sources or losses, or heating. If the general species starts
+**        with a small density and grows, the p0 part of its 
+**        self-collisions stays small: give the Maxwellian species.
+**      - To omit self-collisions, set kfield(k)="disabled" for general
+**        species k; the added species is then also disabled.
 **  colmodl=4.....(undocumented and unsupported option)
 **    default: colmodl=1
 **

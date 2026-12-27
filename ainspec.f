@@ -44,6 +44,9 @@ CMPIINSERT_INCLUDE
 
       ntotal=ngen+nmax
 
+      if (colmodl.eq.3) call ainspec_addmaxw !May increase nmax,ntotal
+                                             !SF[2026-12-27]
+
       kelecg=0
 CDIR$ NEXTSCALAR
       do 1000 k=1,ngen
@@ -173,6 +176,7 @@ CMPIINSERT_ENDIF_RANK
           !stop 'ainspec: colmodl=0'
           do kg=1,ngen ! General species list
              km=km_same(kg) !Duplicate species in Maxwellian list
+             if(km.eq.0) cycle !SF[2026-12-27] wrote to kfield(0)
              kfield(km)='disabled'
 CMPIINSERT_IF_RANK_EQ_0
              WRITE(*,*)'For km=',km,' resetting kfield(km) to disabled'
@@ -190,6 +194,7 @@ CMPIINSERT_IF_RANK_EQ_0
             WRITE(*,*)'For colmodl=3 '
             WRITE(*,*)'add Maxwellian duplicate for general species=',kg
 CMPIINSERT_ENDIF_RANK
+            !SF[2026-12-27] Should not get here: see ainspec_addmaxw
             stop 'ainspec: Add duplicate species to Maxwellian list'
           endif
         enddo
@@ -235,6 +240,148 @@ c..................................................................
 
 c=======================================================================
 c=======================================================================
+      subroutine ainspec_addmaxw
+      implicit integer (i-n), real*8 (a-h,o-z)
+
+c..................................................................
+c     SF[2026-12-27] For colmodl=3.
+c     With colmodl=3, the P_0 part of the collisions of general species 
+c     with themselves (and with each other) comes from a Maxwellian
+c     species of same kind, and is lost if there is none. Before, the
+c     user had to add it to the namelist.  Now, if a general species has
+c     no such Maxwellian species in the namelist, it is added here, with
+c     all namelist data (density, temperature,..) of the general
+c     species. This gives the same run as if it were in the namelist
+c     [with kpress(k)="disabled", to count its pressure once].
+c     If there is one in the namelist, it is used and nothing is added,
+c     also when its density is different from the general species.
+c
+c     Place in the Maxwellian list: ions go before the other Maxwellian 
+c     species, in the order of general species [needed if 
+c     iprozeff.ne."disabled", see tdxinitl], electrons go at the end.
+c     So, ions are not separated by electrons.
+c
+c     To omit self-collisions, use kfield(k)="disabled" for the general 
+c     species k: it is then also set for the added species.
+c..................................................................
+
+      include 'param.h'
+      include 'comm.h'
+CMPIINSERT_INCLUDE
+      integer kadd(ngena)
+
+      call ainspec_same !-> km_same(1:ngen), for species in namelist
+
+      do kg=1,ngen
+        kadd(kg)=0
+        if (km_same(kg).eq.0) then
+          kadd(kg)=1
+c         A species of same charge and nearly same mass (within 5%) is 
+c         probably meant to be the same. Adding one more would count
+c         self-collisions twice.
+          do km=ngen+1,ntotal
+            if (bnumb(kg).eq.bnumb(km) .and. 
+     +        abs(fmass(kg)-fmass(km)).lt.0.05*fmass(kg)) then
+CMPIINSERT_IF_RANK_EQ_0
+              WRITE(*,*)'ainspec: general species k=',kg,
+     +          ' and Maxwellian species k=',km
+              WRITE(*,*)' have same bnumb, but fmass=',
+     +          fmass(kg),fmass(km)
+              WRITE(*,*)' If it is the same species, set same fmass.'
+CMPIINSERT_ENDIF_RANK
+              stop 'ainspec: colmodl=3, check fmass of same species'
+            endif
+          enddo
+        endif
+      enddo
+
+      kpos=ngen !Position of Maxwellian for the previous general ion
+      do kg=1,ngen
+        if (kadd(kg).eq.0) then
+          if (fmass(kg).gt.1.d-27) then
+            call ainspec_same
+            kpos=max(kpos,km_same(kg))
+          endif
+          goto 10
+        endif
+        if (nmax.ge.nmaxa) then
+CMPIINSERT_IF_RANK_EQ_0
+          WRITE(*,*)'ainspec: colmodl=3 needs a Maxwellian species'//
+     +      ' for general k=',kg
+          WRITE(*,*)' but nmax would exceed nmaxa=',nmaxa
+CMPIINSERT_ENDIF_RANK
+          stop 'ainspec: colmodl=3, increase nmaxa in param.h'
+        endif
+        if (fmass(kg).gt.1.d-27) then 
+          knew=kpos+1    ! ion
+          kpos=knew
+        else
+          knew=ntotal+1  ! electron
+        endif
+        do k=ntotal,knew,-1 !Move up other species, to make place
+          call ainspec_cpnml(k,k+1)
+        enddo
+        do k=1,ntotala !Namelist data that are species indices
+          if (nkconro(k).ge.knew) nkconro(k)=nkconro(k)+1
+        enddo
+        nmax=nmax+1
+        ntotal=ntotal+1
+        call ainspec_cpnml(kg,knew)
+        kspeci(2,knew)="maxwell"
+        kpress(knew)="disabled" !Pressure is counted in general species
+CMPIINSERT_IF_RANK_EQ_0
+        WRITE(*,*)
+        WRITE(*,*)'ainspec: colmodl=3. Added Maxwellian species k=',knew
+        WRITE(*,*)' with data of general species k=',kg,'  ',
+     +    kspeci(1,kg)
+        WRITE(*,*)' Now, nmax=',nmax
+CMPIINSERT_ENDIF_RANK
+ 10     continue
+      enddo ! kg
+
+      return
+      end
+
+
+c=======================================================================
+c=======================================================================
+      subroutine ainspec_cpnml(k1,k2)
+      implicit integer (i-n), real*8 (a-h,o-z)
+
+c..................................................................
+c     SF[2026-12-27] Copy namelist data of species k1 to species k2.
+c     Has to include every namelist array with dimension ntotala
+c     [see name_decl.h], except nkconro.
+c..................................................................
+
+      include 'param.h'
+      include 'comm.h'
+
+      bnumb(k2)=bnumb(k1)
+      fmass(k2)=fmass(k1)
+      kspeci(1,k2)=kspeci(1,k1)
+      kspeci(2,k2)=kspeci(2,k1)
+      kpress(k2)=kpress(k1)
+      kfield(k2)=kfield(k1)
+      npwr(k2)=npwr(k1)
+      mpwr(k2)=mpwr(k1)
+      reden(k2,:)=reden(k1,:)
+      temp(k2,:)=temp(k1,:)
+      denpar(k2,:)=denpar(k1,:)
+      temppar(k2,:)=temppar(k1,:)
+      enein(:,k2)=enein(:,k1)
+      enein_t(:,k2,:)=enein_t(:,k1,:)
+      redenc(:,k2)=redenc(:,k1)
+      redenb(:,k2)=redenb(:,k1)
+      tempc(:,k2)=tempc(:,k1)
+      tempb(:,k2)=tempb(:,k1)
+
+      return
+      end
+
+
+c=======================================================================
+c=======================================================================
       subroutine ainspec_copy
       implicit integer (i-n), real*8 (a-h,o-z)
 
@@ -270,7 +417,8 @@ c..................................................................
                sumd=sumd+abs(reden(kg,ll)-reden(km,ll))
                sumn=sumn+abs(reden(km,ll))
             enddo
-            if(kg_copy(km).eq.0 .and. sumd.le.0.01*sumn) kg_copy(km)=kg
+            if(kg_copy(km).eq.0 .and. sumd.le.0.01*sumn .and.
+     +         .not.ANY(kg_copy(ngen+1:km).eq.kg)) kg_copy(km)=kg
          endif
       enddo
       enddo
