@@ -5,7 +5,6 @@ CMPIINSERT_START
       call MPI_COMM_SIZE(MPI_COMM_WORLD,mpisize,mpiierr)
       call MPI_COMM_RANK(MPI_COMM_WORLD,mpirank,mpiierr)
       if(mpirank.eq.0) PRINT *,'MPISIZE ===',mpisize
-      if(mpisize.le.1) stop '===   Run with number of cores >1   ==='
       !PRINT *,'Start mpirank=',mpirank
       if(mpirank.eq.0) then
          mpitime = MPI_WTIME()
@@ -21,12 +20,7 @@ CMPIINSERT_MPIWORKER
      +     ) then
          ! Parallelization for the impavnc0 solver is limited 
          ! for soln_method='direct' (for now)
-         if(mpisize.gt.1) then
-            mpiworker= MOD(ll-1,mpisize-1)+1  !1...(mpisize-1)
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(ll-1,mpisize) !SF[2026-12-27] rank 0 works too
       else
          ! In all other cases, perform calculations 
          ! for all flux surfaces on mpirank=0, then broadcast results
@@ -36,67 +30,27 @@ c      if(mpirank.eq.mpiworker) then
 c        write(*,*)'n,n_(ll),ll=',n,n_(ll),ll,' mpiworker=',mpiworker
 c      endif
 CMPIINSERT_MPIWORKER_KRF
-         if(mpisize.gt.1) then
-            mpiworker= MOD(krf-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(krf-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_IRAYKRF
       iraykrf= iray + nrayn*(krf-1) 
-         if(mpisize.gt.1) then
-            mpiworker= MOD(iraykrf-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(iraykrf-1,mpisize) !SF[2026-12-27] rank 0 works too
 c      if(mpirank.eq.mpiworker) then
 c      PRINT *,'n,iray,krf,mpiworker=',n,iray,krf,mpiworker
 c      endif
 CMPIINSERT_MPIWORKER_LFCT
-         if(mpisize.gt.1) then
-            mpiworker= MOD(lfct-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(lfct-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_L
-         if(mpisize.gt.1) then
-            mpiworker= MOD(l-1,mpisize-1)+1 ! poloidal grid
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(l-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_I
-         if(mpisize.gt.1) then
-            mpiworker= MOD(i-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(i-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_J
-         if(mpisize.gt.1) then
-            mpiworker= MOD(j-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(j-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_IV
-         if(mpisize.gt.1) then
-            mpiworker= MOD(iv-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(iv-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_IJ
          !ij= j + jx*(i-1) 
          ij= i + iy*(j-1)
-         if(mpisize.gt.1) then
-            mpiworker= MOD(ij-1,mpisize-1)+1
-         else
-            PRINT*, '------- WARNING: mpisize=1 -------'
-            mpiworker=0
-         endif
+         mpiworker= MOD(ij-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_BARRIER
       call tmr_on_barr
       call MPI_BARRIER(MPI_COMM_WORLD,mpiierr)
@@ -327,14 +281,16 @@ CMPIINSERT_SEND_RECV
       if(soln_method.eq.'direct' .and. lrzmax.gt.1) then
       ! Parallelization for the impavnc0 solver is limited 
       ! for soln_method='direct' (for now)
-      if(mpirank.eq.0.or.mpirank.eq.mpiworker) then
+      if((mpirank.eq.0.or.mpirank.eq.mpiworker)
+     +   .and.mpiworker.ne.0) then
          call send_data ! send or recv data on f and coll.coeffs.
       endif
       endif
       call tmr_off_send
 CMPIINSERT_SEND_RECV_ENTR
       call tmr_on_send
-      if(mpirank.eq.0.or.mpirank.eq.mpiworker) then
+      if((mpirank.eq.0.or.mpirank.eq.mpiworker)
+     +   .and.mpiworker.ne.0) then
          call send_entr(k,lefct) 
          !send/recv entr(k,:,l_),pwrrf,pwrrfs(:,k,l_)
       endif
@@ -342,6 +298,7 @@ CMPIINSERT_SEND_RECV_ENTR
       
 CMPIINSERT_SEND_URFPWR
       call tmr_on_send
+      if(mpirank.ne.0) then !rank 0 has the data in place
 c         PRINT*,'SEND_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
          ! Count number of elements for this ray
          irayis=0 
@@ -371,12 +328,12 @@ c         PRINT*,'SEND_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
      +        0, mpitag, 
      +        MPI_COMM_WORLD,mpiierr)
 c         PRINT*,'SEND_urfpwr: krf,iray,mpirank=',krf,iray,mpirank
-      !-----------------------------------------------------------
+      endif !-----------------------------------------------------------
       call tmr_off_send
       
 CMPIINSERT_RECV_URFPWR
       call tmr_on_recv
-      if(mpirank.eq.0) then !-------------------------------------------
+      if(mpirank.eq.0 .and. mpiworker.ne.0) then !-------------------------------------------
 c         PRINT*,'recv_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
          call MPI_RECV(ipwr, nrayelts,
      +        MPI_INTEGER1,
@@ -425,7 +382,7 @@ CMPIINSERT_BCAST_URFPWR
      
 CMPIINSERT_SEND_URFB0
       call tmr_on_send
-      if(mpirank.eq.mpiworker) then !-----------------------------------
+      if(mpirank.eq.mpiworker .and. mpirank.ne.0) then !----------------
         mpisz=iyjx*lrz ! number of elements in urfb(i,j,lr)
         call dcopy(mpisz,urfb(1,1,1,krf),1,  urfbwk(0*mpisz+1),1) !         1 : mpisz
         call dcopy(mpisz,urfc(1,1,1,krf),1,  urfbwk(1*mpisz+1),1) ! 1*mpisz+1 : 2*mpisz
@@ -441,7 +398,7 @@ CMPIINSERT_SEND_URFB0
       call tmr_off_send
 CMPIINSERT_RECV_URFB0
       call tmr_on_recv
-      if(mpirank.eq.0) then !-------------------------------------------
+      if(mpirank.eq.0 .and. mpiworker.ne.0) then !-------------------------------------------
         mpisz=iyjx*lrz ! number of elements in urfb(i,j,lr)
         mpisz3=2*mpisz ! storage size for urfb,urfc
         call MPI_RECV(urfbwk, mpisz3+2*lrz,
@@ -477,7 +434,7 @@ CMPIINSERT_BCAST_URFB0
 
 CMPIINSERT_SEND_EFLUXWK
       call tmr_on_send
-      if(mpirank.eq.mpiworker) then !-----------------------------------
+      if(mpirank.eq.mpiworker .and. mpirank.ne.0) then !----------------
         call dcopy(mpisz,efluxwk(1,i),1,tem2(1),1)
         mpitag= i ! i=1,lrzmax
         call MPI_SEND(tem2, mpisz,
@@ -488,7 +445,7 @@ CMPIINSERT_SEND_EFLUXWK
       call tmr_off_send
 CMPIINSERT_RECV_EFLUXWK
       call tmr_on_recv
-      if(mpirank.eq.0) then !-------------------------------------------
+      if(mpirank.eq.0 .and. mpiworker.ne.0) then !-------------------------------------------
         call MPI_RECV(tem2, mpisz,
      +       MPI_DOUBLE_PRECISION,
      +       MPI_ANY_SOURCE, MPI_ANY_TAG, 
@@ -501,7 +458,7 @@ CMPIINSERT_RECV_EFLUXWK
       
 CMPIINSERT_SEND_FUS
       call tmr_on_send
-      if(mpirank.eq.mpiworker) then !-----------------------------------
+      if(mpirank.eq.mpiworker .and. mpirank.ne.0) then !----------------
         mpisz=4
         call dcopy(mpisz, fuspwrv(1,lr_), 1,buff(0*mpisz+1),1)
         call dcopy(mpisz, fuspwrm(1,lr_), 1,buff(1*mpisz+1),1)
@@ -516,7 +473,7 @@ CMPIINSERT_SEND_FUS
       call tmr_off_send
 CMPIINSERT_RECV_FUS
       call tmr_on_recv
-      if(mpirank.eq.0) then !-------------------------------------------
+      if(mpirank.eq.0 .and. mpiworker.ne.0) then !-------------------------------------------
         mpisz=4
         call MPI_RECV(buff, mpisz*4,
      +       MPI_DOUBLE_PRECISION,
@@ -908,7 +865,8 @@ CMPIINSERT_SEND_RECV_AMPF
       if(soln_method.eq.'direct' .and. lrzmax.gt.1) then
       ! Parallelization for the impavnc0 solver is limited 
       ! for soln_method='direct' (for now)
-      if(mpirank.eq.0.or.mpirank.eq.mpiworker) then
+      if((mpirank.eq.0.or.mpirank.eq.mpiworker)
+     +   .and.mpiworker.ne.0) then
          call send_data_ampf ! send or recv data on fh,fg,coll.coeffs.
       endif
       endif

@@ -12,6 +12,11 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[380] MPI: rank 0 now does its share of the distributed work (flux
+  surfaces, rays, RF modes, fusion, soft X-ray, NPA, energy
+  diagnostics) instead of only collecting results. Runs with one MPI
+  rank are now possible. [SF, 2026-12-27]
+
 c[379] New option lu_method for soln_method="direct": "umfpack" uses
   the sparse LU of the UMFPACK library (lu_umfpack.f; lu_none.f if
   compiled without it), "lapack" the banded LU as before. Default
