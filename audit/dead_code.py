@@ -47,6 +47,7 @@ def code(text):
 unit = re.compile(r'^\s*(?:(?:real|integer|logical|double\s*precision|complex|character)\s*(?:\*\s*\d+)?\s+)?'
                   r'(subroutine|function|program|entry|block\s*data)\s+(\w+)', re.I)
 routines, body, owner = {}, {}, {}
+blockdata = []       # never called, but they set initial values of common blocks
 for f in src + ['mpi/mpins_par.f']:
     text = rd(f)
     cur = 'main_' if f == 'a_cqlp.f' else None
@@ -66,20 +67,22 @@ for f in src + ['mpi/mpins_par.f']:
             routines[name], owner[name] = (f, n), name
             body[name] = []
             cur = name
+            if m.group(1).lower().startswith('block'):
+                blockdata.append(name)
             continue
         if f == 'mpi/mpins_par.f' and cur is None:
             cur = 'mpi_blocks'
             routines[cur], owner[cur] = (f, 1), cur
             body.setdefault(cur, [])
-        if cur:
+        if cur and not re.match(r'\s*end\s*block', s, re.I):
             body[cur].append((n, s))
-        if re.match(r'\s*end(\s*$|\s+(subroutine|function)\b)', s, re.I) and f != 'a_cqlp.f':
+        if re.match(r'\s*end(\s*$|\s+(subroutine|function|block\s*data)\b)', s, re.I) and f != 'a_cqlp.f':
             cur = None
 
 names = set(routines)
 refs = {r: {w for _, s in b for w in re.findall(r'[a-z]\w*', re.sub(r"'[^']*'|\"[^\"]*\"", '', s).lower())
             if w in names and w != r} for r, b in body.items()}
-seen, todo = set(), ['main_', 'mpi_blocks']
+seen, todo = set(), ['main_', 'mpi_blocks'] + blockdata
 while todo:
     r = todo.pop()
     if r in seen or r not in refs:
@@ -90,6 +93,8 @@ callers = {r: [q for q in refs if r in refs[q]] for r in names}
 dead = sorted(names - seen, key=lambda r: routines[r])
 size = {r: (body[r][-1][0] - routines[r][1] + 1 if body[r] else 0) for r in names}
 print(f'{len(src)} compiled files, {len(names)} routines; {len(dead)} unreachable, {sum(size[r] for r in dead)} lines')
+print('BLOCK DATA units, kept because they initialize common blocks: '
+      + ', '.join(f'{r} ({routines[r][0]})' for r in blockdata))
 for r in dead:
     print(f'  {routines[r][0]}:{routines[r][1]} {r} ({size[r]} lines)'
           + (f'; called only by unreachable {", ".join(callers[r])}' if callers[r] else ''))
