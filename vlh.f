@@ -43,6 +43,7 @@ c
         do 30 j=1,jx
           do 20 l=1,lz
             do 10 i=1,iy
+              i0=min(i,iy+1-i) !SF[2026-12-27] for lmax(), below
               vll=x(j)*cosz(i,l,lr_)*vnorm/gamma(j)
               vprp=x(j)*sinz(i,l,lr_)*vnorm/gamma(j)
 cBH091031                 if (l.eq.lz.or.lmax(i,lr_).ne.l) then
@@ -52,18 +53,18 @@ cBH091031                    ax=(dtau(i,l,lr_)+dtau(i,l+1,lr_))/tau(i,lr_)
 cBH091031                 endif
               if (eqsym.ne."none") then !i.e. up-down symm
                  !if not bounce interval
-                 if(l.eq.lz .or. l.ne.lmax(i,lr_)) then
+                 if(l.eq.lz .or. l.ne.lmax(i0,lr_)) then
                     ax=dtau(i,l,lr_)/tau(i,lr_)
                  else !bounce interval: additional contribution
                     ax=(dtau(i,l,lr_)+dtau(i,l+1,lr_))/tau(i,lr_)
                  endif
               else    !eqsym="none"
-                 if (l.lt.lz_bmax(lr_) .and. l.eq.lmax(i,lr_))
+                 if (l.lt.lz_bmax(lr_) .and. l.eq.lmax(i0,lr_))
      +                then
                       !trapped, with tips between l and l+1 (above midplane)
                       ax=(dtau(i,l,lr_)+dtau(i,l+1,lr_))/tau(i,lr_)
                       !-YuP  Note: dtau(i,l+1,lr_)=0
-                 elseif (l.gt.lz_bmax(lr_) .and. l.eq.lmax(i+iyh,lr_))
+                 elseif (l.gt.lz_bmax(lr_).and.l.eq.lmax(i0+iyh,lr_))
      +                then
                       !trapped, with tips between l and l-1 (below midplane)     
                       ax=(dtau(i,l,lr_)+dtau(i,l-1,lr_))/tau(i,lr_) !NB:l-1
@@ -94,11 +95,12 @@ cBH091031                 endif
 
                 cqlb(i,j,indxlr_,1)=cqlb(i,j,indxlr_,1)+bqlm(i,j)*xsq(j)
      +            *sinz(i,l,lr_)**2/cosz(i,l,lr_)**2
-                cqlc(i,j,indxlr_,1)=cqlb(i,j,indxlr_,1)+bqlm(i,j)*x(j)
+                !SF[2026-12-27] Next 3: was cqlb(...)+ in rhs
+                cqlc(i,j,indxlr_,1)=cqlc(i,j,indxlr_,1)+bqlm(i,j)*x(j)
      +            *sinn(i,l_)/coss(i,l_)
-                cqle(i,j,indxlr_,1)=cqlb(i,j,indxlr_,1)+bqlm(i,j)*x(j)
+                cqle(i,j,indxlr_,1)=cqle(i,j,indxlr_,1)+bqlm(i,j)*x(j)
      +            *sinn(i,l_)**2/coss(i,l_)
-                cqlf(i,j,indxlr_,1)=cqlb(i,j,indxlr_,1)+bqlm(i,j)
+                cqlf(i,j,indxlr_,1)=cqlf(i,j,indxlr_,1)+bqlm(i,j)
      +            *cosz(i,l,lr_)**2*sinn(i,l_)
      +            /(bbpsi(l,lr_)*coss(i,l_)**2)
 
@@ -113,10 +115,18 @@ cBH091031                 endif
       do 70 j=1,jx
         do 60 i=itl,iyh
           ii=iy+1-i
-          cqlb(i,j,indxlr_,1)=   cqlb(i,j,indxlr_,1)*.5
-          cqlc(i,j,indxlr_,1)=   cqlc(i,j,indxlr_,1)*.5
-          cqle(i,j,indxlr_,1)=   cqle(i,j,indxlr_,1)*.5
-          cqlf(i,j,indxlr_,1)=   cqlf(i,j,indxlr_,1)*.5
+          !SF[2026-12-27] Average over i and ii (both directions of 
+          !motion of a trapped particle), as in vlf and urfb0. Was: 
+          !half of the value at i, correct only if there is no 
+          !diffusion at v_par<0.
+          cqlb(i,j,indxlr_,1)=
+     +         (cqlb(i,j,indxlr_,1)+cqlb(ii,j,indxlr_,1))*.5
+          cqlc(i,j,indxlr_,1)=
+     +         (cqlc(i,j,indxlr_,1)-cqlc(ii,j,indxlr_,1))*.5
+          cqle(i,j,indxlr_,1)=
+     +         (cqle(i,j,indxlr_,1)-cqle(ii,j,indxlr_,1))*.5
+          cqlf(i,j,indxlr_,1)=
+     +         (cqlf(i,j,indxlr_,1)+cqlf(ii,j,indxlr_,1))*.5
           cqlb(ii,j,indxlr_,1)=  cqlb(i,j,indxlr_,1)
           cqlc(ii,j,indxlr_,1)= -cqlc(i,j,indxlr_,1)
           cqle(ii,j,indxlr_,1)= -cqle(i,j,indxlr_,1)

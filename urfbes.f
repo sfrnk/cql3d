@@ -20,7 +20,7 @@ c..................................................................
 
       nharmx = 1
       do krf=1,mrfn
-         nharmx=MAX(nharmx,nharm(krf))
+         nharmx=MAX(nharmx,abs(nharm(krf)))
       enddo
       write(*,*)'urfbes:  Before allocation, nharmx=',nharmx
       allocate(besl(nharmx+2),STAT=istat) !-YuP->added
@@ -86,14 +86,15 @@ c..................................................................
         endif
         bsslstp(krf)=argmax/(nbssltbl-1)
         arg=0.
+        nhabs=abs(nharm(krf)) !SF[2026-12-27] for nharm<0
         do 10 i=1,nbssltbl
-          call zzbeslri(arg,nharm(krf)+2,0,besl,ncalc)
+          call zzbeslri(arg,nhabs+2,0,besl,ncalc)
 cBH150620: Having problem with bessel calc.
 cBH150620: Try letting simple accuracy loss get by ok
 cBH150620: 
-           if (ncalc.ne.nharm(krf)+2) then
-             write(*,*)'zzbeslri accuracy loss: arg,nharm(krf)+2,ncalc=' 
-     1            ,arg,nharm(krf)+2,ncalc
+           if (ncalc.ne.nhabs+2) then
+             write(*,*)'zzbeslri accuracy loss: arg,nhabs+2,ncalc=' 
+     1            ,arg,nhabs+2,ncalc
              if (ncalc.lt.0) then
                 stop ' in urfbes; ncalc.lt.0'
              endif
@@ -106,6 +107,10 @@ cBH150620:
             jbm1(i,krf)=besl(nharm(krf))
             jb0(i,krf)=besl(nharm(krf)+1)
             jbp1(i,krf)=besl(nharm(krf)+2)
+          else !SF[2026-12-27] Added nharm<0: J_(-n)=(-1)**n * J_n
+            jbm1(i,krf)=(-1)**(nhabs+1)*besl(nhabs+2)
+            jb0(i,krf)=(-1)**nhabs*besl(nhabs+1)
+            jbp1(i,krf)=(-1)**(nhabs-1)*besl(nhabs)
           endif
           arg=arg+bsslstp(krf)
  10     continue

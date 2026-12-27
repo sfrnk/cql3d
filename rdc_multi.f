@@ -489,10 +489,9 @@ c......................................................................
          med_size=2  ! number of diff coeff values on either
                      ! side of the median value.
                      ! Recommend 2 for Duu,Dup,Dpu;  4 for Dpp
-         med_size=4 ! For Dpp from DC (i.e., cqlf)
+         !SF[2026-12-27] Was: med_size=4, and med_size4 not defined
+         med_size4=4 ! For Dpp from DC (i.e., cqlf)
 
-         msp1=med_size+1
-         med_window=2*med_size+1
          allocate(rin_med(2*med_size4+1),STAT=istat)
 
          !Allocate/use ddd for coding convenience
@@ -512,6 +511,10 @@ c......................................................................
             call dcopy(n_upar*n_uprp,rdc_cqle(1,1,i_psi),1,ddd(1,1,3),1)
             call dcopy(n_upar*n_uprp,rdc_cqlf(1,1,i_psi),1,ddd(1,1,4),1)
 
+         !SF[2026-12-27] Next 2 lines moved here from above the i_psi 
+         !loop, because they are changed for kk=4 below.
+         msp1=med_size+1
+         med_window=2*med_size+1
          do kk=1,3
          do j=1,n_uprp
             do i=1,n_upar

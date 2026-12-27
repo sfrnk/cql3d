@@ -175,7 +175,7 @@ c     Fill in bessel function table.
 c..................................................................
       nharmx = 1
       do k=1,mrfn
-         nharmx=MAX(nharmx,nharm(k))
+         nharmx=MAX(nharmx,abs(nharm(k)))
       enddo
       write(*,*)'vlfsetup:  Before allocate'
       allocate(besl(nharmx+2),STAT=istat) !-YuP->added
@@ -223,9 +223,10 @@ c..................................................................
      +    n,lr_,k,bvalmin,argmax
         bsslstp(k)=argmax/(nbssltbl-1)
         arg=0.
+        nhabs=abs(nharm(k)) !SF[2026-12-27] for nharm<0
         do 30 i=1,nbssltbl
-          call zzbeslri(arg,nharm(k)+2,0,besl,ncalc)
-          if (ncalc.ne.nharm(k)+2) stop ' in vlfsetup'
+          call zzbeslri(arg,nhabs+2,0,besl,ncalc)
+          if (ncalc.ne.nhabs+2) stop ' in vlfsetup'
           if(nharm(k).eq.0)  then
             jbm1(i,k)=-besl(2)
             jb0(i,k)=besl(1)
@@ -234,6 +235,10 @@ c..................................................................
             jbm1(i,k)=besl(nharm(k))
             jb0(i,k)=besl(nharm(k)+1)
             jbp1(i,k)=besl(nharm(k)+2)
+          else !SF[2026-12-27] Added nharm<0: J_(-n)=(-1)**n * J_n
+            jbm1(i,k)=(-1)**(nhabs+1)*besl(nhabs+2)
+            jb0(i,k)=(-1)**nhabs*besl(nhabs+1)
+            jbp1(i,k)=(-1)**(nhabs-1)*besl(nhabs)
           endif
           arg=arg+bsslstp(k)
  30     continue

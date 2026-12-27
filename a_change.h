@@ -12,6 +12,15 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[375] Bug fixes in RF models: (a) vlh, vlhprprp="perp":
+  cqlc,cqle,cqlf were accumulated from cqlb. (b) vlh: trapped
+  particles now get the average of the diffusion at v_par>0 and
+  v_par<0, instead of half of the value at v_par>0. (c) urfbes,
+  vlfsetup: added Bessel functions for nharm<0 (before, endless loop
+  or no diffusion). (d) rdc_multi, rdc_clipping="enabled": med_size4
+  was not defined, and the median window was wrong from the 2nd
+  surface on, writing outside of the array. See [SF, 2026-12-27]
+
 c[374] Bug fixes: (a) coefload: the loss rate for lossmode with
   gone<0 used u instead of the speed u/gamma; changes test 5 at 1e-6
   level, matters for relativistic electrons. (b) ainpla, imp_type=7
