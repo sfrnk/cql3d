@@ -1,6 +1,8 @@
 # CQL3D audit, December 2026
 
-Branch `audit`, local. The only change to the solver source is the timers (c[365]); results are unchanged by them. No optimization, bug fix or deletion has been made.
+Branch `audit`, local. The audit itself changed only the timers (c[365]), which leave results unchanged.
+
+**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). Nothing was deleted. The findings below describe the code before these changes.
 
 | Report | Content |
 |---|---|
@@ -32,14 +34,15 @@ Branch `audit`, local. The only change to the solver source is the timers (c[365
 
 | # | Question | My recommendation |
 |---|---|---|
-| 1 | Fix the bugs before optimizing? This changes reference results. | Yes |
-| 2 | Is a new library allowed for the sparse LU (for example SuperLU, UMFPACK or MUMPS), and tuned BLAS? | Yes, with the present solver kept as an option during the transition |
-| 3 | Was leaving out the He3-T like-species collisions in the ITER run intended? | |
+| 1 | Fix the bugs before optimizing? This changes reference results. | Decided: yes. Done |
+| 2 | Is a new library allowed for the sparse LU (for example SuperLU, UMFPACK or MUMPS), and tuned BLAS? | Decided: yes, with the present solver kept as an option |
+| 3 | Was leaving out the He3-T like-species collisions in the ITER run intended? | Decided: no. The code now adds the missing species |
 | 4 | Is the doubled first half-cell in the bounce time (`taunew`, D7) wanted? | |
 | 5 | Which meaning of `fbcur` is right (D8)? | Follow cql3d-m |
 | 6 | The "your decision" list in `dead_code.md` | |
 
 ## Files that would help
+To be asked from B. Harvey and Yu. Petrov; also noted in the source (`freya.f`, `vlf.f`, `sourceko.f`, `ampfar.f`) and in `README_cql3d_tests`.
 - `g128742.00335`, the equilibrium for `cqlinput_nstx_freya`. I used another NSTX equilibrium in its place.
 - A working electron-cyclotron input for `vlfmod`, and runs with knock-on electrons, Ampere-Faraday or pellets that you trust.
 
@@ -47,6 +50,7 @@ Branch `audit`, local. The only change to the solver source is the timers (c[365
 
 ```bash
 python3 audit/run_cases.py --help                    # stage and run cases; ITER needs sample_data/iter_sn2
+python3 00_Cql3d_Regression_Tests/check_results.py DIR # pass/fail against the reference results
 python3 audit/compare_nc.py A.nc B.nc                # compare two outputs
 python3 audit/timing_report.py RUN_timing.csv        # timer table
 python3 audit/coverage.py GCNO_DIR GCDA_ROOT         # coverage, needs a --coverage build
