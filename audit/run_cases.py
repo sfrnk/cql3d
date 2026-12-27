@@ -50,6 +50,17 @@ def set_scalars(text, settings):
     return text
 
 
+def set_surfaces(text, n):
+    """Use n equally spaced flux surfaces from rho = 0.01 to 0.975."""
+    text = set_scalars(text, {'lrz': str(n)})
+    rya = [0.01 + i*(0.975 - 0.01)/(n - 1) for i in range(n)]
+    lines = [' rya(1)='] + ['  ' + ' '.join(f'{r:.8f}' for r in rya[i:i + 5])
+                            for i in range(0, n, 5)]
+    setup = text.lower().index('&setup\n')
+    end = text.lower().index('&end', setup)     # the last value in a group wins
+    return text[:end] + '\n'.join(lines).lstrip() + '\n ' + text[end:]
+
+
 def run_case(name, a, settings):
     inputs, links = CASES[name]
     d = os.path.join(a.out, 'test' + name)
@@ -74,7 +85,8 @@ def run_case(name, a, settings):
     for i, inp in enumerate(inputs):
         text = open(os.path.join(TESTS, inp), encoding='latin-1').read()
         with open(os.path.join(d, 'cqlinput'), 'w', encoding='latin-1') as f:
-            f.write(set_scalars(text, settings))
+            text = set_scalars(text, settings)
+            f.write(set_surfaces(text, a.lrz) if a.lrz else text)
         log = os.path.join(d, 'log' if len(inputs) == 1 else f'log{i + 1}')
         t = time.time()
         with open(log, 'w') as f:
@@ -97,6 +109,8 @@ def main():
     p.add_argument('--mpirun', default='mpirun.openmpi')
     p.add_argument('--cases', default=','.join(DEFAULT))
     p.add_argument('--jobs', type=int, default=1)
+    p.add_argument('--lrz', type=int, default=0,
+                   help='number of flux surfaces, equally spaced (default: as in the test)')
     p.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
     a = p.parse_args()
     a.out = os.path.abspath(a.out)
