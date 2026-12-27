@@ -397,8 +397,9 @@ c     perp. deflection time
       endif
 
 
-      lnlambda=24.-log(reden(kelec,lr)**0.5/temp(kelec,lr))
-      !YuP[2022-02-18] There is a bug in the above line -
+      !SF[2026-12-27] Added 1000., to have temperature in eV.
+      lnlambda=24.-log(reden(kelec,lr)**0.5/(temp(kelec,lr)*1000.))
+      !YuP[2022-02-18] There is a bug in the above line [now fixed] -
       !It almost matches the expression for lambda_ei in NRL
       ! (at Te > 10*Z**2) except the temperature should be in eV.
       !But in CQL3D, temp() array is in keV.

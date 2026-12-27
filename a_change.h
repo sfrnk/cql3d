@@ -12,6 +12,18 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[376] Bug fixes in transport and bootstrap current: (a) trans.h:
+  sign of the pinch term in sfu, used for the particle balance check
+  and for the flux at the edge; the balance in tdtrchk is now at
+  roundoff level (1e-13; before, of order 1). No change in the
+  solution. (b) tdtravct, pinch="case3nn" (soln_method="it3drv"):
+  removed extra h_r and added the ratio of volumes in the recursion
+  for the pinch velocity; before, the pinch had almost no effect on
+  density. (c) tdtrdfus, coll_freq: temperature in eV in the Coulomb
+  logarithm (it was about half of the correct value). (d) tdbootst
+  (jhirsh=0): nu* was too small, by about radmin[cm]**2. See [SF,
+  2026-12-27]
+
 c[375] Bug fixes in RF models: (a) vlh, vlhprprp="perp":
   cqlc,cqle,cqlf were accumulated from cqlb. (b) vlh: trapped
   particles now get the average of the diffusion at v_par>0 and

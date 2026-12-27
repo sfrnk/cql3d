@@ -11,7 +11,7 @@
       dimension workk(itlrza),d2ne(lrza),d2te(lrza),d2ti(lrza),
      &  nedrv(lrza),tedrv(lrza),tidrv(lrza),tidst(lrza),tedst(lrza),
      &  a(lrza,3),dndst(lrza),bpo(lrza),avms(lrza),pe(lrza),xi13(lrza)
-     &  ,ynue(lrza),ynui(lrza)
+     &  ,ynue(lrza),ynui(lrza),d2rg(lrza)
       data isel /0/
 !..................................................................
 !     This routine computes the bootstrap current using Hinton and
@@ -46,6 +46,7 @@
       enddo
       call coeff1(lrzmax,tr1(1),dndst,d2ne,i1p,1,workk)
       call coeff1(lrzmax,tr1(1),tedst,d2te,i1p,1,workk)
+      call coeff1(lrzmax,tr1(1),rgeom(1),d2rg,i1p,1,workk)
       itab(1)=0
       itab(2)=1
       itab(3)=0
@@ -125,10 +126,17 @@
         taui=2.08507d13*ti**1.5/(zeff4(l)*1.e+6*xlogi)
         vthe(lr_)=5.931d5*sqrt(te)   !Evidently, sqrt(2Te/me) m/sec
         vthi=1.384d4*sqrt(ti/avms(l))
-        xnue=1.e-6*twosqt*rya(l)*btor  
+        !SF[2026-12-27] Was rya(l) instead of rdrdrho in xnue and xnui.
+        ! It gave too small nu* (approximately by radmin[cm]**2): 
+        ! dpsidrho in bpo is d(psi)/d(rya), so Bpol[T]=bpo/(dr/drya),
+        ! and minor radius/Bpol= r*(dr/drya)/bpo, with r=rgeom[cm].
+        call terp1(lrzmax,tr1(1),rgeom(1),d2rg,tr1(l),1,tab,itab)
+        rdrdrho=rgeom(l)*tab(2)*.01 ![cm^2]; .01 is from tr1=rya*.01
+        xnue=1.e-6*twosqt*rdrdrho*btor  
      &    /(aspin(l)*epsqrt*bpo(l)*vthe(lr_)*taue) !YuP was rz instead of rya
 ! YuP[2019-12-12] migrated corrections from CQL3D-FOW version
-        xnui=1.e-6*twosqt*rya(l)*btor/(aspin(l)*epsqrt*bpo(l)*vthi*taui)
+        xnui=1.e-6*twosqt*rdrdrho*btor
+     &    /(aspin(l)*epsqrt*bpo(l)*vthi*taui)
         ynue(l)=xnue
         ynui(l)=xnui
 

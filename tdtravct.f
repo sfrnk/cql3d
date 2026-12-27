@@ -377,10 +377,14 @@ c..............................................................
 c     Now recursively compute the advection scale factor.
 c..............................................................
 
+       !SF[2026-12-27] tr1,tr2 include h_r and 1/dvol (in ztra, ytr 
+       !and xtr3). So, removed the extra h_r(l) in the denominator, 
+       !and added dvol(l-1)/dvol(l) to the flux through the inner 
+       !boundary of bin l.
        adv(k,1)=(tr3(1)-tr2(1))/tr1(1) 
        do l=2,lrz-1
-          adv(k,l)=(tr3(l)-tr2(l) +(tr2(l-1)+adv(k,l-1)*tr1(l-1)))
-     1         /(h_r(l)*tr1(l)) 
+          adv(k,l)=(tr3(l)-tr2(l) +(tr2(l-1)+adv(k,l-1)*tr1(l-1))
+     1         *dvol(l-1)/dvol(l))/tr1(l)
        enddo
 c         write(*,'(a,8x,a,7x,a,5x,a,5x,a,7x,a,7x,a)')
 c     +   'tdtravct: tr1','tr2','tr3','dentarget','reden','h_r','d_r'

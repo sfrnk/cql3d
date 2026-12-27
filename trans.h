@@ -56,12 +56,14 @@ c BH071109:  Removing 1./dttr for soln_method="it3drv"
      +  frn(idx(i,l+1),j,k,l+1)*vptb_(idx(i,l+1),lrindx(l)+1)
      *  *zmaxpsii(lrindx(l)+1)*(1.-dl(idx(i,l),j,k,l))
 
+c     SF[2026-12-27] Changed sign on d_r in sfu, to be consistent with
+c     xtr above (changed by BH080410), and with sfup.
       sfu(i,j,k,l)=drrt(k)*d_rr(idx(i,l),j,k,indxlr(l))
      1  *(frn(idx(i,l+1),j,k,l+1)
      1  *vptb_(idx(i,l+1),lrindx(l)+1)*zmaxpsii(lrindx(l)+1)-
      -  frn(idx(i,l),j,k,l)*
-     *  vptb_(idx(i,l),lrindx(l))*zmaxpsii(lrindx(l)))/drp5(lrindx(l))+
-     +  cvmgt(drt(k)*d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l),
+     *  vptb_(idx(i,l),lrindx(l))*zmaxpsii(lrindx(l)))/drp5(lrindx(l))-
+     -  cvmgt(drt(k)*d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l),
      ,  d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l),
      ,  difus_io(k).eq."drrdrin")
 
