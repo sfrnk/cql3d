@@ -9,6 +9,13 @@ c  *** NOTE: Bunch of write(*,*) statements related to checking
 c            out effect of taunew.  For now, use taunew="disabled".
 c            See comments in a_change.h.
 
+c  *** TEST DATA NEEDED !SF[2026-12-27] No regression test uses vlfmod.
+c            Setup with lower-hybrid-like input runs, but all attempts 
+c            for the electron cyclotron resonance stop in urfwrong(7),
+c            also with older versions. No working input is available.
+c            To do: ask B.Harvey and Yu.Petrov for a cqlinput for EC, 
+c            and add it as a test.  See audit/coverage.md.
+
 c.................................................................
 c     subroutine vlf is a  cyclotron QL model
 c     designed for electron/ion  heating and current

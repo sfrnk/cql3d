@@ -371,6 +371,15 @@ c             elecfldn(ll,nn,it+1).
 
 
 
+c  *** TEST DATA NEEDED !SF[2026-12-27] No regression test uses 
+c      ampfmod="enabled", and there is no reference run to compare with.
+c      The area element was corrected (see dlpsii in tdrmshst, and c[370]
+c      in a_change.h), so older Ampere-Faraday runs will not be 
+c      reproduced for shaped plasmas.
+c      To do: ask B.Harvey and Yu.Petrov for the input and results of a 
+c      run that is known to be correct (for example, from Harvey et al,
+c      2019), and add it as a test.  See audit/coverage.md.
+
       subroutine ampfsoln(it,nn) ! Called from tdchief 
                                  ! here nn=nonampf,...,nstop
                                  ! it=1,nampfmax

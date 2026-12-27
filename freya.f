@@ -19,6 +19,13 @@ c
 c     this subroutine calculates the particle and energy sources
 c     due to neutral beam injection.
 c
+c  *** TEST DATA NEEDED !SF[2026-12-27] The example cqlinput_nstx_freya 
+c     needs the equilibrium file g128742.00335, which is not available.
+c     It was only run with the equilibrium of another NSTX shot, so its
+c     results have not been compared with anything.
+c     To do: ask B.Harvey and Yu.Petrov for this file, and for results 
+c     of that run.  Regression test 5 does use FREYA.
+c
 c---------------------------------------------------------------------
 c     BH130329:  Adding capability to read a set of birth point files
 c                from NUBEAM, to compare with results from freya 

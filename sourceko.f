@@ -16,6 +16,13 @@ c       s is poloidal distance, and d^3 is momentum-space-per-mass
 c       volume element at given s.
 c       Numerical method in Harvey et al, Phys. of Plasmas, 2000. 
 c
+c  *** TEST DATA NEEDED !SF[2026-12-27] No regression test gets here:
+c       test 3 has knockon="enabled", but also nso=0, and then sourcee 
+c       skips all sources, including this one.
+c       To do: ask B.Harvey and Yu.Petrov for a run with knock-ons that
+c       is known to be correct, and add it as a test.
+c       See audit/coverage.md.
+c
 c.......................................................................
 c      save
       include 'param.h'
