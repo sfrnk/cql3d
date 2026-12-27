@@ -12,6 +12,11 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[367] Bug fix in netcdfrw2.f: pol, z and bbpsi were scrambled in
+  the main .nc file, for all surfaces after the first. These arrays
+  have lz+1 points since [2021-04-09], but were packed as having lz
+  points. See [SF, 2026-12-27]
+
 c[366] Bug fix in tdrmshst.f: the volume and area of the outermost
   radial bin were 4-10% too small (1% in tests 2 and 3), so volume
   integrals such as powers_int were too small. The section that sets
