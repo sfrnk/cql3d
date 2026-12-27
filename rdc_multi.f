@@ -6,6 +6,7 @@ c
 c
       include 'param.h'
       include 'comm.h'
+      integer*8 nrdcval
 CMPIINSERT_INCLUDE
 
 c     Pointers for dynamic memory allocation, local usage:
@@ -71,7 +72,8 @@ c=======================================================================
 CMPIINSERT_IF_RANK_EQ_0
 
       iunit=14
-      open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode)
+      open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode,
+     +     access='stream',form='formatted') !as needed by rdc_read
       if (kode.ne.0) then
          WRITE(*,*)
      +        'File rdcfile(krf) cannot be opened, rdcmod.ne.disabled'
@@ -179,21 +181,19 @@ c     Normalized radius rho_a, uprp, upar (normalized to input vc_cgs)
       read (iunit, 3310) (uprp(i_uprp), i_uprp = 1, n_uprp)
       read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
       
-      read (iunit, 3310) (((rdc_cqlb(i_uprp, i_upar, i_psi),
-     &     i_uprp = 1, n_uprp), i_upar = 1, n_upar),
-     &     i_psi = 1, n_psi)
+c     !SF[2026-12-27] rdc_read: same as read(iunit,3310), but faster
+      nrdcval=int(n_uprp,8)*n_upar*n_psi
+      call rdc_read(iunit,rdc_cqlb,nrdcval,kode)
+      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqlb'
  
-      read (iunit, 3310) (((rdc_cqlc(i_uprp, i_upar, i_psi),
-     &     i_uprp = 1, n_uprp), i_upar = 1, n_upar),
-     &     i_psi = 1, n_psi)
+      call rdc_read(iunit,rdc_cqlc,nrdcval,kode)
+      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqlc'
       
-      read (iunit, 3310) (((rdc_cqle(i_uprp, i_upar, i_psi),
-     &     i_uprp = 1, n_uprp), i_upar = 1, n_upar),
-     &     i_psi = 1, n_psi)
+      call rdc_read(iunit,rdc_cqle,nrdcval,kode)
+      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqle'
 
-      read (iunit, 3310) (((rdc_cqlf(i_uprp, i_upar, i_psi),
-     &     i_uprp = 1, n_uprp), i_upar = 1, n_upar),
-     &     i_psi = 1, n_psi)
+      call rdc_read(iunit,rdc_cqlf,nrdcval,kode)
+      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqlf'
 
       WRITE(*,*)'rdc_multi w format1: n_psi,rho_a',
      +          n_psi,(rho_a(i_psi),i_psi=1,n_psi)
@@ -319,7 +319,7 @@ c-3-> READ data for diff.coeffs from separate files --------------------
      +                 write(i_psi_index(1:3),'(I3)') i_psi
 
         open(unit=iunit,file='du0u0_r'//i_psi_index,status='old',
-     +       iostat=kode)
+     +       iostat=kode,access='stream',form='formatted')
         if (kode.ne.0) then
            WRITE(*,*)
      +       'File du0u0_r### for i_psi=',i_psi,' cannot be opened'
@@ -331,17 +331,18 @@ c       Normalized radius rho_a, uprp, upar (normalized to input vc_cgs)
         read (iunit, 3310) (uprp(i_uprp), i_uprp = 1,n_uprp)
         read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
       
-        read (iunit, 3310) ((rdc_cqlb(i_uprp, i_upar, i_psi),
-     &              i_uprp=1,n_uprp), i_upar=1,n_upar)
+        nrdcval=int(n_uprp,8)*n_upar
+        call rdc_read(iunit,rdc_cqlb(1,1,i_psi),nrdcval,kode)
+        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqlb'
  
-        read (iunit, 3310) ((rdc_cqlc(i_uprp, i_upar, i_psi),
-     &              i_uprp=1,n_uprp), i_upar=1,n_upar)
+        call rdc_read(iunit,rdc_cqlc(1,1,i_psi),nrdcval,kode)
+        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqlc'
       
-        read (iunit, 3310) ((rdc_cqle(i_uprp, i_upar, i_psi),
-     &              i_uprp=1,n_uprp), i_upar=1,n_upar)
+        call rdc_read(iunit,rdc_cqle(1,1,i_psi),nrdcval,kode)
+        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqle'
 
-        read (iunit, 3310) ((rdc_cqlf(i_uprp, i_upar, i_psi),
-     &              i_uprp=1,n_uprp), i_upar=1,n_upar)
+        call rdc_read(iunit,rdc_cqlf(1,1,i_psi),nrdcval,kode)
+        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqlf'
      
       ENDDO ! loop in i_psi
 

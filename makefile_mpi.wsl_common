@@ -93,7 +93,7 @@ SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	pltrstv.f  pltrun.f pltstrml.f  pltvec.f  pltvectr.f  \
 	pltvflux.f  profaxis.f  profiles.f prppr.f   \
 	prpprctr.f  psif.f  psifp.f  psifppy.f  psifpy.f  psiinv.f  \
-	r8lsode.f  r8subs.f $(BLASSRC) $(LUSRC)  rdc_multi.f rdc_bplt.f restcon.f resthks.f  \
+	r8lsode.f  r8subs.f $(BLASSRC) $(LUSRC)  rdc_multi.f rdc_read.f rdc_bplt.f restcon.f resthks.f  \
 	restvty.f  rf.f  sigalloc.f  siggy.f  sigmax.f  sigsetup.f  \
 	sigv5d.f sigfn.f      sigie.f  sigmaxwl.f   sigv.f  \
 	soucrit.f sounorm.f  soup.f  soup0.f  souplt.f   \

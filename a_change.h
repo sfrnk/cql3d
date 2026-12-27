@@ -12,6 +12,15 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[381] Speed, no change in results except roundoff: (a) cfplegm (in
+  cfpleg.f, new): Legendre coefficients of a distribution for all m
+  and l as one matrix product; used in cfpcoefn, cfpcoefr, sigv5d.
+  (b) sigv5d: fusion reaction rates as matrix products. (c)
+  sigsetup: cross-section looked up once for all Legendre orders.
+  (d) rdc_read (new): fast reader for the diffusion coefficient
+  files of rdcmod, 7 times faster than the formatted read, same
+  values. [SF, 2026-12-27]
+
 c[380] MPI: rank 0 now does its share of the distributed work (flux
   surfaces, rays, RF modes, fusion, soft X-ray, NPA, energy
   diagnostics) instead of only collecting results. Runs with one MPI

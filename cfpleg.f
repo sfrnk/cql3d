@@ -95,3 +95,69 @@ c     Note: dcofleg(imax) includes contribution up to turning point
 
       return
       end
+
+c
+c
+      subroutine cfplegm(fdist,mu1,mu2,mu3,l1,l2,vlg)
+      implicit integer (i-n), real*8 (a-h,o-z)
+
+c.......................................................................
+c     Legendre coefficients of fdist(0:iymax+1,0:jx+1), a distribution at
+c     the midplane of surface l_, for all orders m=mu1,mu2,mu3 and all
+c     poloidal positions l=l1,l2. Result in vlg(1:jx,n), where n counts
+c     over m (inner) and l (outer).
+c     Same as calling cfpleg(m,l,1) for each m and l (result in tam1),
+c     but done as one matrix product.  !SF[2026-12-27]
+c.......................................................................
+
+      include 'param.h'
+      include 'comm.h'
+      include 'timers.h'
+
+      real*8 fdist(0:iymax+1,0:jx+1),vlg(jx,*)
+      real*8, allocatable :: ww(:,:)
+
+      nlm=(l2-l1+1)*((mu2-mu1)/mu3+1)
+      if (nlm.le.0 .or. mu2.lt.mu1) return
+      call tmr_start(kt_cfpleg)
+      allocate(ww(iymax,nlm))
+      ilm=0
+      do l=l1,l2
+        iiy=iy_(l_)
+        if (cqlpmod.eq."enabled") then
+          iiy=iy_(l)
+          iend=iyh                      !all particles
+        elseif (l.eq.lz_bmax(lr_)) then
+          iend=itl                      !Bmax point: passing particles
+        else
+          iend=max(itl,imax(l,lr_))     !particles that reach l
+        endif
+        do m=mu1,mu2,mu3
+          ilm=ilm+1
+          sa=dfloat(2*m+1)*0.5
+          do i=1,iymax
+            ww(i,ilm)=zero
+          enddo
+          do i=1,iend
+            ww(i,ilm)=sa*dcofleg(i,l,m,indxlr_)
+            ww(iiy+1-i,ilm)=sa*dcofleg(iiy+1-i,l,m,indxlr_)
+          enddo
+        enddo
+      enddo
+      call dgemm('T','N',jx,nlm,iymax,one,fdist(1,1),iymax+2,ww,iymax,
+     +  zero,vlg,jx)
+      if (relativ.eq."fully") then
+        !As in cfpleg: high-m coefficients are 0 for small j
+        ilm=0
+        do l=l1,l2
+          do m=mu1,mu2,mu3
+            ilm=ilm+1
+            if (m.ge.1) vlg(1:2,ilm)=zero
+          enddo
+        enddo
+      endif
+      deallocate(ww)
+      call tmr_stop(kt_cfpleg)
+      call tmr_flops(kt_cfpleg,2.d0*iymax*jx*nlm)
+      return
+      end

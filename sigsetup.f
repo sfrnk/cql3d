@@ -5,6 +5,7 @@ c
 c
       include 'param.h'
       include 'comm.h'
+      real*8 vsig(iy)
 CMPIINSERT_INCLUDE
 
 c     Written by m.g. mccoy, revised for cql3d by bobH (dec94).
@@ -249,6 +250,13 @@ c     Loop over velocity-prime
       vicp=vicp*fact
       sqsum=xsq(jv1)+xsq(jv2)
       twoprd=-2.*x(jv1)*x(jv2)
+c     v*sigma, times weight in angle. Table look-up as in siggy. 
+c     !SF[2026-12-27] Moved out of loop over m: does not depend on m.
+      do jfee=1,iy
+        usq=max(sqsum+twoprd*temc2(jfee),zero)
+        inum=min(max(int((fi*usq+em90-elmin)/delegy+1.5),1),mtab)
+        vsig(jfee)=sqrt(usq)*svtab(inum)*temc4(jfee)
+      enddo
 
 c     Loop over Legendre polynomials
       do 90 m = 0,mmsv
@@ -265,12 +273,7 @@ c     Loop over Legendre polynomials
       endif
       if (knumb .gt. 4 .and. isigtst .eq. 1) go to 13
       do 80 jfee=1,iy
-      usq=sqsum+twoprd*temc2(jfee)
-c990131      usq=amax1(usq,0.)
-      usq=max(usq,zero)
-      egy=fi*usq
-      suc=siggy(egy)
- 80   sum1=sum1+sqrt(usq)*suc*pleg(m,jfee)*temc4(jfee)
+ 80   sum1=sum1+vsig(jfee)*pleg(m,jfee)
  13   continue
  90   tamm1(m)=sum1*vicp2*vnorm/twopi  ! m=0,mmsv
       call dcopy(mmsv+1,tamm1,1,csv(jsum,0,iq),jxis)

@@ -14,7 +14,7 @@ c..................................................................
       include 'timers.h'
 
       !SF[2026-12-27] For cfpsumlm:
-      real*8, allocatable, save :: tlm(:,:,:)
+      real*8, allocatable, save :: tlm(:,:,:),vlm(:,:)
       integer, allocatable, save :: llm(:),mlm(:)
 
 c
@@ -368,6 +368,7 @@ c.......................................................................
       if (.not.allocated(tlm)) then
         !SF[2026-12-27] Velocity-dependent factors, for cfpsumlm
         allocate(tlm(jx,lz*(mx+1),6),llm(lz*(mx+1)),mlm(lz*(mx+1)))
+        allocate(vlm(jx,lz*(mx+1)))
       endif
 
 c     loop over gen. species k, as background species
@@ -391,6 +392,14 @@ c..................................................................
             else
               call dcopy(iyjx2,f(0,0,k,l_),1,temp3(0,0),1)
             endif
+c     Legendre coefficients for all l and m !SF[2026-12-27]
+          llst=1
+          llnd=lz
+          if (cqlpmod.eq."enabled") then
+            llst=ls_
+            llnd=ls_
+          endif
+          call cfplegm(temp3,mu1,mu2,mu3,llst,llnd,vlm)
           nlm=0
 
       do 500 l=iorbstr,iorbend
@@ -402,9 +411,9 @@ c..................................................................
 c     compute V_m_b in tam1(j), for given l, m and gen. species b
 c     coeff. of Legendre decomposition of f
 
-      call tmr_start(kt_cfpleg)
-            call cfpleg(m,ileff,1)
-      call tmr_stop(kt_cfpleg)
+            do j=1,jx
+              tam1(j)=vlm(j,nlm+1) !from cfplegm
+            enddo
 
 c.................................................................
 c     Calculate the integrals prior to using them

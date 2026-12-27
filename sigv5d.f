@@ -23,6 +23,8 @@ cBH110330:  to SXR case.
 
       include 'param.h'
       include 'comm.h'
+      real*8, allocatable :: fla(:,:),flb(:,:),cfb(:,:),cfull(:,:),
+     +  suml(:)
 CMPIINSERT_INCLUDE
 
       !YuP[06-2016] Moved outside of if[] below.
@@ -36,6 +38,8 @@ CMPIINSERT_INCLUDE
         mmx1=0
       endif
 
+
+      allocate(fla(jx,lz),flb(jx,lz),cfb(jx,lz),cfull(jx,jx),suml(lz))
 
 c     Loop over nuclear reactions
       iq=0
@@ -137,53 +141,41 @@ c     Factor to account for like-like collisions (BobH:950307)
       endif
 
 
-c     Loop along field line
-      do 100 l=1,lz
-        sum=0.
-
-c     Loop over Legendre polynomials
+c     Reaction rate at each position l along field line, summed over 
+c     Legendre index l1 and over velocities jv1,jv2:
+c       sum(l)= sum[feta(jv1,l)*csv(jv1,jv2;l1)*fetb(jv2,l)], 
+c     where feta,fetb are Legendre coefficients of distributions a,b.
+c     csv is symmetric in jv1,jv2, and is stored for jv1.ge.jv2.
+c     !SF[2026-12-27] Done as matrix products; before, with loops over 
+c     jv1,jv2 for each l,l1.
+      suml=zero
       do l1=0,mmx1
-      
-      call bcast(fetb(1,l1),zero,jx)
-      call bcast(feta(1,l1),zero,jx)
-c     Copy distribution a into temp3, for cfpleg:
-c%bh      call dcopy(iyjx2,temp4,1,temp3,1)
-      call dcopy(iyjx2,temp1(0,0),1,temp3(0,0),1)
-      do 202 j=1,jx
-      tam3(j)=temp1(iy+1-imax(l,lr_),j)
-202   tam2(j)=temp1(imax(l,lr_),j)
-      call cfpleg(l1,l,1)
-      call dcopy(jx,tam1,1,feta(1,l1),1)
-
-      if (knumb .ge. 3) go to 210
-
-c%bh      call dcopy(iyjx2,temp5,1,temp3,1)
-      call dcopy(iyjx2,temp2(0,0),1,temp3(0,0),1)
-      do 201 j=1,jx
-      tam3(j)=temp2(iy+1-imax(l,lr_),j)
-      tam2(j)=temp2(imax(l,lr_),j)
-201   continue
-      call cfpleg(l1,l,1)
- 210  call dcopy(jx,tam1,1,fetb(1,l1),1)
-
-      call bcast(tam6,zero,jx)
-      do 60 jv1=1,jx
-      if (jv1 .eq. 1) go to 50
-      do 40 jv2=1,jv1-1
-      tam6(jv2)=tam6(jv2)+(feta(jv1,l1)*fetb(jv2,l1)+feta(jv2,l1)
-     1 *fetb(jv1,l1))*csv(iind(jv1)+jv2,l1,iq)
-   40 continue
-   50 sum=sum+feta(jv1,l1)*fetb(jv1,l1)*
-     1                     csv(iind(jv1)+jv1,l1,iq)
- 60   continue
-
-      do 70 jv2=2,jx
- 70   sum=sum+tam6(jv2) ! Reaction rate (n_a*n_b*<sigma*v>)
-           ! summed over Legendre indices and dual-j indices;
-           ! Units: [reactions/sec/cm^3]
-           
+        call cfplegm(temp1,l1,l1,1,1,lz,fla)
+        if (knumb.ge.3) then
+          flb=fla
+        else
+          call cfplegm(temp2,l1,l1,1,1,lz,flb)
+        endif
+        do jv1=1,jx
+          do jv2=1,jv1
+            cfull(jv2,jv1)=csv(iind(jv1)+jv2,l1,iq)
+            cfull(jv1,jv2)=cfull(jv2,jv1)
+          enddo
+        enddo
+        do jv1=2,jx  !Terms with only one of jv1,jv2 at v=0 are not used
+          cfull(1,jv1)=zero
+          cfull(jv1,1)=zero
+        enddo
+        call dgemm('N','N',jx,lz,jx,one,cfull,jx,flb,jx,zero,cfb,jx)
+        do l=1,lz
+          do jv1=1,jx
+            suml(l)=suml(l)+fla(jv1,l)*cfb(jv1,l)
+          enddo
+        enddo
       enddo ! l1 (Legendre pol. order)
 
+      do 100 l=1,lz
+        sum=suml(l)
 
 c     sum=sum*bn1*bn2   (Normalization of f in cql3d changed from cql).
 c     cql is the 1D in radius, pre-cql3d radial code.
