@@ -373,6 +373,9 @@ c......................................................................
       if (izeff.eq."backgrnd") then
         do 80 k=1,ntotal
            if (k.eq.kelecg .or. k.eq.kelecm) goto 80
+           !SF[2026-12-27] Skip Maxwellian copy of a general species;
+           !it was counted twice.
+           if (kg_copy(k).ne.0) goto 80
            xq=xq+1
            if(cqlpmod.ne."enabled")then !YuP[2021-02]
             zeff(lr_)=zeff(lr_)+bnumb(k)**2*reden(k,lr_)

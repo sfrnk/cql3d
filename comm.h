@@ -226,8 +226,15 @@ c..................................................................
      1  miyjx,ibeampon,ibeamponp
      
       !YuP[2022-05-31] Added, for handling species
-      integer, pointer :: km_same(:), kg_same(:) !(ntotal)
-      common/arrays_species_int/ km_same,kg_same
+      !km_same(kg)= Maxwellian species that is same as general species kg
+      !kg_same(km)= general species that is same as Maxwellian species km
+      !kg_copy(km)= like kg_same, but only if km also has the density
+      !   of kg, i.e. both represent same particles.  All are 0 if none.
+      !SF[2026-12-27] Now with dimension ntotala; ntotal can increase in
+      !   ainsetva. Added kg_copy.
+      integer km_same,kg_same,kg_copy
+      common/arrays_species_int/ km_same(ntotala),kg_same(ntotala),
+     1  kg_copy(ntotala)
       !YuP[2022-05-31]
 
       common

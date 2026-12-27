@@ -400,6 +400,7 @@ CMPIINSERT_IF_RANK_EQ_0
           WRITE(*,*)'ainsetva: fmass/proton_mass=',
      +                         fmass(kionm(nionm))/proton
 CMPIINSERT_ENDIF_RANK
+          call ainspec_same !Reset km_same,kg_same !SF[2026-12-27]
         elseif (ndif_bnumb.eq.2) then
           continue  
         else ! ndif_bnumb ne.1, ne.2

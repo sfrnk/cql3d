@@ -12,6 +12,17 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
+c[368] Bug fix in ainpla.f, diaggnde.f, diaggnde2.f: with
+  izeff="backgrnd", Zeff counted an ion twice if it is both general
+  and Maxwellian (test 7: Zeff=3.5 instead of 6 as in input). Added
+  ainspec_copy, which finds Maxwellian species that are only a copy
+  of a general one (same species, same input density); they are now
+  skipped. If densities differ, for example NBI ions together with a
+  thermal plasma, both are counted as before. Same correction in the
+  electron density calculation in profiles.f for
+  imp_depos_method.ne."disabled". km_same,kg_same are now updated
+  when ainsetva adds an impurity species. See [SF, 2026-12-27]
+
 c[367] Bug fix in netcdfrw2.f: pol, z and bbpsi were scrambled in
   the main .nc file, for all surfaces after the first. These arrays
   have lz+1 points since [2021-04-09], but were packed as having lz

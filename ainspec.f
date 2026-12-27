@@ -160,24 +160,7 @@ CMPIINSERT_ENDIF_RANK
       !In the list of kg (general sp.) and list of km (Maxw.sp.)
       !identify same species (in km list, the species 
       !can be repeated in case of colmodl=3 runs)
-      if(.NOT.ASSOCIATED(km_same)) then
-         allocate(km_same(1:ntotal),STAT=istat) ![2022-05]
-         km_same=0
-         allocate(kg_same(1:ntotal),STAT=istat) ![2022-05]
-         kg_same=0
-      endif
-      do kg=1,ngen ! General species list
-      do km=ngen+1,ntotal ! Maxwellian list
-         if(bnumb(kg).eq.bnumb(km))then
-         if(abs(fmass(kg)-fmass(km)).lt.1d-3*(fmass(kg)+fmass(km)))then
-              ! 'kg' and 'km' are same species.
-              km_same(kg)=km ! pointing from kg to km
-              kg_same(km)=kg ! pointing from km to kg
-         endif
-         endif
-      enddo
-      enddo
-      !If none of same-species are found, km_same and kg_same remain =0
+      call ainspec_same !-> km_same,kg_same
       
       if(colmodl.eq.0)then !Fully non-linear: there should be no duplicates
         ! of general species in km list (Maxwellian list).
@@ -212,6 +195,85 @@ CMPIINSERT_ENDIF_RANK
         enddo
       endif
       !YuP[2022-01-12] Done/Added more verification for species.
+
+      return
+      end
+
+
+c=======================================================================
+c=======================================================================
+      subroutine ainspec_same
+      implicit integer (i-n), real*8 (a-h,o-z)
+
+c..................................................................
+c     Identify same species in the general and the Maxwellian lists.
+c     If none are found, km_same and kg_same are 0.
+c     SF[2026-12-27] Separated from ainspec, to use it again after 
+c     species are added to the Maxwellian list.
+c..................................................................
+
+      include 'param.h'
+      include 'comm.h'
+
+      km_same=0
+      kg_same=0
+      do kg=1,ngen ! General species list
+      do km=ngen+1,ntotal ! Maxwellian list
+         if(bnumb(kg).eq.bnumb(km))then
+         if(abs(fmass(kg)-fmass(km)).lt.1d-3*(fmass(kg)+fmass(km)))then
+              ! 'kg' and 'km' are same species.
+              km_same(kg)=km ! pointing from kg to km
+              kg_same(km)=kg ! pointing from km to kg
+         endif
+         endif
+      enddo
+      enddo
+
+      return
+      end
+
+
+c=======================================================================
+c=======================================================================
+      subroutine ainspec_copy
+      implicit integer (i-n), real*8 (a-h,o-z)
+
+c..................................................................
+c     SF[2026-12-27] Determine which Maxwellian species are only a copy
+c     of a general species (the usual setup for colmodl=1 or 3): 
+c     same charge and mass, and same input density profile, to 1%.
+c     Such species must be counted once in sums over all ions, like
+c     Zeff.  If the density is different, for example general D from
+c     NBI together with a thermal D plasma, they are different 
+c     particles, and both are counted.
+c     Determined once, at the first call, which has to be at n=0 when 
+c     reden() is set from input for all species, i.e. before 
+c     diaggnde changes reden() of the general species.
+c..................................................................
+
+      include 'param.h'
+      include 'comm.h'
+      integer idone
+      save idone
+      data idone /0/
+
+      if(idone.eq.1) return
+      idone=1
+      kg_copy=0
+      do km=ngen+1,ntotal
+      do kg=1,ngen
+         if(bnumb(kg).eq.bnumb(km) .and.
+     +     abs(fmass(kg)-fmass(km)).lt.1d-3*(fmass(kg)+fmass(km)))then
+            sumd=zero
+            sumn=zero
+            do ll=1,lrzmax
+               sumd=sumd+abs(reden(kg,ll)-reden(km,ll))
+               sumn=sumn+abs(reden(km,ll))
+            enddo
+            if(kg_copy(km).eq.0 .and. sumd.le.0.01*sumn) kg_copy(km)=kg
+         endif
+      enddo
+      enddo
 
       return
       end

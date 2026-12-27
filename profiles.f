@@ -1028,11 +1028,15 @@ c     Renormalize densities using enescal
         ! will be calculated consistently:
         ! ne will be found from reden() of ions(kion) and from 
         ! dens_imp(kstate,lr) of additional ions (from pellet, etc.)
+        call ainspec_copy !-> kg_copy, only at first call (n=0)
         do l=1,lrz
           sum_ni_Zi=0.d0
           do k=1,ntotal ! Sum up density of ions 'k', with proper Zk
             if(k.eq.kelecg.or.k.eq.kelecm)then
               ! skip electrons
+            elseif(k.le.ngen .and. ANY(kg_copy(ngen+1:ntotal).eq.k))then
+              ! skip general ions having a Maxwellian copy, to count
+              ! them once !SF[2026-12-27]
             else ! main ions - sum them up
               sum_ni_Zi= sum_ni_Zi +reden(k,l)*bnumb(k) !from maxwellian ions
             endif

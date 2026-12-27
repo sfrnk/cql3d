@@ -69,6 +69,8 @@ c.......................................................................
 c     2. Compute radial Z-effective
 c.......................................................................
 
+      call ainspec_copy !-> kg_copy(ngen+1:ntotal) !SF[2026-12-27]
+
       if (izeff.eq."ion") then
         k1=ngen+1
       else
@@ -87,6 +89,9 @@ c.......................................................................
         xq=0.
         do 210 k=k1,ntotal
           if (k.eq.kelecg .or. k.eq.kelecm) goto 210
+          !SF[2026-12-27] Count each ion once (matters with izeff=
+          !"backgrnd"): skip Maxwellian copy of a general species.
+          if (izeff.ne."ion" .and. kg_copy(k).ne.0) goto 210
 cBobH990128          if (k.eq.izeff) goto 210
           xq=xq+1.
           if(cqlpmod.eq."enabled")then !generalized to include CQLP
