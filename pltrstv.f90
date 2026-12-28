@@ -1,5 +1,12 @@
-!
-!
+module pltrstv_mod
+  use aminmx_mod, only: aminmx
+  use pltgpcv_mod, only: gpcv2d, gswd2d
+  implicit none
+  private
+  public :: pltrstv
+
+contains
+
 subroutine pltrstv
   use input_m
   use mesh_m
@@ -10,7 +17,6 @@ subroutine pltrstv
   use equil_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: illeff, kmax, kmin
   real(dp) :: demm, emax, emin, fmax, fmin
 !
@@ -95,8 +101,6 @@ subroutine pltrstv
     RILIN=RILIN+4.
     CALL PGMTXT('B',RILIN,R40,R40,t_)
   endif
-
-
 
   CALL PGPAGE ! new page
   call PGSVP(R4P2,R4P8,R4P2,R4P7) ! (XLEFT, XRIGHT, YBOT, YTOP)!YuP[2019-10-28]
@@ -197,4 +201,6 @@ subroutine pltrstv
 
 190 continue ! skip all plots handle
   return
-end
+end subroutine pltrstv
+
+end module pltrstv_mod

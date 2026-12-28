@@ -1,5 +1,11 @@
-!
-!
+module coefsyad_mod
+  use synchrad_mod, only: synchrad
+  implicit none
+  private
+  public :: coefsyad
+
+contains
+
 subroutine coefsyad(k)
   use input_m
   use mesh_m
@@ -7,7 +13,6 @@ subroutine coefsyad(k)
   use surf_m
   use fpcoef_m
   use work_m
-  implicit none
   integer :: k
   integer :: i, j
   save
@@ -30,4 +35,6 @@ subroutine coefsyad(k)
     end do
   end do
   return
-end
+end subroutine coefsyad
+
+end module coefsyad_mod

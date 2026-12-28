@@ -1,11 +1,32 @@
+module ainitial_mod
+  use bavgmax_mod, only: bavgmax
+  use diag_mod, only: diag
+  use diagentr_mod, only: diagentr
+  use diaggnde_mod, only: diaggnde
+  use efield_mod, only: efield
+  use finit_mod, only: finit
+  use losscone_mod, only: losscone
+  use micxinim_mod, only: micxinim
+  use ntdstore_mod, only: ntdstore
+  use ownsurf_mod, only: own_diag
+  use pltmain_mod, only: pltmain
+  use restvty_mod, only: restvty
+  use sourcee_mod, only: sourcee
+  use tdoutput_mod, only: tdoutput
+  use vlf_mod, only: vlf
+  use vlh_mod, only: vlh
+  use wpvptb_mod, only: wpvptb
+  implicit none
+  private
+  public :: ainitial
 
+contains
 
 subroutine ainitial
   use input_m
   use mesh_m
   use surf_m
   use timers_m
-  implicit none
   integer :: ku
   save
 
@@ -155,6 +176,7 @@ subroutine ainitial
   call tmr_stop(kt_output)
   !YuP[2021-02-26] added (cqlpmod.ne."enabled")
 
-
   return
-end
+end subroutine ainitial
+
+end module ainitial_mod

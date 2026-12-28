@@ -1,3 +1,11 @@
+module tdinlegw_mod
+  use bcast_mod, only: bcast, ibcast
+  implicit none
+  private
+  public :: tdinlegw
+
+contains
+
 subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
   use const_m
   use input_m
@@ -7,7 +15,6 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
   use solver_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: klpar, klrad, klindxr, klmesh
   integer :: i, iend, ifirst, ig, ig0, ii, iig, iigstrt, iimax, iint, iint0, iistart, &
     ilagran, ilast, inode, inxgau, iparts, ipoints, iside, istat, m, mdxgau
@@ -266,14 +273,13 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
 !MG end added 11/13/2017
 
   return
-end
+end subroutine tdinlegw
 
 !=======================================================================
 !=======================================================================
 subroutine lagrng(pxnodes,ktotnod,kgaus,pxg,kint,kistrt,kiend,pli &
   ,klidim)
   use param_m, only: dp
-  implicit none
   integer :: ktotnod, kgaus, kint, kistrt, kiend, klidim
   integer :: i, ifirst1, ifirst2, ig, iig0, ilast1, ilast2, inode
   real(dp) :: zdenom, zxnod
@@ -324,10 +330,9 @@ subroutine lagrng(pxnodes,ktotnod,kgaus,pxg,kint,kistrt,kiend,pli &
   end do
 
   return
-end
+end subroutine lagrng
 subroutine congau(py,pyg,pygh,kpts,kgau)
   use param_m, only: dp
-  implicit none
   integer :: kpts, kgau
   integer :: i, igx, ii
   real(dp) :: zhigx
@@ -347,10 +352,9 @@ subroutine congau(py,pyg,pygh,kpts,kgau)
   end do
 
   return
-end
+end subroutine congau
 subroutine gauss(kpts,pgausx,pgaush)
   use param_m, only: dp
-  implicit none
   integer :: kpts
 !     ------------------------------------
 !
@@ -534,5 +538,7 @@ subroutine gauss(kpts,pgausx,pgaush)
   pgaush(9) =  pgaush(1)
 !
   return
-!
-end
+
+end subroutine gauss
+
+end module tdinlegw_mod

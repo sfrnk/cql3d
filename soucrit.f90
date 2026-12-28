@@ -1,5 +1,11 @@
-!
-!
+module soucrit_mod
+  use cfpgamma_mod, only: cfpgamma
+  implicit none
+  private
+  public :: soucrit
+
+contains
+
 subroutine soucrit
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine soucrit
   use diag_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: k, luf
   real(dp) :: alfa_z, fack, fack1, xcrit
 !
@@ -49,4 +54,6 @@ subroutine soucrit
     jxcrit(k,l_)=luf(xcrit,x,jx) !YuP[2021-04] (k,lr_) --> (k,l_)
   end do
   return
-end
+end subroutine soucrit
+
+end module soucrit_mod

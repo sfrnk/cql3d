@@ -1,5 +1,13 @@
-!
-!
+module wptramu_mod
+  use bcast_mod, only: bcast
+  use wpbdry_mod, only: wpbdry
+  use wpcheck_mod, only: wpcheck
+  implicit none
+  private
+  public :: wptramu
+
+contains
+
 subroutine wptramu
   use param_m
   use const_m
@@ -12,7 +20,6 @@ subroutine wptramu
   use source_m
   use trans_m
   use mpi_m
-  implicit none
   integer :: i, iband, icol, icombin, icond, ii, ii1, iic, iieff, iieff12, iils, &
     ijdiag, ijeff, ijmat, ileff, ileft, ilento, ilslen, ilsrow, im1t1m2, imend, &
     imshft1, imshft2, imstrt, ip1t1m2, ipend, ipshft1, ipshft2, ipstrt, iright, &
@@ -398,7 +405,6 @@ subroutine wptramu
 
       end do ! l
 
-
 !.......................................................................
 !l    2.3.2 Apply the boundary conditions
 !.......................................................................
@@ -591,4 +597,6 @@ subroutine wptramu
   endif
 
   return
-end
+end subroutine wptramu
+
+end module wptramu_mod

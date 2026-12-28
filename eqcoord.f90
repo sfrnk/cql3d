@@ -1,3 +1,12 @@
+module eqcoord_mod
+  use aminmx_mod, only: aminmx
+  use eqfndpsi_mod, only: eqfndpsi
+  use eqrhopsi_mod, only: eqrhopsi
+  implicit none
+  private
+  public :: eqcoord
+
+contains
 
 subroutine eqcoord
   use input_m
@@ -6,11 +15,9 @@ subroutine eqcoord
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: k, kmax, kmin
   real(dp) :: areades, psides, volum, zmaxcon1, zmincon1
   character(8) :: generate
-
 
 !..................................................................
 !     This routine controls the translation of the equilibrium psi
@@ -72,4 +79,6 @@ subroutine eqcoord
     end do
   endif
   return
-end
+end subroutine eqcoord
+
+end module eqcoord_mod

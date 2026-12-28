@@ -1,5 +1,17 @@
-!
-!
+module coefstup_mod
+  use bcast_mod, only: bcast
+  use coefefad_mod, only: coefefad
+  use coefegad_mod, only: coefegad
+  use coeffpad_mod, only: coeffpad
+  use coefload_mod, only: coefload
+  use coefrfad_mod, only: coefrfad
+  use coefsyad_mod, only: coefsyad
+  implicit none
+  private
+  public :: coefstup
+
+contains
+
 subroutine coefstup(k)
   use const_m
   use input_m
@@ -10,7 +22,6 @@ subroutine coefstup(k)
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: ifag, iperiod, is
   real(dp) :: tim1, timedf, timeon, timespn, xrf
@@ -116,4 +127,6 @@ subroutine coefstup(k)
   call bcast(cthta,zero,iymax*jx) !YuP[2021-03-11] iy-->iymax
 
   return
-end
+end subroutine coefstup
+
+end module coefstup_mod

@@ -1,5 +1,11 @@
-!
-!
+module tdtrflg_mod
+  use bcast_mod, only: bcast, ibcast
+  implicit none
+  private
+  public :: tdtrflg
+
+contains
+
 subroutine tdtrflg ! CQL3D only (not CQLP)
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine tdtrflg ! CQL3D only (not CQLP)
   use plot_m
   use trans_m
   use mpi_m
-  implicit none
   integer :: i, ii, l
 
 !..............................................................
@@ -73,4 +78,6 @@ subroutine tdtrflg ! CQL3D only (not CQLP)
   call bcast(f_vtor,one,jx*ngen*lrors*18)
 
   return
-end
+end subroutine tdtrflg
+
+end module tdtrflg_mod

@@ -1,5 +1,16 @@
-!
-!
+module tdnpa0_mod
+  use bcast_mod, only: bcast
+  use eqfpsi_mod, only: eqfpsi
+  use tdnpa_mod, only: tdnpa
+  use tdnpalam_mod, only: lam
+  use tdsetnpa_mod, only: tdsetnpa
+  use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
+  implicit none
+  private
+  public :: tdnpa0
+
+contains
+
 subroutine tdnpa0(rb,ene,icall,iplotnbi)
   use param_m
   use const_m
@@ -12,7 +23,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   use plot_m
   use sxr_m
   use work_m
-  implicit none
   integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, &
     iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, &
     nenaa, nn
@@ -93,7 +103,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !     the input variable zeff(lr_).
 !.......................................................................
 
-
   character(8) :: icall,icalls,iplotnbi
 
   real(dp),dimension(lrzmax) :: ene
@@ -131,7 +140,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   endif
 !.......................................................................
 
-
   den=(enmax_npa-enmin_npa)/(nen_npa-1.) !energy bin width(keV)
 
 !BH   Take en_() to be the center of each energy bin
@@ -149,7 +157,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
   call tdsetnpa(sigmanpa)
 
-
 !VT..............................................
 !VT....call lam subroutine to get the needed attenuation cross
 !VT    sections for NPA diagnostic
@@ -159,7 +166,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
   icalls=icall
   iistep=0
-
 
 !.......................................................................
 !*********main loop over viewing angles      ***************************
@@ -419,16 +425,11 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
 !.......................................................................
 
-
-
-
-
 !.......................................................................
 !     If non-circular:   (Only checked out implementation for NPA.)
 !.......................................................................
 
     else  ! eqmod.ne.disabled
-
 
       if ((psimag-psilim) <= zero) stop 'psimag.lt.psilim in tdnpa0'
       tr(0)=zero
@@ -686,7 +687,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
     endif
 
-
 !.......................................................................
 !     Radial bin.
 !.......................................................................
@@ -777,10 +777,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       enddo ! i=1,lrzmax
     enddo ! ien=1,nen
 
-
-
-
-
 !.......................................................................
 !     Integrate energy flux spectra from enmin_npa to enmax_npa.
 !     Assume the flux varies as exp(-e/t) between flux values,
@@ -868,4 +864,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   enddo
 
   return
-end
+end subroutine tdnpa0
+
+end module tdnpa0_mod

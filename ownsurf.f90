@@ -1,5 +1,3 @@
-!
-!
 !     Flux surfaces and MPI ranks. [SF, 2026-12-27]
 !
 !     Each surface l_ belongs to one rank, iowner(l_), which does the
@@ -13,7 +11,13 @@
 !     and own_diag. For plots and flux output rank 0 borrows the
 !     coefficients of a surface with own_swap.
 !     Without MPI the one rank owns all surfaces.
-!
+module ownsurf_mod
+  implicit none
+  private
+  public :: own_diag, own_gthr, own_swap, ownalloc
+
+contains
+
 subroutine ownsurf
 !     Set iowner, l1own, l2own. Call after inewjx_ has been set.
   use input_m
@@ -21,7 +25,6 @@ subroutine ownsurf
   use surf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: ll
   real(dp) :: wmid, wsum, wtot
   iowner=0
@@ -55,9 +58,8 @@ subroutine ownsurf
     endif
   enddo
   return
-end
-!
-!
+end subroutine ownsurf
+
 subroutine ownalloc
 !     Allocate the arrays which a rank only needs for its own surfaces.
   use const_m
@@ -67,7 +69,6 @@ subroutine ownalloc
   use dist_m
   use fpcoef_m
   use source_m
-  implicit none
   integer :: istat, l1, l2, lr1, lr2
   if (allocated(cal)) return
   call ownsurf
@@ -147,16 +148,14 @@ subroutine ownalloc
   return
 90 write(*,*)'ownalloc: not enough memory for the coefficients'
   stop 'ownalloc'
-end
-!
-!
+end subroutine ownalloc
+
 subroutine own_gthr(a,n1)
 !     Complete a(n1,lrors) on all ranks from the owners.
   use mesh_m
   use surf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: n1
   integer :: i, ll
   integer :: mcnt(0:mpisize-1),mdsp(0:mpisize-1)
@@ -172,9 +171,8 @@ subroutine own_gthr(a,n1)
   enddo
   call mpi_allgatherv_r(a,mcnt,mdsp)
   return
-end
-!
-!
+end subroutine own_gthr
+
 subroutine own_diag(la,lb)
 !     Complete the small results of the time advance (sourcee, diagscal,
 !     diagimpd) on all ranks, for all surfaces (la,lb=1,lrors) or for
@@ -187,7 +185,6 @@ subroutine own_diag(la,lb)
   use source_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: la, lb
   integer :: i, ipass, j, k, ll, lr, m, npk
   real(dp) :: xj
@@ -244,23 +241,20 @@ contains
       v=pk(m,ll)
     endif
   end subroutine pack1
-end
-!
-!
+end subroutine own_diag
+
 subroutine own_bcst(a,n1,ll)
 !     Send a(n1), for surface ll, from the owner to all ranks.
   use mesh_m
   use surf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: n1, ll
   real(dp) :: a(n1)
   call mpi_share_r(a,n1,iowner(ll))
   return
-end
-!
-!
+end subroutine own_bcst
+
 subroutine own_swap(iway)
 !     Plots and flux output are made by rank 0, one surface at a time.
 !     iway=1: rank 0 gets the coefficients of surface l_ from the owner.
@@ -276,7 +270,6 @@ subroutine own_swap(iway)
   use source_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: iway
   real(dp), dimension(:,:,:,:), allocatable, save :: &
     q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,r1,r2,r3,r4
@@ -324,4 +317,6 @@ contains
       call mpi_send_r(p(m1,m2,1,l_),nb,0,l_)
     endif
   end subroutine swap
-end
+end subroutine own_swap
+
+end module ownsurf_mod

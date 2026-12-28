@@ -1,11 +1,16 @@
-!
-!
+module eqflxavg_mod
+  use eqorbit_mod, only: eqorbit
+  implicit none
+  private
+  public :: eqflxavg, eqflxavg_lz
+
+contains
+
 subroutine eqflxavg(epsicon_,a,flxavg_,flxavgd_)
   use mesh_m
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: epsicon_, flxavg_, flxavgd_
   integer :: l
   real(dp) :: rstart, sum1, sum2, zstart
@@ -44,7 +49,6 @@ subroutine eqflxavg(epsicon_,a,flxavg_,flxavgd_)
   return
 end subroutine eqflxavg
 
-
 !==================================================================
 !==================================================================
 ! YuP[2019-12-12] migrated this subroutine from CQL3D-FOW version
@@ -55,7 +59,6 @@ subroutine eqflxavg_lz(ir,a,flxavg_,sum_a_ds_bp)
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: ir
   real(dp) :: flxavg_, sum_a_ds_bp
   integer :: l
@@ -111,3 +114,5 @@ subroutine eqflxavg_lz(ir,a,flxavg_,sum_a_ds_bp)
   sum_a_ds_bp=sum2
   return
 end subroutine eqflxavg_lz
+
+end module eqflxavg_mod

@@ -1,5 +1,11 @@
-!
-!
+module sigalloc_mod
+  use bcast_mod, only: bcast, ibcast
+  implicit none
+  private
+  public :: sigalloc
+
+contains
+
 subroutine sigalloc
   use param_m
   use const_m
@@ -8,7 +14,6 @@ subroutine sigalloc
   use surf_m
   use sigma_m
   use mpi_m
-  implicit none
   integer :: i, istat, lndumsg, lnln, lntab
 !dir$ nobounds
 
@@ -17,8 +22,6 @@ subroutine sigalloc
 !     the subroutine.
 !..................................................................
   if (lserial) write(*,*)'sigalloc:  Entering sigalloc'
-
-
 
   msig=0
   do i=1,6
@@ -57,4 +60,6 @@ subroutine sigalloc
   if (lserial) write(*,*)'sigalloc:  Leaving sigalloc'
 
   return
-end
+end subroutine sigalloc
+
+end module sigalloc_mod

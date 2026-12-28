@@ -1,8 +1,13 @@
-
 !*****************************************************************
+module sounorm_mod
+  use bcast_mod, only: bcast
+  use soup_mod, only: soup
+  implicit none
+  private
+  public :: sounorm
 
-!
-!
+contains
+
 subroutine sounorm
   use const_m
   use input_m
@@ -11,7 +16,6 @@ subroutine sounorm
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, iiy, j, k, l, m
   real(dp) :: s
   save
@@ -21,7 +25,6 @@ subroutine sounorm
 !     which allows the code to force a particular poloidal source
 !     profile. It is called only at initialization.
 !..................................................................
-
 
 !..................................................................
 !     Set a flag.
@@ -80,4 +83,6 @@ subroutine sounorm
 
   isounor=0
   return
-end
+end subroutine sounorm
+
+end module sounorm_mod

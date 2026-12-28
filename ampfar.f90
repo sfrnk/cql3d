@@ -1,3 +1,14 @@
+module ampfar_mod
+  use bcast_mod, only: bcast
+  use restcon_mod, only: restcon
+  use resthks_mod, only: resthks
+  use tdboothi_mod, only: starnue_sptz, tdboothi
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: ampfalloc, ampfdiff, ampfefldb, ampfinit, ampfsoln
+
+contains
 
 subroutine ampfarl(distn,ll, ampf_curr,ampf_energy,ampf_reden)
   use const_m
@@ -8,7 +19,6 @@ subroutine ampfarl(distn,ll, ampf_curr,ampf_energy,ampf_reden)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j
   real(dp) :: cn, hn, sn
 
@@ -84,8 +94,6 @@ subroutine ampfarl(distn,ll, ampf_curr,ampf_energy,ampf_reden)
   return
 end subroutine ampfarl
 
-
-
 subroutine ampfalloc
   use const_m
   use input_m
@@ -93,7 +101,6 @@ subroutine ampfalloc
   use surf_m
   use ampf_m
   use dist_m
-  implicit none
   integer :: istat
 
 !..............................................................
@@ -102,7 +109,6 @@ subroutine ampfalloc
 !..............................................................
 
 !.......................................................................
-
 
 !     fh and fg are the Kupfer functions. Only needed for electrons.
   if(.NOT.allocated(fh)) then
@@ -145,7 +151,6 @@ subroutine ampfalloc
   return
 end subroutine ampfalloc
 
-
 subroutine ampfinit
 ! n is not updated yet, n=0,1,...,nstop-1
 ! Called from tdchief when n+1.eq.nonampf
@@ -155,7 +160,6 @@ subroutine ampfinit
   use surf_m
   use ampf_m
   use mpi_m
-  implicit none
   integer :: it, ll, nn
 
 !..............................................................
@@ -226,9 +230,6 @@ subroutine ampfinit
   return
 end subroutine ampfinit
 
-
-
-
 subroutine ampfefldb(nn,timett)
 ! n is not updated yet, n=0,1,...,nstop-1
 ! Called from tdchief when n+1.eq.nonampf, as ampfefldb(n+1,time+dtr)
@@ -240,7 +241,6 @@ subroutine ampfefldb(nn,timett)
   use ampf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: nn
   real(dp) :: timett
   integer :: it_prev, itme, itme1, jtm, ll, niter
@@ -324,7 +324,6 @@ subroutine ampfefldb(nn,timett)
     elecfldn(lrz+1,nn,niter)=elecfldn(lrz+1,nn,0) !here: ampfefldb(nn.ge.nonampf)
   enddo
 
-
 !     Set zero iteration of elecfldn equal to previous time
 !     step radial profile, or previous iteration.
   it_prev=nampfmax ! But logically, should be the last? YuP[21-08-2017]
@@ -338,15 +337,12 @@ subroutine ampfefldb(nn,timett)
     delecfld0n(ll,nn,1)=zero
   enddo
 
-
   return
 end subroutine ampfefldb
-
 
 subroutine ampfdiff(iflag)
   use mesh_m
   use surf_m
-  implicit none
   integer :: iflag
 
 !     No real test here, to start with.
@@ -357,8 +353,6 @@ subroutine ampfdiff(iflag)
 
   return
 end subroutine ampfdiff
-
-
 
 !  *** TEST DATA NEEDED !SF[2026-12-27] No regression test uses
 !      ampfmod="enabled", and there is no reference run to compare with.
@@ -384,7 +378,6 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
   use mpi_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: it, nn
   integer :: info, ll, lll, llp
   real(dp) :: ampftmp, dldl, elec_cgs, factor1, one_cr, rho12, rho22, starnue_save, &
@@ -573,7 +566,6 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
     enddo ! lll
   endif !(it.gt.1) !YuP[2019-12-18] Form jbs[n+1]-jbs[n] , etc
 
-
   one_cr= one/(clight*rmag) !YuP[2019-12-18] Combined factors
   do ll=1,lrz ! == l index in notes
 !        BH140302: adjusting - to +, and back
@@ -703,3 +695,5 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
 
   return
 end subroutine ampfsoln
+
+end module ampfar_mod

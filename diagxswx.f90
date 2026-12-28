@@ -1,5 +1,18 @@
-!
-!
+module diagxswx_mod
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefstup_mod, only: coefstup
+  use diagdens_mod, only: diagdens
+  use diagentr_mod, only: diagentr, gfu
+  implicit none
+  private
+  public :: diagxswx
+
+contains
+
 subroutine diagxswx(k)
   use const_m
   use input_m
@@ -13,10 +26,9 @@ subroutine diagxswx(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j, lefct
-  real(dp) :: eline, gfu, xline, xmidp, yline, ymidd
+  real(dp) :: eline, xline, xmidp, yline, ymidd
   save
 
 !..................................................................
@@ -167,4 +179,6 @@ subroutine diagxswx(k)
   yline=yline*one_
 500 continue
   return
-end
+end subroutine diagxswx
+
+end module diagxswx_mod

@@ -1,5 +1,10 @@
-!
-!
+module wptrmuy_mod
+  implicit none
+  private
+  public :: wptrmuy
+
+contains
+
 subroutine wptrmuy
 !Called from tdinitl when  cqlpmod.eq."enabled"
 !  .and. meshy.eq."fixed_mu" .and. tfac.lt.0.0
@@ -11,7 +16,6 @@ subroutine wptrmuy
   use cqlp_m
   use solver_m
   use mpi_m
-  implicit none
   integer :: i, iextra, ii, ilmax, ilshalf, itrap, iyhtr, iypass, l, ll, lmindy
   real(dp) :: zdmumax, zdmupas, zrat, ztfac
 
@@ -119,4 +123,6 @@ subroutine wptrmuy
   endif
 
   return
-end
+end subroutine wptrmuy
+
+end module wptrmuy_mod

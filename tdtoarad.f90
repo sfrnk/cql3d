@@ -1,5 +1,10 @@
-!
-!
+module tdtoarad_mod
+  implicit none
+  private
+  public :: tdtoarad
+
+contains
+
 subroutine tdtoarad
   use const_m
   use input_m
@@ -8,7 +13,6 @@ subroutine tdtoarad
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: k, m, numsrce
   real(dp) :: phot
 
@@ -18,7 +22,6 @@ subroutine tdtoarad
 !     l_      : spatial variable index
 !     lmdpln_ : midplane at l_=lmdpln_
 !
-
 
 !..................................................................
 !     BH091022:  Looks like a somewhat orphaned idea.  The "-z"
@@ -42,7 +45,6 @@ subroutine tdtoarad
 !     curr(m)tpz(lr_) is curr(m)tz plus the electron contribution to
 !     the current.
 !..................................................................
-
 
   do k=1,ngen
     if (nso > 0) then
@@ -94,4 +96,6 @@ subroutine tdtoarad
   rpconz(lr_)=rpcon(lr_)
 
   return
-end
+end subroutine tdtoarad
+
+end module tdtoarad_mod

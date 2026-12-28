@@ -1,5 +1,15 @@
-!
-!
+module vlf_mod
+  use bcast_mod, only: bcast
+  use urfedge_mod, only: urfedge
+  use urfwrong_mod, only: urfwrong
+  use vlfbplt_mod, only: vlfbplt
+  use vlfsetup_mod, only: vlfsetup
+  implicit none
+  private
+  public :: vlf
+
+contains
+
 subroutine vlf(action)
   use const_m
   use input_m
@@ -13,10 +23,9 @@ subroutine vlf(action)
   use work_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, i1, i2, ii1, ii2, iimax, iimaxp, ilwjx, indx, istat, iupjx, j, jmax, &
     jmin, krfmode, ks, l, luf
-  real(dp) :: ax, b0f0, bcnst, bf_ce, bf_ce_0, btot, c0e0, cqlb_size, dene, diffus, &
+  real(dp) :: ax, b0f0, bcnst, bf_ce, bf_ce_0, btot, c0e0, dene, diffus, &
     div, omn, omn2, omomn, r1mn12, r1mn22, rad1, rad2, rnfactor, rnpar, rnpar1, &
     rnpar2, rr, rrr, signe, signi, signn, signom, tap1, taper, taucoll, te, tem, ti, &
     trapfac, ull0, upar01, upar02, upar11, upar12, upar21, upar22, uperp0, uperpstr, &
@@ -55,7 +64,7 @@ subroutine vlf(action)
 !     since some storage is over-lapped.
 !
 !     Namelist inputs controlling this routine are prefixed by vlf.
-!
+
 !     subroutine vlf requires (nrf.eq.1 .and. vlfmod.eq."enabled")
 !
 !     With cqlpmod.ne."enabled", it provides bounce-averaged
@@ -68,9 +77,7 @@ subroutine vlf(action)
 !
 !      common/temp_imax_old/ imax_old(lza)   ;for checking taunew.
 
-
   complex(dp) :: cwz,cwxyp,cwxym,cei
-
 
   if (action /= "setup") return
   if (ngen /= 1) stop ' ngen.ne.1 in subroutine vlf'
@@ -96,14 +103,11 @@ subroutine vlf(action)
     allocate(cqlc(iy,jx,lrz,mrfn),STAT=istat)
     allocate(cqle(iy,jx,lrz,mrfn),STAT=istat)
     allocate(cqlf(iy,jx,lrz,mrfn),STAT=istat)
-    cqlb_size=size(cqlb)
-    call bcast(cqlb,zero,cqlb_size)
-    call bcast(cqlc,zero,cqlb_size)
-    call bcast(cqle,zero,cqlb_size)
-    call bcast(cqlf,zero,cqlb_size)
+    cqlb=zero
+    cqlc=zero
+    cqle=zero
+    cqlf=zero
   endif
-
-
 
 !.................................................................
 !     Initialize some variables
@@ -160,7 +164,6 @@ subroutine vlf(action)
     cwxyp=vlfeplus(krfmode)
     cwxym=vlfemin(krfmode)
     cwz=sqrt(1.-abs(cwxyp**2)-abs(cwxym**2))
-
 
 !.................................................................
 !     The quasilinear diffusion coefficient is normalized by the
@@ -240,7 +243,6 @@ subroutine vlf(action)
 !..................................................................
 !     Lower Hybrid/Fast Wave, or non-relativistic ions
 !..................................................................
-
 
 !..................................................................
 !     Determine the local minimum and maximum parallel speed for
@@ -462,7 +464,6 @@ subroutine vlf(action)
               l,lr_,j)
           end do
 
-
         else
 
 !...............................................................
@@ -512,7 +513,6 @@ subroutine vlf(action)
                 -vres1/sx(j),l,lr_,j)
             endif
 
-
           end do
 
         endif
@@ -522,7 +522,6 @@ subroutine vlf(action)
 !..................................................................
 
       endif
-
 
 !....................................................................
 !BH010316: Fix small sliver of cosmz where vres1(j)/sx or vres2(j)/sx
@@ -579,7 +578,6 @@ subroutine vlf(action)
 !..................................................................
 !     The coding from here down closely follows subroutine urfb0.
 !..................................................................
-
 
 !..................................................................
 !     Compute three theta arrays which will be used in the evaluation
@@ -647,7 +645,6 @@ subroutine vlf(action)
               vlfprpmx(krfmode) < uperp0) then
             cycle
           endif
-
 
 !     Bounce average factor:  (=1. for cqlpmod.eq."enabled"? CHECK IT)
           if (cqlpmod /= "enabled") then
@@ -762,7 +759,6 @@ subroutine vlf(action)
 
     if (cqlpmod /= "enabled") then
 
-
 !..................................................................
 !     Renormalize for code.
 !..................................................................
@@ -836,7 +832,6 @@ subroutine vlf(action)
 
     elseif (cqlpmod == "enabled") then
 
-
 !..................................................................
 !     Renormalize for code.
 !..................................................................
@@ -886,7 +881,6 @@ subroutine vlf(action)
 
   end do !  krfmode=1,mrfn ! loop over wave modes.
 
-
 !..................................................................
 !     Plotting of cqlb diffusion coefficient
 !..................................................................
@@ -894,4 +888,6 @@ subroutine vlf(action)
   call vlfbplt
 
   return
-end
+end subroutine vlf
+
+end module vlf_mod

@@ -1,8 +1,12 @@
-!
-!
+module tdpro_mod
+  implicit none
+  private
+  public :: tdpro
+
+contains
+
 real(dp) function tdpro(psi,rplasm,acoef)
   use param_m, only: dp
-  implicit none
   real(dp) :: psi, rplasm
   integer :: i
   real(dp) :: arg, x, x2
@@ -21,4 +25,6 @@ real(dp) function tdpro(psi,rplasm,acoef)
   end do
   tdpro = exp(arg)
   return
-end
+end function tdpro
+
+end module tdpro_mod

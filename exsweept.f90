@@ -1,5 +1,13 @@
-!
-!
+module exsweept_mod
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: exsweept
+
+contains
+
 subroutine exsweept(k)
   use const_m
   use input_m
@@ -11,7 +19,6 @@ subroutine exsweept(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: error, sumleft, sumright
@@ -90,4 +97,6 @@ subroutine exsweept(k)
     if (error > 1.e-8) call diagwrng(15)
   endif
   return
-end
+end subroutine exsweept
+
+end module exsweept_mod

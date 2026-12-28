@@ -1,5 +1,13 @@
-!
-!
+module efield_mod
+  use cfpgamma_mod, only: cfpgamma
+  use restcon_mod, only: restcon
+  use resthks_mod, only: resthks
+  implicit none
+  private
+  public :: efield
+
+contains
+
 subroutine efield
   use param_m
   use const_m
@@ -10,7 +18,6 @@ subroutine efield
   use diag_m
   use equil_m
   use solver_m
-  implicit none
   integer :: k
   real(dp) :: bscur, djra, djrel, fr1, psifct1, sigma, sign_dj, sign_e, zressau1, &
     zressau2
@@ -77,7 +84,6 @@ subroutine efield
 !..................................................................
 !     Reset Z=1 Spitzer resistivity, vth,tauee,taueeh,elecr for n.ne.0
 !..................................................................
-
 
 !..................................................................
 !     vth is the thermal velocity = sqrt(T/m) (at t=0 defined in ainpla)
@@ -236,7 +242,6 @@ subroutine efield
 
   elseif (efswtch == "method3") then
 
-
 !        If time step .lt. noncntrl, use specified electric
 !          field. Then relaxation towards current obtained
 !          up to time noncntrl (which is saved in currxj0).
@@ -263,7 +268,6 @@ subroutine efield
            *max(abs(currpar(lr_)),abs(currxj0(lr_)))))
 
     endif
-
 
   elseif (efswtch == "method4") then  !-YuP: method4 only.
 !        If initial time step, use spitzer+neoclassical to get
@@ -334,10 +338,8 @@ subroutine efield
 
     endif ! n
 
-
   elseif (efswtch == "method5"  .and.  n == 0) then
       ! calculate 'seed' electric field before starting iterations
-
 
 !-YuP: For method5, n>0, elecfld and currxj are calculated in eflditer.f;
 !-YuP: currxj0 is set in tdrmshst (at n=0).
@@ -395,9 +397,9 @@ subroutine efield
       !and sigma is collisional
     endif ! n
 
-
   endif ! selection of efswtch=
 
-
   return
-end
+end subroutine efield
+
+end module efield_mod

@@ -1,12 +1,16 @@
-!
-!
+module it3dalloc_mod
+  implicit none
+  private
+  public :: it3dalloc, it3ddalloc
+
+contains
+
 subroutine it3dalloc
   use input_m
   use mesh_m
   use surf_m
   use mpi_m
   use solver_m
-  implicit none
   integer :: i, i2, istat0
 
   integer :: istat(18)
@@ -28,8 +32,6 @@ subroutine it3dalloc
 !
 !.................................................................
 
-
-
 !     For soln_method='itsol' or 'itsol1', allocate sufficient
 !     storage for flux-surface soln with largest number or eqns (l_=1).
 !     Specific shape of abd_lapack will be set in impanvc0 for
@@ -37,8 +39,6 @@ subroutine it3dalloc
 
   if (lroot) write(*,*)'it3dalloc: entering...  soln_method=', &
              soln_method
-
-
 
   if (   soln_method == 'itsol' .or. soln_method == 'it3dv' &
     .or. soln_method == 'it3drv') then
@@ -110,7 +110,7 @@ subroutine it3dalloc
   if (lroot) write(*,*)'it3dalloc: exiting...'
 
   return
-end
+end subroutine it3dalloc
 
 !=======================================================================
 
@@ -120,7 +120,6 @@ subroutine it3ddalloc
   use surf_m
   use mpi_m
   use solver_m
-  implicit none
 
   if (lroot) write(*,*)'it3ddalloc: deallocating...'
 
@@ -156,4 +155,6 @@ subroutine it3ddalloc
   endif
 
   return
-end
+end subroutine it3ddalloc
+
+end module it3dalloc_mod

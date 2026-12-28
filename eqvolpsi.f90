@@ -1,5 +1,11 @@
-!
-!
+module eqvolpsi_mod
+  use eqorbit_mod, only: eqorbit
+  implicit none
+  private
+  public :: eqvolpsi
+
+contains
+
 subroutine eqvolpsi(epsicon_,volum,areac)
   use const_m
   use input_m
@@ -7,11 +13,9 @@ subroutine eqvolpsi(epsicon_,volum,areac)
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: epsicon_, volum, areac
   integer :: l
   real(dp) :: ravg, rstart, zdiag, zstart
-
 
 !..................................................................
 !     This routine returns the volume and area of a flux surface given
@@ -34,7 +38,6 @@ subroutine eqvolpsi(epsicon_,volum,areac)
     ! which means: find the starting point from knowledge of epsicon_
     ! and zmag coordinate (stored in comm.h).
   endif
-
 
 !......................................................................
 !     The volume (2*pi*Z*R*dR) is computed by a simple mid-point rule
@@ -75,4 +78,6 @@ subroutine eqvolpsi(epsicon_,volum,areac)
   endif
 
   return
-end
+end subroutine eqvolpsi
+
+end module eqvolpsi_mod

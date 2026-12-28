@@ -1,5 +1,13 @@
-!
-!
+module finit_mod
+  use bcast_mod, only: bcast
+  use lossorbm_mod, only: lossorbm
+  use tdreadf_mod, only: tdreadf
+  implicit none
+  private
+  public :: finit
+
+contains
+
 subroutine finit
   use const_m
   use input_m
@@ -10,7 +18,6 @@ subroutine finit
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, ids1, iimax, iimin, iu, iunit, j, k
   real(dp) :: fmc2, fpld11, fpld21, gmpeak, hn, hn0, hn1, htp, spl, stp, swwtemp, &
     swwtmp, thta, thta1
@@ -285,7 +292,6 @@ subroutine finit
       endif  !on fpld(1,k)
     endif  !On n.eq.nfpld
 
-
 !..................................................................
 !     If this is a mirror  calculation with a loss region
 !     delete the particles on loss orbits..
@@ -302,8 +308,9 @@ subroutine finit
     endif
 !..................................................................
 
-
   end do ! k
 
 999 return
-end
+end subroutine finit
+
+end module finit_mod

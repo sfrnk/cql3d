@@ -1,5 +1,12 @@
-!
-!
+module urfdamp1_mod
+  use tdnflxs_mod, only: tdnflxs
+  use urfpackm_mod, only: unpack16
+  implicit none
+  private
+  public :: urfdamp1
+
+contains
+
 subroutine urfdamp1(krf)
 !YuP: Somewhat confusing: urfdamp1 is called for each wave mode (in 1:mrfn)
 !rather than wave type (in 1:mrf). Better use 'krfmode' notation here.
@@ -15,7 +22,6 @@ subroutine urfdamp1(krf)
   use source_m
   use urf_m
   use work_m
-  implicit none
   integer :: krf
   integer :: i, i1, i2, im1, indx, ip1, iray, is, j, jm1, jmax, jmax0, jmin, jp1, k, &
     l, ll, locatn, lrloc, nray0
@@ -174,25 +180,12 @@ subroutine urfdamp1(krf)
 !     Unpack stored data - see subroutine urfpack
 !..................................................................
 
-        ![2026-01-24] waslocatn16=(jjx*(is-1)+jjx*nrayelts*(iray-1))/ibytes16+1
-        !Per Grant Rutherford and John Wright, this version
-        !helps to avoid overflow when number of rays
-        !and ray elements is very large:
-        !locatn16=(jjx/ibytes16)*((is-1)+nrayelts*(iray-1)) +1
-        ! locatn16 specifies the storage location
-        ! in the compressed arrays.
-      locatn= (jjx/ibytes16)*(is-1) +1 ![2026-01-24]
-      call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx) ![2026-01-24]
-      call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx) ![2026-01-24]
-      !BH,YuP[2020-12-18] Changed unpack-->unpack16(which uses integer*2)
-      call unpack16(ifct1_(locatn,iray,krf),8,ifct1(1:jjx),jjx) ![2026-01-24]
-      call unpack16(ifct2_(locatn,iray,krf),8,ifct2(1:jjx),jjx) ![2026-01-24]
-          !YuP[2020-12-18] Do not use a range in the above arrays
-          !in the first arguments of unpack16 subroutines!
-          !The 1st argument in subr.unpack is integer*1,
-          !and the 1st arg, in unpack16 is integer*2,
-          ! while ilowp,iupp,ifct1_,ifct2_ are integer*4 by default.
-          !This is done by design of unpack and unpack16 subroutines.
+      ! Start of ray element is in the packed arrays
+      locatn=jjx*(is-1)+1
+      call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx)
+      call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx)
+      call unpack16(ifct1_(locatn,iray,krf),8,ifct1(1:jjx),jjx)
+      call unpack16(ifct2_(locatn,iray,krf),8,ifct2(1:jjx),jjx)
 
       prf_rayel=0.d0 !sum-up contribution from a given ray element.
 
@@ -285,15 +278,12 @@ subroutine urfdamp1(krf)
         end do ! i=i2,i1
         !-------------------------------------------ZOW
 
-
         prf_rayel= prf_rayel+ x(j)*gammi(j)*dx(j)*sum_i
       end do ! j
 
 200   urfpwr(is,iray,krf)=prf_rayel
 
       prf_ray_sum= prf_ray_sum+prf_rayel ! For print-out only.
-
-
 
 !         See scaleurf in cqlinput_help for explanation of following
 !         procedure.
@@ -332,11 +322,9 @@ subroutine urfdamp1(krf)
       endif
     endif
 
-
   end do ! do iray=nray0,nray(krf)
 
-
-
-
   return
-end
+end subroutine urfdamp1
+
+end module urfdamp1_mod

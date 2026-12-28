@@ -1,3 +1,10 @@
+module adcfnm_mod
+  implicit none
+  private
+  public :: adcfnm
+
+contains
+
 SUBROUTINE ADCFNM
 !
 !****************************************************************
@@ -41,7 +48,6 @@ SUBROUTINE ADCFNM
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: ibound, iijm, index, ivalnc, j, jm, jn, jq
   real(dp) :: zchg, zehydr, zm, zn, znchg, znuc, zratio, zynpn
 !
@@ -245,4 +251,6 @@ SUBROUTINE ADCFNM
   end do
 !
   RETURN
-END
+end subroutine adcfnm
+
+end module adcfnm_mod

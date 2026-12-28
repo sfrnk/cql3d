@@ -1,3 +1,18 @@
+module tdtransp_mod
+  use tdtravct_mod, only: tdtravct
+  use tdtrchk_mod, only: tdtrchk
+  use tdtrrtov2_mod, only: tdtrrtov2
+  use tdtrrtov_mod, only: tdtrrtov
+  use tdtrsym_mod, only: tdtrsym
+  use tdtrvtor2_mod, only: tdtrvtor2
+  use tdtrvtor_mod, only: tdtrvtor
+  use tdtrwtl_mod, only: tdtrwtl
+  implicit none
+  private
+  public :: tdtransp
+
+contains
+
 subroutine tdtransp
   use const_m
   use input_m
@@ -11,7 +26,6 @@ subroutine tdtransp
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, i_, ic, ii, ij, j, k, kprofile, l, lu, lv
   real(dp) :: zs, zt
 !..............................................................
@@ -210,4 +224,6 @@ subroutine tdtransp
     call tdtrrtov(frn)
   endif
   return
-end
+end subroutine tdtransp
+
+end module tdtransp_mod

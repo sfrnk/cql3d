@@ -1,5 +1,12 @@
-!
-!
+module wpelecf_mod
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  implicit none
+  private
+  public :: wpelecf
+
+contains
+
 subroutine wpelecf(kopt)
   use param_m
   use const_m
@@ -14,7 +21,6 @@ subroutine wpelecf(kopt)
   use trans_m
   use work_m
   use mpi_m
-  implicit none
   integer :: kopt
   integer :: i, ik, j, k, l
   real(dp) :: ghelec, zdacofm, zdacofp, zdaij, zdaijm1, zddcof, zddij, zddim1j, &
@@ -33,7 +39,7 @@ subroutine wpelecf(kopt)
 !     2: as kopt=1 and adjust the source term velsou accordingly
 !     11: same as 1, but assumes reden is already updated (to f)
 !     12: same as 2, but assumes reden is already updated (to f)
-!
+
 !     This routine assumes that f is the updated distribution function
 !..............................................................
 
@@ -141,4 +147,6 @@ subroutine wpelecf(kopt)
   end do
 
   return
-end
+end subroutine wpelecf
+
+end module wpelecf_mod

@@ -1,5 +1,11 @@
-!
-!
+module diagdens_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: diagdens
+
+contains
+
 subroutine diagdens(xline,xmid,eline)
   use const_m
   use input_m
@@ -7,7 +13,6 @@ subroutine diagdens(xline,xmid,eline)
   use surf_m
   use work_m
   use param_m, only: dp
-  implicit none
   real(dp) :: xline, xmid, eline
   integer :: i, j
 
@@ -39,4 +44,6 @@ subroutine diagdens(xline,xmid,eline)
     eline=eline+tam2(j)*cint2(j)*tcsgm1(j)
   end do
   return
-end
+end subroutine diagdens
+
+end module diagdens_mod

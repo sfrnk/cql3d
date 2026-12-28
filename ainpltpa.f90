@@ -1,5 +1,10 @@
-!
-!
+module ainpltpa_mod
+  implicit none
+  private
+  public :: ainpltpa
+
+contains
+
 subroutine ainpltpa
   use param_m
   use input_m
@@ -8,7 +13,6 @@ subroutine ainpltpa
   use freya_m
   use mpi_m
   use work_m
-  implicit none
 
   real(sp) :: RILIN
 
@@ -164,7 +168,6 @@ subroutine ainpltpa
   RILIN=RILIN+1.
   CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-
 13032 format("f(vpar,vperp) for reduced distn F(vpar)")
 
 13033 format("====> ipxy = ",i5,"      jpxy = ",i5)
@@ -207,4 +210,6 @@ subroutine ainpltpa
   endif
 
   return
-end
+end subroutine ainpltpa
+
+end module ainpltpa_mod

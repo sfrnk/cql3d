@@ -1,5 +1,10 @@
-!
-!
+module diag_mod
+  implicit none
+  private
+  public :: diag
+
+contains
+
 subroutine diag
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine diag
   use diag_m
   use source_m
   use param_m, only: dp
-  implicit none
   integer :: iq, k
   real(dp) :: dentot, pelec, pinput, psou, pwrf
   save
@@ -37,7 +41,6 @@ subroutine diag
   sgaint1(l_)=0.
   consn0(l_)=xlndn0(lr_)
   return
-
 
 20 continue ! n>0
   dentot=0.
@@ -89,4 +92,6 @@ subroutine diag
 
   pinput=pelec+pwrf+psou
   return
-end
+end subroutine diag
+
+end module diag_mod

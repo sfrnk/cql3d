@@ -1,5 +1,10 @@
-!
-!
+module wpchgdy_mod
+  implicit none
+  private
+  public :: wpchgdy
+
+contains
+
 subroutine wpchgdy
   use const_m
   use input_m
@@ -7,7 +12,6 @@ subroutine wpchgdy
   use surf_m
   use diag_m
   use param_m, only: dp
-  implicit none
   integer :: i, ilref
   real(dp) :: zsum0, zsuml
 
@@ -54,4 +58,6 @@ subroutine wpchgdy
   end do
 
 999 return
-end
+end subroutine wpchgdy
+
+end module wpchgdy_mod

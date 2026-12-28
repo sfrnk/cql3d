@@ -1,5 +1,15 @@
-!
-!
+module tddiag_mod
+  use restcon_mod, only: restcon
+  use resthks_mod, only: resthks
+  use tdboothi_mod, only: starnue_sptz, tdboothi
+  use tdbootst_mod, only: tdbootst
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: tddiag
+
+contains
+
 subroutine tddiag
   use const_m
   use input_m
@@ -11,7 +21,6 @@ subroutine tddiag
   use source_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: k, kk, ll, lll
   real(dp) :: coef, elec_cgs, starnue_save, volume, zressau1, zressau2
 
@@ -30,7 +39,6 @@ subroutine tddiag
     call starnue_sptz !Get starnue(),tauee(),taueeh(),sptzr(); all l_
     return
   endif
-
 
 !.......................................................................
 !     Bootstrap current calculation:
@@ -99,7 +107,6 @@ subroutine tddiag
     endif
   enddo ! lll YuP[2019-12-19] done
   if (lserial) write(*,*)'---tddiag: n=',n
-
 
   psynct=0.0
   do k=1,ngen
@@ -286,4 +293,6 @@ subroutine tddiag
   end do
 
   return
-end
+end subroutine tddiag
+
+end module tddiag_mod

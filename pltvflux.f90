@@ -1,5 +1,11 @@
-!
-!
+module pltvflux_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: pltvflux
+
+contains
+
 subroutine pltvflux
   use const_m
   use input_m
@@ -11,7 +17,6 @@ subroutine pltvflux
   use solver_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: j, jxq, k, kmax, kmin, luf
   real(dp) :: emax, emin, pltlimmm, test, vth_l, xmaxq
 !
@@ -140,7 +145,6 @@ subroutine pltvflux
     CALL PGLINE(2,RTAM1,RTAM2) ! vertical line
     CALL PGSLS(1) ! 1-> solid (restore)
 
-
     RILIN=7.5
     CALL PGMTXT('B',RILIN,R4MP2,R40,'Dashed line: u = Vthermal')
 
@@ -184,4 +188,6 @@ subroutine pltvflux
   CALL PGSCH(R41) ! restore character size; default is 1.
 
   return
-end
+end subroutine pltvflux
+
+end module pltvflux_mod

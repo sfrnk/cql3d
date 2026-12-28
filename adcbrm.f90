@@ -1,3 +1,10 @@
+module adcbrm_mod
+  implicit none
+  private
+  public :: adcbrem
+
+contains
+
 SUBROUTINE ADCBREM(PTE, PNE)
 !
 !***************************************************************
@@ -15,7 +22,6 @@ SUBROUTINE ADCBREM(PTE, PNE)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: pte, pne
   integer :: jq
   real(dp) :: zchg, zgff, zte
@@ -35,4 +41,6 @@ SUBROUTINE ADCBREM(PTE, PNE)
   end do
 !
   RETURN
-END
+end subroutine adcbrem
+
+end module adcbrm_mod

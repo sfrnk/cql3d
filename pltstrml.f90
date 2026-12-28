@@ -1,5 +1,18 @@
-!
-!
+module pltstrml_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefmidt_mod, only: coefmidt
+  use coefstup_mod, only: coefstup
+  use pack21_mod, only: pack21
+  use pltcont_mod, only: pgfunc1
+  implicit none
+  private
+  public :: pltstrml
+
+contains
+
 subroutine pltstrml
   use param_m
   use const_m
@@ -16,7 +29,6 @@ subroutine pltstrml
   use solver_m
   use trans_m
   use work_m
-  implicit none
   integer :: i, icend, inc, is, j, jc, jcs, jjcs, js, k, kmax, kmin, ku, luf, m, mau, &
     mcont, nc
   real(dp) :: admin, cn1, cn2, cn3, cx1, cx2, cx3, dcontr, dmax, dmaxr, dmin, dminr, &
@@ -60,8 +72,6 @@ subroutine pltstrml
   real(sp) :: R46=6.,R47=7.,R48=8.,R49=9.
   real(sp) :: R4P2=.2,R4P8=.8,R4P65=.65,R4P9=.9,R4MP2=-.2
 
-  EXTERNAL PGFUNC1
-
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
@@ -87,8 +97,6 @@ subroutine pltstrml
   write(t_,5000)
 5000 format("Stream Function of Steady State Phase Flow")
   tt_=trim(t_) ! for the title, above plot
-
-
 
   do k=1,ngen !----------------------------------------------
 
@@ -139,8 +147,6 @@ subroutine pltstrml
         tam1(j)=x(j)
       enddo
     endif
-
-
 
     call coefstup(k)
 !
@@ -229,7 +235,7 @@ subroutine pltstrml
         temp4(i,j)=temp4(iy_(l_)+1-i,j) !YuP[2021-03-11] iy-->iy_(l_)
       end do
     end do
-!
+
 !     This completes the definition of the function.
 !     Determine maximum an minimum values in each of the
 !     three regions.
@@ -315,7 +321,6 @@ subroutine pltstrml
       cont(ku)=exp(cont(ku))
     end do
 
-
     if (pi > 3.) go to 603
     mau=mcont/3
     if (mau > jx) mau=jx
@@ -357,7 +362,6 @@ subroutine pltstrml
     ENDDO
     iypg=iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
     RXMAXQ=XMAXQ
-
 
     CALL PGPAGE ! new page for each k
     CALL PGSVP(R4P2,R4P8,R4P65,R4P9)
@@ -482,3 +486,5 @@ subroutine pltstrml
 
   return
 end subroutine pltstrml
+
+end module pltstrml_mod

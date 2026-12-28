@@ -1,5 +1,66 @@
-!
-!
+module tdinitl_mod
+  use ainalloc_mod, only: ainalloc
+  use aindflt1_mod, only: aindflt1
+  use aindflt_mod, only: aindflt
+  use aindfpa_mod, only: ain_transcribe
+  use aingeom_mod, only: aingeom
+  use ainitial_mod, only: ainitial
+  use ainpla_mod, only: ainpla, set_get_adpak, set_get_pellet, set_gscreen_hesslow, &
+    set_impurity_data
+  use ainsetva_mod, only: ainsetva
+  use ainspec_mod, only: ainspec
+  use ainvnorm_mod, only: ainvnorm
+  use ampfar_mod, only: ampfalloc
+  use baviorbt_mod, only: baviorbt, baviorbto, deltar
+  use dskout_mod, only: read_data_files
+  use eqindflt_mod, only: eqindflt
+  use eqinitl_mod, only: eqinitl
+  use frinitl_mod, only: frinitl
+  use frnfreya_mod, only: frnfreya
+  use frset_mod, only: frset
+  use micxinil_mod, only: micxinil
+  use micxinit_mod, only: micxinit
+  use micxiniz_mod, only: micxiniz
+  use ownsurf_mod, only: ownalloc
+  use profiles_mod, only: profiles
+  use rdc_multi_mod, only: rdc_multi
+  use sigv_mod, only: sigv
+  use tddiag_mod, only: tddiag
+  use tdeqdsk_mod, only: tdeqdsk
+  use tdnflxs_mod, only: tdnflxs
+  use tdnpadiag_mod, only: tdnpadiag
+  use tdoutput_mod, only: tdoutput
+  use tdplteq_mod, only: tdplteq
+  use tdpltmne_mod, only: tdpltmne
+  use tdreadf_mod, only: tdreadf
+  use tdrmshst_mod, only: tdrmshst
+  use tdstin_mod, only: tdstin
+  use tdsxray_mod, only: tdsxray
+  use tdtoarad_mod, only: tdtoarad
+  use tdtoaray_mod, only: tdtoaray
+  use tdtraloc_mod, only: tdtraloc
+  use tdtrdfus_mod, only: diffus_io, difus_io_scale, tdtrdfus
+  use tdtrflg_mod, only: tdtrflg
+  use tdtrmuy_mod, only: tdtrmuy
+  use tdtrvint_mod, only: tdtrvint
+  use tdtrwtl_mod, only: tdtrwtl
+  use tdwrng_mod, only: tdwrng
+  use tdxinitl_mod, only: tdxinitl
+  use urfindfl_mod, only: urfindfl
+  use urfinitl_mod, only: urfinitl
+  use urfsetup_mod, only: urfsetup
+  use wpalloc_mod, only: wpalloc
+  use wpchgdy_mod, only: wpchgdy
+  use wpinitl_mod, only: wpinitl
+  use wploweq_mod, only: wploweq
+  use wpmshchk_mod, only: wpmshchk
+  use wptrmuy_mod, only: wptrmuy
+  implicit none
+  private
+  public :: tdinitl
+
+contains
+
 subroutine tdinitl ! called only at n=0
   use param_m
   use input_m
@@ -14,10 +75,9 @@ subroutine tdinitl ! called only at n=0
   use solver_m
   use timers_m
   use trans_m
-  implicit none
   integer :: ieq_tot, ipresent, ir, jtm, jtmm, k, kopt, ll
-  real(dp) :: dens_nd0, dens_ne, difus_io_scale, dmpellet_sum, dtdelay, raxis, t_data, &
-    tau_r, temp_te, z1av, z2av
+  real(dp) :: dens_nd0, dens_ne, dmpellet_sum, dtdelay, raxis, t_data, tau_r, temp_te, &
+    z1av, z2av
   save
 
 !..................................................................
@@ -241,7 +301,6 @@ subroutine tdinitl ! called only at n=0
     enddo
   endif
 
-
   !-----------------------------------------------------------------
   !BH,YuP[2021-01-21] Option to read data files.
   !(Initial purpose - coupling with NIMROD.
@@ -341,8 +400,6 @@ subroutine tdinitl ! called only at n=0
 !     Which MPI rank does which surfaces, and the arrays for them
   call ownalloc
 
-
-
 !.......................................................................
 !     adapt dyp5(iyh) and dy(iyh) such that sum(cynt2) over i is constant
 !     on all l_ surfaces
@@ -396,7 +453,6 @@ subroutine tdinitl ! called only at n=0
     call deltar
   endif
 
-
   !------------------------- contribution from partially ionized ions -----
   !YuP[2019-07-29] Set gscreen(p) function (of normalized momentum p)
   !that describes the effect of partially screened ions
@@ -413,7 +469,6 @@ subroutine tdinitl ! called only at n=0
     !It uses data for different chemical elements,
     !with different ionization states.
   endif !(gamafac.eq."hesslow" .and. kelecg.eq.1)
-
 
 !.....................................................................
 !l    1.2 Loop over spatial variable index for which the equations will be
@@ -528,7 +583,6 @@ subroutine tdinitl ! called only at n=0
 
 !     check some mesh values
   call wpmshchk  !disabled by somebody
-
 
 !.....................................................................
 !     Set up sigma-v calculation
@@ -722,4 +776,6 @@ subroutine tdinitl ! called only at n=0
 !------------------------- contribution from partially ionized ions -----
 
   return
-end
+end subroutine tdinitl
+
+end module tdinitl_mod

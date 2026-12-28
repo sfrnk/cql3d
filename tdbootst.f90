@@ -1,5 +1,11 @@
-!
-!
+module tdbootst_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: tdbootst
+
+contains
+
 subroutine tdbootst
   use param_m
   use const_m
@@ -10,7 +16,6 @@ subroutine tdbootst
   use diag_m
   use equil_m
   use work_m
-  implicit none
   integer :: isel, k, kk, l, ll
   real(dp) :: bt1g2i, dene, epsqrt, rdrdrho, taue, taui, te, ti, twosqt, vthi, xloge, &
     xlogi, xnue, xnui, yi13
@@ -119,7 +124,6 @@ subroutine tdbootst
 !     elliptic cross section for time being.
 !..................................................................
 
-
     if (isel == 1) then
       fc=1.-epsqrt*(1.46-0.46*aspin(l))
       xi13(l)=(1.+0.31*aspin(l))/fc
@@ -168,3 +172,5 @@ subroutine tdbootst
   enddo ! l
   return
 end subroutine tdbootst
+
+end module tdbootst_mod

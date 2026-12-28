@@ -1,5 +1,21 @@
-!
-!
+module exsweep_mod
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefstup_mod, only: coefstup
+  use coefwti_mod, only: coefwti
+  use coefwtj_mod, only: coefwtj
+  use diagxswt_mod, only: diagxswt
+  use diagxswx_mod, only: diagxswx
+  use exsweept_mod, only: exsweept
+  use exsweepx_mod, only: exsweepx
+  implicit none
+  private
+  public :: exsweep
+
+contains
+
 subroutine exsweep
   use const_m
   use input_m
@@ -10,7 +26,6 @@ subroutine exsweep
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, jj, k
   real(dp) :: s, t
 
@@ -378,4 +393,6 @@ subroutine exsweep
     call dcopy(iyjx2,temp1(0,0),1,f(0,0,k,l_),1)
   end do
   return
-end
+end subroutine exsweep
+
+end module exsweep_mod

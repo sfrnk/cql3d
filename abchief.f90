@@ -1,9 +1,14 @@
-!
-!
+module abchief_mod
+  use tdchief_mod, only: tdchief
+  implicit none
+  private
+  public :: abchief
+
+contains
+
 subroutine abchief
   use mesh_m
   use surf_m
-  implicit none
   save
 
 !
@@ -12,4 +17,6 @@ subroutine abchief
 !.......................................................................
   call tdchief
   return
-end
+end subroutine abchief
+
+end module abchief_mod

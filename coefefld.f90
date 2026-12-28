@@ -1,7 +1,10 @@
-!
-!
-!
-!
+module coefefld_mod
+  implicit none
+  private
+  public :: coefefld
+
+contains
+
 subroutine coefefld
   use const_m
   use input_m
@@ -11,7 +14,6 @@ subroutine coefefld
   use equil_m
   use fpcoef_m
   use param_m, only: dp
-  implicit none
   integer :: i, iend, ii, j
   real(dp) :: coefld
 
@@ -59,4 +61,6 @@ subroutine coefefld
     end do
   end do
   return
-end
+end subroutine coefefld
+
+end module coefefld_mod

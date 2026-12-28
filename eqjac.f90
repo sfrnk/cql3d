@@ -1,11 +1,15 @@
-!
-!
+module eqjac_mod
+  implicit none
+  private
+  public :: eqjac
+
+contains
+
 subroutine eqjac(neq,t,yv,ml,mu,pd,nrowpd)
   use param_m
   use mesh_m
   use surf_m
   use equil_m
-  implicit none
   integer :: neq, ml, mu, nrowpd
   real(dp) :: t
   real(dp) :: alpha, d2psidrr, d2psidrz, d2psidzz, dalphadr, dalphadz, dpsidr, dpsidz, &
@@ -51,4 +55,6 @@ subroutine eqjac(neq,t,yv,ml,mu,pd,nrowpd)
   pd(2,1)=(-d2psidrr+dpsidr/alpha*dalphadr)/alpha
   pd(2,2)=(-d2psidrz+dpsidr/alpha*dalphadz)/alpha
   return
-end
+end subroutine eqjac
+
+end module eqjac_mod

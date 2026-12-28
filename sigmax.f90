@@ -1,5 +1,11 @@
-!
-!
+module sigmax_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: sigmax
+
+contains
+
 subroutine sigmax(kk)
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine sigmax(kk)
   use surf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: kk
   integer :: i, j
   real(dp) :: facx, facy, fxllm2, fxppm2, gn, sn, xll, xpp
@@ -51,4 +56,6 @@ subroutine sigmax(kk)
   enddo
 
   return
-end
+end subroutine sigmax
+
+end module sigmax_mod

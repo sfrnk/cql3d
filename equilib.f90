@@ -1,5 +1,12 @@
-!
-!
+module equilib_mod
+  use eqtopeol_mod, only: eqtopeol
+  use eqwrng_mod, only: eqwrng
+  implicit none
+  private
+  public :: equilib
+
+contains
+
 subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 
   use param_m
@@ -11,7 +18,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
   use solver_m
   use work_m
   use mpi_m
-  implicit none
   integer :: index
   real(dp) :: requil, zequil, psiequil, breq, bphieq, bzeq
   integer :: i, ii, ilim, io1, ipestg, istat, ix, iz, j, kr1, kr2, kz1, kz2, ncontr_, &
@@ -45,7 +51,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !     If eqsource="tsc", data has already been read in from file
 !     tscinp. It is a matter only of changing data to cgs.
 !..................................................................
-
 
 !..................................................................
 !   EQDSK Description
@@ -114,7 +119,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 ! contain the qar(), although is can be derived from the
 ! preceding data.
 !..................................................................
-
 
   if (index == 0) then !==========================================
 
@@ -268,7 +272,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !
       close(unit=10)
 
-
 !.......................................................................
 !     The convention we expect for the read in epsi from eqdsk
 !     within the plasma
@@ -280,7 +283,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !     to specify the current  and poloidal B-field directions.
 !     (Positive is CCW, viewed from above.)
 !     Keep sign of current in cursign.
-!
+
 !     HOWEVER, at the end of this subroutine, and throughout
 !     cql3d, we use epsi with reversed sign, i.e., epsi is maximum
 !     at the magnetic axis.  The bi-cubic splines of epsi use
@@ -509,8 +512,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 
       endif  !On eqsym
 
-
-
 !.......................................................................
 !     Determine the equally spaced psi array.
 !     Note: psilim, psimag and epsi will have their sign changed below.
@@ -634,7 +635,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
       call coeff1(nnv,psiar,ppar,d2ppar,i1p,1,workk)
       call coeff1(nnv,psiar,qar,d2qar,i1p,1,workk)
 
-
       ibd(1)=4
       ibd(2)=4
       ibd(3)=4
@@ -707,4 +707,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
   endif                     ! endif on index !======================
 
   return
-end
+end subroutine equilib
+
+end module equilib_mod

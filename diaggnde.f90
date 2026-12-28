@@ -1,5 +1,16 @@
-!
-!
+module diaggnde_mod
+  use bcast_mod, only: bcast
+  use diagcfac_mod, only: diagcfac
+  use diagdenz_mod, only: diagdenz
+  use diaggnde2_mod, only: diaggnde2
+  use diagwrng_mod, only: diagwrng
+  use soucrit_mod, only: soucrit
+  implicit none
+  private
+  public :: diaggnde
+
+contains
+
 subroutine diaggnde
   use const_m
   use input_m
@@ -15,10 +26,9 @@ subroutine diaggnde
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k, kk, kstate
-  real(dp) :: areaovol, cn, dens_kstate, diagcfac, en, faccur, factor, fgni, gn, gni, &
-    hn, hni, psifct, s, sn, wpar_, wperp_, xq, zeff1, zfact
+  real(dp) :: areaovol, cn, dens_kstate, en, faccur, factor, fgni, gn, gni, hn, hni, &
+    psifct, s, sn, wpar_, wperp_, xq, zeff1, zfact
   save
 
 !..................................................................
@@ -169,7 +179,6 @@ subroutine diaggnde
 
     end do ! j
 !-------------------
-
 
 !     call routine to determine jxcrit (presently determined as
 !       index for amin1(3.*clight,ucrit).
@@ -399,7 +408,6 @@ subroutine diaggnde
       endif
 
     endif  ! n.eq.0/else
-
 
 !..................................................................
 !     Breaking parallel current densities down into toroidal
@@ -646,4 +654,6 @@ subroutine diaggnde
   endif
 
   return
-end
+end subroutine diaggnde
+
+end module diaggnde_mod

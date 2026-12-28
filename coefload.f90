@@ -1,5 +1,11 @@
-!
-!
+module coefload_mod
+  use losstor_mod, only: losstor
+  implicit none
+  private
+  public :: coefload
+
+contains
+
 subroutine coefload(k)
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine coefload(k)
   use source_m
   use trans_m
   use work_m
-  implicit none
   integer :: k
   integer :: i, j
 
@@ -49,4 +54,6 @@ subroutine coefload(k)
   end do
 
   return
-end
+end subroutine coefload
+
+end module coefload_mod

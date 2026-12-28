@@ -1,5 +1,20 @@
-!
-!
+module tdxinitl_mod
+  use bcast_mod, only: bcast
+  use micgetr_mod, only: micgetr
+  use profaxis_mod, only: profaxis1
+  use tdinterp_mod, only: tdinterp
+  use tdpro_mod, only: tdpro
+  use tdtscinp_mod, only: tdtscinp
+  use tdwrng_mod, only: tdwrng
+  use tdxin13d_mod, only: tdxin13d
+  use tdxin23d_mod, only: tdxin23d
+  use tdxin33d_mod, only: tdxin33d
+  implicit none
+  private
+  public :: tdxinitl
+
+contains
+
 subroutine tdxinitl
   use param_m
   use const_m
@@ -12,11 +27,9 @@ subroutine tdxinitl
   use mpi_m
   use solver_m
   use work_m
-  implicit none
   integer :: ij, it, itme, itme1, j, jtm, k, k1, k2, kk, kkk, ksingul, ku, l, l1, ll, &
     lrzp, m, melec, ndif_bnumb, nga, nsame_bnumb, nsame_bnumb1
-  real(dp) :: dsum, e0, e1, e_out, fmaxx, fminn, hrz, hrz1, ram, roveramp, rrmax, &
-    tdpro
+  real(dp) :: dsum, e0, e1, e_out, fmaxx, fminn, hrz, hrz1, ram, roveramp, rrmax
   save
 !..................................................................
 !     This routine "fills in" input data parabolically. It also
@@ -27,7 +40,6 @@ subroutine tdxinitl
   real(dp) :: tmpt(njene)  !Temporary array, as in profiles.f
 
 !.......................................................................
-
 
 !..................................................................
 !     generate radial (rho) mesh. rya will be the normalized mesh.
@@ -80,7 +92,6 @@ subroutine tdxinitl
 !     mesh point prespecified.
 !..................................................................
 
-
     hrz=1./lrzmax
     hrz1=hrz*rfacz
     rrz(0)=0.
@@ -127,7 +138,6 @@ subroutine tdxinitl
                                    ll,rya(ll),rovera(ll)
   end do
 
-
 !..................................................................
 !     fill in input arrays between rya=0. and rya=1.
 !     This determines density, temperature, source, etc profiles as
@@ -142,7 +152,6 @@ subroutine tdxinitl
 !..................................................................
 !     If running with TSC code...
 !..................................................................
-
 
   if (eqsource == "tsc") then
     call tdtscinp
@@ -372,8 +381,6 @@ subroutine tdxinitl
       enddo
     endif ! iprone
 
-
-
 !     If all ion species have different bnumb, then set ion densities
 !     to 1, compatible with following situation of multiple ion species
 !     with the same bnumb().
@@ -413,8 +420,6 @@ subroutine tdxinitl
         reden(k,l)=one
       enddo
     enddo
-
-
 
 !     NOTE: reden(k, ) on rhs of following reden(,) formulas is
 !     density ratio, .le.1. for diff species with same bnumb.
@@ -461,7 +466,6 @@ subroutine tdxinitl
       end do
     endif !(nionm.gt.0) ![2022-05-26] added nionm condition
 
-
 !     Copy Maxwellian ion densities to any ion general species
 !     in order of the indexes.
 
@@ -472,7 +476,6 @@ subroutine tdxinitl
         enddo
       endif
     enddo
-
 
   endif  ! on iprozeff.eq."parabola" .or. iprozeff.eq."spline"
 
@@ -584,7 +587,6 @@ subroutine tdxinitl
     endif ! nbctime.gt.0
     ! done (iprote.eq.'spl-expt') !YuP[2019-10-17]
 
-
   elseif (iprote == "asdex")  then
     do k=1,ntotal
       if(bnumb(k) == -1.)  then
@@ -594,7 +596,6 @@ subroutine tdxinitl
       endif
     end do
   endif
-
 
 !     ions temperature
 
@@ -674,9 +675,6 @@ subroutine tdxinitl
       enddo ! k
     endif ! nbctime.gt.0
     ! done (iproti.eq.'spl-expt') !YuP[2019-10-17]
-
-
-
 
   elseif (iproti == "asdex")  then
     do k=1,ntotal
@@ -833,4 +831,6 @@ subroutine tdxinitl
   endif
 
   return
-end
+end subroutine tdxinitl
+
+end module tdxinitl_mod

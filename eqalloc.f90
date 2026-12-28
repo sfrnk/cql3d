@@ -1,5 +1,11 @@
-!
-!
+module eqalloc_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: eqalloc
+
+contains
+
 subroutine eqalloc
   use const_m
   use input_m
@@ -7,7 +13,6 @@ subroutine eqalloc
   use surf_m
   use equil_m
   use mpi_m
-  implicit none
   integer :: istat, lndumeq, lnlfield
 
 !...................................................................
@@ -53,4 +58,6 @@ subroutine eqalloc
   if (lserial) write(*,*)'eqalloc:  Leaving eqalloc'
 
   return
-end
+end subroutine eqalloc
+
+end module eqalloc_mod

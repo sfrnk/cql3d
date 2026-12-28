@@ -1,12 +1,16 @@
-!
-!
+module urfdampa_mod
+  implicit none
+  private
+  public :: urfdampa
+
+contains
+
 subroutine urfdampa(krf)
   use input_m
   use mesh_m
   use surf_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: krf
   integer :: iray, is, nray0
   real(dp) :: slngth
@@ -22,7 +26,6 @@ subroutine urfdampa(krf)
   save ifirst,nray0
   data ifirst/"first"/
   data nray0 /1/
-
 
 !..................................................................
 !     Loop over rays
@@ -73,4 +76,6 @@ subroutine urfdampa(krf)
 110 continue
 
   return
-end
+end subroutine urfdampa
+
+end module urfdampa_mod

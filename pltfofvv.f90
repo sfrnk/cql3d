@@ -1,14 +1,16 @@
+module pltfofvv_mod
+  implicit none
+  private
+  public :: fofv
 
+contains
 
-!
-!
 subroutine fofv(target,action)
   use const_m
   use input_m
   use mesh_m
   use surf_m
   use work_m
-  implicit none
   integer :: ip, ip1, jp
   character(*) :: target,action
   save
@@ -37,4 +39,6 @@ subroutine fofv(target,action)
   enddo
 
   return
-end
+end subroutine fofv
+
+end module pltfofvv_mod

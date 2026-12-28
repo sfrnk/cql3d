@@ -1,5 +1,12 @@
-!
-!
+module soup_mod
+  use psif_mod, only: psif
+  use soup0_mod, only: soup0
+  implicit none
+  private
+  public :: soup
+
+contains
+
 subroutine soup(cosi,l,kk,m)
   use param_m
   use input_m
@@ -8,11 +15,10 @@ subroutine soup(cosi,l,kk,m)
   use source_m
   use work_m
   use mpi_m
-  implicit none
   integer :: l, kk, m
   real(dp) :: cosi
   integer :: j
-  real(dp) :: ctl, facc, faccr, facz, psif, q1, q2, sini, thtl, zl
+  real(dp) :: ctl, facc, faccr, facz, q1, q2, sini, thtl, zl
   save
 
 !..................................................................
@@ -46,7 +52,6 @@ subroutine soup(cosi,l,kk,m)
   ctl=sqrt(abs(1.-psif(zl)*(1.-coss(itl_(lmdpln_),lmdpln_)**2)))
      !YuP[2022-02-09] changed itl-->itl_(lmdpln_)
   thtl=acos(ctl) ! Local theta
-
 
   if (soucoord == "cart") then
     sini=sqrt(abs(1.-cosi*cosi))
@@ -131,4 +136,6 @@ subroutine soup(cosi,l,kk,m)
   endif ! isounor
 
   return
-end
+end subroutine soup
+
+end module soup_mod

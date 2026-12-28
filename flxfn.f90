@@ -1,12 +1,17 @@
-!
-!
+module flxfn_mod
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: flxfn
+
+contains
+
 real(dp) function flxfn(ra)
   use input_m
   use mesh_m
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: ra
   integer :: idata, last, next
   real(dp) :: atemp, btemp, currnorm, currwth, denn, expfact, prf, psi0, robtemp, &
@@ -57,4 +62,6 @@ real(dp) function flxfn(ra)
   if (next < 100) go to 20
   flxfn=psi0*sum
   return
-end
+end function flxfn
+
+end module flxfn_mod

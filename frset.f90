@@ -1,14 +1,21 @@
-!
-!
+module frset_mod
+  use bcast_mod, only: bcast
+  use frinitz_mod, only: frinitz
+  use zfreya_mod, only: random_my
+  implicit none
+  private
+  public :: frset
+
+contains
+
 subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   use param_m
   use fr_input_m
   use fr_m
   use mpi_m
-  implicit none
   integer :: lrz, ngen
   integer :: ib, istat, j, k
-  real(dp) :: dummy, fd, random_my
+  real(dp) :: dummy, fd
 
   character(1024) :: t_
   character(8) :: noplots,nmlstout
@@ -24,8 +31,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 !BH170807:  nprim can be greater than 1, for beams with
 !BH170807:  different species.
 !..................................................................
-
-
 
 !..................................................................
 !     Jump out if lrz=1
@@ -60,7 +65,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 
 !..................................................................
 
-
 !..................................................................
 !     Read in data for NFREYA
 !..................................................................
@@ -69,7 +73,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   if (lserial .and. nmlstout == "enabled") write(6,frsetup)
 
   if (frmod == "disabled") return
-
 
 !BH171014  Check nprim=ngen.  ALSO, should have nimp.ne.0 if impurities
 !BH171014  (non gen species ions contributing to charage balance)
@@ -155,7 +158,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   call frinitz(nprim,nimp,nion,ibion,namep,namei,atw,fd,smooth, &
                nbeams)
 
-
 !..................................................................
 !     Initiate random number generator for NFREYA
 !..................................................................
@@ -167,7 +169,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 
 !     Reset npart, for nubeam list case
   if (read_birth_pts == "enabled") npart=nbirth_pts
-
 
   if (lroot) then
     ! make plots on mpirank.eq.0 only
@@ -190,7 +191,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
       CALL PGMTXT('T',-RILIN,R40,R40,t_)
     endif
   endif
-
 
 !..................................................................
 !     Set constants (for real*8)
@@ -232,4 +232,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   if(istat == 0) call bcast(vz,zero,npart)
 
   return
-end
+end subroutine frset
+
+end module frset_mod

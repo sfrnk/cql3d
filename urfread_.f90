@@ -1,5 +1,11 @@
-!
-!
+module urfread__mod
+  use urfwrong_mod, only: urfwrong
+  implicit none
+  private
+  public :: urfread_, urfread_i
+
+contains
+
 subroutine urfread_(krf,i_)
   use const_m
   use input_m
@@ -8,11 +14,9 @@ subroutine urfread_(krf,i_)
   use equil_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: krf, i_
   integer :: iformat1, iformat2, io1, io2, iray, is, nr
   real(dp) :: sbsign
-
 
 !..................................................................
 !     Up to several files, corresponding to ray data from
@@ -96,7 +100,6 @@ subroutine urfread_(krf,i_)
 !     salphal - linear energy perp absorption coeff. (rf:on ions) (/cm).
 !     (EC: 0.0's, or a linear cyclotron rate for comparison with cql3d).
 !..................................................................
-
 
   iformat1=0   !To handle format 3 or 4 for integers.
   iformat2=0   !BH091116: To handle complex cnperp variable in
@@ -262,7 +265,6 @@ subroutine urfread_(krf,i_)
 
   end do
 
-
 !BH091116:  Alternative ray data read, adjusting for additional
 !BH091116:  complex cnper variable in ray data.  Use cwexde memory
 !BH091116:  to read it, then read cwexde in over it.
@@ -333,7 +335,6 @@ subroutine urfread_(krf,i_)
 !BH091116:  Next line is dummy read of extra toray data (salphal_vg).
       read(i_,2) (urftmp(is),is=1,nrayelt(iray,krf))           ! #21
 
-
       do  is=1,nrayelt(iray,krf)
         wdnpar(is,iray,krf)=wdscale(krf)*abs(wdnpar(is,iray,krf))
       enddo
@@ -381,11 +382,7 @@ subroutine urfread_(krf,i_)
 4 format(9i5)
 
   return
-end
-
-
-
-
+end subroutine urfread_
 
 !=======================================================================
 !=======================================================================
@@ -394,7 +391,6 @@ subroutine urfread_i(krf,i_)
   use surf_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: krf, i_
   integer :: iformat1, iformat2, io1, io2, iray, is, istat, nrayelti
 
@@ -480,7 +476,6 @@ subroutine urfread_i(krf,i_)
 
   end do ! iray=1,nray(krf)
 
-
 !BH091116:  Alternative ray data read, adjusting for additional
 !BH091116:  complex cnper variable in ray data.  Use cwexde memory
 !BH091116:  to read it, then read cwexde in over it.
@@ -555,4 +550,6 @@ subroutine urfread_i(krf,i_)
   if(allocated(urfwk)) deallocate(urfwk)
 !MG end added 11/13/2017
   return
-end
+end subroutine urfread_i
+
+end module urfread__mod

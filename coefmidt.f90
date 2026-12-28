@@ -1,5 +1,11 @@
-!
-!
+module coefmidt_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: coefmidt
+
+contains
+
 subroutine coefmidt(c,nn)
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine coefmidt(c,nn)
   use solver_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: nn
   integer :: i, j
   real(dp) :: xx
@@ -91,4 +96,6 @@ subroutine coefmidt(c,nn)
 
   call bcast(temp1(0,0),zero,iyjx2)
   return
-end
+end subroutine coefmidt
+
+end module coefmidt_mod

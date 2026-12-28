@@ -1,5 +1,10 @@
-!
-!
+module frsmooth_mod
+  implicit none
+  private
+  public :: frsmooth
+
+contains
+
 subroutine frsmooth(k,curnorm)
   use const_m
   use input_m
@@ -9,7 +14,6 @@ subroutine frsmooth(k,curnorm)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   real(dp) :: curnorm
   integer :: l, ll
@@ -27,7 +31,6 @@ subroutine frsmooth(k,curnorm)
 !     p' and ff' input profiles to the MHD equilibrium code.
 !     If utilized, array tr3 and scalar curnorm are altered.
 !..................................................................
-
 
 !..................................................................
 ! Compute the average source: compute the total source current,curnorm
@@ -52,4 +55,6 @@ subroutine frsmooth(k,curnorm)
     tr3(l)=tr4(l)*tr5(l)
   end do
   return
-end
+end subroutine frsmooth
+
+end module frsmooth_mod

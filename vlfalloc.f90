@@ -1,5 +1,11 @@
-!
-!
+module vlfalloc_mod
+  use bcast_mod, only: bcast, ccast, ibcast
+  implicit none
+  private
+  public :: vlfalloc
+
+contains
+
 subroutine vlfalloc
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine vlfalloc
   use urf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: istat, lni, lniylz, lnj, lnjj, lnurfdum
   complex(dp) :: czero
 !dir$ nobounds
@@ -74,4 +79,6 @@ subroutine vlfalloc
   if (lserial) write(*,*)'vlfalloc:  Leaving vlfalloc'
 
   return
-end
+end subroutine vlfalloc
+
+end module vlfalloc_mod

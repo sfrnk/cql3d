@@ -1,5 +1,10 @@
-!
-!
+module aindflt1_mod
+  implicit none
+  private
+  public :: aindflt1
+
+contains
+
 subroutine aindflt1
   use param_m
   use const_m
@@ -14,7 +19,6 @@ subroutine aindflt1
   use solver_m
   use work_m
   use mpi_m
-  implicit none
   integer :: ll
 
 !..................................................................
@@ -88,4 +92,6 @@ subroutine aindflt1
   nnr=nnra
 
   return
-end
+end subroutine aindflt1
+
+end module aindflt1_mod

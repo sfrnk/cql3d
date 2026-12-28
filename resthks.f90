@@ -1,5 +1,10 @@
-!
-!
+module resthks_mod
+  implicit none
+  private
+  public :: resthks
+
+contains
+
 subroutine resthks(kl_,klr_,klmdpln,preshin,preskim,pressau1, &
   pressau2)
   use mesh_m
@@ -7,7 +12,6 @@ subroutine resthks(kl_,klr_,klmdpln,preshin,preskim,pressau1, &
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: kl_, klr_, klmdpln
   real(dp) :: preshin, preskim, pressau1, pressau2
   real(dp) :: za33, zb33, zc33, zfcol, zftraph, zftrapk, zg, zk033, znzeff, zzef
@@ -80,4 +84,6 @@ subroutine resthks(kl_,klr_,klmdpln,preshin,preskim,pressau1, &
   pressau2=(1.+1.24*zfcol/zk033*zg)
 
   return
-end
+end subroutine resthks
+
+end module resthks_mod

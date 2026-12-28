@@ -1,14 +1,17 @@
-!
-!
 !     Report of the timers (timers_m.f90): tmr_report writes
 !     <mnemonic>_timing.csv, one line per timer and MPI rank, with the peak
 !     memory of the rank. audit/timing_report.py summarizes it.
-!
+module timers_mod
+  implicit none
+  private
+  public :: tmr_report
+
+contains
+
 real(dp) function peak_gb()
 !     Largest memory use of this process so far, in GB, or 0 if the
 !     system does not tell (Linux only).
   use param_m, only: dp
-  implicit none
   character(80) :: line
   integer :: ios, kb
   peak_gb=0.d0
@@ -25,9 +28,8 @@ real(dp) function peak_gb()
   enddo
   close(57)
   return
-end
-!
-!
+end function peak_gb
+
 subroutine tmr_report
   use input_m
   use mesh_m
@@ -35,10 +37,9 @@ subroutine tmr_report
   use mpi_m
   use timers_m
   use param_m, only: dp
-  implicit none
   integer :: i, ir
   character(9) :: tmr_names(ntimers)
-  real(dp) :: buf(5,ntimers),peak_gb
+  real(dp) :: buf(5,ntimers)
   real(dp), allocatable :: bufall(:,:,:)
   data tmr_names / &
     'total'    , 'init'     , 'iniequil' , 'inimesh'  , 'inisurf'  , &
@@ -91,4 +92,6 @@ subroutine tmr_report
     ',',f0.3)
   deallocate(bufall)
   return
-end
+end subroutine tmr_report
+
+end module timers_mod

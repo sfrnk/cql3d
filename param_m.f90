@@ -61,7 +61,7 @@ module param_m
 
   !     PARAMETERS CHOSEN BY USER FOLLOW
 
-  character(64), parameter :: version = "git_cql3d_261227.9"
+  character(64), parameter :: version = "git_cql3d_261228.0"
   character(64), parameter :: precursr = "cql3d_git_230113.4"  !cql3d_git_201207.0, cql3d_git_200101.3
   integer, parameter :: machinea = 2
 
@@ -294,14 +294,6 @@ module param_m
   !     It is used for packing data for urf subroutines.
   !     jjxa is 1st multiple of 8 greater than jxa.
   integer, parameter :: ibytes = 8/machinea
-
-  !     Set up new dimensioning for ifct1_,ifct2_ (from previous
-  !     1 byte per word to 2 bytes per word, improving accuracy.
-  !     BH, 050812). ![2020-12-18] Also for ilowp and iupp arrays.
-  !     ibytes16 is number of 16-bit words per integer word.
-  !     ipack16 is number of integer words required to store 1 set
-  !     of ray data (*jjxa) in the ifct1_,ifct2_ 16-bit-word arrays.
-  integer, parameter :: ibytes16 = ibytes/2
 
   integer, parameter :: nrada = nnra, ninta = 8, nint1a = ninta+1
 

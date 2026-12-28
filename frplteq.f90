@@ -1,5 +1,11 @@
+module frplteq_mod
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: frplteq
 
-!
+contains
+
 subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
      nfrplt,frplt,k)
 !YuP[2018-01-24] added species identification k
@@ -11,10 +17,8 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
   use equil_m
   use mpi_m
   use plot_m
-  implicit none
   integer :: i, ilim, iline, iskip, j, l, l1, nconskp, ncontr_, nline
   real(dp) :: delr, delz, r_surf, rmincon1, tora
-
 
   character(8) :: frplt
 
@@ -45,7 +49,6 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
 !     No plotting, just output to ascii file freya_points.txt.
 !..................................................................
 
-
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
@@ -66,7 +69,6 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
       return
     endif
   endif  !YuP[2022-11-17]
-
 
   if (frplt == "disabled") return
 
@@ -209,8 +211,6 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
     enddo
   endif
 
-
-
 !---- PLOTS in (X,Y) (top view) -------------------------------------------
   rbot=.1
   rtop=.9
@@ -299,8 +299,6 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
     enddo
   endif
 
-
-
 !--------------------------------------------------------------------
 
 200 continue ! to skip plots
@@ -326,6 +324,7 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
 
   endif  ! On frplt
 
-
   return
-end
+end subroutine frplteq
+
+end module frplteq_mod

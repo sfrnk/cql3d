@@ -1,3 +1,10 @@
+module adctip_mod
+  implicit none
+  private
+  public :: adctip
+
+contains
+
 SUBROUTINE ADCTIP(KTIPOK)
 !
 !*****************************************************************
@@ -10,7 +17,6 @@ SUBROUTINE ADCTIP(KTIPOK)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: ktipok
   integer :: ivalnc, jspc, jspcp1
 !
@@ -223,4 +229,6 @@ SUBROUTINE ADCTIP(KTIPOK)
   end do
 !
   RETURN
-END
+end subroutine adctip
+
+end module adctip_mod

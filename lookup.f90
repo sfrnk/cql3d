@@ -1,11 +1,15 @@
-!
-!
+module lookup_mod
+  use urfb0_mod, only: luf_bin
+  implicit none
+  private
+  public :: lookup, lookup_tdf
+
+contains
+
 subroutine lookup(x,xarray,length,weightu,weightl,lement)
   use param_m, only: dp
-  implicit none
   integer :: length, lement
   real(dp) :: x, weightu, weightl
-  integer :: luf_bin
   real(dp) :: em12
 
 !..................................................................
@@ -55,13 +59,10 @@ subroutine lookup(x,xarray,length,weightu,weightl,lement)
   weightu=1.-weightl
 
 10 return
-end
-!
-!
+end subroutine lookup
+
 subroutine lookup_tdf(x,xarray,length,weightu,weightl,lement)
   use param_m, only: dp
-  implicit none
-  integer :: luf_bin
 
 !        lookup_tdf is special version of subroutine lookup, with
 !        printout of warning about exceeding table limits turned
@@ -125,4 +126,6 @@ subroutine lookup_tdf(x,xarray,length,weightu,weightl,lement)
   !   and x<xarray(2) (strictly less)
 
 10 return
-end
+end subroutine lookup_tdf
+
+end module lookup_mod

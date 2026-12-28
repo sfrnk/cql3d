@@ -1,5 +1,11 @@
-!
-!
+module pltlosc_mod
+  use pltcont_mod, only: pltcont
+  implicit none
+  private
+  public :: pltlosc
+
+contains
+
 subroutine pltlosc
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine pltlosc
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k
   real(dp) :: suu
 !
@@ -47,4 +52,6 @@ subroutine pltlosc
 92003 continue
   end do
   return
-end
+end subroutine pltlosc
+
+end module pltlosc_mod

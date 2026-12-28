@@ -1,5 +1,11 @@
-!
-!
+module ainalloc_mod
+  use bcast_mod, only: bcast, ibcast
+  implicit none
+  private
+  public :: ainalloc
+
+contains
+
 subroutine ainalloc
   use param_m
   use const_m
@@ -19,7 +25,6 @@ subroutine ainalloc
   use sxr_m
   use urf_m
   use work_m
-  implicit none
   integer :: istat, istat1, istat_tot, iyjx2l, jfljx, l, ll, lndum, lnefnorz, lni, &
     lni0lzlr, lnij, lnijp, lnincz, lninczp, lnip, lnipj, lnipjp, lnipjpxy, lniy, &
     lniyjxlz, lniylzlr, lniylzlra, lniyp, lniyrmx, lniyrsp, lnj, lnj1, lnjf, lnjfp, &
@@ -131,7 +136,6 @@ subroutine ainalloc
     4*lnjxng+lnjxpng+lnmxpi+2*lnjmxp+lnjxngi+lnrhs+lnjnsl+lnjmpn+ &
     2*lnjf+5*lnjfp+4*lnjxjf+3*lniyjxlz+lni0lzlr+2*lnjxnglr
 
-
 !****************SCChiu   2/8/95
 !    1  3*lnoncrs+lnoncsx+2*lnoncmx+8*lnlfield+2*lnincz+2*lninczp+2*lnjx
 !..................................................................
@@ -192,7 +196,6 @@ subroutine ainalloc
   istat_tot=istat_tot+istat
   spasou=zero
 
-
 !     Loss regions, with lossmode
   ngone=1
   if (any(lossmode(1:ngen) /= "disabled")) ngone=lrz
@@ -203,9 +206,7 @@ subroutine ainalloc
   istat_tot=istat_tot+istat
   call bcast(gone(0,0,1,1),zero,SIZE(gone))
 
-
 !YuP[2021-04] moved to subr.sourceko [used locally only]
-
 
   if(cfp_integrals == 'enabled')then
   !YuP[08-2017][2020-07-02] Added, for usage in tdchief, cfpcoefn,
@@ -250,7 +251,6 @@ subroutine ainalloc
     temp_max=zero
     cfpm=zero ! initialize
   endif ! cfp_integrals.eq.'enabled'
-
 
   allocate(psi0bar(lrz,0:nstop),STAT=istat)
   istat_tot=istat_tot+istat
@@ -450,7 +450,6 @@ subroutine ainalloc
   energym(:,:)=0.0
   !YuP[2021-03-18] done
   if (lserial) write(*,*)' shape(jchang)=', shape(jchang)
-
 
   !---- (lz,lrzmax) arrays (at pol. angle grid) ---!
   allocate(imax(lz,lrzmax),STAT=istat)
@@ -1024,7 +1023,6 @@ subroutine ainalloc
   istat_tot=istat_tot+istat
   call bcast(exp5,zero,SIZE(exp5))
 
-
   allocate(ix1(0:mx),ix2(0:mx),ix3(0:mx),ix4(0:mx),STAT=istat)
   allocate(ix5(0:mx),ix6(0:mx),ix7(0:mx),ix8(0:mx),STAT=istat)
   allocate(tom1(0:mmxp1),tom2(0:mmxp1),STAT=istat)
@@ -1240,7 +1238,6 @@ subroutine ainalloc
   !YuP[2019-09-18] For pellet='enabled' :
   dMpellet_dvol_sum=0.d0 ! initialize ! Mass density from pellet
 
-
 !     Check that allocations were OK
   if (istat_tot /= 0) then
     if (lroot) then
@@ -1251,7 +1248,6 @@ subroutine ainalloc
     STOP
   endif
 
-
 !dir$ bounds
 
 !..................................................................
@@ -1260,4 +1256,6 @@ subroutine ainalloc
   if (lserial) write(*,*)'ainalloc:  Leaving ainalloc'
 
   return
-end
+end subroutine ainalloc
+
+end module ainalloc_mod

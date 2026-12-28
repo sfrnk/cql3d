@@ -1,5 +1,16 @@
-!
-!
+module aingeom_mod
+  use diagwrng_mod, only: diagwrng
+  use eqalloc_mod, only: eqalloc
+  use eqcoord_mod, only: eqcoord
+  use eqelpse_mod, only: eq_miller_set, eqelpse
+  use equilib_mod, only: equilib
+  use flxfn_mod, only: flxfn
+  implicit none
+  private
+  public :: aingeom
+
+contains
+
 subroutine aingeom
   use const_m
   use input_m
@@ -10,10 +21,9 @@ subroutine aingeom
   use work_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: niter, nn
-  real(dp) :: dum, flxfn, gsa1, gsa2, gsd, gsddzb, gsdnzb, gsn, gszbcorr, gszbn, &
-    relerr, rst, toll, zst
+  real(dp) :: dum, gsa1, gsa2, gsd, gsddzb, gsdnzb, gsn, gszbcorr, gszbn, relerr, rst, &
+    toll, zst
 
 !..................................................................
 !     This routine is called repeatedly from tdinitl, for the
@@ -273,7 +283,6 @@ subroutine aingeom
     zmaxi(lr_)=1.0/ zmax(lr_)
     pibzmax(lr_)=  pi*zmaxi(lr_)
 
-
 !.....................................................................
 !     If this is a mirror machine use Gary Smith's model for the
 !     bpsi (magnetic field) dependence..
@@ -346,4 +355,6 @@ subroutine aingeom
   endif ! machine=...
 
   return
-end
+end subroutine aingeom
+
+end module aingeom_mod

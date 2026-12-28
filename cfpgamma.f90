@@ -1,5 +1,10 @@
-!
-!
+module cfpgamma_mod
+  implicit none
+  private
+  public :: cfpgamma
+
+contains
+
 subroutine cfpgamma
   use const_m
   use input_m
@@ -8,7 +13,6 @@ subroutine cfpgamma
   use surf_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k, k_b, kk, km
   real(dp) :: aw_k, aw_kk, deby, dens_k, dens_kk, dense, densi, energ, flam, flamcql, &
     flamrp1, fmemi, fmimp, gam3, gama_ee, gama_ei, gamefac1, omegape, p_dep, p_n, &
@@ -26,7 +30,6 @@ subroutine cfpgamma
 !..................................................................
 !     If log is set by fiat,  set it and move to gamefac
 !..................................................................
-
 
   if (gamaset > zero) then
     do kk=1,ntotal
@@ -147,7 +150,6 @@ subroutine cfpgamma
     goto 99 !-> Continue,  setup gamefac()
   endif ! (gamaset.lt.zero)
 
-
   !The rest, before 99_continue is for gamaset.eq.zero,
   ! i.e. compute gama() internally, based on Killeen book, Eq.(2.1.5).
   energ=ergtkev*energy(kelec,lr_)
@@ -198,9 +200,7 @@ subroutine cfpgamma
     enddo ! k=1,ntotal
   enddo ! i=1,ntotal
 
-
 99 continue
-
 
 !..................................................................
 !     If kelecg.eq.1 and gamafac.eq."enabled", set energy
@@ -359,6 +359,7 @@ subroutine cfpgamma
 
   endif ! kelecg.eq.1 .and. ngen.eq.1
 
-
   return
-end
+end subroutine cfpgamma
+
+end module cfpgamma_mod

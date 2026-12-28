@@ -1,5 +1,10 @@
-!
-!
+module urfavg_mod
+  implicit none
+  private
+  public :: urfavg
+
+contains
+
 subroutine urfavg
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine urfavg
   use dist_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k, l
   real(dp) :: alpha, alpha3
 
@@ -55,4 +59,6 @@ subroutine urfavg
   enddo
 
   return
-end
+end subroutine urfavg
+
+end module urfavg_mod

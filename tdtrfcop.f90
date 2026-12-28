@@ -1,5 +1,10 @@
-!
-!
+module tdtrfcop_mod
+  implicit none
+  private
+  public :: tdtrfcop
+
+contains
+
 subroutine tdtrfcop(kopt)
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine tdtrfcop(kopt)
   use cqlp_m
   use dist_m
   use trans_m
-  implicit none
   integer :: kopt
 
 !..............................................................
@@ -44,4 +48,6 @@ subroutine tdtrfcop(kopt)
     endif
   endif
   return
-end
+end subroutine tdtrfcop
+
+end module tdtrfcop_mod

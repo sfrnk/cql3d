@@ -1,5 +1,17 @@
-!
-!
+module tdoutput_mod
+  use bcast_mod, only: bcast
+  use cfpgamma_mod, only: cfpgamma
+  use netcdfrw2_mod, only: length_char
+  use restcon_mod, only: restcon
+  use resthks_mod, only: resthks
+  use tdnflxs_mod, only: tdnflxs
+  use tdtrflx_mod, only: tdtrflx
+  implicit none
+  private
+  public :: tdoutput
+
+contains
+
 subroutine tdoutput(kopt)
   use param_m
   use const_m
@@ -17,11 +29,9 @@ subroutine tdoutput(kopt)
   use sxr_m
   use urf_m
   use work_m
-  implicit none
   integer :: kopt
   integer :: i, ien, ienmax, igen, ii, il, il_old, illeff, ilprin, ilr, ishift, ispec, &
-    it, iview, j, jj, jk, k, kk, kkk, ksp, ktot1, ktot2, l, length_char, ll, ll0, llm, &
-    llp, niter
+    it, iview, j, jj, jk, k, kk, kkk, ksp, ktot1, ktot2, l, ll, ll0, llm, llp, niter
   real(dp) :: den_ll0, den_llm, den_llp, dndr, drpp, dtdr, fiter, fnu0, fnuc, qb_mc, &
     res_bk, res_bk_ratio, sqrt_psinorm, temp_kelec, temp_ll0, temp_llm, temp_llp, &
     zbfiob, zdensto, zelecr, zenrgto, zeps, zft, zg, zi33o95, zk033, zlsto, zokap11, &
@@ -40,10 +50,8 @@ subroutine tdoutput(kopt)
   real(dp) :: rban_vth(lrzmax),dn_scale(lrzmax),dt_scale(lrzmax)  !print-out
   character(8) :: ztext
 
-
   if (.not.lroot) return
 ! PRINT on mpirank.eq.0 only
-
 
 !.......................................................................
 !l    0. initialize "radial" mesh for print out
@@ -130,7 +138,6 @@ subroutine tdoutput(kopt)
       equilpsi(l),  sqrt_psinorm
   enddo
 
-
   write(6,9109) (l,rmcon(l),zmcon(l),rpconz(l),zpcon(l),l=1,lrzmax)
 !
   write(6,9112)
@@ -188,8 +195,6 @@ subroutine tdoutput(kopt)
     "B(s)/B(0)",2x,"1/B(0)*dB/ds",1x,"B_pol(s)/B(0)")
 9116 format(i3,1p7e13.4)
 
-
-
 !.......................................................................
 !l    1.2.0 species numbers
 !.......................................................................
@@ -225,7 +230,6 @@ subroutine tdoutput(kopt)
 
 8113 format(' nionm =',i3)
 8114 format(' kionm(1:nionm) =',10i3)
-
 
 !.......................................................................
 !l    1.2.1  Coulomb logrithm for general species at before initial step
@@ -354,7 +358,6 @@ subroutine tdoutput(kopt)
 !l    1.3 tauee, vth, etc.
 !.......................................................................
 
-
   if (cqlpmod /= "enabled") then
     write(6,9130) (il,tauee(il),zmax(il),zmax(il)/vth(1,il), &
          zmax(il)/vth(2,il),taueeh(il),starnue(il), &
@@ -396,13 +399,11 @@ subroutine tdoutput(kopt)
        5     x,"rhol_pol_b",4x,"drr_gs_b",3x," tau_neo_b", &
        /,(i3,1p10e13.4))
 
-
 !.......................................................................
 !l    1.4 Meshes y and x, if nloutp1(4)=.T.
 !.......................................................................
 
   if (.not. nlotp1(4)) go to 149
-
 
 !     y mesh for l_=1 and l_=lrors
   write(6,9140) (l,iy_(l),iyh_(l),itl_(l),itu_(l), &
@@ -473,7 +474,6 @@ subroutine tdoutput(kopt)
 9202 format(' lr_ =',i3, &
           '  ln_lambda(igen,ispec=1,ntotal) =',10(1pe10.3))
 
-
 !.......................................................................
 !l    2.1  density and energy at each time-step
 !     Same structure as in tdpltmne.f
@@ -536,7 +536,6 @@ subroutine tdoutput(kopt)
         l=1,lrz)
     end do
   endif !(cqlpmod.ne."enabled")
-
 
 9270 format(/" Normalized RF Power and Current drive",/, &
     "   In order: rho,  current (units: charge*ne*vth(kelec,lr_),",/, &
@@ -639,7 +638,6 @@ subroutine tdoutput(kopt)
 !.......................................................................
 !l    2.3   resistivity vs. radial and parallel mesh
 !.......................................................................
-
 
 !       R.D. Hazeltine, F.L. Hinton, and M.N. Rosenbluth,
 !         Phys. Fluids 16, 1645 (1973), Eq. 69.
@@ -793,7 +791,6 @@ subroutine tdoutput(kopt)
   write(*,*)' sigma_spitzer~ 0.5064/[Zeff*(0.29+0.46/(1.08+Zeff))]'
   write(*,*)'while sigma_BK~ 1/Zeff'
 
-
   if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
     do ktot1=1,ntotal
       do ktot2=1,ntotal
@@ -929,9 +926,6 @@ subroutine tdoutput(kopt)
 
 233 continue
 
-
-
-
 !.......................................................................
 !l    2.4   conservation diagnostic
 !.......................................................................
@@ -1041,4 +1035,6 @@ subroutine tdoutput(kopt)
 260 continue
 
   return
-end
+end subroutine tdoutput
+
+end module tdoutput_mod

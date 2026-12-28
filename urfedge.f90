@@ -1,11 +1,15 @@
-!
-!
+module urfedge_mod
+  implicit none
+  private
+  public :: urfedge
+
+contains
+
 subroutine urfedge(i1,i2,c1,c2,lp,lrad,jval)
   use mesh_m
   use surf_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: i1, i2, lp, lrad, jval
   real(dp) :: c1, c2
   real(dp) :: del1, del2, fact1, fact2, scal1, scal2
@@ -53,4 +57,6 @@ subroutine urfedge(i1,i2,c1,c2,lp,lrad,jval)
   ifct1(jval)=65535*scal1+.5
   ifct2(jval)=65535*scal2+.5
   return
-end
+end subroutine urfedge
+
+end module urfedge_mod

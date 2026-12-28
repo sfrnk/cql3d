@@ -1,7 +1,13 @@
+module vlh_mod
+  use bcast_mod, only: bcast
+  use vlhbplt_mod, only: vlhbplt
+  use vlhd_mod, only: vlhd
+  implicit none
+  private
+  public :: vlh
 
+contains
 
-
-!
 subroutine vlh(action)
   use const_m
   use input_m
@@ -10,9 +16,8 @@ subroutine vlh(action)
   use equil_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: i, i0, ii, istat, j, l, nmod
-  real(dp) :: ax, cqlb_size, vlhd, vll, vprp
+  real(dp) :: ax, vll, vprp
   character(*) :: action
   save
 
@@ -28,7 +33,6 @@ subroutine vlh(action)
 
   mrfn=vlhmodes
 
-
   if(allocated(cqlb)) then
     ! cqlb-cqlf are already allocated => do nothing
   else ! Not allocated yet
@@ -37,13 +41,11 @@ subroutine vlh(action)
     allocate(cqle(iy,jx,lrz,mrfn),STAT=istat)
     allocate(cqlf(iy,jx,lrz,mrfn),STAT=istat)
   endif
-  cqlb_size=size(cqlb)
-  call bcast(cqlb,zero,cqlb_size)
-  call bcast(cqlc,zero,cqlb_size)
-  call bcast(cqle,zero,cqlb_size)
-  call bcast(cqlf,zero,cqlb_size)
-
-
+  ! Called once per surface: clear only the present one.
+  cqlb(:,:,indxlr_,:)=zero
+  cqlc(:,:,indxlr_,:)=zero
+  cqle(:,:,indxlr_,:)=zero
+  cqlf(:,:,indxlr_,:)=zero
 
   do nmod=1,mrfn
     call bcast (bqlm,zero,iyjx)
@@ -159,4 +161,6 @@ subroutine vlh(action)
   call vlhbplt
 
   return
-end
+end subroutine vlh
+
+end module vlh_mod

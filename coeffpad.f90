@@ -1,5 +1,10 @@
-!
-!
+module coeffpad_mod
+  implicit none
+  private
+  public :: coeffpad
+
+contains
+
 subroutine coeffpad(k)
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine coeffpad(k)
   use fpcoef_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: scatfrac_j
@@ -32,4 +36,6 @@ subroutine coeffpad(k)
   end do
 
   return
-end
+end subroutine coeffpad
+
+end module coeffpad_mod

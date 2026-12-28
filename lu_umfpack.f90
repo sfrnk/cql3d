@@ -60,16 +60,20 @@ module lusp_umf
     end subroutine
   end interface
 end module lusp_umf
-!
-!
+
+module lusp_mod
+  implicit none
+  private
+  public :: luspfac, lusphave, luspsol
+
+contains
+
 integer function lusphave()
 !     1 if a sparse solver is available, else 0.
-  implicit none
   lusphave=1
   return
-end
-!
-!
+end function lusphave
+
 subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
 !     Factor the matrix with rows i=1,n: columns ja(k), values aa(k),
 !     k=iap(i)+1,iap(i+1). ja counts from 0, and increases in a row.
@@ -79,7 +83,6 @@ subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
   use timers_m
   use param_m, only: dp, i8
   use lusp_umf
-  implicit none
   integer :: key,nkeys,knum,n,iap(n+1),ja(*),info
   real(dp) :: aa(*),flop
   integer(i8) :: ksum
@@ -120,15 +123,13 @@ subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
     cntl,uinfo)
   flop=uinfo(43)  !UMFPACK_FLOPS
   return
-end
-!
-!
+end subroutine luspfac
+
 subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
 !     Solve with factorization knum. rhs is replaced by the solution.
 !     The matrix itself is not used, as there is no refinement.
   use param_m, only: dp
   use lusp_umf
-  implicit none
   integer :: knum,n,iap(n+1),ja(*),info
   real(dp) :: aa(*),rhs(n),flop
   real(dp), allocatable :: x(:)
@@ -140,4 +141,6 @@ subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
   flop=uinfo(85)  !UMFPACK_SOLVE_FLOPS
   rhs=x
   return
-end
+end subroutine luspsol
+
+end module lusp_mod

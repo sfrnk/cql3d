@@ -1,5 +1,11 @@
-!
-!
+module frinitz_mod
+  use frwrong_mod, only: frwrong
+  implicit none
+  private
+  public :: frinitz
+
+contains
+
 subroutine frinitz( &
         nprim,nimp,nion,ibion,namep,namei,atw,fd,smth,nbeams)
   use param_m
@@ -10,7 +16,6 @@ subroutine frinitz( &
   use surf_m
   use diag_m
   use mpi_m
-  implicit none
   integer :: nprim, nimp, nion, nbeams
   real(dp) :: fd, smth
   integer :: i, ib, k, kk, ksave
@@ -81,7 +86,6 @@ subroutine frinitz( &
       write(*,*)
     endif
   endif
-
 
 !DIR$ NEXTSCALAR
 !     Find first ion species (general or maxwellian).
@@ -175,7 +179,6 @@ subroutine frinitz( &
     enddo
   enddo
 
-
 !----------------------------------------------------------------
 !     determine atomic weights of primary ions
 !----------------------------------------------------------------
@@ -203,7 +206,6 @@ subroutine frinitz( &
                          i, trim(namep(i)), atw(i)
     if(atw(i) == zero) call frwrong(1)
   end do !i=1,nprim
-
 
 !----------------------------------------------------------------
 !     determine atomic weights of impurity ions
@@ -276,4 +278,6 @@ subroutine frinitz( &
   endif
 
   return
-end
+end subroutine frinitz
+
+end module frinitz_mod

@@ -1,5 +1,12 @@
-!
-!
+module frstup_mod
+  use bcast_mod, only: bcast
+  use frsplft_mod, only: frsplft
+  implicit none
+  private
+  public :: frstup
+
+contains
+
 subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   rmax,zax,zminn,zmaxx,zni,zne,zte,zti,zzi,frpsi,psivol, &
   xxx,yyy,nprim,nimp,zeffctv,zshift1)
@@ -12,7 +19,6 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   use equil_m
   use mpi_m
   use work_m
-  implicit none
   integer :: mf, mfm1, mi, mj, nion, nprim, nimp
   real(dp) :: rin, rmax, zax, zminn, zmaxx, zshift1
   integer :: i, j, k, kel, kg, kimp_, kk, l, ll
@@ -28,7 +34,6 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
 !     It defines a number of time (or iteration) dependent input
 !     variables required in the call to FREYA.
 !..................................................................
-
 
 !..................................................................
 !     Set the frpsi (epsi) array as required by FREYA
@@ -272,7 +277,6 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zni(1,kk)) !->zni
   endif
 
-
 !..................................................................
 !     Ionic charge [populate zzi() array for kk=1:nprim+nimp ions]
 !..................................................................
@@ -301,8 +305,6 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zzi(1,kk))
     if (lroot) write(*,*)'frstup: kk,k,zzi(1,kk)=', kk,kimp_,zzi(1,kk)
   endif
-
-
 
 !..................................................................
 !     Compute zeff(lr_) on Freya mesh.
@@ -355,3 +357,5 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
 
   return
 end subroutine frstup
+
+end module frstup_mod

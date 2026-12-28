@@ -1,5 +1,10 @@
-!
-!
+module ainplt_mod
+  implicit none
+  private
+  public :: ainplt
+
+contains
+
 subroutine ainplt
   use param_m
   use input_m
@@ -7,7 +12,6 @@ subroutine ainplt
   use surf_m
   use mpi_m
   use work_m
-  implicit none
   integer :: i, iend, ilen, ilength, ilnperpag, istat, iunit, lenmac, lenpwd, n_count
   save
 
@@ -32,7 +36,6 @@ subroutine ainplt
   character(300) :: text256,text256_
   integer :: stime
 !     text(1:4) is character*8, from comm.h
-
 
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
@@ -132,8 +135,6 @@ subroutine ainplt
 101 format(a256)
 102 format(a60)
 
-
-
   write(t_,2007)
   RILIN=RILIN+2.
   CALL PGMTXT('T',-RILIN,r40,r40,t_)
@@ -164,7 +165,6 @@ subroutine ainplt
   write(*,*) line
 !
   CALL PGPAGE
-
 
 2001 format("OUTPUT FROM THE FOKKER-PLANCK CODE CQL3D.")
 2002 format("FOR QUESTIONS CONTACT ")
@@ -226,14 +226,11 @@ subroutine ainplt
 1004 format(a60)
 1005 format(a300)
   return
-end
-
+end subroutine ainplt
 
 subroutine GET_DATE_TIME (result)
 
 !     get current date and time as a 24-character ASCII string
-
-  implicit none
 
 !BH111102:  Replacing with f90 intrinsic subroutine
 
@@ -250,4 +247,6 @@ subroutine GET_DATE_TIME (result)
       //'s'
 
   return
-end
+end subroutine get_date_time
+
+end module ainplt_mod

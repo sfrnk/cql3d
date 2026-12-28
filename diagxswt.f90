@@ -1,5 +1,12 @@
-!
-!
+module diagxswt_mod
+  use diagdens_mod, only: diagdens
+  use diagentr_mod, only: diagentr
+  implicit none
+  private
+  public :: diagxswt
+
+contains
+
 subroutine diagxswt(k)
   use const_m
   use input_m
@@ -10,7 +17,6 @@ subroutine diagxswt(k)
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: eline, s, xline, xmidp, yline, ymidd
@@ -74,4 +80,6 @@ subroutine diagxswt(k)
   yline=yline*one_
 500 continue
   return
-end
+end subroutine diagxswt
+
+end module diagxswt_mod

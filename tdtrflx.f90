@@ -1,6 +1,11 @@
+module tdtrflx_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: tdtrflx
 
-!
-!
+contains
+
 subroutine tdtrflx
   use const_m
   use input_m
@@ -11,7 +16,6 @@ subroutine tdtrflx
   use equil_m
   use source_m
   use trans_m
-  implicit none
   integer :: i, i_, i_d, id, j, k, l
 
 !..............................................................
@@ -78,4 +82,6 @@ subroutine tdtrflx
 
   flxout=flxout*dttr
   return
-end
+end subroutine tdtrflx
+
+end module tdtrflx_mod

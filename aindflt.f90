@@ -1,10 +1,14 @@
-!
-!
+module aindflt_mod
+  implicit none
+  private
+  public :: aindflt
+
+contains
+
 subroutine aindflt
   use param_m
   use input_m
   use mpi_m
-  implicit none
   integer :: i, i1, i2, ib, ii, k, l, ll, m, nn
   real(dp) :: drya, ep100, one, pi, zero
 
@@ -641,7 +645,6 @@ subroutine aindflt
   enddo
   rd(1)=100.d0
 
-
 !DIR$ NEXTSCALAR
   mpwrsou(0)=1.
   npwrsou(0)=2.
@@ -904,7 +907,6 @@ subroutine aindflt
 
 !     Some specific settings from cqlinput_help
 
-
 !BH080125  DON'T reset this, as it conflicts with past
 !BH080125  usage of asor.
 
@@ -950,8 +952,6 @@ subroutine aindflt
     enddo
   enddo
 
-
-
 !.......................................................................
 !l    4. Output option arrays
 !.......................................................................
@@ -969,11 +969,12 @@ subroutine aindflt
 !     reading namelist
 !.......................................................................
 
-
 ! $$$c.......................................................................
 ! $$$c     6. Default values for finite orbit width (FOW) calculations
 ! $$$c.......................................................................
   fow="disabled" ! "disabled" is to use ZOW model
                  ! as the main model in CQL3D
   return
-end
+end subroutine aindflt
+
+end module aindflt_mod

@@ -1,6 +1,21 @@
+module urfchief_mod
+  use tdnflxs_mod, only: tdnflxs
+  use urfavg_mod, only: urfavg
+  use urfb0_mod, only: urfb0
+  use urfbes_mod, only: urfbes
+  use urfbplt_mod, only: urfbplt
+  use urfdamp0_mod, only: urfdamp0
+  use urffflx_mod, only: urffflx
+  use urfpack_mod, only: urfpack
+  use urfrays_mod, only: urfrays
+  use urfread_mod, only: urfread
+  use urfwrite_mod, only: urfwrite
+  implicit none
+  private
+  public :: urfchief
 
-!
-!
+contains
+
 subroutine urfchief
   use input_m
   use mesh_m
@@ -9,7 +24,6 @@ subroutine urfchief
   use timers_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: initrf, iopt, iray, irfitr1, irfitr2, irfitr3, irfpwr, iurfncf, kk, krf, &
     ll, nraypts1, nraypts2, nraypts3
   real(dp) :: t_urf1, t_urf2
@@ -26,7 +40,7 @@ subroutine urfchief
 !     coefficients. (Initialized to 0).
 !     The nurf variable is incremented (at end of urfchief) each time
 !     n/integer(urfncoef*ncoef)*integer(urfncoef*ncoef).eq.n.
-!
+
 !     The sequence of actions (as a function of
 !     increasing nurf.ge.0 at each call) is given by the following steps
 !     (after each diffusion coeff calc, control returns to the calling
@@ -93,7 +107,6 @@ subroutine urfchief
 !     of computing wave deposition and damping.
 !...................................................................
   call urfavg
-
 
   if(nurf == 0)  then
 
@@ -255,7 +268,6 @@ subroutine urfchief
     call tmr_stop(kt_urfdamp0)
   endif
 
-
 !..................................................................
 !     Call the coefficient generator.
 !     Radial surfaces: lrz (and not lrors)
@@ -268,7 +280,6 @@ subroutine urfchief
   call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 
   if (lroot) write(*,'(a,f10.3)')'tcpu_URFB0=',t_urf2-t_urf1
-
 
   do ll=1,lrz
 !..................................................................
@@ -292,4 +303,6 @@ subroutine urfchief
   nurf=nurf+1
 
   return
-end
+end subroutine urfchief
+
+end module urfchief_mod

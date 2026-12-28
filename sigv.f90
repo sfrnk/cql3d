@@ -1,5 +1,15 @@
-!
-!
+module sigv_mod
+  use bcast_mod, only: bcast
+  use sigalloc_mod, only: sigalloc
+  use sigsetup_mod, only: sigsetup
+  use sigv5d_mod, only: sigv5d
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: sigv
+
+contains
+
 subroutine sigv(icall)
   use const_m
   use input_m
@@ -10,7 +20,6 @@ subroutine sigv(icall)
   use mpi_m
   use sigma_m
   use param_m, only: dp
-  implicit none
   integer :: i, knumb, ll
 
 !..................................................................
@@ -72,7 +81,6 @@ subroutine sigv(icall)
     end do
   enddo ! ll
 
-
 !     Store time dependent data. nch has been set by ntdstore.
   if (n == nchec*(n/nchec)) then
     do knumb=1,4
@@ -82,4 +90,6 @@ subroutine sigv(icall)
   endif
 
   return
-end
+end subroutine sigv
+
+end module sigv_mod

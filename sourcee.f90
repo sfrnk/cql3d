@@ -1,5 +1,16 @@
-!
-!
+module sourcee_mod
+  use bcast_mod, only: bcast
+  use sounorm_mod, only: sounorm
+  use sourc0_mod, only: sourc0
+  use sourcef_mod, only: sourcef
+  use sourceko_mod, only: sourceko
+  use sourcpwr_mod, only: sourcpwr
+  implicit none
+  private
+  public :: sourcee
+
+contains
+
 subroutine sourcee
   use const_m
   use input_m
@@ -9,7 +20,6 @@ subroutine sourcee
   use diag_m
   use mpi_m
   use source_m
-  implicit none
   integer :: k, m
 
 !..................................................................
@@ -161,3 +171,5 @@ subroutine sourcee
   enddo
   return
 end subroutine sourcee
+
+end module sourcee_mod

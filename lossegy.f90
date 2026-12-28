@@ -1,5 +1,10 @@
-!
-!
+module lossegy_mod
+  implicit none
+  private
+  public :: lossegy
+
+contains
+
 subroutine lossegy(k)
   use const_m
   use input_m
@@ -9,7 +14,6 @@ subroutine lossegy(k)
   use impur_m
   use source_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j, kk, kkk, kstate
   real(dp) :: betau3, c1, c2, c2_lnc4, c3, c4, c5, coefnt, coefnt1, dens_kstate, gam1, &
@@ -40,8 +44,6 @@ subroutine lossegy(k)
 !     using brfac,brfac1 (see cqlinput_help and coding below).
 !     This is for purposes of stopping flow of runaway electrons
 !     off the grid.
-
-
 
   data gam1/2.30097589089281/,   gam2/16.4312912649856/
 
@@ -172,4 +174,6 @@ subroutine lossegy(k)
   endif ! (k.eq.kelecg .and. bremsrad.eq."enabled")
 
   return
-end
+end subroutine lossegy
+
+end module lossegy_mod

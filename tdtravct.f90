@@ -1,5 +1,17 @@
-!
-!
+module tdtravct_mod
+  use bcast_mod, only: bcast
+  use tdtrrtov2_mod, only: tdtrrtov2
+  use tdtrrtov_mod, only: tdtrrtov
+  use tdtrsym_mod, only: tdtrsym
+  use tdtrvtor2_mod, only: tdtrvtor2
+  use tdtrvtor_mod, only: tdtrvtor
+  use tdtrwtl_mod, only: tdtrwtl
+  implicit none
+  private
+  public :: tdtravct
+
+contains
+
 subroutine tdtravct(f1,kprofile,ktransp)
   use param_m
   use const_m
@@ -12,7 +24,6 @@ subroutine tdtravct(f1,kprofile,ktransp)
   use trans_m
   use work_m
   use mpi_m
-  implicit none
   integer :: kprofile, ktransp
   integer :: i, id, ie, ii, iters, j, k, kp, l, lp, nn
   real(dp) :: dtfactor, f2, xtr3, ytr, ztra
@@ -128,7 +139,6 @@ subroutine tdtravct(f1,kprofile,ktransp)
     enddo
 
   endif  ! On pinch
-
 
 !=======================================================================
   if (pinch == "simple".or. pinch == "simplen") then
@@ -308,7 +318,6 @@ subroutine tdtravct(f1,kprofile,ktransp)
       end do
     end do
 
-
 !=======================================================================
   elseif (soln_method == 'it3drv' .and. pinch == "case3nn") then
 !=======================================================================
@@ -379,7 +388,6 @@ subroutine tdtravct(f1,kprofile,ktransp)
   endif                     ! on pinch
 !=======================================================================
 
-
   do l=1,lrz-1
   enddo
 
@@ -390,7 +398,6 @@ subroutine tdtravct(f1,kprofile,ktransp)
       enddo
     enddo
   enddo
-
 
 !.......................................................................
 !     Test if Newton Iteration for d_r to be performed.
@@ -458,11 +465,8 @@ subroutine tdtravct(f1,kprofile,ktransp)
     enddo ! l
   endif
 
-
 999 return
-end
-
-
+end subroutine tdtravct
 
 !=======================================================================
 !=======================================================================
@@ -475,7 +479,6 @@ subroutine funcv(nn,xx,fvec)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: nn
   integer :: i, j, k, l, lr
   real(dp) :: hn
@@ -546,8 +549,7 @@ subroutine funcv(nn,xx,fvec)
   enddo
 
   return
-end
-
+end subroutine funcv
 
 !=======================================================================
 !=======================================================================
@@ -563,7 +565,6 @@ subroutine tdtransp1
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, i_, ic, ii, ij, j, k, l, lu, lv
   real(dp) :: dtfactor, zs, zt
 
@@ -638,7 +639,6 @@ subroutine tdtransp1
 !     other down, and both terminate at lpt(i).
 !..............................................................
 
-
         dtfactor=1.e0     !delr is propto 1/dttr
                           !reduces time step by 1/dtfactor
         do j=1,jx
@@ -683,7 +683,6 @@ subroutine tdtransp1
 !..................................................................
 !     The binding equation (at lpt(i)) is next..
 !..................................................................
-
 
       i=ic
       if (lpt(i) == lrors) go to 260
@@ -783,8 +782,7 @@ subroutine tdtransp1
   endif
 
   return
-end
-
+end subroutine tdtransp1
 
 !=======================================================================
 !=======================================================================
@@ -792,7 +790,6 @@ subroutine newt(x,n,iters,check)
   use mpi_m
   use param_m, only: dp
   use trans_m, only: newt_f, newt_n
-  implicit none
 !
 !..................................................................
 !     A Newton-Raphson iteration, here used with subroutine funcv
@@ -819,12 +816,10 @@ subroutine newt(x,n,iters,check)
   real(dp), parameter :: TOLF = 1.e-6, TOLMIN = 1.e-6, TOLX = 1.e-10, STPMX = 100.
 !     USES fdjac,fffmin,lnsrch,lubksb,ludcmp
 
-
   integer :: i,its,j,indx(NP)
-  real(dp) :: d,den,f,fold,stpmax,sum,temp,test,fjac(NP,NP), &
-    g(NP),p(NP),xold(NP),fffmin
+  real(dp) :: d, den, f, fold, stpmax, sum, temp, test, fjac(NP,NP), g(NP), p(NP), &
+    xold(NP)
   real(dp) :: fn,fnp5,one
-  EXTERNAL fffmin
 
   one=1.d0
   iters=0
@@ -894,15 +889,13 @@ subroutine newt(x,n,iters,check)
     if(test < TOLX)return
   enddo
   if (lserial) write(*,*) 'MAXITS exceeded in newt'
-END
-
+end subroutine newt
 
 !=======================================================================
 !=======================================================================
 subroutine lnsrch(n,xold,fold,g,p,x,f,stpmax,check,func)
   use mpi_m
   use param_m, only: dp
-  implicit none
 !                                                                      !
 !    Description:                                                      !
 !                                                                      !
@@ -998,14 +991,12 @@ subroutine lnsrch(n,xold,fold,g,p,x,f,stpmax,check,func)
 
   goto 1
 
-END
-
+end subroutine lnsrch
 
 !=======================================================================
 !=======================================================================
 subroutine fdjac(n,x,fvec,NP,df)
   use param_m, only: dp
-  implicit none
   integer :: n,NP
   real(dp) :: df(NP,NP), fvec(n), x(n)
   real(dp), parameter :: EPS = 1.e-7
@@ -1025,14 +1016,13 @@ subroutine fdjac(n,x,fvec,NP,df)
     enddo
   enddo
   return
-END
+end subroutine fdjac
 
 !=======================================================================
 !=======================================================================
 real(dp) function fffmin(x)
   use param_m, only: dp
   use trans_m, only: newt_f, newt_n
-  implicit none
   real(dp) :: x(*)
 !     USES funcv
   integer :: i
@@ -1044,14 +1034,13 @@ real(dp) function fffmin(x)
   enddo
   fffmin=0.5*sum
   return
-END
+end function fffmin
 
 !=======================================================================
 !=======================================================================
 subroutine ludcmp(a,n,NP,indx,d)
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: icall_count
   integer :: n,NP,indx(n)
   real(dp) :: d, a(np,np)
@@ -1060,7 +1049,6 @@ subroutine ludcmp(a,n,NP,indx,d)
   integer :: i,imax,j,k
   real(dp) :: aamax,dum,sum,vv(NP),zero
   save icall_count !-YuP Counting calls to subroutine
-
 
   zero=0.d0
   d=1.
@@ -1117,13 +1105,12 @@ subroutine ludcmp(a,n,NP,indx,d)
     endif
   enddo
   return
-END
+end subroutine ludcmp
 
 !=======================================================================
 !=======================================================================
 subroutine lubksb(a,n,np,indx,b)
   use param_m, only: dp
-  implicit none
   integer :: n,np,indx(n)
   real(dp) :: a(np,np),b(n)
   integer :: i,ii,j,ll
@@ -1151,4 +1138,6 @@ subroutine lubksb(a,n,np,indx,b)
     b(i)=sum/a(i,i)
   enddo
   return
-END
+end subroutine lubksb
+
+end module tdtravct_mod

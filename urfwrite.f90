@@ -1,11 +1,16 @@
-!
-!
+module urfwrite_mod
+  use urfwrite__mod, only: urfwrite_
+  implicit none
+  private
+  public :: urfwrite
+
+contains
+
 subroutine urfwrite
   use input_m
   use mesh_m
   use surf_m
   use mpi_m
-  implicit none
   integer :: krf
 
 !..................................................................
@@ -33,4 +38,6 @@ subroutine urfwrite
     call urfwrite_(krf,24)
   endif
   return
-end
+end subroutine urfwrite
+
+end module urfwrite_mod

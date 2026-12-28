@@ -5,8 +5,15 @@ module eq_miller_m
   real(dp) :: rsin, a00, delta00, drr00, rmag00, r00
 end module eq_miller_m
 
-!
-!
+module eqelpse_mod
+  use eqfn_mod, only: eqfn
+  use frsubs_mod, only: zbrent
+  implicit none
+  private
+  public :: eq_miller, eq_miller_rz_to_rpol, eq_miller_set, eqelpse
+
+contains
+
 subroutine eqelpse
   use const_m
   use input_m
@@ -14,13 +21,11 @@ subroutine eqelpse
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: ir, iz, nn
-  real(dp) :: deriv, eqfn, fhm, fhp, rst, scalfct, zst
+  real(dp) :: deriv, fhm, fhp, rst, scalfct, zst
   save
 !
   character(8) :: ifirst
-
 
 !..................................................................
 !     This routine generates an ad-hoc psi (an "solution" to
@@ -80,9 +85,6 @@ subroutine eqelpse
   return
 end subroutine eqelpse
 
-
-
-
 !======================================================================
 !======================================================================
 
@@ -108,7 +110,6 @@ subroutine eq_miller_set
   use equil_m
   use mpi_m
   use work_m
-  implicit none
   integer :: i, ipestg, ipol, ir, irho, istat, iz, j, nn
   real(dp) :: akappa, bphi, br, bz, delta_e, dpsidr, drr0, fpsieq, polang, psi, psi_m, &
     psi_n, psimx1, psimx2, psisep, rlim, rminor, rr, rs, rst, xax1, xax2, xsep, &
@@ -147,7 +148,6 @@ subroutine eq_miller_set
                             ! Note: here, we assume Shafr.shift=-drr0*r
   !......................... local/input:
   fpsieq= btor*radmaj       ! B*R assumed constant (no depen. on r)
-
 
   rbox= 2*radmin*1.5  ! +-25% outside of LCFS
   zbox= 2*radmin*akappa*1.5  ! +-25% outside of LCFS
@@ -208,7 +208,6 @@ subroutine eq_miller_set
     end do
   end do
 
-
   ! Set up minor-r radial grid (nnv) and psiar(nnv), fpsiar(nnv), etc.
   nnv= int(max(nnr,nnz)/2) ! r-grid is about half-size of total R-grid
   do irho=1,nnv
@@ -265,7 +264,6 @@ subroutine eq_miller_set
     rlimiter(ipol)= Rlim
     zlimiter(ipol)= Zlim
   enddo
-
 
   ! Supposed to be plasma current, but not really used, only for sign of current:
   toteqd=cursign
@@ -345,7 +343,6 @@ subroutine eq_miller_set
   return
 end subroutine eq_miller_set
 
-
 !======================================================================
 !======================================================================
 subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
@@ -356,7 +353,6 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
 ! Instead, use subr. eq_miller_RZ_to_rpol_fnd()
   use mpi_m
   use param_m, only: dp
-  implicit none
   real(dp) :: rmag, zmag, delta_e, akappa, drr0, r, z, rminor, polang
   real(dp) :: ddd, drr2, rmr, zmz
 
@@ -393,8 +389,7 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
   if (polang < 0.d0) polang=polang+6.28318530717959 ! [0,2pi)
 
   return
-end subroutine eq_miller_RZ_to_rpol
-
+end subroutine eq_miller_rz_to_rpol
 
 !======================================================================
 !======================================================================
@@ -415,7 +410,6 @@ subroutine eq_miller_RZ_to_rpol_fnd(rmag,zmag, a, &
   use mpi_m
   use param_m, only: dp
   use eq_miller_m
-  implicit none
 
   ! INPUT:
   real(dp) :: rmag, zmag ! Major R of magn.axis, Vertical Z of magn.axis
@@ -439,7 +433,6 @@ subroutine eq_miller_RZ_to_rpol_fnd(rmag,zmag, a, &
   real(dp) :: err0, err
   integer :: ier, nsig
 
-  external eq_miller_rr ! external F(pol.angle),
                  ! for subr.zbrent(F,err,nsig,pol_mn,pol_mx,itermx,ier)
 
   !To transfer some parameters
@@ -537,7 +530,7 @@ subroutine eq_miller_RZ_to_rpol_fnd(rmag,zmag, a, &
   endif
 
   return
-end subroutine eq_miller_RZ_to_rpol_fnd
+end subroutine eq_miller_rz_to_rpol_fnd
 
 !======================================================================
 !======================================================================
@@ -546,7 +539,6 @@ real(dp) function eq_miller_rr(pol)
 !of subr.eq_miller_RZ_to_rpol_fnd
   use param_m, only: dp
   use eq_miller_m
-  implicit none
   real(dp) :: pol ! INPUT (to be iterated by subr.zbrent)
   !
   real(dp) :: sint, r, delta, beta, costpbs, Rsint !local
@@ -605,7 +597,6 @@ subroutine eq_miller(r, polang, &
 !  Similarly, the sign of tor.field is defined by bsign.
 
   use param_m, only: dp
-  implicit none
 
 !     OUTPUT:
   real(dp) :: Rs,Zs   ! Coordinates along pol.flux surface
@@ -716,3 +707,5 @@ end subroutine eq_miller
 
 !======================================================================
 !======================================================================
+
+end module eqelpse_mod

@@ -1,5 +1,12 @@
-!
-!
+module sourcef_mod
+  use bcast_mod, only: bcast
+  use soup_mod, only: soup
+  implicit none
+  private
+  public :: sourcef
+
+contains
+
 subroutine sourcef
   use const_m
   use input_m
@@ -11,11 +18,9 @@ subroutine sourcef
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, iiy, j, k, l, l_end, l_start, m
   real(dp) :: ax, q1, s1, temp2frac, temp2max
   save
-
 
 !..................................................................
 !     If soucoord.ne."disabled",
@@ -114,7 +119,6 @@ subroutine sourcef
           enddo
         enddo
 
-
 !..................................................................
 !     Compute the density in preparation for scaling to achieve
 !     the desired current.
@@ -159,3 +163,5 @@ subroutine sourcef
 
   return
 end subroutine sourcef
+
+end module sourcef_mod

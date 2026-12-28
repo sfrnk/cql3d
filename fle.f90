@@ -19,7 +19,16 @@
 ! instead of old f(l_) as it does in a serial run.
 ! To prevent this, I replaced f() by f_(), which is
 ! the distr.func. at previous time step (i.e., the old f()).
-!
+module fle_mod
+  use bcast_mod, only: bcast
+  use diagwrng_mod, only: diagwrng
+  use micgetr_mod, only: micgetr
+  implicit none
+  private
+  public :: fle, fle_fsa, fle_pol
+
+contains
+
 subroutine fle_pol(kinit,lp) !called by subr.pltprppr
           ! for each lp=l_ (in CQLP run), or for lp=1 (CQL3D)
           !See below: this subr. has loop in l=pol.angle.index
@@ -34,7 +43,6 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
   use work_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: lp
   integer :: i, ii, j, jbin, jf, jflh, jflwr, jj, jmdl1, ksingul, l, ll, luf
   real(dp) :: flmax, flmin, hm, hu, hx, hxfg, ram, wt, wta, xll
@@ -132,7 +140,6 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
       xlm(jfl)=xl(jfl)+0.5*dxl(jfl-1)
       dxl(0)=dxl(1)
       dxl(jfl)=dxl(jfl-1)
-
 
 !        Next loop is over the FP'd flux surfaces.
 !        A point i,j of the equatorial distribution function will
@@ -275,11 +282,6 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
 999 return
 end subroutine fle_pol
 
-
-
-
-!
-!
 subroutine fle_fsa(kinit)
   use const_m
   use input_m
@@ -290,7 +292,6 @@ subroutine fle_fsa(kinit)
   use plot_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, j, jbin, jf, jflh, jflwr, jj, jmdl1, ksingul, ll, luf
   real(dp) :: flmax, flmin, hm, hu, hx, hxfg, ram, wt, wta, xll
   character(*) :: kinit
@@ -372,7 +373,6 @@ subroutine fle_fsa(kinit)
       dxl(0)=dxl(1)
       dxl(jfl)=dxl(jfl-1)
 
-
 !        Next loop is over the FP'd flux surfaces.
 !        A point i,j of the equatorial distribution function will
 !          contribute to parallel velocity bin jflbin(i,j,ll) with
@@ -401,7 +401,6 @@ subroutine fle_fsa(kinit)
             wtfl0(ii,j,ll)=wtflm(i,j,ll)
           end do
         end do
-
 
       end do
 
@@ -446,8 +445,7 @@ subroutine fle_fsa(kinit)
 
 999 return
 end subroutine fle_fsa
-!
-!
+
 subroutine fle(kinit,lp) !called by sourceko, for each lr_
   use const_m
   use input_m
@@ -459,7 +457,6 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
   use plot_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: lp
   integer :: i, ii, iii, jf
   real(dp) :: flmax, flmin
@@ -502,7 +499,6 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
 
     endif ! ifirst.eq."first"
   endif ! setup.eq."setup"
-
 
 !  Form the reduced distribution function, for a given pol. angle lp
 !  and radial bin l_:
@@ -564,8 +560,7 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
 
 999 return
 end subroutine fle
-!
-!
+
 subroutine flealloc
 !     Weights and bins for fle, fle_pol and fle_fsa. !SF[2026-12-27]
   use const_m
@@ -573,7 +568,6 @@ subroutine flealloc
   use mesh_m
   use surf_m
   use plot_m
-  implicit none
   integer :: istat
   allocate(wtfl0(iy,jx,lz),wtflm(iy,jx,lz),jflbin(iy,jx,lz), &
     STAT=istat)
@@ -582,4 +576,6 @@ subroutine flealloc
   wtflm=zero
   jflbin=0
   return
-end
+end subroutine flealloc
+
+end module fle_mod

@@ -1,5 +1,11 @@
-!
-!
+module pltcont_mod
+  use lookup_mod, only: lookup_tdf
+  implicit none
+  private
+  public :: pgfunc1, pltcont
+
+contains
+
 subroutine pltcont(k,pltcase,tt_,itype)
 !YuP[2018-02-07] added input itype, to identify what is plotted.
 ! itype=1 for plots of f(),
@@ -23,7 +29,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
   use plot_m
   use solver_m
   use work_m
-  implicit none
   integer :: k, itype
   integer :: i, iloc, ipar, iprp, j, jloc, js, k2, kc, luf, ncontm, ncontp
   real(dp) :: admin, dcont, dcontm, dcontp, dmax, dmin, dvpar, dvprp, dxlast, emax, &
@@ -69,9 +74,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
 
   real(sp) :: R40=0.,R4P2=.2,R4P8=.8,R4P65=.65,R4P9=.9
   real(sp) :: R42=2.,R45=5.,R46=6.,R47=7.,R48=8.
-
-  EXTERNAL PGFUNC1
-
 
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
@@ -147,7 +149,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
       RTEMP1(I,J)=temp1(I,J)
     ENDDO
   ENDDO
-
 
   admin=abs(dmin)
 
@@ -318,7 +319,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
     endif
   endif !dmax
 
-
   if (k2 == 0) k2=1 ! YuP: bug? was if(k.eq.0)
   do js=1,ncont
     tempcntr(js)=cont(js)
@@ -429,10 +429,7 @@ subroutine pltcont(k,pltcase,tt_,itype)
       CALL pgwedg('RI',R42,R45, FMIN,FMAX, '(lin.scale)') !Colorbar
     endif ! pltcase
 
-
   endif !----------- on color option
-
-
 
   ! Overlay contours, with black color:
   CALL PGSCI(1) ! 1==black
@@ -446,7 +443,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
   CALL PGSLW(3) !restore lnwidth=3 normal line width
   CALL PGBOX('BCNST',R40,0,'BCNST',R40,0) !with ticks on sides
   CALL PGLAB(tx_,ty_,tt_) !labels
-
 
   t0t=sin(thb(l_))/cos(thb(l_))  ! PLOT t-p boundary (ZOW cone)
   CALL PGSLS(2) ! 2-> dashed
@@ -468,7 +464,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
     CALL PGLINE(2,RXPTS,RYPTS)
   endif
   CALL PGSLS(1) ! 1-> restore solid line
-
 
   !YuP[03-2016] Added: plot v=vnorm line
   !plot v=vth line, for the k-th gen. species
@@ -524,7 +519,6 @@ subroutine pltcont(k,pltcase,tt_,itype)
   CALL PGSLS(1) ! 1-> restore solid line
   CALL PGSLW(lnwidth) !lnwidth=3 line width in units of 0.005
 
-
   if (k == 0) return
   rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
   write(t_,150) n,timet
@@ -542,15 +536,13 @@ subroutine pltcont(k,pltcase,tt_,itype)
 153 format( "rya=",1pe10.3,5x,"R=rpcon=",1pe12.4," cm,  Surf#",i4)
 154 format( "rya=",1pe10.3,5x, "l_(index along B)=",i5)
 999 return
-end
-!
-!
+end subroutine pltcont
+
 subroutine PGFUNC1(VISBLE,yplt,xplt,zplt)
   use input_m
   use plot_m
   use solver_m
   use param_m, only: dp, sp
-  implicit none
   integer :: iix
   real(dp) :: xx, yy
 !Used in subr. pltcont and pltstrml
@@ -559,7 +551,6 @@ subroutine PGFUNC1(VISBLE,yplt,xplt,zplt)
   real(sp) :: XWORLD,YWORLD
 !
 !
-
 
 !     wx IS V-NORM ARRAY, wy IS THETA ARRAY.  TYPE REAL.
 !     xplt (yplt) IS FRACTIONAL INDEX IN V-NORM (THETA) ARRAY.
@@ -593,16 +584,12 @@ subroutine PGFUNC1(VISBLE,yplt,xplt,zplt)
   ENDIF
 
   RETURN
-END
-
-
-
+end subroutine pgfunc1
 
 !====================================================================
 !====================================================================
 SUBROUTINE PALETT(TYPE, CONTRA, BRIGHT)
   use param_m, only: sp
-  implicit none
 !-----------------------------------------------------------------------
 ! Set a "palette" of colors in the range of color indices used by
 ! PGIMAG.
@@ -662,4 +649,6 @@ SUBROUTINE PALETT(TYPE, CONTRA, BRIGHT)
 !        -- AIPS
     CALL PGCTAB(AL, AR, AG, AB, 20, CONTRA, BRIGHT)
   END IF
-END
+end subroutine palett
+
+end module pltcont_mod

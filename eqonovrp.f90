@@ -1,15 +1,20 @@
-!
-!
+module eqonovrp_mod
+  use eqflxavg_mod, only: eqflxavg
+  use eqorbit_mod, only: eqorbit
+  implicit none
+  private
+  public :: eqonovrp
+
+contains
+
 subroutine eqonovrp(epsicon_,onovrp1,onovrp2)
   use mesh_m
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: epsicon_, onovrp1, onovrp2
   integer :: ipower, l
   real(dp) :: flxavgd_, onovrs, rstart, zstart
-
 
 !..................................................................
 !     This routine computes <1./R**2>, <1./R> for flux surface psival
@@ -35,4 +40,6 @@ subroutine eqonovrp(epsicon_,onovrp1,onovrp2)
     if (ipower == 2) onovrp2=onovrs
   end do
   return
-end
+end subroutine eqonovrp
+
+end module eqonovrp_mod

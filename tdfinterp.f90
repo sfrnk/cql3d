@@ -1,5 +1,11 @@
-!
-!
+module tdfinterp_mod
+  use lookup_mod, only: lookup
+  implicit none
+  private
+  public :: tdfinterp
+
+contains
+
 subroutine tdfinterp(u,pitch,rho,polang,fdist)
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
   use dist_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: u, pitch, rho, polang, fdist
   integer :: icount, ifirst, istat, iyy, iyym, jxx, k, ll, lr, lrm, lt1, lt2
   real(dp) :: bdb0, bdb01, bdb02, f000, f00m, f0m0, f0mm, fm00, fm0m, fmin, fmm0, &
@@ -39,7 +44,6 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
   real(dp), dimension(:), allocatable :: rovera_
   data ifirst/1/, icount/0/
 
-
 !.......................................................................
 !
 !    CQL3D has a facility to computer FP solutions on a subset of
@@ -48,8 +52,7 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
 !    In the following, we are only interested in the given data
 !    which is at flux surfaces numbered ll=1:lrz
 !    (thus we can consider lrindx(ll)=ll).
-!
-!
+
 !     distribution function normalized so that
 !         integral( (dx)**3 f) = density at minumum B point.
 !
@@ -97,7 +100,6 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
   pitch0=asin(sin_pitch0)  ! Corresponding midplane pitch
   if (pitch > pio2) pitch0=pi-pitch0
 
-
 !.......................................................................
 !     BEGIN: Interpolate f for value at u,pitch0,rho
 !     Single species, although easy to generalize
@@ -131,7 +133,6 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
 !      making linear interpolation appropriate.)
   fmin= 1.383896526737250d-87  ! log(1.383896526737250d-87)= -200.
 !      fmin= 3.720075976020916d-44  ! log(3.720075976020916d-44)= -100.
-
 
 !     Adapt to calc of fdist from either favg or f:
   if (f4d_out == "tavg" .and. n == nstop) then
@@ -167,6 +168,8 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
   fdist=exp(fdist)
 
   return
-end
+end subroutine tdfinterp
 
 !
+
+end module tdfinterp_mod

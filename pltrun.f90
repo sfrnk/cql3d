@@ -1,6 +1,14 @@
 ! YuP[2019-10-02] Made some modifications to avoid log10(0.0)
 !  and to avoid plots with near-zero values.
-!
+module pltrun_mod
+  use aminmx_mod, only: aminmx
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: pltrun
+
+contains
+
 subroutine pltrun
   use const_m
   use input_m
@@ -14,7 +22,6 @@ subroutine pltrun
   use plot_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: iounit, iskip, j, kmax, kmin, ll, nframep, ns, nt, ntm
   real(dp) :: dgts, g1, rr, yg2, ymax, ymin
   real(dp) :: yg(nonch),xg(nonch)
@@ -309,7 +316,6 @@ subroutine pltrun
     RPG1=LOG10(RPG1)
     RPG2=LOG10(RPG2)
 
-
     if (pltlim == 'u/c') then
       write(t_,1020)
 1020  format("Critical runaway vel/c")
@@ -377,7 +383,6 @@ subroutine pltrun
     CALL PGMTXT('B',R47,R4MP1,R40,t_)
 
 !-----------------------------------------------------------------------
-
 
 !     Plots of e/e0 and KO source, versus time:
 
@@ -460,6 +465,7 @@ subroutine pltrun
 10011 format("r/a=",f7.4,",  radial bin=",i3, &
          ",  radial position(R)=",1pe10.3," cm")
 
-
   return
 end subroutine pltrun
+
+end module pltrun_mod

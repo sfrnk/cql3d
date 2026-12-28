@@ -1,11 +1,15 @@
-!
-!
+module wpwrng_mod
+  implicit none
+  private
+  public :: wpwrng
+
+contains
+
 subroutine wpwrng(kerr)
   use input_m
   use mesh_m
   use surf_m
   use mpi_m
-  implicit none
   integer :: kerr
   integer :: i
 
@@ -92,4 +96,6 @@ subroutine wpwrng(kerr)
 10170 format(" lmidvel should equal 0 with numindx=4 (centered scheme)")
 10990 format(" unspecified in wpwrng")
 
-end
+end subroutine wpwrng
+
+end module wpwrng_mod

@@ -1,11 +1,14 @@
-!
-!
+module eqindflt_mod
+  implicit none
+  private
+  public :: eqindflt
+
+contains
+
 subroutine eqindflt
   use input_m
   use param_m, only: dp
-  implicit none
   real(dp) :: scalebp, scalebt
-
 
 !..................................................................
 !     This routine set defaults for the "eq" module.
@@ -41,4 +44,6 @@ subroutine eqindflt
   rtol=1.e-8
   zbox=100.
   return
-end
+end subroutine eqindflt
+
+end module eqindflt_mod

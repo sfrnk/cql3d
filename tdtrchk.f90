@@ -1,5 +1,12 @@
-!
-!
+module tdtrchk_mod
+  use bcast_mod, only: bcast
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: tdtrchk
+
+contains
+
 subroutine tdtrchk
   use const_m
   use input_m
@@ -11,7 +18,6 @@ subroutine tdtrchk
   use source_m
   use trans_m
   use param_m, only: dp
-  implicit none
   integer :: i, i_, i_d, i_e, id, ie, ilr, ilrm1, j, k, l
   real(dp) :: error, sumleft, sumright
 
@@ -87,4 +93,6 @@ subroutine tdtrchk
     endif
   end do
   return
-end
+end subroutine tdtrchk
+
+end module tdtrchk_mod

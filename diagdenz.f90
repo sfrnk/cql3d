@@ -1,5 +1,12 @@
-!
-!
+module diagdenz_mod
+  use bcast_mod, only: bcast
+  use cfpleg_mod, only: cfpleg
+  implicit none
+  private
+  public :: diagdenz
+
+contains
+
 subroutine diagdenz
   use const_m
   use input_m
@@ -12,7 +19,6 @@ subroutine diagdenz
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: ileff, iorbend, iorbstr, j, k, ku, l, nw, ny
   real(dp) :: denn
   save
@@ -105,7 +111,6 @@ subroutine diagdenz
     end do
   end do
 
-
 !..................................................................
 !     Now determine local electron density for locquas="enabled"
 !     calculations
@@ -139,4 +144,6 @@ subroutine diagdenz
     densz(l,ngen+1,nw,lr_)=densz(l,ngen+1,nw,lr_)+denn
   end do
   return
-end
+end subroutine diagdenz
+
+end module diagdenz_mod

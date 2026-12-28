@@ -57,7 +57,9 @@ module urf_m
     ilim2(:), ifct1(:), ifct2(:), jminray(:,:,:), jmaxray(:,:,:), lloc(:,:,:), &
     llray(:,:,:)
 
-  integer, allocatable :: ilowp(:,:,:), iupp(:,:,:), ifct1_(:,:,:), ifct2_(:,:,:)
+
+  !     Packed as 2-byte integers by pack16: jjx numbers for each ray element.
+  integer(byte2), allocatable :: ilowp(:,:,:), iupp(:,:,:), ifct1_(:,:,:), ifct2_(:,:,:)
 
   integer, allocatable :: nrayelt(:,:), jslofas(:,:), nurefls(:,:), keiks(:,:), &
     jpes(:,:), jpis(:,:), istarts(:,:), iprmt5(:,:), jhlfs(:,:), lrayelt(:,:), &

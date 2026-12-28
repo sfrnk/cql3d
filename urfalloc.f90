@@ -1,5 +1,11 @@
-!
-!
+module urfalloc_mod
+  use bcast_mod, only: bcast, ccast, ibcast
+  implicit none
+  private
+  public :: urfalloc
+
+contains
+
 subroutine urfalloc
   use param_m
   use const_m
@@ -8,8 +14,7 @@ subroutine urfalloc
   use surf_m
   use mpi_m
   use urf_m
-  implicit none
-  integer :: ipack16, ipack16_, istat, istat_tot, lni, lniyjx, lniylz, lnj, lnjj, &
+  integer :: ipack16, istat, istat_tot, lni, lniyjx, lniylz, lnj, lnjj, &
     lnurfdum, lnyxp2, nrm, nrnr2, nrnrm
 
   complex(dp) :: czero
@@ -37,18 +42,14 @@ subroutine urfalloc
   nrnrm=nrayelts*nrayn*mrfn
   nrnr2=nrayelts*nrayn*2
 
-!     ibytes16 is number of 16-bit words per integer word.
-!     ipack16_ is number of integer words required to store 1 set
-!     of ray data (*jjx) in the ifct1_,ifct2_ 16-bit-word arrays.
-  !YuP-101207: no need to multiply by mrfn,
-  !  because ifct1,2_(*,*,mrfn) includes mrfn
-  ipack16_=(jjx/ibytes16)*nrayelts +1 ![2026-01-24]
+!     ipack16: length of ilowp, iupp, ifct1_ and ifct2_ for one ray.
+  ipack16=jjx*nrayelts
 
   nrm=nrayn*mrfn
 
     !subr. pack16() is not used by urfb_version.eq.2
     !so - no need to define pack16 and to print this out.
-  if (lroot) write(*,*)'urfalloc: ipack16_,mrfn=',ipack16_,mrfn
+  if (lroot) write(*,*)'urfalloc: ipack16,mrfn=',ipack16,mrfn
 
 !...................................................................
 !     Note three complex*16 arrays, cosz1, sinz1, sinz2
@@ -58,10 +59,9 @@ subroutine urfalloc
 !...................................................................
 
   lnurfdum=4*lniyjx+lniylz+lnyxp2+8*lnj+(3*2+4)*lni+4*lnjj &
-    +1*nrnr2+(9+3*2+16)*nrnrm+2*ipack16+2*ipack16+16*nrm
+    +1*nrnr2+(9+3*2+16)*nrnrm+2*ipack16*nrm/4+16*nrm
 
   czero = (0.0,0.0)
-
 
 !..................................................................
 !     Check on the allocate by adding up istat.
@@ -242,27 +242,27 @@ subroutine urfalloc
 
     ! if 1, it will use the original version
     !-YuP 101121:  These are usually large arrays:
-  allocate(ilowp(ipack16_,nrayn,mrfn),STAT=istat) ![2026-01-24]
+  allocate(ilowp(ipack16,nrayn,mrfn),STAT=istat)
   !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
   !and allocation - accordingly.
   istat_tot=istat_tot+istat
   if (lroot) write(*,*)'urfalloc  ilowp: istat=',istat
-  allocate(iupp(ipack16_,nrayn,mrfn),STAT=istat)
+  allocate(iupp(ipack16,nrayn,mrfn),STAT=istat)
   !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
   !and allocation - accordingly.
   istat_tot=istat_tot+istat
   if (lroot) write(*,*)'urfalloc   iupp: istat=',istat
-  allocate(ifct1_(ipack16_,nrayn,mrfn),STAT=istat)
+  allocate(ifct1_(ipack16,nrayn,mrfn),STAT=istat)
   istat_tot=istat_tot+istat
   if (lroot) write(*,*)'urfalloc  ifct1_: istat=',istat
-  allocate(ifct2_(ipack16_,nrayn,mrfn),STAT=istat)
+  allocate(ifct2_(ipack16,nrayn,mrfn),STAT=istat)
   istat_tot=istat_tot+istat
   if (lroot) write(*,*)'urfalloc  ifct2_: istat=',istat
   ! istat=41 means not enough memory for allocation
-  call ibcast(ilowp,0,SIZE(ilowp))
-  call ibcast(iupp,0,SIZE(iupp))
-  call ibcast(ifct1_,0,SIZE(ifct1_))
-  call ibcast(ifct2_,0,SIZE(ifct2_))
+  ilowp=0
+  iupp=0
+  ifct1_=0
+  ifct2_=0
 
 !     Check that allocations were OK
   if (istat_tot /= 0) then
@@ -280,4 +280,6 @@ subroutine urfalloc
   if (lroot) write(*,*)'urfalloc:  Leaving urfalloc'
 
   return
-end
+end subroutine urfalloc
+
+end module urfalloc_mod

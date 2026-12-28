@@ -1,3 +1,10 @@
+module tdnpabscs_mod
+  implicit none
+  private
+  public :: bscs
+
+contains
+
 subroutine bscs(eng,ne,te,zeff,stopcs)
 !........................................................
 ! This function gives the hydrogen beam stopping cross section based
@@ -13,7 +20,6 @@ subroutine bscs(eng,ne,te,zeff,stopcs)
 ! BH100423:  Problem a low temperature.  NEED TO REPLACE.
 !......................................................
   use param_m, only: dp
-  implicit none
   real(dp),INTENT(IN) :: eng,ne,te,zeff
   real(dp),INTENT(OUT) :: stopcs
   real(dp),DIMENSION(3,3,3) :: a,b
@@ -77,4 +83,6 @@ subroutine bscs(eng,ne,te,zeff,stopcs)
 ! stopping cross section in cm^2
   stopcs=exp(si)*(1+(zeff-1)*sz)/eng*1e-16
 ! testing
-END SUBROUTINE bscs
+end subroutine bscs
+
+end module tdnpabscs_mod

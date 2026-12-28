@@ -1,12 +1,16 @@
-!
-!
+module sourc0_mod
+  implicit none
+  private
+  public :: sourc0
+
+contains
+
 subroutine sourc0
   use input_m
   use mesh_m
   use surf_m
   use source_m
   use param_m, only: dp
-  implicit none
   integer :: i, k
   real(dp) :: s, u
   save
@@ -29,4 +33,6 @@ subroutine sourc0
     endif
   end do
   return
-end
+end subroutine sourc0
+
+end module sourc0_mod

@@ -1,5 +1,11 @@
-!
-!
+module tdtrchkd_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: tdtrchkd
+
+contains
+
 subroutine tdtrchkd(f1,vp,densty)
   use param_m
   use const_m
@@ -7,7 +13,6 @@ subroutine tdtrchkd(f1,vp,densty)
   use mesh_m
   use surf_m
   use work_m
-  implicit none
   integer :: i, j, k, l
 
 !.............................................................
@@ -35,4 +40,6 @@ subroutine tdtrchkd(f1,vp,densty)
     end do
   end do
   return
-end
+end subroutine tdtrchkd
+
+end module tdtrchkd_mod

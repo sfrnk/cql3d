@@ -1,10 +1,12 @@
+module urfpackm_mod
+  implicit none
+  private
+  public :: pack16, unpack16
 
+contains
 
-!
-!
 subroutine pack16(ip, nbits, iu, nw)
   use param_m, only: byte2
-  implicit none
   integer :: nbits, nw
   integer :: i
 !
@@ -37,15 +39,10 @@ subroutine pack16(ip, nbits, iu, nw)
   enddo
 
   return
-end
+end subroutine pack16
 
-
-
-!
-!
 subroutine unpack16(ip, nbits, iu, nw)
   use param_m, only: byte2
-  implicit none
   integer :: nbits, nw
   integer :: i
 !       NAME
@@ -58,7 +55,7 @@ subroutine unpack16(ip, nbits, iu, nw)
 !                     partial word; must be  8
 !           iu        Vector of partial words to be uncompressed.
 !           nw        Number of partial words to be uncompressed.
-!
+
 !           This is a modification of a Cray Subroutine.
 !           For alignment, it will be best to take nw to
 !           be an integral multiple of 8, for 64-bit words.
@@ -71,4 +68,6 @@ subroutine unpack16(ip, nbits, iu, nw)
   enddo
 
   return
-end
+end subroutine unpack16
+
+end module urfpackm_mod

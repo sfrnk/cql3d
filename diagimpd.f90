@@ -1,5 +1,16 @@
-!
-!
+module diagimpd_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use diagdens_mod, only: diagdens
+  use diagentr_mod, only: diagentr, gfi
+  implicit none
+  private
+  public :: diagimpd
+
+contains
+
 subroutine diagimpd(k)
   use const_m
   use input_m
@@ -15,11 +26,10 @@ subroutine diagimpd(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j, j0, jj, jmax, jmin, jmin_nosource, lefct, lfct
-  real(dp) :: eline, eline0, eline1, f011, fadd, ffac, ffmax, ffmin, fmax, fmin, gfi, &
-    s, sden, source_j, xline, xline0, xline1, xmidp, xmidp0, xmidp1
+  real(dp) :: eline, eline0, eline1, f011, fadd, ffac, ffmax, ffmin, fmax, fmin, s, &
+    sden, source_j, xline, xline0, xline1, xmidp, xmidp0, xmidp1
 !..................................................................
 
 !     This routine computes the density gain (loss) due to particle
@@ -43,7 +53,6 @@ subroutine diagimpd(k)
 !BH180809: Should add calc of density change due to rescaling?
 !BH180809: Done elsewhere? Yuri added plot of added particles at .ps end
 
-
 !
 !     Further the normalized velocity flux at mesh point x(j+.5) is put
 !     into vflux(j,k,l_). In the absence of Krook or source terms
@@ -53,7 +62,6 @@ subroutine diagimpd(k)
 !     Last the routine sets f(i,j,k,l_)=0 if f(i,j,k,l_) < 0
 !     if ineg .eq. "enabled".or."trunc_d"
 !..................................................................
-
 
   include 'advnce.h'
 
@@ -65,7 +73,6 @@ subroutine diagimpd(k)
 !..................................................................
 !     Initialize..
 !..................................................................
-
 
   temp2(0:iymax+1,0:jx+1)= f(0:iymax+1,0:jx+1,k,l_)
         !YuP[2021-03-11] Changed iy-->iymax
@@ -306,7 +313,6 @@ subroutine diagimpd(k)
 
   endif  ! on ineg
 
-
 141 continue
 
   call dcopy(iyjx2,temp1(0,0),1,f(0,0,k,l_),1)
@@ -317,4 +323,6 @@ subroutine diagimpd(k)
   endif
 
   return
-end
+end subroutine diagimpd
+
+end module diagimpd_mod

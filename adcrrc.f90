@@ -1,3 +1,11 @@
+module adcrrc_mod
+  use adcstd_mod, only: adcexpe1
+  implicit none
+  private
+  public :: adcrrec
+
+contains
+
 SUBROUTINE ADCRREC(PTE, PNE)
 !
 !*****************************************************************************
@@ -45,15 +53,12 @@ SUBROUTINE ADCRREC(PTE, PNE)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: pte, pne
   integer :: ivalnc, ivjqm1, jn, jq
-  real(dp) :: adcexpe1, zjlkev, zrsum, zrsumc, zrsuml, zrtemp, zrtmpc, zrtmpl, zte, &
-    zxn
+  real(dp) :: zjlkev, zrsum, zrsumc, zrsuml, zrtemp, zrtmpc, zrtmpl, zte, zxn
 !
 !
 !
-  EXTERNAL ADCEXPE1
 !
   ZJLKEV = 1.6021E-16
 !
@@ -119,4 +124,6 @@ SUBROUTINE ADCRREC(PTE, PNE)
 !
 !
   RETURN
-END
+end subroutine adcrrec
+
+end module adcrrc_mod

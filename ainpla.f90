@@ -1,6 +1,16 @@
-!
-!
-!
+module ainpla_mod
+  use adcdo_mod, only: adcdo
+  use ainspec_mod, only: ainspec_copy
+  use cfpmodbe_mod, only: cfpmodbe
+  use profiles_mod, only: profiles
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: ainpla, impurity_update, set_get_adpak, set_get_pellet, &
+    set_gscreen_hesslow, set_impurity_data
+
+contains
+
 subroutine ainpla
   use const_m
   use input_m
@@ -9,7 +19,6 @@ subroutine ainpla
   use surf_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: k, k1, l, l_max
   real(dp) :: bk1, bk2, dens, rstmss, thta, xq, zeff1
   save
@@ -118,8 +127,7 @@ subroutine ainpla
   end do ! l= 1 to lrzmax or lsmax
 
   return
-end
-
+end subroutine ainpla
 
 !=======================================================================
 !=======================================================================
@@ -139,7 +147,6 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
   use surf_m
   use impur_m
   use mpi_m
-  implicit none
   integer :: kstate
   !integer imp_type ! INPUT, from namelist
   integer :: istat ! local
@@ -364,7 +371,6 @@ subroutine set_gscreen_hesslow !(INPUT: imp_type is in namelist)
   use impur_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: j, kstate
   real(dp) :: excit_en_n
   !INPUT: integer imp_type ! (from namelist)
@@ -485,7 +491,6 @@ subroutine set_get_ADPAK(kopt,imp_type, &
 
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: kopt     ! input: 0 for setup, 1 for getting <Z> and <Z^2>
   integer :: imp_type ! input: Impurity type
   real(dp) :: temp_Te,dens_nD0,dens_ne,tau_r !INPUT (when kopt=1) [keV,cm^3,sec]
@@ -851,9 +856,7 @@ subroutine set_get_ADPAK(kopt,imp_type, &
   endif ! kopt
 
   return
-end subroutine set_get_ADPAK
-
-
+end subroutine set_get_adpak
 
 !=======================================================================
 !=======================================================================
@@ -863,7 +866,6 @@ subroutine get_distr_charge_states(Zatom,z1av,z2av, fz)
 !To be used immediately after call to sub.set_get_ADPAK(kopt=1,...)
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: Zatom ! INPUT: Atomic charge number
   real(dp) :: z1av,z2av !INPUT: <Z>,<Z^2>  -- average charge and charge^2
   real(dp) :: fz(0:Zatom) !OUTPUT : Distribution over charge states
@@ -925,7 +927,6 @@ subroutine get_distr_charge_states(Zatom,z1av,z2av, fz)
   return
 end subroutine get_distr_charge_states
 
-
 !=======================================================================
 !=======================================================================
 subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
@@ -944,7 +945,6 @@ subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
 ! values of nD0/ne. In other words, when nD0~0,
 ! we simply use the lowest values of nD0/ne that are available.
   use param_m, only: dp
-  implicit none
   integer :: model_dens_nD0 ! Only one model so far for neutral D0.
   real(dp) :: dens_nD0_b ! 1/cm^3 ! Edge density of neutral D0
   real(dp) :: dens_nD0_l !cm! Scale length, in  dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
@@ -962,7 +962,7 @@ subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
   ! Other (future) models: make it as a func. of time?
 
   return
-end subroutine get_dens_nD0_ADPAK
+end subroutine get_dens_nd0_adpak
 
 !=======================================================================
 !=======================================================================
@@ -977,7 +977,6 @@ subroutine set_get_pellet(kopt, timet, &
 !YuP[2019-09-15]
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: kopt !INPUT: kopt=0 for setup; kopt=1 for pellet propagation
   real(dp) :: timet ! sec ! INPUT: physical time since start of simulation
   real(dp) :: Raxis ! cm  ! INPUT
@@ -1258,7 +1257,6 @@ subroutine set_get_pellet(kopt, timet, &
       if (lserial) write(*,*)'rfull-drp,rfull,rfull+drp=', &
         ir, rfull(ir)-drfull_p(ir), rfull(ir), rfull(ir)+drfull_m(ir)
     enddo
-
 
     ! Estimate the value of  pellet_Cablation  from
     !  G= pellet_Cablation*nemax[cm-3]^pn*Temax[keV]^pt *(Mpellet(t)/pellet_M0)^pm =
@@ -1671,8 +1669,6 @@ subroutine set_get_pellet(kopt, timet, &
 
     endif !(irnew.gt.irold)
 
-
-
     ! Distribute the ablated mass among several flux surfaces.
     ! Assume that the ablation cloud is 5-8 times larger than the pellet itself.
     ! Allow for assymmetry between front and trailing(back) side of the cloud.
@@ -1768,7 +1764,6 @@ subroutine set_get_pellet(kopt, timet, &
     ! Note that [ir-irm ; ir+irp] can get outside of [irold;irnew] range.
     ! This is normal - the cloud is larger than the pellet.
 
-
     ! Calculate mass density in each radial bin [g/cm^3] .
     ! Combine contributions (ablated mass) from outboard propagation
     ! and inboard propagation.
@@ -1825,7 +1820,6 @@ subroutine impurity_update
   use equil_m
   use impur_m
   use work_m
-  implicit none
   integer :: inucz, izatom, kion1, kopt, kstate, ll
   real(dp) :: dens_nd0, dens_ne, dmpellet_sum, ezloss, ezrad, ppsi, rho, rho_loc, &
     rloc, rpellet, tau_r, temp_te, terp2, z1av, z2av, zloc, zna, zne, zs, zs2, zta, &
@@ -1979,3 +1973,5 @@ subroutine impurity_update
 
   return
 end subroutine impurity_update
+
+end module ainpla_mod

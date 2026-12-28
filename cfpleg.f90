@@ -1,5 +1,11 @@
-!
-!
+module cfpleg_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: cfpleg, cfplegm
+
+contains
+
 subroutine cfpleg(m,l,jzval)
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine cfpleg(m,l,jzval)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: m, l, jzval
   integer :: i, ia, iend, iiy, j, jzmin
   real(dp) :: sa
@@ -100,10 +105,8 @@ subroutine cfpleg(m,l,jzval)
   tam1=tam1*sa !YuP[2022-12-16] same as above dscal
 
   return
-end
+end subroutine cfpleg
 
-!
-!
 subroutine cfplegm(fdist,mu1,mu2,mu3,l1,l2,vlg)
   use const_m
   use input_m
@@ -113,7 +116,6 @@ subroutine cfplegm(fdist,mu1,mu2,mu3,l1,l2,vlg)
   use solver_m
   use timers_m
   use param_m, only: dp
-  implicit none
   integer :: mu1, mu2, mu3, l1, l2
   integer :: i, iend, iiy, ilm, l, m, nlm
   real(dp) :: sa
@@ -173,4 +175,6 @@ subroutine cfplegm(fdist,mu1,mu2,mu3,l1,l2,vlg)
   call tmr_stop(kt_cfpleg)
   call tmr_flops(kt_cfpleg,2.d0*iymax*jx*nlm)
   return
-end
+end subroutine cfplegm
+
+end module cfpleg_mod

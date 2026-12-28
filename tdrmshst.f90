@@ -1,6 +1,12 @@
+module tdrmshst_mod
+  use eqorbit_mod, only: eqorbit
+  use eqvolpsi_mod, only: eqvolpsi
+  implicit none
+  private
+  public :: tdrmshst
 
-!
-!
+contains
+
 subroutine tdrmshst
   use param_m
   use const_m
@@ -12,7 +18,6 @@ subroutine tdrmshst
   use equil_m
   use mpi_m
   use work_m
-  implicit none
   integer :: ilr, l, ll, lm
   real(dp) :: beamengy, btor_l, btor_lm, btor_r, curr_edge_roa, currxjtot, drfac_l, &
     drfac_lm, epsicon_, fmu, gamaset1, rbpol0, rmn, rrr, rstart, terp2, tpisr0, vx, &
@@ -37,7 +42,6 @@ subroutine tdrmshst
 
   character(8) :: ifirst
   data ifirst /"first"/
-
 
   if(eqmod == "enabled") then
     rmn=rhomax
@@ -263,7 +267,6 @@ subroutine tdrmshst
     curreq(l)=10.*rpcon(l)*(btor0(l)/bmidplne(l))*pppsi(l) &
               +bmidplne(l)/(4.*pi*1.e-1)*fppsi(l)
   enddo
-
 
   if (efswtch == "method5") then
     curr_edge_roa=0.8
@@ -509,4 +512,6 @@ subroutine tdrmshst
   ! of E near R=Rmag  (r~0).
 
   return
-end
+end subroutine tdrmshst
+
+end module tdrmshst_mod

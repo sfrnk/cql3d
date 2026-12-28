@@ -1,5 +1,14 @@
-!
-!
+module exsweepx_mod
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use diagentr_mod, only: gfu
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: exsweepx
+
+contains
+
 subroutine exsweepx(k)
   use const_m
   use input_m
@@ -11,10 +20,9 @@ subroutine exsweepx(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
-  real(dp) :: error, gfu, sumleft, sumright
+  real(dp) :: error, sumleft, sumright
   save
 
 !..................................................................
@@ -69,4 +77,6 @@ subroutine exsweepx(k)
     if (error > 1.e-8) call diagwrng(15)
   endif
   return
-end
+end subroutine exsweepx
+
+end module exsweepx_mod

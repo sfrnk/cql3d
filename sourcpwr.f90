@@ -1,5 +1,11 @@
-!
-!
+module sourcpwr_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: sourcpwr
+
+contains
+
 subroutine sourcpwr(k)
   use const_m
   use input_m
@@ -10,11 +16,9 @@ subroutine sourcpwr(k)
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: s
-
 
 !..................................................................
 !     This routine computes the Neutral Beam (or KO) power in Watts/cc
@@ -52,6 +56,7 @@ subroutine sourcpwr(k)
   !Note: fions(k)=.5*fmass(k)*vnorm**2/ergtkev   [for all k]
   !so "fions" could refer to electron, too.
 
-
   return
-end
+end subroutine sourcpwr
+
+end module sourcpwr_mod

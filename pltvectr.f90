@@ -1,8 +1,13 @@
-!
-!
+module pltvectr_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: pltvectr
+
+contains
+
 subroutine pltvectr(xt,yt,xh,yh,jpxy,ipxy,veclen,noplots)
   use param_m, only: dp, sp
-  implicit none
   integer :: jpxy, ipxy
   real(dp) :: veclen
   integer :: i, j, kmax, kmin
@@ -66,4 +71,6 @@ subroutine pltvectr(xt,yt,xh,yh,jpxy,ipxy,veclen,noplots)
   CALL PGUNSA
 !
   return
-end
+end subroutine pltvectr
+
+end module pltvectr_mod

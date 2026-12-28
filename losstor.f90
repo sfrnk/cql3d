@@ -1,3 +1,9 @@
+module losstor_mod
+  implicit none
+  private
+  public :: losstor
+
+contains
 
 subroutine losstor(k)
   use const_m
@@ -9,7 +15,6 @@ subroutine losstor(k)
   use solver_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: c1, c2, ej, reffi, x4
@@ -56,7 +61,6 @@ subroutine losstor(k)
     tauloss(3,k)=ep90
   endif
 
-
   do j=1,jx
     do i=1,iymax !YuP[2021-03-11] iy-->iymax
       taulos(i,j)=ep90
@@ -69,8 +73,6 @@ subroutine losstor(k)
 !..................................................................
 
   if (n < nonloss .or. n > noffloss) go to 999
-
-
 
   if (torloss(k) == "velocity") then
     do j=1,jx
@@ -113,7 +115,6 @@ subroutine losstor(k)
         taulos(i,j)=ep90
       enddo
     enddo
-
 
 !     Magnetic fluctuation loss model, for given delta-B/B:
   elseif (torloss(k) == "flutter2" .or. &
@@ -160,8 +161,6 @@ subroutine losstor(k)
       enddo
     enddo
 
-
-
   elseif (torloss(k) == "relativ") then
     do j=1,jx
       do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
@@ -195,4 +194,6 @@ subroutine losstor(k)
     end do
   endif
 999 return
-end
+end subroutine losstor
+
+end module losstor_mod

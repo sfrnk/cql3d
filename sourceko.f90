@@ -1,5 +1,15 @@
-!
-!
+module sourceko_mod
+  use bcast_mod, only: bcast, ibcast
+  use fle_mod, only: fle
+  use lookup_mod, only: lookup
+  use soucrit_mod, only: soucrit
+  use tdoutput_mod, only: tdoutput
+  implicit none
+  private
+  public :: sourceko
+
+contains
+
 subroutine sourceko ! must be called for k=kelecg only
   use param_m
   use const_m
@@ -15,7 +25,6 @@ subroutine sourceko ! must be called for k=kelecg only
   use plot_m
   use source_m
   use work_m
-  implicit none
   integer :: i, i0, i0m1, i0m1m, ii, il, ir, isinth, istat, iunit, j, jf, jflh, &
     jsoffpr, jvte3, k, kstate, l, lement, luf, lug
   real(dp) :: aaa, abit, alf1, axl, bbb, ccc, cnst0, cnst1, cnst2, dens_bound_e, &
@@ -46,7 +55,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !
 !.......................................................................
 
-  real(dp),dimension(:,:,:),allocatable :: i0tran
+  integer, allocatable :: i0tran(:,:,:)
 
   save
 !YuP[2020-02-06] Now sourcee-->sourceko is called from each mpirank>0 (at n>0)
@@ -171,7 +180,6 @@ subroutine sourceko ! must be called for k=kelecg only
             gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg
         endif
 
-
         ppars(j,jf)=(-bbb+sqrt(bbb*bbb-4.d0*aaa*ccc))/(2.d0*aaa)
         pprps(j,jf)=sqrt(p02-ppars(j,jf)*ppars(j,jf))
 ! Capital Sigma, Harvey etal, Checked BH180719
@@ -183,8 +191,6 @@ subroutine sourceko ! must be called for k=kelecg only
 
       enddo
     enddo
-
-
 
 !     Setup equatorial plane pitch angle bin for
 !     each source contribution.
@@ -199,7 +205,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !       from the previous lug-method occur in typically 1-5
 !       out of jx=350 points, for i0param=1000).
 
-    call ibcast(i0tran,1,(i0param+1)*lz*lrz)
+    i0tran=1
 !000123BH         dsinth=0.5*pi/(i0param-1.) !Fix below increases accuracy abit
 !BH170927:  But, this correction made a significant difference in the
 !BH170927:  calculation of the wh80 test case, to the distribution.
@@ -225,12 +231,9 @@ subroutine sourceko ! must be called for k=kelecg only
       enddo
     enddo
 
-
-
   endif !On ifirst.eq."first"
 
 !  end of setup for knock-on source integral.
-
 
 !.......................................................................
 !  Formation of knock-on source:
@@ -239,7 +242,6 @@ subroutine sourceko ! must be called for k=kelecg only
 !  Constant factor:
 !     tpir02=2*pi*r0**2 (cgs), r0=e**2/(mc**2), classical elec radius
   tpir02=2.*pi*(2.8179e-13)**2
-
 
 !c     Source off below soffvte*vte (soffvte positive),
 !                      abs(soffvte)*sqrt(E_c/E)*vte (soffvte negative).
@@ -315,7 +317,6 @@ subroutine sourceko ! must be called for k=kelecg only
     if (lserial) write(*,*)'sourceko/warn: jsoffpr(too small)=',jsoffpr
   endif
 
-
   dens_bound_e=0.d0 ! for each given lr_, to be found below.
   if(n > 0 .and. nstates > 0)then !YuP[2020-06-22] Changed the above logic
       ! If no suitable impurity is present
@@ -373,9 +374,6 @@ subroutine sourceko ! must be called for k=kelecg only
       fl2(jf)=flmin
     enddo
 
-
-
-
     do jf=jflh+1,jfl-1
 !     Skip calc if fl1(jf)+fl2(jf) near minimum value:
       if ((fl1(jf)+fl2(jf)) < em100*flmax) go to 99
@@ -393,8 +391,6 @@ subroutine sourceko ! must be called for k=kelecg only
            *ppar1p*vnorm/(gam1p*cnorm)
       cnst1=cnst0*fl1(jf)
       cnst2=cnst0*fl2(jf)
-
-
 
       do j=jvte3,jmaxxl(jf)-2
         wc=x(j)/cnorm
@@ -544,9 +540,6 @@ subroutine sourceko ! must be called for k=kelecg only
   endif
 1000 format(5(1pe16.7))
 
-
-
-
 !..................................................................
 !     As passed to subroutine souplt:
 !..................................................................
@@ -554,3 +547,5 @@ subroutine sourceko ! must be called for k=kelecg only
 
 999 return
 end subroutine sourceko
+
+end module sourceko_mod

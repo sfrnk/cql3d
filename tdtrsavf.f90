@@ -1,12 +1,16 @@
-!
-!
+module tdtrsavf_mod
+  implicit none
+  private
+  public :: tdtrsavf
+
+contains
+
 subroutine tdtrsavf
   use input_m
   use mesh_m
   use surf_m
   use dist_m
   use trans_m
-  implicit none
   integer :: i, j, k, l
 
 !..............................................................
@@ -62,4 +66,6 @@ subroutine tdtrsavf
     end do
   end do
   return
-end
+end subroutine tdtrsavf
+
+end module tdtrsavf_mod

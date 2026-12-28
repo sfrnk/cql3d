@@ -1,5 +1,12 @@
-!
-!
+module bsl_mod
+  use bcast_mod, only: bcast
+  use lookup_mod, only: lookup
+  implicit none
+  private
+  public :: bsl
+
+contains
+
 real(dp) function bsl(jj,kk,ll)
   use const_m
   use input_m
@@ -8,7 +15,6 @@ real(dp) function bsl(jj,kk,ll)
   use dist_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: jj, kk, ll
   integer :: irrr, jjj
   real(dp) :: bsl_, bsum, dfdr, f_irrr, p1, p2, p3, qb_mc, rban, rrr, weightl, weightu
@@ -116,3 +122,5 @@ real(dp) function bsl(jj,kk,ll)
 
   return
 end function bsl
+
+end module bsl_mod

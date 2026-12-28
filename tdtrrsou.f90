@@ -1,5 +1,13 @@
-!
-!
+module tdtrrsou_mod
+  use tdtravct_mod, only: tdtravct
+  use tdtrrtov2_mod, only: tdtrrtov2
+  use tdtrvtor2_mod, only: tdtrvtor2
+  implicit none
+  private
+  public :: tdtrrsou
+
+contains
+
 subroutine tdtrrsou
   use const_m
   use input_m
@@ -11,7 +19,6 @@ subroutine tdtrrsou
   use equil_m
   use source_m
   use trans_m
-  implicit none
   integer :: i, i_, i_d, i_e, id, ie, ilr, ilrm1, j, k, l
 
 !.......................................................................
@@ -85,4 +92,6 @@ subroutine tdtrrsou
   call tdtrrtov2(spasou,spasou,cynt2,cynt2_,3)
 
   return
-end
+end subroutine tdtrrsou
+
+end module tdtrrsou_mod

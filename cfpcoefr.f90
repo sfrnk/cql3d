@@ -1,5 +1,17 @@
-!
-!
+module cfpcoefr_mod
+  use bavdens_mod, only: bavdens
+  use bcast_mod, only: bcast
+  use cfpleg_mod, only: cfplegm
+  use cfpmodbe_mod, only: cfpmodbe
+  use cfpsumlm_mod, only: cfpsumlm
+  use cfpsymt_mod, only: cfpsymt
+  use diagescl_mod, only: diagescl
+  implicit none
+  private
+  public :: cfpcoefr
+
+contains
+
 subroutine cfpcoefr
   use const_m
   use input_m
@@ -11,7 +23,6 @@ subroutine cfpcoefr
   use timers_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, ia0, ia1, idd, ig0, ig1, ileff, iorbend, iorbstr, iswwflag, ivn, j, &
     jj, jm, jp, k, kk, l, l1, l2, l3, l4, ll1, ll2, llnd, llst, m, madd, mu1, mu2, &
     mu3, naccel, ng, nintg, nintg0, nlm
@@ -324,7 +335,6 @@ subroutine cfpcoefr
 !..................................................................
 !     Calculate coefficients and their bounce-averages for a general species
 !..................................................................
-
 
   if (colmodl == 1) goto 700
 
@@ -803,4 +813,6 @@ subroutine cfpcoefr
     endif
   end do
   return
-end
+end subroutine cfpcoefr
+
+end module cfpcoefr_mod

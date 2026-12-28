@@ -1,5 +1,12 @@
-!
-!
+module losscone_mod
+  use bcast_mod, only: bcast, ibcast
+  use lossorbm_mod, only: lossorbm
+  implicit none
+  private
+  public :: losscone
+
+contains
+
 subroutine losscone
   use const_m
   use input_m
@@ -10,7 +17,6 @@ subroutine losscone
   use source_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, istat, iunit, j, jc, &
     jj, k, ll, luf, n_psi, n_r, n_upar, n_uprp
   real(dp) :: bmod0edge, bthr0avg, bthr0edge, dbmod00, dbmod01, delb_deltarho, &
@@ -78,7 +84,6 @@ subroutine losscone
           gone(i,jj,k,indxlr_)=-xmul
         end do
       end do
-
 
 !..................................................................
 !     Electron losses defined by eparc and eperc
@@ -241,7 +246,6 @@ subroutine losscone
            call allocate_error("dnotlost, sub rdc_multi",0,istat)
       call bcast(dnotlost,one,SIZE(notlost))
 
-
 ! Open file to read lost regions, specified on an equispaced
 ! uprp,upar grid at each radial flux surface.
 
@@ -266,7 +270,6 @@ subroutine losscone
 ! BH remove 1p descriptor for gfortran 4..5.1 (20101208)
 ![Nonsense for i decriptor].
 310   format(6i2)
-
 
       uprp_min=0.d0
       uprp_max=upar_max
@@ -331,7 +334,6 @@ subroutine losscone
         write(*,*)'losscone:  n_psi.ne.lrz'
         STOP
       endif
-
 
 !.................................................................
 !  The velocity grids are assumed to be equi-spaced.  Renormalize
@@ -418,9 +420,6 @@ subroutine losscone
         endif
       enddo
 
-
-
-
     endif      ! on lossmode(k)
     !===========================================================
 
@@ -429,4 +428,6 @@ subroutine losscone
   end do ! k  species
 
   return
-end
+end subroutine losscone
+
+end module losscone_mod

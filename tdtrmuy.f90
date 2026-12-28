@@ -1,5 +1,11 @@
-!
-!
+module tdtrmuy_mod
+  use micgetr_mod, only: micgetr
+  implicit none
+  private
+  public :: tdtrmuy
+
+contains
+
 subroutine tdtrmuy
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine tdtrmuy
   use plot_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: i, iyhtr, iyhtrp, ksingul
   real(dp) :: hmu, hmufg, ram, top
 
@@ -72,4 +77,6 @@ subroutine tdtrmuy
   endif
 
   return
-end
+end subroutine tdtrmuy
+
+end module tdtrmuy_mod

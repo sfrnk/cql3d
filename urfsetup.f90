@@ -1,5 +1,14 @@
-!
-!
+module urfsetup_mod
+  use bcast_mod, only: bcast, ibcast
+  use netcdfrf_mod, only: netcdfrf
+  use urfalloc_mod, only: urfalloc
+  use urfread__mod, only: urfread_i
+  implicit none
+  private
+  public :: urfsetup
+
+contains
+
 subroutine urfsetup
   use param_m
   use const_m
@@ -8,7 +17,6 @@ subroutine urfsetup
   use surf_m
   use mpi_m
   use urf_m
-  implicit none
   integer :: i, io1, iray, istat, istat_tot, j, k, krf, l
 
 !..................................................................
@@ -59,7 +67,6 @@ subroutine urfsetup
 5   continue
   endif
 
-
 !     mrfn is the number of wave "modes", that is, the sum over
 !     wave types of the number of harmonics for each wave type
   mrfn=0
@@ -73,7 +80,6 @@ subroutine urfsetup
 
   if (mrfn > nmodsa) print 100, mrfn,nmodsa
 100 format('urfsetup:   mrfn.gt.nmodsa',i5,'>',i3)
-
 
   if (lr_ == lrindx(lrz) .and. l_ == lrors) then
 
@@ -225,7 +231,6 @@ subroutine urfsetup
       STOP
     endif
 
-
     if (lroot) then
 !---> Read rays data file again to get nrayelt(1:nrayn,1:mrfn)
       krf=0  !  Counter for wave types.
@@ -318,7 +323,6 @@ subroutine urfsetup
 
   endif !   if (lr_.eq.lrindx(lrz) .and. l_.eq.lrors) then
 
-
 !..................................................................
 !     "l" refers to poloidal position z(l,lr_)
 !     lr_ is the flux surface label.
@@ -331,4 +335,6 @@ subroutine urfsetup
     end do
   end do
   return
-end
+end subroutine urfsetup
+
+end module urfsetup_mod

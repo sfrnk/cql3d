@@ -1,5 +1,11 @@
-!
-!
+module wpcheck_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: wpcheck
+
+contains
+
 subroutine wpcheck
   use param_m
   use const_m
@@ -12,7 +18,6 @@ subroutine wpcheck
   use source_m
   use trans_m
   use mpi_m
-  implicit none
   integer :: i, i2, ii, iief, iieff, iieffc, iieffd, iieffe, iieffm, il1, il12, il2, &
     ila, ilb, im1t1m2, im2t1p1, imend, imshft1, imshft2, imstrt, int, ip1t1m2, &
     ip2t1p1, ipend, ipshft1, ipshft2, ipstrt, itest1, itest2, j, k, l, l1, l12, l2, &
@@ -619,7 +624,6 @@ subroutine wpcheck
 !
     end do ! ll=1,ls
 
-
 !     check solution for each species
     zerror=2.*abs(sumleft-sumrigt)/(sumleft+sumrigt)
     if (lserial) write(6,'(/," error(accuracy) in parallel transport equation =",&
@@ -649,4 +653,6 @@ subroutine wpcheck
   end do
 
   return
-end
+end subroutine wpcheck
+
+end module wpcheck_mod

@@ -1,5 +1,10 @@
-!
-!
+module eqinitl_mod
+  implicit none
+  private
+  public :: eqinitl
+
+contains
+
 subroutine eqinitl
   use param_m
   use input_m
@@ -8,7 +13,6 @@ subroutine eqinitl
   use equil_m
   use mpi_m
   use work_m
-  implicit none
 
   real(sp) :: RILIN
   real(sp) :: R40=0.,R41=1.,R4P1=0.1,R4P9=0.9
@@ -22,7 +26,6 @@ subroutine eqinitl
   nrc=(nnr-1)/2+1
   nzc=(nnz-1)/2+1
   zshift=0.0
-
 
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
@@ -55,6 +58,7 @@ subroutine eqinitl
 
   endif
 
-
   return
-end
+end subroutine eqinitl
+
+end module eqinitl_mod

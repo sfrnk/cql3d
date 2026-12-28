@@ -1,4 +1,13 @@
-!
+module bavdens_mod
+  use bcast_mod, only: bcast
+  use exlin_mod, only: exlin
+  use psif_mod, only: psif
+  implicit none
+  private
+  public :: bavdens
+
+contains
+
 subroutine bavdens(k) !CQL3D only
   use const_m
   use input_m
@@ -10,10 +19,9 @@ subroutine bavdens(k) !CQL3D only
   use solver_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, iii, l, lrange
-  real(dp) :: ax, exlin, psif, qq, xx, y1, y2
+  real(dp) :: ax, qq, xx, y1, y2
   save
 
 !..........................................................
@@ -34,12 +42,10 @@ subroutine bavdens(k) !CQL3D only
   call bcast(temc3,zero,iymax)
   call bcast(temc4,zero,iymax)
 
-
   lrange=lz
   !This line should not be important - for CQLP only:
   if (cqlpmod == "enabled" .and. numclas == 1) lrange=lz/2+1
   !YuP[2025-12-12] added cqlpmod.eq."enabled" in the above line
-
 
   do l=1,lrange
     do i=1,imax(l,lr_)
@@ -80,7 +86,6 @@ subroutine bavdens(k) !CQL3D only
     end do
   end do ! l
 
-
   ! Symmetrize around pitch=pi/2
   do i=1,iyh
     iii=iy_(l_)+1-i  !YuP[2021-03-11] iy-->iy_(l_)
@@ -89,7 +94,6 @@ subroutine bavdens(k) !CQL3D only
   end do
   !SF[2026-12-27] Was: copied to bavdn(1,1) for any lr_
   call dcopy(iymax,temc3,1,bavdn(1,lr_),1)
-
 
   ! Symmetrize around pitch=pi/2
   do i=2,iyh
@@ -101,6 +105,7 @@ subroutine bavdens(k) !CQL3D only
   bavpd(1,lr_)=0.
   bavpd(iy_(l_),lr_)=0. !YuP[2021-03-11] iy-->iy_(l_)
 
-
   return
-end
+end subroutine bavdens
+
+end module bavdens_mod

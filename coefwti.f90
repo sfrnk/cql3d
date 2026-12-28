@@ -1,5 +1,14 @@
-!
-!
+module coefwti_mod
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefmidt_mod, only: coefmidt
+  implicit none
+  private
+  public :: coefwti
+
+contains
+
 subroutine coefwti(k)
   use const_m
   use input_m
@@ -12,7 +21,6 @@ subroutine coefwti(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j, jval
   real(dp) :: df_dff, op, wsub
@@ -184,6 +192,7 @@ subroutine coefwti(k)
     di(iy_(l_),j,k,l_)=1.d0 ! i=iy only  !YuP[2021-03-11] iy-->iy_(l_)
   end do
 
-
   return
-end
+end subroutine coefwti
+
+end module coefwti_mod

@@ -1,5 +1,11 @@
-!
-!
+module tdtry_mod
+  use tdwrng_mod, only: tdwrng
+  implicit none
+  private
+  public :: tdtry
+
+contains
+
 subroutine tdtry
   use const_m
   use input_m
@@ -11,10 +17,8 @@ subroutine tdtry
   use plot_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: i, iadd, ii, ilzhfs, it, iu, ix, iyy, mark
   real(dp) :: deltay1, deltay2, diff1, diff2, sinsq, ytop, zsntrp2
-
 
 !.......................................................................
 !     Called by micxinit, which is called repeatedly from tdinit with
@@ -209,4 +213,6 @@ subroutine tdtry
   endif
 
   return
-end
+end subroutine tdtry
+
+end module tdtry_mod

@@ -1,12 +1,16 @@
-!
-!
+module tdtrrtov2_mod
+  implicit none
+  private
+  public :: tdtrrtov2
+
+contains
+
 subroutine tdtrrtov2(f1,f2,vp,vp_,kopt)
   use param_m
   use input_m
   use mesh_m
   use surf_m
   use trans_m
-  implicit none
   integer :: kopt
   integer :: i, ilr, j, k, l, leff
 
@@ -79,4 +83,6 @@ subroutine tdtrrtov2(f1,f2,vp,vp_,kopt)
   end do
 
   return
-end
+end subroutine tdtrrtov2
+
+end module tdtrrtov2_mod

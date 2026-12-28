@@ -1,5 +1,14 @@
-!
-!
+module wptrafx_mod
+  use bcast_mod, only: bcast
+  use wpbdry_mod, only: wpbdry
+  use wpcheck_mod, only: wpcheck
+  use wpwrng_mod, only: wpwrng
+  implicit none
+  private
+  public :: wptrafx
+
+contains
+
 subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
   use param_m
   use const_m
@@ -12,7 +21,6 @@ subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
   use source_m
   use trans_m
   use mpi_m
-  implicit none
   integer :: i, iband, icond, ijmat, ileff, ileft, ilend, ilslen, ilsrow, ilstart, &
     imshft1, imshft2, ipshft1, ipshft2, iright, isdiag, ism1, isp1, ivelmid, j, &
     jcolumn, k, l, ll
@@ -373,4 +381,6 @@ subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
   endif
 
   return
-end
+end subroutine wptrafx
+
+end module wptrafx_mod

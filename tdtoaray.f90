@@ -1,5 +1,10 @@
-!
-!
+module tdtoaray_mod
+  implicit none
+  private
+  public :: tdtoaray
+
+contains
+
 subroutine tdtoaray
   use const_m
   use input_m
@@ -9,7 +14,6 @@ subroutine tdtoaray
   use diag_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: k, m, numsrce
   real(dp) :: phot
 
@@ -19,7 +23,6 @@ subroutine tdtoaray
 !     l_      : spatial variable index
 !     lmdpln_ : midplane at l_=lmdpln_
 !
-
 
   if (kelecg > 0) vfluxz(l_)=vflux(jx-1,kelecg,l_) !YuP[2023-06-30] 1-->kelecg
                      !YuP[2023]: kelecg is not always 1
@@ -53,7 +56,6 @@ subroutine tdtoaray
 !     the current.
 !     1 Amp = 3.e9 statAmps
 !..................................................................
-
 
   do k=1,ngen
     currz(k,lr_)=curr(k,lr_)/3.e+9
@@ -92,4 +94,6 @@ subroutine tdtoaray
 30  continue
   endif
   return
-end
+end subroutine tdtoaray
+
+end module tdtoaray_mod

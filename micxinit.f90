@@ -1,5 +1,13 @@
-!
-!
+module micxinit_mod
+  use diagwrng_mod, only: diagwrng
+  use micgetr_mod, only: micgetr
+  use tdtry_mod, only: tdtry
+  implicit none
+  private
+  public :: micxinit
+
+contains
+
 subroutine micxinit
   use const_m
   use input_m
@@ -14,7 +22,6 @@ subroutine micxinit
   use solver_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, ilower, ilzhfs, inew, iotalim, itx, iupper, iy1, iyh1, j, &
     j_thermal, jflh, jflwr, jj, jmdl1, k, ksingul, l, ll, ntot
   real(dp) :: dypi, dyy, hm, htfg, hu, hx, hxfg, pctg, ram, sa, sb, taper, vth_l, xpi, &
@@ -34,7 +41,6 @@ subroutine micxinit
 !..................................................................
 
 !.......................................................................
-
 
   iotalim=jx
   if(iy > jx) iotalim=iy
@@ -81,7 +87,6 @@ subroutine micxinit
 !     case y(i,l_) indep of l_  (except for the complication arising
 !     from the p/t interface. See array idx(i,l_)).
 !..................................................................
-
 
   if (eqsym == "none") then  !Only if eqmod.eq."enabled",
     ilzhfs=lz_bmax(lr_)
@@ -252,11 +257,9 @@ subroutine micxinit
     endif
   endif
 
-
 !..................................................................
 !     Create the momentum/rest mass or speed mesh x.
 !..................................................................
-
 
   if (xfac >= 0.) then
 
@@ -299,7 +302,6 @@ subroutine micxinit
     end do
 203 continue
   endif
-
 
 ![2022-03-19] Set up mesh for parallel momentum/mass.
 !     This is only needed for plots of F_par (reduced distr func)
@@ -356,7 +358,6 @@ subroutine micxinit
   dxl(0)=dxl(1)
   dxl(jfl)=dxl(jfl-1)
 ![2022-03-19] Done Set up mesh for parallel momentum/mass.
-
 
   !YuP [02-25-2016]
   !Check that there are sufficient number of v-grid points
@@ -552,7 +553,7 @@ subroutine micxinit
     enddo
   endif
 
-
-
   return
-end
+end subroutine micxinit
+
+end module micxinit_mod

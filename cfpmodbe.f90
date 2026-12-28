@@ -1,8 +1,12 @@
-!
-!
+module cfpmodbe_mod
+  implicit none
+  private
+  public :: cfpmodbe
+
+contains
+
 subroutine cfpmodbe(x,bk1,bk2)
   use param_m, only: dp
-  implicit none
   real(dp) :: x, bk1, bk2
   real(dp) :: algx, bi0, bi1, bk0, exp_x, exsx, t
 
@@ -46,4 +50,6 @@ subroutine cfpmodbe(x,bk1,bk2)
 2000 continue
   bk2=bk0+2.*bk1/x
   return
-end
+end subroutine cfpmodbe
+
+end module cfpmodbe_mod

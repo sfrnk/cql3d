@@ -1,8 +1,12 @@
-!
-!
+module bcast_mod
+  implicit none
+  private
+  public :: bcast, ccast, ibcast
+
+contains
+
 subroutine bcast(a,val,n)
   use param_m, only: dp
-  implicit none
   integer :: n
   real(dp) :: val
   integer :: i
@@ -16,11 +20,9 @@ subroutine bcast(a,val,n)
     a(i)=val
   end do
   return
-end
-!
-!
+end subroutine bcast
+
 subroutine ibcast(ia,ival,n)
-  implicit none
   integer :: ival, n
   integer :: i
 
@@ -33,12 +35,11 @@ subroutine ibcast(ia,ival,n)
     ia(i)=ival
   end do
   return
-end
+end subroutine ibcast
 
 ! NME bcast routine for complex arrays
 subroutine ccast(c,cval,n)
   use param_m, only: dp
-  implicit none
   complex(dp) :: cval
   integer :: n
   integer :: i
@@ -47,4 +48,6 @@ subroutine ccast(c,cval,n)
     c(i)=cval
   end do
   return
-end
+end subroutine ccast
+
+end module bcast_mod

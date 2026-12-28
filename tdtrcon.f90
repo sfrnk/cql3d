@@ -1,5 +1,11 @@
-!
-!
+module tdtrcon_mod
+  use tdtrflx_mod, only: tdtrflx
+  implicit none
+  private
+  public :: tdtrcon
+
+contains
+
 subroutine tdtrcon
   use input_m
   use mesh_m
@@ -7,7 +13,6 @@ subroutine tdtrcon
   use diag_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: ilr, k, l
   real(dp) :: sgainr, total_reden, total_xlnd
   save
@@ -54,4 +59,6 @@ subroutine tdtrcon
   ! Comparing to original Nptcls:
   conserv=(total_xlnd-total0-sgainr)/total0
   return
-end
+end subroutine tdtrcon
+
+end module tdtrcon_mod

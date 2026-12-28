@@ -1,5 +1,10 @@
-!
-!
+module soup0_mod
+  implicit none
+  private
+  public :: soup0
+
+contains
+
 subroutine soup0(l)
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine soup0(l)
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: j, kk, m
   real(dp) :: st1_, st2_
   integer :: l !INPUT
@@ -39,4 +43,6 @@ subroutine soup0(l)
     end do
   end do
   return
-end
+end subroutine soup0
+
+end module soup0_mod

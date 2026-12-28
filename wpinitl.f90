@@ -1,5 +1,12 @@
-!
-!
+module wpinitl_mod
+  use bcast_mod, only: bcast, ibcast
+  use wpwrng_mod, only: wpwrng
+  implicit none
+  private
+  public :: wpinitl
+
+contains
+
 subroutine wpinitl
   use input_m
   use mesh_m
@@ -9,7 +16,6 @@ subroutine wpinitl
   use solver_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, illend, j, k, l
   real(dp) :: cvmgt, dp999, dpi
 
@@ -255,4 +261,6 @@ subroutine wpinitl
   end do
 
   return
-end
+end subroutine wpinitl
+
+end module wpinitl_mod

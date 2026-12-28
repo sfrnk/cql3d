@@ -1,8 +1,12 @@
+module frsubs_mod
+  implicit none
+  private
+  public :: zbrent
 
+contains
 
 subroutine uertst1 (ier, obsolete)
   use mpi_m
-  implicit none
   integer :: ier
   integer :: ier1, ier2
   save
@@ -13,7 +17,7 @@ subroutine uertst1 (ier, obsolete)
 ! --- be involved with this subroutine.
 !
 ! --- uertst1 ---------------- library 2 -------------------------------
-!
+
 !   function            - error message generation
 !   usage               - call uertst1 (ier, obsolete)
 !   parameters   ier    - error parameter. type + n  where
@@ -76,9 +80,8 @@ subroutine uertst1 (ier, obsolete)
 26 format (/ ' IMSL (uertst1) ERROR message from ', a, &
             ':  ier (error code) =', i5)
   return
-!
-end
 
+end subroutine uertst1
 
 !======================================================================
 !   IMSL ROUTINE NAME   - ZBRENT
@@ -88,12 +91,12 @@ end
 !   COMPUTER            - DEC11/SINGLE
 !
 !   LATEST REVISION     - JANUARY 1, 1978
-!
+
 !   PURPOSE             - ZERO OF A FUNCTION WHICH CHANGES SIGN IN A
 !                           GIVEN INTERVAL (BRENT ALGORITHM)
 !
 !   USAGE               - CALL ZBRENT (F,EPS,NSIG,A,B,MAXFN,IER)
-!
+
 !   ARGUMENTS    F      - AN EXTERNAL FUNCTION SUBPROGRAM F(X)
 !                           PROVIDED BY THE USER WHICH COMPUTES F FOR
 !                           ANY X IN THE INTERVAL (A,B). (INPUT)
@@ -159,10 +162,9 @@ end
 !                           EXPRESSED OR IMPLIED, IS APPLICABLE.
 !
 !-----------------------------------------------------------------------
-!
+
 SUBROUTINE ZBRENT(F,EPS,NSIG,A,B,MAXFN,IER)
   use param_m, only: dp
-  implicit none
 !                                  SPECIFICATIONS FOR ARGUMENTS
   integer :: NSIG,MAXFN,IER
   real(dp) :: F,EPS,A,B
@@ -263,4 +265,6 @@ SUBROUTINE ZBRENT(F,EPS,NSIG,A,B,MAXFN,IER)
 9000 CONTINUE
   CALL UERTST1(IER,'ZBRENT')
 9005 RETURN
-END SUBROUTINE ZBRENT
+end subroutine zbrent
+
+end module frsubs_mod

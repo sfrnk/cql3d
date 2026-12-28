@@ -1,14 +1,16 @@
-!
-!
+module ntloop_mod
+  implicit none
+  private
+  public :: ntloop
 
-!
+contains
+
 subroutine ntloop
   use input_m
   use mesh_m
   use surf_m
   use trans_m
   use param_m, only: dp
-  implicit none
   real(dp) :: zdttot
   save
 
@@ -19,4 +21,6 @@ subroutine ntloop
   time_(l_)=timet
 
   return
-end
+end subroutine ntloop
+
+end module ntloop_mod

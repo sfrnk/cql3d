@@ -1,5 +1,11 @@
-!
-!
+module tdnpadiag_mod
+  use tdnpa0_mod, only: tdnpa0
+  implicit none
+  private
+  public :: tdnpadiag
+
+contains
+
 subroutine tdnpadiag(icall)
   use input_m
   use mesh_m
@@ -8,7 +14,6 @@ subroutine tdnpadiag(icall)
   use equil_m
   use work_m
   use mpi_m
-  implicit none
   integer :: l
   character(8) :: icall
 
@@ -20,7 +25,6 @@ subroutine tdnpadiag(icall)
 
   if (lserial) write(*,*)
   if (lserial) write(*,*)'tdnpadiag, time step ',n
-
 
 !     Call npa routines to calc and plot output....
 
@@ -36,4 +40,6 @@ subroutine tdnpadiag(icall)
   call tdnpa0(rrz(0:lrzmax),tr1(1),icall,iplotnbi) !YuP[2021-11-03] added (0:lrz)
 
   return
-end
+end subroutine tdnpadiag
+
+end module tdnpadiag_mod

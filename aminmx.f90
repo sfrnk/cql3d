@@ -1,7 +1,13 @@
+module aminmx_mod
+  implicit none
+  private
+  public :: aminmx
+
+contains
+
 subroutine aminmx(array,ifirst,ilast,istride,amin,amax, &
   indmin,indmax)
   use param_m, only: dp
-  implicit none
   integer :: ifirst, ilast, istride, indmin, indmax
   real(dp) :: amin, amax
   integer :: i
@@ -26,4 +32,6 @@ subroutine aminmx(array,ifirst,ilast,istride,amin,amax, &
   end do
 !
   return
-end
+end subroutine aminmx
+
+end module aminmx_mod

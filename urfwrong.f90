@@ -1,10 +1,13 @@
-!
-!
+module urfwrong_mod
+  implicit none
+  private
+  public :: urfwrong
+
+contains
+
 subroutine urfwrong(kerr)
   use mpi_m
-  implicit none
   integer :: kerr
-
 
 !..................................................................
 !     Flags errors in urf model - and terminates execution.
@@ -44,4 +47,6 @@ subroutine urfwrong(kerr)
 10070 format("failure in urfpack, can't find resonance region..")
 10990 format("unspecified error originating from urf module.")
   return
-end
+end subroutine urfwrong
+
+end module urfwrong_mod

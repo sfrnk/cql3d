@@ -1,9 +1,13 @@
-!
-!
+module urfindfl_mod
+  implicit none
+  private
+  public :: urfindfl
+
+contains
+
 subroutine urfindfl
   use param_m
   use input_m
-  implicit none
   integer :: i, nrayelts, nrayn
   real(dp) :: one
 
@@ -187,4 +191,6 @@ subroutine urfindfl
 
   urfdmp="secondd"
   return
-end
+end subroutine urfindfl
+
+end module urfindfl_mod

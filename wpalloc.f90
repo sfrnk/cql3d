@@ -1,5 +1,11 @@
-!
-!
+module wpalloc_mod
+  use bcast_mod, only: bcast, ibcast
+  implicit none
+  private
+  public :: wpalloc
+
+contains
+
 subroutine wpalloc
   use param_m
   use const_m
@@ -9,7 +15,6 @@ subroutine wpalloc
   use cqlp_m
   use mpi_m
   use solver_m
-  implicit none
   integer :: istat, lndums, lnsbn2y, lny2gx, lnys2bn, lnyxgs2, lnyxms
 
 !..............................................................
@@ -81,7 +86,6 @@ subroutine wpalloc
   elparol(0:ls+1)=0.d0   ! initialize
   elparnw(0:ls+1)=0.d0   ! initialize
 
-
   !YuP[2021-03-12] iy-->iymax
   allocate(fnhalf(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat)
   call bcast(fnhalf,zero,SIZE(fnhalf))
@@ -91,7 +95,6 @@ subroutine wpalloc
   call bcast(fnp1,zero,SIZE(fnp1))
   allocate(dls(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat)
   call bcast(dls,zero,SIZE(dls))
-
 
   allocate(fedge(iymax,jx,ngen,4),STAT=istat)
   call bcast(fedge,zero,SIZE(fedge))
@@ -110,8 +113,9 @@ subroutine wpalloc
   !YuP[2021-03-12] also changed jx--> max(jx,iymax)
   call bcast(bndmats,zero,SIZE(bndmats))
 
-
   if (lroot) write(*,*)'wpalloc:  Leaving wpalloc'
 
   return
-end
+end subroutine wpalloc
+
+end module wpalloc_mod

@@ -1,7 +1,13 @@
+module adcstd_mod
+  implicit none
+  private
+  public :: adceund, adcexpe1, adcfchi
+
+contains
+
 real(dp) FUNCTION ADCFCHI(PCHI, PA, PB, PC, PD)
 !
   use param_m, only: dp
-  implicit none
   real(dp) :: pchi, pa, pb, pc, pd
   real(dp) :: z1, z2, z3, zalpha, zbeta, zchicb, zchisq
 !
@@ -22,9 +28,7 @@ real(dp) FUNCTION ADCFCHI(PCHI, PA, PB, PC, PD)
   ADCFCHI = (3.0d13 / PCHI) * (Z1 + Z2 * ZALPHA + Z3 * ZBETA)
   RETURN
 
-END FUNCTION ADCFCHI
-
-
+end function adcfchi
 
 real(dp) FUNCTION ADCEXPE1(PX)
 !
@@ -37,7 +41,6 @@ real(dp) FUNCTION ADCEXPE1(PX)
 !****************************************************************
 !
   use param_m, only: dp
-  implicit none
   real(dp) :: px
 
   IF(PX >= 1.d0) GO TO 2
@@ -58,11 +61,7 @@ real(dp) FUNCTION ADCEXPE1(PX)
            (PX**2 + 3.330657*PX + 1.681534)
 !
   RETURN
-END FUNCTION ADCEXPE1
-
-
-
-
+end function adcexpe1
 
 real(dp) FUNCTION ADCEUND(PX,PCHK)
 !
@@ -72,7 +71,6 @@ real(dp) FUNCTION ADCEUND(PX,PCHK)
 !**********************************************************
 !
   use param_m, only: dp
-  implicit none
   real(dp) :: px, pchk
 
   IF( PX - PCHK ) 1 , 1 , 2
@@ -81,5 +79,7 @@ real(dp) FUNCTION ADCEUND(PX,PCHK)
 !
 2 ADCEUND = DEXP(PX)
   RETURN
-!
-END FUNCTION ADCEUND
+
+end function adceund
+
+end module adcstd_mod

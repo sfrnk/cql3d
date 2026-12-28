@@ -1,5 +1,20 @@
-!
-!
+module diagentr_mod
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefefad_mod, only: coefefad
+  use coefegad_mod, only: coefegad
+  use coefload_mod, only: coefload
+  use coefmidv_mod, only: coefmidv
+  use coefrfad_mod, only: coefrfad
+  use coefsyad_mod, only: coefsyad
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: diagentr, diagentr_vol, gfi, gfu
+
+contains
+
 subroutine diagentr(lefct,k)
   use const_m
   use input_m
@@ -15,11 +30,10 @@ subroutine diagentr(lefct,k)
   use urf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: lefct, k
   integer :: i, iperiod, j
-  real(dp) :: const, constm, gfi, gfi_n, gfi_o, gfu, gfu_n, gfu_o, s, s_cynt2, tim1, &
-    timedf, timeon, timespn, tott, xrf
+  real(dp) :: const, constm, gfi_n, gfi_o, gfu_n, gfu_o, s, s_cynt2, tim1, timedf, &
+    timeon, timespn, tott, xrf
 
 !..................................................................
 !     This routine computes the FSA energy transfer diagnostics
@@ -51,9 +65,9 @@ subroutine diagentr(lefct,k)
 !     contributing to energy transfer between and to species.
 !
 !     5 Ion beam source power transfer.
-!
+
 !     6 Loss orbit energy transfer (subroutine losscone).
-!
+
 !     7 Toroidal losses (subroutine losstor).
 !
 !     8 Power lost to system due to particles advecting over x=xmax
@@ -77,7 +91,7 @@ subroutine diagentr(lefct,k)
 !     13 Power due to rescaling density (BH180807: Need to add this calc).
 !
 !     14-
-!
+
 !BH180906:  Need to add power related to distr function scaling.
 !
 !
@@ -324,8 +338,6 @@ subroutine diagentr(lefct,k)
 !     by parts, which sums up gfu*(u/gamma).  [BH180803].
 !..................................................................
 
-
-
 !..................................................................
 !     Compute the local (in v) RF power deposition and cumulative sum
 !..................................................................
@@ -375,19 +387,17 @@ subroutine diagentr(lefct,k)
 2000 entr(k,4,l_)=entr(k,4,l_)+entr(k,lefct,l_)
 3000 continue
   return
-end
+end subroutine diagentr
 !
 !
 !=====================================================================
-!
-!
+
 subroutine diagentr_vol
   use input_m
   use mesh_m
   use surf_m
   use diag_m
   use equil_m
-  implicit none
   integer :: k, ll, llefct, lrr
 
 !     Integrate the FSA power densities over volume.
@@ -423,14 +433,12 @@ subroutine diagentr_vol
   enddo
 
   return
-end
-
+end subroutine diagentr_vol
 
 !
 !
 !=====================================================================
-!
-!
+
 real(dp) function gfi(i,j,k)
 !..................................................................
 !     Express the velocity flux at (i,j+1/2)
@@ -444,7 +452,6 @@ real(dp) function gfi(i,j,k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k
   real(dp) :: gfii
   include 'advnce.h'
@@ -466,8 +473,7 @@ end function gfi
 !
 !
 !=====================================================================
-!
-!
+
 real(dp) function gfu(i,j,k)
 !..................................................................
 !     Define the flux related quantities G ( H not needed for
@@ -481,7 +487,6 @@ real(dp) function gfu(i,j,k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k
   real(dp) :: gfuu
   include 'advnce.h'
@@ -492,7 +497,6 @@ real(dp) function gfu(i,j,k)
     gfuu=cdf(j)
   endif
 
-
   gfu=da(i,j)*f2j(i,j) &
      +db(i,j)*(temp2(i,j+1)-temp2(i,j))*exp5(j) +gfuu
 
@@ -500,3 +504,5 @@ end function gfu
 !
 !=====================================================================
 !
+
+end module diagentr_mod

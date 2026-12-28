@@ -1,5 +1,15 @@
-!
-!
+module frnfreya_mod
+  use bcast_mod, only: bcast
+  use freya_mod, only: freya
+  use freyasou_mod, only: freyasou
+  use frplteq_mod, only: frplteq
+  use frstup_mod, only: frstup
+  implicit none
+  private
+  public :: frnfreya
+
+contains
+
 subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
      nbeams_,hibrz_,mfm1_,noplots,kfrsou,src_nbi_e_)
   use param_m
@@ -7,7 +17,6 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   use fr_m
   use mpi_m
   use timers_m
-  implicit none
   real(dp) :: beampon_, beampoff_
   integer :: i, ib, ibstart, ie, ipts, k, kbs, kbsp, kk, mi, mj
   real(dp) :: curdep, elong, rin, rmax, zax, zmax, zmin, zshift
@@ -35,7 +44,6 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   beampoff_=beampoff
   nbeams_=nbeams
   src_nbi_e_=src_nbi_e !->src_nbi_ep  [2022-06-30] Added variable [not ready]
-
 
 !..................................................................
 !     This routine controls all of the NFREYA routines.
@@ -187,7 +195,6 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
     call tmr_stop(kt_freyasou)
     if (lroot) write(*,*) 'frnfreya: Done freyasou. k=',k
 
-
 !..................................................................
 !     Pass additional data to cql3d through subroutine arguments
 !..................................................................
@@ -212,4 +219,6 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   enddo  !On kbsp
 
   return
-end
+end subroutine frnfreya
+
+end module frnfreya_mod

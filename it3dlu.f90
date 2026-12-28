@@ -1,5 +1,3 @@
-!
-!
 !     it3dlu.f: iterative solver with an LU preconditioner, for
 !     precond="lu" and soln_method="itsol", "it3dv", "it3drv".
 !     !SF[2026-12-27]
@@ -41,8 +39,16 @@ module it3dlu_m
   logical, save :: lradial       !with radial coupling
   logical, save :: lcomm         !sums over MPI ranks
 end module it3dlu_m
-!
-!
+
+module it3dlu_mod
+  use lusp_mod, only: luspfac, luspsol
+  use tdtranspn_mod, only: tdtranspn
+  implicit none
+  private
+  public :: impvec, it3dput, it3dslv
+
+contains
+
 subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
 !     Keep the equations of surface ll: matrix (if lmat) and rhs b.
 !     Rows and columns are as for luspfac.
@@ -52,7 +58,6 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
   use param_m, only: dp
   use it3dlu_m
   use mpi_m
-  implicit none
   integer :: ll, neq
   integer :: ia(neq+1),ja(*)
   real(dp) :: aa(*),b(neq)
@@ -78,9 +83,8 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
   endif
   brhs(ieq_(ll):ieq_(ll)+neq-1)=b(1:neq)
   return
-end
-!
-!
+end subroutine it3dput
+
 subroutine it3dslv(k,la,lb,lall)
 !     Solve for species k at surfaces la to lb of this rank, starting
 !     from f, and put the solution in f.
@@ -96,7 +100,6 @@ subroutine it3dslv(k,la,lb,lall)
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-  implicit none
   integer :: k, la, lb
   integer :: i, ie0, istat, j, kk, kr, ll, m, mm, nold, nr, ntot
   real(dp) :: beta, hnew, resid, resid0, t, toler
@@ -281,9 +284,8 @@ subroutine it3dslv(k,la,lb,lall)
   enddo
   call tmr_stop(kt_unpack)
   return
-end
-!
-!
+end subroutine it3dslv
+
 subroutine it3dfac(ll,lall)
 !     LU factors of the diagonal block of surface ll
   use mesh_m
@@ -291,7 +293,6 @@ subroutine it3dfac(ll,lall)
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-  implicit none
   integer :: ll
   integer :: info, knum
   real(dp) :: flop
@@ -308,9 +309,8 @@ subroutine it3dfac(ll,lall)
     STOP 'it3dfac'
   endif
   return
-end
-!
-!
+end subroutine it3dfac
+
 subroutine it3dmat(p,q,la,lb)
 !     q= matrix times p. Sets p at the neighbor surfaces.
   use const_m
@@ -319,7 +319,6 @@ subroutine it3dmat(p,q,la,lb)
   use solver_m
   use param_m, only: dp
   use it3dlu_m
-  implicit none
   integer :: la, lb
   integer :: i, ie0, kk, ll
   real(dp) :: s
@@ -343,9 +342,8 @@ subroutine it3dmat(p,q,la,lb)
     enddo
   endif
   return
-end
-!
-!
+end subroutine it3dmat
+
 subroutine it3dpre(p,q,la,lb,lall)
 !     Preconditioner: solve for q, odd surfaces first. Changes p.
   use mesh_m
@@ -353,7 +351,6 @@ subroutine it3dpre(p,q,la,lb,lall)
   use solver_m
   use param_m, only: dp
   use it3dlu_m
-  implicit none
   integer :: la, lb
   integer :: i, ie1, ie2, info, iodd, kk, knum, ll
   real(dp) :: flop
@@ -383,16 +380,14 @@ subroutine it3dpre(p,q,la,lb,lall)
     enddo
   enddo
   return
-end
-!
-!
+end subroutine it3dpre
+
 subroutine it3ddot(p,m,vk,vwgt,hc,iway)
 !     iway=0: hc(1)= scalar product (p,p)
 !     iway=1: hc(i)= (vk(i),p), i=1,m, and take these parts out of p
   use mpi_m
   use param_m, only: dp
   use it3dlu_m
-  implicit none
   integer :: m, iway
   integer :: i, iv, nsum
   real(dp) :: s
@@ -423,9 +418,8 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
     enddo
   endif
   return
-end
-!
-!
+end subroutine it3ddot
+
 subroutine it3dhal(p)
 !     Get p at the surfaces next to those of this rank
   use input_m
@@ -434,7 +428,6 @@ subroutine it3dhal(p)
   use mpi_m
   use param_m, only: dp
   use it3dlu_m
-  implicit none
   integer :: ll, lown, m
   integer, dimension(2) :: irank,isend,nsend,itsend,irecv,nrecv,itrecv
   real(dp) :: p(neh1:neh2)
@@ -455,4 +448,71 @@ subroutine it3dhal(p)
   enddo
   call mpi_halo_r(p,m,irank,isend,nsend,itsend,irecv,nrecv,itrecv)
   return
-end
+end subroutine it3dhal
+
+subroutine impvec(iway,k,ll,vec)
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use param_m, only: dp
+  integer :: iway, k, ll
+  integer :: i, i1, icntsww, ihalf, ii, ipassbnd, j, jstart
+!     Copy between f(,,k,ll) and the vector of unknowns for surface ll,
+!     vec(1:inewjx_(ll)), in the order used in impavnc0.
+!     iway=1: f to vec
+!     iway=2: vec to f, also for the mirror points of trapped particles
+!             (not at j=1 for lbdry="fixed", where f does not change)
+!     !SF[2026-12-27] Was in impavnc0.
+  real(dp) :: vec(*)
+
+  jstart=1
+  if (iway == 2 .and. lbdry(k) == "fixed") jstart=2
+  do j=jstart,jx
+    i1=(j-1)*inew_(ll)
+!       First the right half of the trapped region, starting at iyh.
+    ihalf=0
+    ipassbnd=0
+    if (symtrap == "enabled") then
+      icntsww=0
+      if (itl_(ll) < iyh_(ll)) then
+        ipassbnd=iyh_(ll)-itl_(ll)+1
+        icntsww=1
+      endif
+      do ii=1,ipassbnd
+        if (iway == 1) then
+          vec(i1+ii)=f(iyh_(ll)+1-ii,j,k,ll)
+        else
+          f(iyh_(ll)+1-ii,j,k,ll)=vec(i1+ii)
+        endif
+      enddo
+    else
+      icntsww=itl_(ll)-iyh_(ll)
+    endif
+!       Then in turn below itl and above itu.
+    do ii=ipassbnd+1,inew_(ll)
+      if (ihalf == 0) then
+        i=itl_(ll)-icntsww
+        ihalf=1
+      else
+        i=itu_(ll)+icntsww
+        ihalf=0
+        icntsww=icntsww+1
+      endif
+      if (iway == 1) then
+        vec(i1+ii)=f(i,j,k,ll)
+      else
+        f(i,j,k,ll)=vec(i1+ii)
+      endif
+    enddo
+!       Left half of the trapped region
+    if (iway == 2 .and. symtrap == "enabled") then
+      do i=iyh_(ll)+1,itu_(ll)
+        f(i,j,k,ll)=f(iy_(ll)+1-i,j,k,ll)
+      enddo
+    endif
+  enddo
+  return
+end subroutine impvec
+
+end module it3dlu_mod

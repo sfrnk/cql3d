@@ -1,5 +1,16 @@
-!
-!
+module profiles_mod
+  use ainspec_mod, only: ainspec_copy
+  use cfpmodbe_mod, only: cfpmodbe
+  use profaxis_mod, only: profaxis1
+  use tdinterp_mod, only: tdinterp
+  use tdtrdfus_mod, only: coll_freq
+  use tdxin13d_mod, only: tdxin13d
+  implicit none
+  private
+  public :: profiles
+
+contains
+
 subroutine profiles
   use param_m
   use const_m
@@ -14,13 +25,12 @@ subroutine profiles
   use mpi_m
   use trans_m
   use work_m
-  implicit none
   integer :: i, il, it, itme, itme1, j, j_thermal, jk, jtm, k, k1, k2, kion1, kk, kkk, &
     kstate, l, ll, ndif_bnumb, nsame_bnumb
-  real(dp) :: bk1, bk2, bscur, bscurr_tot, coll, coll_cutoff, coll_freq, curr_add, &
-    curra_tot, currxjtot, dee, djrel, drr_max, dsum, e0, e1, e_out, expt, fmaxx, &
-    fminn, fr1, gamm, qb_mc, renorm, renormz, rstmss, sign_dj, sum_ni_zi, &
-    sum_nimp_zstate, tdprof, thta, totcurrtt, vel, vpar
+  real(dp) :: bk1, bk2, bscur, bscurr_tot, coll, coll_cutoff, curr_add, curra_tot, &
+    currxjtot, dee, djrel, drr_max, dsum, e0, e1, e_out, expt, fmaxx, fminn, fr1, &
+    gamm, qb_mc, renorm, renormz, rstmss, sign_dj, sum_ni_zi, sum_nimp_zstate, thta, &
+    totcurrtt, vel, vpar
   save
 !
 !.......................................................................
@@ -34,7 +44,6 @@ subroutine profiles
   character(8) :: ztext
 
   real(dp) :: l_autocorr,lambda_mfp !local, for Drr from NIMROD coupling
-
 
   if (nbctime > 0) then
     if (tmdmeth == "method1") then
@@ -206,9 +215,7 @@ subroutine profiles
 
   endif ! read_data.eq.'nimrod'
 
-
 !     Temperatures
-
 
   !YuP[2019-09-18] added [[
   if (iprote == 'prb-expt' .or. iprote == 'spl-expt') then
@@ -304,7 +311,6 @@ subroutine profiles
     enddo
   endif ! iproti='prb-expt'  !YuP[2019-09-18] added ]]
 
-
   if (nbctime > 0 .and. iprote == "prbola-t") then
     do k=1,ntotal
       if (tmdmeth == "method1") then
@@ -330,7 +336,6 @@ subroutine profiles
       call tdxin13d(temp,rya,lrzmax,ntotala,k,npwr(k),mpwr(k))
     end do
   endif ! iprote=prbola-t
-
 
   if (nbctime > 0 .and. iprote == "spline-t") then
 
@@ -510,7 +515,6 @@ subroutine profiles
 !     [Not implemented for the now]
 !..................................................................
 
-
 !     Densities and Zeff  (cf. subroutine tdxinitl)
 
   if (nbctime > 0 .and. iprone == "prbola-t") then
@@ -572,7 +576,6 @@ subroutine profiles
 
         endif
 
-
         call tdxin13d(reden,rya,lrzmax,ntotala,k,npwr(0),mpwr(0))
 
       endif
@@ -580,7 +583,6 @@ subroutine profiles
     end do
 
   endif  !On iprone.eq.prbola-t
-
 
   if (nbctime > 0 .and. iprone == "spline-t") then  !endif at l 466
 
@@ -642,7 +644,6 @@ subroutine profiles
     enddo  !On k
 
   endif  !On iprone.eq.spline-t, l 419
-
 
 !     Finish up with zeff and ions if iprozeff.ne."disabled"
   if (iprozeff /= "disabled") then  !endif at line 724
@@ -810,7 +811,6 @@ subroutine profiles
       ! while the density of D+ remains unchanged.
     endif ! iprozeff.eq."curr_fit"  ![2019-10-31]new
 
-
     if (nbctime > 0 .and. iprozeff == "prbola-t") then
       if (zeffc(1) /= zero) then
         if (tmdmeth == "method1") then
@@ -885,7 +885,6 @@ subroutine profiles
       endif
     end do
 
-
 !     Check number of ion Maxwl species with different bnumb.
 !     (Need at least two in order to fit zeff. Check ainsetva.f.)
     if (nionm < 2) stop 'profiles: ion species problem'
@@ -955,8 +954,6 @@ subroutine profiles
       end do
     end do
 
-
-
 !     Copy Maxwellian ion densities to any ion general species
 !     in order of the indexes.
 
@@ -968,9 +965,7 @@ subroutine profiles
       endif
     enddo
 
-
   endif  ! on iprozeff.ne."disabled", begin at l 470
-
 
 !     Renormalize densities using enescal
 ![2022-03-10] moved this rescaling to tdxinitl,
@@ -1035,10 +1030,6 @@ subroutine profiles
     enddo ! l
   endif !(imp_depos_method.ne.'disabled')
 
-
-
-
-
 !--------------------------------------------------------------------
   if (nbctime > 0 .and. ipronn == "spline-t") then ! time-dep. neutrals or impurities
 
@@ -1079,8 +1070,6 @@ subroutine profiles
 
   endif ! ipronn.eq.'spline-t'
 !--------------------------------------------------------------------
-
-
 
 !     Electric field or target current
 !     Skip, if ampfmod.eq.enabled .and. n+1.ge.nonampf
@@ -1405,7 +1394,6 @@ subroutine profiles
     endif                  !On tmdmeth
   endif  ! iprovphi.eq."spline-t"
 
-
   if (lroot) then
     write(*,*)
     write(*,*)'profiles: time step n, timet=',n,timet
@@ -1511,12 +1499,10 @@ subroutine profiles
 !
 
   return
-end
-!
-!
+end subroutine profiles
+
 real(dp) function tdprof(timet,y,t)
   use param_m, only: dp
-  implicit none
   real(dp) :: timet
   real(dp) :: pi
   save
@@ -1540,4 +1526,6 @@ real(dp) function tdprof(timet,y,t)
   endif
 
   return
-end
+end function tdprof
+
+end module profiles_mod

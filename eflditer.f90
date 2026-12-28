@@ -1,5 +1,15 @@
-!
-!
+module eflditer_mod
+  use bcast_mod, only: bcast
+  use coefefad_mod, only: coefefad
+  use restcon_mod, only: restcon
+  use resthks_mod, only: resthks
+  use soucrit_mod, only: soucrit
+  implicit none
+  private
+  public :: eflditer
+
+contains
+
 subroutine eflditer ! for k=kelecg (=1) only
   use param_m
   use const_m
@@ -13,7 +23,6 @@ subroutine eflditer ! for k=kelecg (=1) only
   use equil_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, iter, j
   real(dp) :: cn, corrf, currerrf, elecfld_old, faccur, psifct, psifct1, zressau1, &
     zressau2
@@ -110,7 +119,6 @@ subroutine eflditer ! for k=kelecg (=1) only
     currpar(lr_)=currtp(lr_)/3.e9
   endif
 
-
 !           Presently, the calculated parallel current
 !           above is averaged over the area cross-section
 !           (at cnst toroidal angle) between a flux surface.
@@ -123,7 +131,6 @@ subroutine eflditer ! for k=kelecg (=1) only
   if(efswtch == "method5") then
     psifct1=psiovr(lr_)/onovrp(1,lr_)
   endif
-
 
   currerrf=(currpar(lr_)/psifct1 -currxj0(lr_))/ &
           ( sign(one,currxj0(lr_))* &
@@ -155,7 +162,7 @@ subroutine eflditer ! for k=kelecg (=1) only
 
   endif
 
-
-
   return
-end
+end subroutine eflditer
+
+end module eflditer_mod

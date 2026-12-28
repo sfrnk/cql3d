@@ -1,5 +1,13 @@
-!
-!
+module pltprppr_mod
+  use aminmx_mod, only: aminmx
+  use fle_mod, only: fle_fsa, fle_pol
+  use pltgpcv_mod, only: gpcv2d, gswd2d
+  implicit none
+  private
+  public :: pltprppr
+
+contains
+
 subroutine pltprppr
   use input_m
   use mesh_m
@@ -10,7 +18,6 @@ subroutine pltprppr
   use plot_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: jj, jp, jpxyh, jpxyhm, k, kmax, kmin
   real(dp) :: fmax, fmax1, fmax2, fmin, fmin1, fmin2, rr, xll, xlu, xpl, xpu
 !...
@@ -166,4 +173,6 @@ subroutine pltprppr
   end do
 
   return
-end
+end subroutine pltprppr
+
+end module pltprppr_mod

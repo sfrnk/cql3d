@@ -1,5 +1,11 @@
-!
-!
+module tdtrrtov_mod
+  use tdtrchkd_mod, only: tdtrchkd
+  implicit none
+  private
+  public :: tdtrrtov
+
+contains
+
 subroutine tdtrrtov(f1)
   use param_m
   use input_m
@@ -7,7 +13,6 @@ subroutine tdtrrtov(f1)
   use surf_m
   use plot_m
   use trans_m
-  implicit none
   integer :: ilr, j, k, l
   real(dp) :: fact1, fact2
 
@@ -53,4 +58,6 @@ subroutine tdtrrtov(f1)
 
   call tdtrchkd(f1,vpint,denvel)
   return
-end
+end subroutine tdtrrtov
+
+end module tdtrrtov_mod

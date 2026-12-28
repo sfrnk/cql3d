@@ -1,6 +1,10 @@
+module tdtscinp_mod
+  implicit none
+  private
+  public :: tdtscinp
 
-!
-!
+contains
+
 subroutine tdtscinp
   use param_m
   use const_m
@@ -9,7 +13,6 @@ subroutine tdtscinp
   use surf_m
   use equil_m
   use solver_m
-  implicit none
   integer :: i, imaxx, iminn, iplim, is, ismax, isym, it, j, jmax, jmin, kcycle, kr1, &
     kr2, kz1, kz2, l, nn
   real(dp) :: drr, dss, dthetap, dzz, f1, f2, psep, psep1, raxis, rval, s, thetap, &
@@ -117,7 +120,6 @@ subroutine tdtscinp
 !..................................................................
 !     Now expand out to full vertical mesh as required by "eq" module.
 !..................................................................
-
 
   do j=1,nz-1
     do i=1,nnr
@@ -303,4 +305,6 @@ subroutine tdtscinp
 1002 format(3i5,e16.6)
 1003 format(5e16.6)
 1004 format(5i5)
-end
+end subroutine tdtscinp
+
+end module tdtscinp_mod

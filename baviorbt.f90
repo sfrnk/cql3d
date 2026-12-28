@@ -1,5 +1,14 @@
-!
-!
+module baviorbt_mod
+  use bcast_mod, only: bcast, ibcast
+  use lookup_mod, only: lookup
+  use micgnbnd_mod, only: micgnbnd
+  use psif_mod, only: psif
+  implicit none
+  private
+  public :: baviorbt, baviorbto, deltar
+
+contains
+
 subroutine baviorbt !for taunew.eq."enabled"
   use const_m
   use input_m
@@ -9,10 +18,9 @@ subroutine baviorbt !for taunew.eq."enabled"
   use solver_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, iguess, ii, il, ilzhfs, l, ll, lug, nii, nsteps
-  real(dp) :: costh, duu, duum, psif, pt, sinyy2, step2, uu, uum, uup, wp, xs, yym, &
-    yyp, z2, z3
+  real(dp) :: costh, duu, duum, pt, sinyy2, step2, uu, uum, uup, wp, xs, yym, yyp, z2, &
+    z3
   save
 
 !  *** NOTE: Bunch of write(*,*) statements related to checking
@@ -142,7 +150,6 @@ subroutine baviorbt !for taunew.eq."enabled"
 !     lug(x,table,n,iguess) (MATHLIB) same as luf, but with guess index iguess.
 !..................................................................
 
-
     do i=1,iyh ! index in pitch-angle grid; scan 0 to pi/2
 
       wp=0.
@@ -204,7 +211,6 @@ subroutine baviorbt !for taunew.eq."enabled"
     end do ! i=1,iyh
   end do ! l=1,ilzhfs
 
-
 !...................................................................
 !     Determine imax and lmax by searching for nonzero dtau
 !     (defined in micxinil.f).
@@ -219,7 +225,6 @@ subroutine baviorbt !for taunew.eq."enabled"
 80  imax(l,lr_)=ii
   enddo
 
-
   do i=1,iyh
     ll=0
     do l=1,ilzhfs
@@ -228,8 +233,6 @@ subroutine baviorbt !for taunew.eq."enabled"
     enddo
 90  lmax(i,lr_)=ll
   enddo
-
-
 
 !.......................................................................
 !     Do lower half of equilibrium, if eqsym.eq."none"
@@ -250,7 +253,6 @@ subroutine baviorbt !for taunew.eq."enabled"
 !                 In the bounce-average of a function g, g is to b
 !                 tabulated on z_l points.
 !......................................................................
-
 
 !        Order z2,z3 so (z3-z2) is positive, as for l=1,ilzhrs intgratn.
 !        Half-steps at ends of z-integration.
@@ -290,7 +292,6 @@ subroutine baviorbt !for taunew.eq."enabled"
 !     Table elements must be strictly increasing.  x.gt.table(n)==>n+1.
 !     lug(x,table,n,iguess) (MATHLIB) same as luf, but with guess index iguess.
 !..................................................................
-
 
       do i=1,iyh
 
@@ -357,7 +358,6 @@ subroutine baviorbt !for taunew.eq."enabled"
       enddo  ! on i=1,iyh
     enddo  ! on l=lz,ilzhfs
 
-
 !     Put dtau(i+iyh,l,lr_) into dtau(i,l,lr_), adding upper and
 !     lower contributions at l=ilzhfs
     do i=1,iyh
@@ -367,7 +367,6 @@ subroutine baviorbt !for taunew.eq."enabled"
       l=ilzhfs
       dtau(i,l,lr_)=dtau(i,l,lr_)+dtau(i+iyh,l,lr_)
     enddo
-
 
 !...................................................................
 !     Determine imax and lmax by searching for nonzero dtau
@@ -382,7 +381,6 @@ subroutine baviorbt !for taunew.eq."enabled"
 81    imax(l,lr_)=ii
     enddo
 
-
     do i=1,iyh
       ll=0
       do l=lz,ilzhfs,-1
@@ -392,10 +390,7 @@ subroutine baviorbt !for taunew.eq."enabled"
 91    lmax(i+iyh,lr_)=ll
     enddo
 
-
   endif  ! On eqsym.eq."none"
-
-
 
 !......................................................................
 !     Reassign the bounce point for particles at pass/trapped
@@ -409,7 +404,6 @@ subroutine baviorbt !for taunew.eq."enabled"
     zboun(itu,lr_)=z_bmax(lr_)-1.e-10
   endif
 
-
 !......................................................................
 !     Symmetrize the bounce times
 !     For eqsym.eq."none" case, first add up the tau contributions
@@ -422,7 +416,6 @@ subroutine baviorbt !for taunew.eq."enabled"
       tau(i,lr_)=tau(i,lr_)+tau(i+iyh,lr_)
     enddo
   endif
-
 
 !DIR$ IVDEP
 
@@ -440,15 +433,13 @@ subroutine baviorbt !for taunew.eq."enabled"
     enddo
   end do  ! l=1,lz
 
-
   return
 end subroutine baviorbt
 !
 !
 !=======================================================================
 !=======================================================================
-!
-!
+
 subroutine baviorbto ! for taunew='disabled'
   use const_m
   use input_m
@@ -458,10 +449,8 @@ subroutine baviorbto ! for taunew='disabled'
   use solver_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, il, ilzhfs, l, l1, ll
-  real(dp) :: psif, pt, step2, step2sww, swwtemp2, swwtemp3, wm, wp, x2, x3, xs, z2, &
-    z3
+  real(dp) :: pt, step2, step2sww, swwtemp2, swwtemp3, wm, wp, x2, x3, xs, z2, z3
   save
 !...................................................................
 !     This routine computes the quantity equal to the product of the
@@ -687,9 +676,6 @@ subroutine baviorbto ! for taunew='disabled'
   return
 end subroutine baviorbto
 
-
-!
-!
 subroutine deltar
   use param_m
   use const_m
@@ -699,7 +685,6 @@ subroutine deltar
   use equil_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, ii, ione, ir, isgn_deltarho, iyy, iz, j, k, l, ll, lll, lr, luf
   real(dp) :: apsi, area1, area2, area3, area4, areatot, dr_delta, drhodpsi, dt_delta, &
     dz_delta, psival, rpos, sin_theta02, terp2, theta0, thetpol, weightl, weightu, &
@@ -724,7 +709,7 @@ subroutine deltar
 !       angle is then interpolated from deltarhop.
 !       Adjustments are made to deltarz to ensure that it does not
 !       point to a flux surface with negative rho.
-!
+
 !     This subroutine is called after above calc of tau/dtau (taunew=
 !     "enabled"), and call to tdmshst.
 !     Is is assumed (has been checked in ainsetva.f) that lrzdiff
@@ -752,7 +737,6 @@ subroutine deltar
 !     (=tz1()), and 1./(R*omegac) (=tz2() along z().
 !.......................................................................
 
-
     do l=1,lz  !lz is independent of lr
       tz1(l)=terp2(solrz(l,lr),solzz(l,lr),nnr,er,nnz,ez,epsi, &
            epsirr,epsizz,epsirz,nnra,0,1)
@@ -765,7 +749,6 @@ subroutine deltar
 !     Trapped particles:  orbit shift given by vertical drift off
 !     the flux surface from initial point to banana tip.
 !
-
 
 !     For transiting particles, setup partial integrals from
 !     z=0 to z=z(l) of dtau:
@@ -797,7 +780,6 @@ subroutine deltar
           deltarho(i,l,lr)=(1/tau(i,lr))* &
                (temp2(i,lz)-temp2(i,l-1)-temp3(i,l))
         enddo
-
 
       else                   !trapped
 
@@ -847,13 +829,9 @@ subroutine deltar
       enddo
     enddo
 
-
-
 !......................................................................
   enddo  ! on lr
 !......................................................................
-
-
 
 !......................................................................
 
@@ -894,12 +872,10 @@ subroutine deltar
 
   enddo  !On lr
 
-
 !......................................................................
 
 !     Need to apply following to deltarho and deltarz, after
 !     multiplication by velocity.
-
 
 !     Modify negative values of deltarhop so that inward radial shift
 !     is sensible: not greater than the distance to the magnetic axis.
@@ -1033,9 +1009,10 @@ subroutine deltar
         STOP
       endif
 
-
     enddo ! On iz
   enddo    ! On ir
 
 999 return
 end subroutine deltar
+
+end module baviorbt_mod

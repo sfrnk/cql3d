@@ -1,5 +1,10 @@
-!
-!
+module wpavg_mod
+  implicit none
+  private
+  public :: wpavg
+
+contains
+
 subroutine wpavg
   use input_m
   use mesh_m
@@ -9,7 +14,6 @@ subroutine wpavg
   use equil_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: ilr, ksp, l
   real(dp) :: b_l, dens_flxavg, z1oravg, zcuravg, zcuravg2, zelcof, zelcof2, zeleavg, &
     zeleavg2, zflxavg, zflxavg2
@@ -66,4 +70,6 @@ subroutine wpavg
     zeleavg2/zcuravg2/sptzr(1),z1oravg,zflxavg,zflxavg2,n
 
   return
-end
+end subroutine wpavg
+
+end module wpavg_mod

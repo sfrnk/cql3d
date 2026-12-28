@@ -1,5 +1,12 @@
-!
-!
+module tdtraloc_mod
+  use bcast_mod, only: bcast
+  use pltcont_mod, only: pltcont
+  implicit none
+  private
+  public :: drrplt, tdtraloc
+
+contains
+
 subroutine tdtraloc
   use const_m
   use input_m
@@ -7,7 +14,6 @@ subroutine tdtraloc
   use surf_m
   use trans_m
   use mpi_m
-  implicit none
   integer :: istat, lndum, lnj2, lnjxg18, lnjxng, lnng, lnrz, lnyprsp, lnyrmx, &
     lnyrmxp, lnyrs, lnyxgrz
 
@@ -50,7 +56,6 @@ subroutine tdtraloc
   allocate(fvn(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
   call bcast(fvn,zero,SIZE(fvn))
 
-
   allocate(dl(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
   call bcast(dl,zero,SIZE(dl))
 
@@ -92,9 +97,7 @@ subroutine tdtraloc
   if (lserial) write(*,*)'tdtraloc:  Leaving tdtraloc'
 
   return
-end
-
-
+end subroutine tdtraloc
 
 !=======================================================================
 !=======================================================================
@@ -106,7 +109,6 @@ subroutine drrplt
   use trans_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, icend, itype, j, jc, jcs, k
   real(dp) :: drr_max
   !YuP[2021-08] Added subroutine for plots of Drr.
@@ -178,8 +180,9 @@ subroutine drrplt
 
 570 format(4(1pe16.4))
 
-
   return
 end subroutine drrplt
 !=======================================================================
 !=======================================================================
+
+end module tdtraloc_mod

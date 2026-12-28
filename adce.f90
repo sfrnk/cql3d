@@ -1,3 +1,10 @@
+module adce_mod
+  implicit none
+  private
+  public :: adce
+
+contains
+
 SUBROUTINE ADCE(ZTE,ZNE,ZTA,ZNA)
 !
 !*************************************************************
@@ -11,7 +18,6 @@ SUBROUTINE ADCE(ZTE,ZNE,ZTA,ZNA)
 
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: zte, zne, zta, zna
   integer :: icntr, ii, ipass, iqfrac, j, jq, jspc
   real(dp) :: rosml, s, zfrcmx, zg, zpsum
@@ -148,4 +154,6 @@ SUBROUTINE ADCE(ZTE,ZNE,ZTA,ZNA)
   end do
 !
   RETURN
-END
+end subroutine adce
+
+end module adce_mod

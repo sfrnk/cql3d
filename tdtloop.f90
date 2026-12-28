@@ -1,12 +1,18 @@
-!
-!
+module tdtloop_mod
+  use tdeqdsk_mod, only: tdeqdsk
+  use tdtscout_mod, only: tdtscout
+  implicit none
+  private
+  public :: tdtloop
+
+contains
+
 subroutine tdtloop
   use input_m
   use mesh_m
   use surf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, itloop
   save
 
@@ -57,7 +63,8 @@ subroutine tdtloop
     print *, 'tdtloop: Execution time (seconds)', cputime
   endif
 
-
 30 continue
   return
-end
+end subroutine tdtloop
+
+end module tdtloop_mod

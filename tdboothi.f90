@@ -1,5 +1,14 @@
-!
-!
+module tdboothi_mod
+  use bcast_mod, only: bcast
+  use cfpgamma_mod, only: cfpgamma
+  use eqflxavg_mod, only: eqflxavg_lz
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: sptz, starnue_sptz, tdboothi
+
+contains
+
 subroutine tdboothi
   use param_m
   use const_m
@@ -10,7 +19,6 @@ subroutine tdboothi
   use diag_m
   use equil_m
   use work_m
-  implicit none
   integer :: k, kk, l
   real(dp) :: a31, a32, alphai, bb0_aver, cnst, ddf, densi, f32ee, f32ei, fj0ob, ft, &
     ft2, ft31, ft32ee, ft32ei, ft33, ft34, ft6, pe_kk, pi_kk, sa31, sa32, salpha, &
@@ -31,7 +39,6 @@ subroutine tdboothi
 !     bscurmi(0:lrza,2,2) are radially integrated cumulative values,
 !     and bscurma(2,2) are total radially integrated values.
 !     (amps/cm**2) and amps.
-
 
   real(dp) :: workk(itlrza)
 
@@ -87,7 +94,6 @@ subroutine tdboothi
   ! The functions above are from the referenced paper.
   ! Note that in zero collisionality limit L34=L31, and alfa=alfa0
 
-
   if (eqmod /= "enabled") return
 
 !..................................................................
@@ -95,13 +101,11 @@ subroutine tdboothi
 !     temperatures vs. psi (=psimag-equilpsi)
 !..................................................................
 
-
   call bcast(bscurm,zero,size(bscurm))
   call bcast(bscurmi,zero,(lrza+1)*4)
   call bcast(bscurma,zero,4)
 
   if (bootst /= "enabled" .and. jhirsh /= 88) return
-
 
   call bcast(tempofr,zero,lrza*12)
   call bcast(presofr,zero,lrza*12)
@@ -195,7 +199,6 @@ subroutine tdboothi
     enddo
 
   endif
-
 
 !..................................................................
 !     Nonthermal (general species) electron logrithmic derivatives
@@ -294,7 +297,6 @@ subroutine tdboothi
 !     Loop over flux surfaces calculating bootstrap current
 !     <j.B>/<|B|> (Amps/cm**2).  where <...> = Integral(...dlp/Bp)
 !.......................................................................
-
 
 !     Minus in following should probably be plus.
 !     (10**8 webbers/(guass*cm**2)/(10**2 cm/m))*10**6 cm**3/m**3)*
@@ -419,11 +421,9 @@ subroutine tdboothi
      ! (which may not be accurate).
       endif
 
-
     enddo ! kk=gen,maxw
 
   enddo ! lr
-
 
   return
 end subroutine tdboothi
@@ -447,7 +447,6 @@ subroutine starnue_sptz
   use equil_m
   use solver_m
   use mpi_m
-  implicit none
   integer :: l, ll
 
   if(cqlpmod /= "enabled")then
@@ -537,7 +536,6 @@ subroutine starnue_sptz
   return
 end subroutine starnue_sptz
 
-
 !=======================================================================
 !=======================================================================
 subroutine sptz(tempe,tempi, redene,redeni, fmassi, zeff, &
@@ -594,7 +592,6 @@ subroutine sptz(tempe,tempi, redene,redeni, fmassi, zeff, &
 !      with neoclass.correction, collisional version
 ! (see the end of this subr. on pressau1 and pressau2)
   use param_m, only: dp
-  implicit none
 
   real(dp) :: tempe,tempi,redene,redeni,fmassi,zeff,rbb,eps,trapfrac !INPUT
   real(dp) :: sptzr,pressau1,pressau2 ! OUTPUT
@@ -693,3 +690,5 @@ subroutine sptz(tempe,tempi, redene,redeni, fmassi, zeff, &
 
   return
 end subroutine sptz
+
+end module tdboothi_mod

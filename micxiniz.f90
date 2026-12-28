@@ -1,5 +1,15 @@
-!
-!
+module micxiniz_mod
+  use diagwrng_mod, only: diagwrng
+  use micgetr_mod, only: micgetr
+  use psif_mod, only: psif
+  use psifp_mod, only: psifp
+  use tdxin13d_mod, only: tdxin13d
+  implicit none
+  private
+  public :: micxiniz
+
+contains
+
 subroutine micxiniz
   use param_m
   use const_m
@@ -11,9 +21,8 @@ subroutine micxiniz
   use equil_m
   use solver_m
   use work_m
-  implicit none
   integer :: iequiv, ik, il, ksingul, l, lu
-  real(dp) :: delz, dlz1, dlz2, htfg, psif, psifp, ram
+  real(dp) :: delz, dlz1, dlz2, htfg, ram
   save
 
 !..................................................................
@@ -96,7 +105,6 @@ subroutine micxiniz
     bpsi_z_bmax(lr_)=bpsi_max(lr_)  !New variable name for z-mesh.
   endif
 
-
 !..................................................................
 !l    2. Determine the bpsi array (ratio of B(z)/B(0)).
 !     coeff1, terp1 are spline routines frequently utilized by CQL.
@@ -144,7 +152,6 @@ subroutine micxiniz
 !-YuP equivalent to a linear interpolation.
 !-YuP In this case there is no problem around B=Bmin point.
 
-
     i1p(1)=4
     i1p(2)=4
     call coeff1(lorbit(lr_),es(1,lr_),thtpol(1,lr_),d2thtpol(1,lr_), &
@@ -152,8 +159,6 @@ subroutine micxiniz
     itab(1)=1
     itab(2)=0
     itab(3)=0
-
-
 
 !..................................................................
 !     Determine an evenly spaced psi array.
@@ -250,8 +255,6 @@ subroutine micxiniz
       endif ! Z(2)<Z(1)
     endif ! machine
     !YuP[2017-11-29] DONE Adjustment of solzz(), solrr(), bpolz()
-
-
 
   else if(psimodel == "axitorus") then
 
@@ -434,4 +437,6 @@ subroutine micxiniz
 999 continue
 
   return
-end  subroutine micxiniz
+end subroutine micxiniz
+
+end module micxiniz_mod

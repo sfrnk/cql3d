@@ -1,5 +1,11 @@
-!
-!
+module tdtrvint_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: tdtrvint
+
+contains
+
 subroutine tdtrvint ! CQL3D only (not CQLP)
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine tdtrvint ! CQL3D only (not CQLP)
   use equil_m
   use plot_m
   use solver_m
-  implicit none
   integer :: i, i1, i2, ii, il, ill, ilr, l, m
 
 !..............................................................
@@ -130,4 +135,6 @@ subroutine tdtrvint ! CQL3D only (not CQLP)
     cosovb(i,0)=0.
   end do
   return
-end
+end subroutine tdtrvint
+
+end module tdtrvint_mod

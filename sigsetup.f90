@@ -1,5 +1,12 @@
-!
-!
+module sigsetup_mod
+  use bcast_mod, only: ibcast
+  use sigfn_mod, only: sigfn
+  implicit none
+  private
+  public :: sigsetup
+
+contains
+
 subroutine sigsetup
   use const_m
   use input_m
@@ -10,10 +17,9 @@ subroutine sigsetup
   use sigma_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, iigenrl, iq, iym1, j, jfee, jsum, jv1, jv2, kk, knumb, ks, m, mtabm1, &
     na
-  real(dp) :: div, els, engymax, fact, fi, hy2, sigfn, sigvh, vicp, vicp2
+  real(dp) :: div, els, engymax, fact, fi, hy2, sigvh, vicp, vicp2
 !
   real(dp) :: vsig(jx),usq(jx),sums(jx,0:mmsv)
   integer :: inum(jx)
@@ -291,4 +297,6 @@ subroutine sigsetup
   end do  !on knumb=1,6
 
   return
-end
+end subroutine sigsetup
+
+end module sigsetup_mod

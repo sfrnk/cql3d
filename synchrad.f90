@@ -1,5 +1,10 @@
-!
-!
+module synchrad_mod
+  implicit none
+  private
+  public :: synchrad
+
+contains
+
 subroutine synchrad !called for each lr_ (indxlr_)
   use const_m
   use input_m
@@ -11,7 +16,6 @@ subroutine synchrad !called for each lr_ (indxlr_)
   use urf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, j
   real(dp) :: bphiob4, bsq, bthob4, coefnt, coefnt1, reffm2, sync1, sync2
 
@@ -52,8 +56,6 @@ subroutine synchrad !called for each lr_ (indxlr_)
     enddo
 
   endif !(syncrad.eq."gyro" .or. syncrad.eq."gyrogeom")
-
-
 
   if (syncrad == "geom" .or. syncrad == "gyrogeom") then
   !syncrad="geom" or "gyrogeom" is N/A for a mirror machine.
@@ -103,6 +105,7 @@ subroutine synchrad !called for each lr_ (indxlr_)
     endif
   endif
 
-
   return
-end
+end subroutine synchrad
+
+end module synchrad_mod

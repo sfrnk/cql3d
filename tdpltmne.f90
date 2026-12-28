@@ -1,5 +1,12 @@
-!
-!
+module tdpltmne_mod
+  use aminmx_mod, only: aminmx
+  use tdpltjop_mod, only: tdpltjop
+  implicit none
+  private
+  public :: tdpltmne
+
+contains
+
 subroutine tdpltmne
   use param_m
   use const_m
@@ -17,13 +24,12 @@ subroutine tdpltmne
   use source_m
   use trans_m
   use work_m
-  implicit none
   integer :: i, ilr, ilsmx, j, k, kke, kki, kmax, kmin, l, ll, lrzevn, lsig, n1, n2, &
     n3, n4
   real(dp) :: dens0, dfrange, dgts, em33, emax, emin, fmax, fmax1, fmin, fmin1, t1, &
     t2, t3, t4
   save
-!
+
 !     This routine plots out data as a function of r/a.
 !     (Also a time-dependent plot of fusion rate.)
 !
@@ -41,7 +47,6 @@ subroutine tdpltmne
   real(sp) :: R40=0.,R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.
   real(sp) :: R47=7.,R48=8.,R45P2=5.2,R41P2=1.2
   real(sp) :: R4P9=.9,R41P8=1.8
-
 
   character(16) :: t_horiz
 
@@ -80,8 +85,6 @@ subroutine tdpltmne
   do l=1,lrz
     trilr(l)=tr(lrindx(l))
   end do
-
-
 
   do k=1,ntotal
     !Commented line above, so - Do not skip plots of profiles for
@@ -230,8 +233,6 @@ subroutine tdpltmne
     CALL PGUNSA
 
   end do ! k
-
-
 
   do k=1,ntotal
     !Commented line above, so - Do not skip plots of profiles for
@@ -385,7 +386,6 @@ subroutine tdpltmne
 
   end do ! k
 
-
   if (cqlpmod == "enabled") then
 
     do k=1,ntotal
@@ -405,7 +405,6 @@ subroutine tdpltmne
       CALL PGMTXT('T',R42,R40,R40,t_)
 3050  format("species no. ",i2,2x,a8,2x,a8)
 3051  format("r(",i2,")/a=",1pe11.4)
-
 
       do ll=1,lsmax ! Full grid for denpar
         tr1s(ll)=denpar(k,ll)
@@ -495,7 +494,6 @@ subroutine tdpltmne
       write(t_,4051)
 
       CALL PGLAB(t_,'Energy (keV)',' ')
-
 
     end do ! k
 
@@ -598,7 +596,6 @@ subroutine tdpltmne
     CALL PGLAB(t_,'E (V/cm)',' ')
     ! YuP[2019-12-20] Done E-field
 4050 format(a8)
-
 
     do k=1,ngen
 
@@ -781,8 +778,6 @@ subroutine tdpltmne
       write(t_,4050) pltvs
       CALL PGLAB(t_,'Curr Den (A/cm\u2\d)',' ')
 
-
-
       CALL PGPAGE !Current (A) INTEGRATED UP TO RHO or PSI !YuP[2019-12-20]
       CALL PGSVP(R4P2,R4P8,R4P2,R4P6)
       CALL PGSAVE
@@ -877,7 +872,6 @@ subroutine tdpltmne
       CALL PGLAB(t_,'Current (A)',' ')
       !YuP[2019-12-20] Done
 
-
 !
       if (cqlpmod == "enabled") then
 
@@ -916,7 +910,6 @@ subroutine tdpltmne
         if(fmax1 > fmax) fmax=fmax1
         if(fmax > 0.) fmax=fmax*1.05 ! extend the upper range
 
-
         DO I=1,lrors !YuP[2021-03] was 1,lsmax (was full grid; now FPE grid)
           RLRORSA(I)=z(lsindx(i),lrindx(1)) !YuP[2021-03] Now over FPE grid
           RLRORSA1(I)=tr1s(i)
@@ -935,8 +928,6 @@ subroutine tdpltmne
         CALL PGSLS(1)
         write(t_,4051)
         CALL PGLAB(t_,'Curr Den (A/cm\u2\d',' ')
-
-
 
         cycle
       endif
@@ -983,7 +974,6 @@ subroutine tdpltmne
         ENDDO
         CALL PGLINE(lrzmax,RLRZAP1(1),RLRZAP11(1))
         CALL PGLAB('Radius','RF Power (W/cm\u3\d)',' ')
-
 
       endif
 !
@@ -1143,12 +1133,7 @@ subroutine tdpltmne
 
     end do ! k
 
-
-
-
     call tdpltjop
-
-
 
 !     endif n>0, before 500 loop
   endif
@@ -1156,3 +1141,5 @@ subroutine tdpltmne
   CALL PGSCH(R41) ! restore to default font size
   return
 end subroutine tdpltmne
+
+end module tdpltmne_mod

@@ -1,3 +1,13 @@
+module rdc_bplt_mod
+  use bcast_mod, only: bcast
+  use ownsurf_mod, only: own_swap
+  use pltcont_mod, only: pltcont
+  implicit none
+  private
+  public :: rdc_bplt
+
+contains
+
 subroutine rdc_bplt(krf)
   use const_m
   use input_m
@@ -7,7 +17,6 @@ subroutine rdc_bplt(krf)
   use urf_m
   use work_m
   use param_m, only: sp
-  implicit none
   integer :: krf
   integer :: i, itype, j
   save
@@ -23,7 +32,6 @@ subroutine rdc_bplt(krf)
 
   data pltvlhb /'enabled'/
   data pltovlp /'enabled'/
-
 
   if (noplots == "enabled1") return
   if (pltvlhb /= "enabled") return
@@ -51,4 +59,6 @@ subroutine rdc_bplt(krf)
   call own_swap(4)
 
   return
-end
+end subroutine rdc_bplt
+
+end module rdc_bplt_mod

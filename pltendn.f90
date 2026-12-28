@@ -1,5 +1,11 @@
-!
-!
+module pltendn_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: plt_fow_cons, pltendn
+
+contains
+
 subroutine pltendn
   use const_m
   use input_m
@@ -12,7 +18,6 @@ subroutine pltendn
   use urf_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, iyjxq, j, jxq, k, kmax, kmin, luf
   real(dp) :: areaovol, cdeffncy, curramp, dgts, em33, emax, emin, fnmax, fnmin, fnu0, &
     fnuc, pltlimmm, rr, xc, xe, xj, xmaxq, xp
@@ -20,7 +25,7 @@ subroutine pltendn
 !
 !     Plot energy, density, electric field, parallel current,
 !     and density conservation constant vs. time.
-!
+
 !     Conversion to real*4 function for PGPLOT
   real(sp) :: RBOUND
 !     PGPLOT REAL*4 Variables:
@@ -83,7 +88,6 @@ subroutine pltendn
     CALL PGLINE(nch(l_),RNONCHA1,RNONCHA2)
     CALL PGLAB(' ','Elec Fld (V/cm)',' ')
 
-
     call aminmx(pcurr(1,k,l_),1,nch(l_),1,emin,emax,kmin,kmax)
     if (abs(emin-emax) < emax*dgts) emax=emin+.001*abs(emin)
     if(emax > 0.) emax=emax*1.05 ! extend the upper range
@@ -133,7 +137,6 @@ subroutine pltendn
          " =",1pe12.4,"Amps/cm**2")
 10166 format("(efswtchn=neo_hh)")
 
-
     if(cqlpmod /= "enabled")then !YuP[2021-03-30] CQL3D/CQLP treatment
       fnu0=2.0/tauee(lr_) !for printout in plots
     else !cqlpmod.eq."enabled"
@@ -159,7 +162,6 @@ subroutine pltendn
         /(fmass(kelec)**2*clight**3)
       xc=curr(k,lr_)/(entr(k,3,l_)*1.e7) &
           /(charge/(fnuc*fmass(kelec)*clight))
-
 
       write(t_,10170) cdeffncy
       RILIN=RILIN+2.
@@ -312,8 +314,6 @@ subroutine pltendn
       CALL PGMTXT('B',RILIN,R40,R40,t_)
     endif
 
-
-
 10184 format("u/c")
 10185 format("energy (keV)")
 10186 format("u/unorm")
@@ -342,7 +342,6 @@ subroutine pltendn
     CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
     CALL PGLINE(jxq,RJXA1,RJXA2)
     CALL PGLAB(' ','RF Pwr Den: p(u/unorm)',' ')
-
 
     call aminmx(pwrrfs(1,k,l_),1,jxq,1,fnmin,fnmax,kmin,kmax)
     if (abs(fnmin-fnmax) < fnmax*dgts) fnmax=fnmin+.001*abs(fnmin)
@@ -429,14 +428,8 @@ subroutine pltendn
   RILIN=RILIN+1.
   CALL PGMTXT('B',RILIN,R4MP2,R40,t_)
 
-
   return
 end subroutine pltendn
-
-
-
-
-
 
 !======================================================================
 !======================================================================
@@ -451,7 +444,6 @@ subroutine plt_fow_cons ! developed for FOW, but can also be used for ZOW
   use equil_m
   use mpi_m
   use work_m
-  implicit none
   integer :: ir, it, itime, l, ll
   real(dp) :: em33, emax, emin
   save
@@ -509,7 +501,6 @@ subroutine plt_fow_cons ! developed for FOW, but can also be used for ZOW
   if(RPGmin <= 0.2) RPGmin=0. ! Lower limit in plots: extend to 0.
   if(RPGmax >= 0.8 .and. RPGmax < 1.) RPGmax=1. ! Upper limit: extend to 1.
 
-
   CALL PGPAGE
 
   CALL PGSAVE !-1
@@ -548,7 +539,6 @@ subroutine plt_fow_cons ! developed for FOW, but can also be used for ZOW
   CALL PGMTXT('B',R41P8,R4P5,R4P5, 'time (sec)')
   CALL PGUNSA !-1
 
-
   CALL PGSAVE !-2
   ! SECOND(upper) SUBPLOT: Conservation vs. rho, at different t
   CALL PGSVP(R4P2,R4P8,R4P6,R4P9)
@@ -583,6 +573,7 @@ subroutine plt_fow_cons ! developed for FOW, but can also be used for ZOW
   CALL PGSCH(R41)
   CALL PGUNSA !-2
 
-
   return
 end subroutine plt_fow_cons
+
+end module pltendn_mod

@@ -1,9 +1,13 @@
-
-
 !-----------------------------------------------------------------
+module tdwrng_mod
+  implicit none
+  private
+  public :: tdwrng
+
+contains
+
 subroutine tdwrng(kerr)
   use mpi_m
-  implicit none
   integer :: kerr
   save
 
@@ -57,4 +61,6 @@ subroutine tdwrng(kerr)
 10100 format("STOP in tdtry: iactst=abort forces stop. error>1.e-8")
 10990 format("unspecified")
   return
-end
+end subroutine tdwrng
+
+end module tdwrng_mod

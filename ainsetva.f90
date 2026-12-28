@@ -1,4 +1,15 @@
-!
+module ainsetva_mod
+  use ainspec_mod, only: ainspec_same
+  use diagwrng_mod, only: diagwrng
+  use dskout_mod, only: read_data_files
+  use lusp_mod, only: lusphave
+  use wpwrng_mod, only: wpwrng
+  implicit none
+  private
+  public :: ainsetva
+
+contains
+
 subroutine ainsetva(kopt)
   use param_m
   use const_m
@@ -11,9 +22,8 @@ subroutine ainsetva(kopt)
   use plot_m
   use solver_m
   use trans_m
-  implicit none
   integer :: i, ib, ii, ikrf, ipresent, it, j, jtm, k, kbsp, kk, krf, ks, kss, l, ll, &
-    lu, lusphave, n_files, ndif_bnumb, ny
+    lu, n_files, ndif_bnumb, ny
   real(dp) :: t_data
   integer :: kopt !IN
   !YuP[2024-02-27] added kopt, so that ainsetva is called twice:
@@ -50,9 +60,7 @@ subroutine ainsetva(kopt)
     write(*,*)'In ainsetva.  kopt=',kopt
   endif
 
-
   if(kopt == 2) goto 222 ![2024-02-27] added kopt=1/2 logic
-
 
   if (lrorsa /= max(lrza,lsa)) &
        stop 'check consistency of lrorsa in param.h'
@@ -84,7 +92,6 @@ subroutine ainsetva(kopt)
     !now CQL3D is using pack16() only,
     !which has a much higher limit (32768).
 
-
 !     storage problem for calc of parallel distn function, if
 !     lrz.gt.lz
   if ((pltprpp == "enabled" .or.  knockon /= "disabled") .and. &
@@ -96,7 +103,6 @@ subroutine ainsetva(kopt)
     lz=lrz
     if (lroot) write(*,*)'WARNING: lz is reset to lrz=', lrz
   endif
-
 
   if ((iy/2)*2 /= iy) then
     if (lroot) write(*,220)
@@ -113,13 +119,11 @@ subroutine ainsetva(kopt)
   iyp1jx=(iy+1)*jx
   iyjx2=(iy+2)*(jx+2)
 
-
   if (ndeltarho /= "disabled".and. (nt_delta/2)*2 /= nt_delta) then
     if (lroot) write(*,223)
 223 format(//,'WARNING:  Making nt_delta even, increasing by 1',//)
     nt_delta=nt_delta+1
   endif
-
 
   if (ndeltarho /= "disabled") then
     if (lroot) write(*,224)
@@ -154,8 +158,6 @@ subroutine ainsetva(kopt)
     urfdmp="firstd"
   endif
 
-
-
   if (ngen > ngena .or. nmax > nmaxa) call diagwrng(12)
 
   mxp1=mx+1
@@ -184,7 +186,6 @@ subroutine ainsetva(kopt)
     stop 'problem with jpxy*ipxy dimensioning'
   endif
 !
-
 
 !.......................................................................
 !l    2. define effective time-step according to model
@@ -297,8 +298,6 @@ subroutine ainsetva(kopt)
       if (abs(bnumb(kionm(k))/bnumb(kionm(1))-1.) > 0.01) &
            ndif_bnumb=ndif_bnumb+1
     enddo
-
-
 
     if (ndif_bnumb == 1) then
 !         add a species
@@ -491,7 +490,6 @@ subroutine ainsetva(kopt)
     endif
   endif !  on nbctime.ne.0
 
-
   !-----------------------------------------------------------------
   !BH,YuP[2021-01-21] Option to read data files.
   !(Initial purpose - coupling with NIMROD.
@@ -673,8 +671,6 @@ subroutine ainsetva(kopt)
   endif  ! read_data.eq.***
   !-----------------------------------------------------------------
 
-
-
 !     Check only tmdmeth='method1', in case of "spline-t" profiles
   if (nbctime > 0) then
     if (      iprone == "spline-t" &
@@ -705,10 +701,6 @@ subroutine ainsetva(kopt)
       bctime(i)=bctimescal*bctime(i)
     enddo
   endif
-
-
-
-
 
 !.......................................................................
 !l    4. Numerical parameters
@@ -835,7 +827,6 @@ subroutine ainsetva(kopt)
     stop
   endif
 
-
 !     This is a zero-orbit-width version of cql3d. Thus, no
 !     finite-orbit-width FOW effects included.  We keep fow
 !     related namelist names for backward compatibility.
@@ -848,7 +839,6 @@ subroutine ainsetva(kopt)
     endif
   endif
   fow='disabled' ! just in case, reset anyway
-
 
   do k=1,ngen
     if(lossmode(k) == 'simplban' .or. &
@@ -897,7 +887,6 @@ subroutine ainsetva(kopt)
     enddo
   enddo
 
-
   ntotal=ngen+nmax
   if (eqmod /= "disabled") then
     if (lroot) write(*,399)
@@ -914,7 +903,6 @@ subroutine ainsetva(kopt)
     !For example, Some arrays that are used in ampfmod calculations
     !in case of eqmod="disabled" are only setup when psimodel="spline"
   endif !YuP[2020-01-29]
-
 
   if (yreset == "enabled") then
     if (lroot) write(*,400)
@@ -1116,8 +1104,6 @@ subroutine ainsetva(kopt)
   ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f
   if (lroot) write(*,*)'ainsetva: jfl=', jfl
 
-
-
   if (pltra /= "disabled" .and. knockon /= "enabled") then
     if (lroot) write(*,208)
   endif
@@ -1134,7 +1120,6 @@ subroutine ainsetva(kopt)
     if (lroot) write(*,210)
   endif
 210 format('WARNING:  Have had problems for trapredc.lt.0.99')
-
 
 !BH131104:  ADD BUNCH more qualifications to use of ampfmod,
 !BH131104:  ensuring not using conflicting code capabilites,
@@ -1335,7 +1320,6 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-
   !----- For Miller Equilibrium:   ---------------------------------
 !**   REF: R.L. Miller et al., "Noncircular, finite aspect ratio, local
 !**   equilibrium model", Phys. Plasmas, Vol. 5, No. 4, April 1998.
@@ -1425,8 +1409,6 @@ subroutine ainsetva(kopt)
   ! See subr. eq_miller() for definition of surfaces and fields.
   !------------------------------------------------------------------
 
-
-
   eqmirror="disabled"
   if( eqsource == "eqdsk".and.machine == "mirror") then
     eqmirror="enabled"
@@ -1436,7 +1418,6 @@ subroutine ainsetva(kopt)
   if (eqsource == "mirror1" .or. eqmirror == "enabled") then ! YuP[03-2016]
     STOP 'eqsource=mirror1 is not available in this CQL3D version'
   endif ! (eqsource.eq."mirror1" .or. eqmirror.eq."enabled")
-
 
   if (nv > nva) then
     stop 'SXR: nv .gt. nva.  Also check length of XR input arrays.'
@@ -1474,7 +1455,6 @@ subroutine ainsetva(kopt)
     if (lroot) write(*,*)'WARNING: transp=enabled not setup for '// &
                     'radcoord.ne.sqtorflx'
   endif
-
 
   if (soln_method == 'itsol'.or. soln_method == 'itsol1' .or. &
       soln_method == 'it3dv'.or. soln_method == 'it3drv') then
@@ -1580,7 +1560,6 @@ subroutine ainsetva(kopt)
     endif
   enddo
 
-
 !     Checking consistency of netcdfvecXX settings:
   if (netcdfvecc /= "disabled") then
     if (netcdfvece /= "disabled" .and. netcdfvece /= netcdfvecc) &
@@ -1665,8 +1644,6 @@ subroutine ainsetva(kopt)
 
   endif  ! on nv
 
-
-
 !     NPA
   if (npa_diag /= "disabled" .and. niong == 0) then
     if (lroot) then
@@ -1711,8 +1688,6 @@ subroutine ainsetva(kopt)
 
   endif  ! on nv_npa
 
-
-
 !.......................................................................
 !     Check on structure of integer*1, if (urfmod.ne."disabled").
 !     The following has been set up for the Absoft fortran
@@ -1720,7 +1695,6 @@ subroutine ainsetva(kopt)
 !.......................................................................
 ! BH,YuP[2020-12-18] The above few lines are no longer needed:
 ! switched to pack16/unpack16, which uses unteger*2
-
 
 !.......................................................................
 !l    4.3 Warnings about Changed Use of Variables
@@ -1757,7 +1731,6 @@ subroutine ainsetva(kopt)
 221 format(//,'NO LONGER RECOMMENDED: See cqlinput_help (BH171211)' &
          ,//)
   endif
-
 
 !.......................................................................
 !l    5. Plot flags
@@ -1808,7 +1781,6 @@ subroutine ainsetva(kopt)
     nirzplt=1
   endif
 
-
   do k=1,ngen
     if (   lbdry(k) /= "conserv".and. lbdry(k) /= "consscal" &
       .and. lbdry(k) /= "fixed"  .and. lbdry(k) /= "scale" &
@@ -1822,7 +1794,6 @@ subroutine ainsetva(kopt)
     endif
   enddo
   if(kopt == 1) return  ! the rest is for kopt=2  ===================
-
 
 222 continue !kopt=2 handle
 !--------------------------------- kopt=2 ------------------------------
@@ -1886,8 +1857,9 @@ subroutine ainsetva(kopt)
          stop 'STOP:frmod.eq.disabled but beamplse.ne.disabled'
   endif
 
-
 ! Part of printed output re viz problem
 
   return
-end
+end subroutine ainsetva
+
+end module ainsetva_mod

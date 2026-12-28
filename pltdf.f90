@@ -1,5 +1,11 @@
-!
-!
+module pltdf_mod
+  use pltcont_mod, only: pltcont
+  implicit none
+  private
+  public :: pltdf
+
+contains
+
 subroutine pltdf
   use input_m
   use mesh_m
@@ -8,7 +14,6 @@ subroutine pltdf
   use plot_m
   use work_m
   use param_m, only: sp
-  implicit none
   integer :: i, icend, itype, j, jc, jcs, k
 
 !..................................................................
@@ -23,11 +28,9 @@ subroutine pltdf
   real(sp) :: RILIN
   real(sp) :: R40=0.,R4MP2=-0.2
 
-
   if (noplots == "enabled1") return
 
   if (pltd == "disabled") return
-
 
   do k=1,ngen
 
@@ -44,7 +47,6 @@ subroutine pltdf
     RILIN=10.
     CALL PGMTXT('B',RILIN,R4MP2,R40,t_)
 
-
     do jcs=1,ncont,4
       write(t_,570) (tempcntr(jc),jc=jcs,min(jcs+3,ncont))
       if ((ncont/4)*4 /= ncont .and. ncont-jcs <= 2) then
@@ -54,7 +56,6 @@ subroutine pltdf
       RILIN=RILIN+1.
       CALL PGMTXT('B',RILIN,R4MP2,R40,t_)
     end do
-
 
     if (n == 0) cycle
 
@@ -88,10 +89,11 @@ subroutine pltdf
 
     endif !  pltd.eq."df" .or. pltd.eq."df_color"
 
-
   end do ! k
 
 570 format(4(1pe16.6))
 
   return
-end
+end subroutine pltdf
+
+end module pltdf_mod

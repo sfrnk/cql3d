@@ -1,5 +1,14 @@
-!
-!
+module urfdamp0_mod
+  use bcast_mod, only: bcast
+  use urfdamp1_mod, only: urfdamp1
+  use urfdamp2_mod, only: urfdamp2
+  use urfdampa_mod, only: urfdampa
+  implicit none
+  private
+  public :: urfdamp0
+
+contains
+
 subroutine urfdamp0(irfpwr,kopt)
   use param_m
   use const_m
@@ -10,7 +19,6 @@ subroutine urfdamp0(irfpwr,kopt)
   use mpi_m
   use timers_m
   use urf_m
-  implicit none
   integer :: iown, nel
   integer :: irfpwr, kopt
   integer :: iray, is, ism, itme, itme1, jtm, kk, kkk, krf, krfmode, ktype, l, lk, &
@@ -154,7 +162,6 @@ subroutine urfdamp0(irfpwr,kopt)
 !     powurfl(0:mrfn) ditto for urf linear power.
 !..................................................................
 
-
 !..................................................................
 !     Calculate time-dependent pwrscalet, based on
 !     nurftime,urftime(),pwrscale1()
@@ -177,8 +184,6 @@ subroutine urfdamp0(irfpwr,kopt)
       pwrscalet=pwrscale1(nurftime)
     endif
   endif
-
-
 
   do ktype=1,mrf ! loop over wave types.
     krf=irfn(ktype) !index of lowest harmonic in 1:mrfn (all modes)
@@ -204,7 +209,6 @@ subroutine urfdamp0(irfpwr,kopt)
     elseif (irffile(ktype) == "combine2") then
       cycle  !i.e., finished with this distinct wave type
     endif
-
 
     if(kopt /= 2)then ! modify local power, and determine nrayelt0
       pwrfrac=0.5**irfpwr*pwrscale(ktype)*pwrscalet
@@ -242,7 +246,6 @@ subroutine urfdamp0(irfpwr,kopt)
       enddo ! iray
     endif ! kopt=1
 
-
     if(kopt == 2)then !do NOT modify delpwr, only determine nrayelt0
       do iray=1,nray(krf)
         nrayelt0(iray,krf)=nrayelt(iray,krf)
@@ -260,7 +263,6 @@ subroutine urfdamp0(irfpwr,kopt)
         endif ! if nrayelt(iray,krf)=1, do nothing
       enddo ! iray
     endif ! kopt=2
-
 
     ! Now sum-up deposited RF powers, sum over rays and ray-elements
     do iray=1,nray(krf)
@@ -317,15 +319,13 @@ subroutine urfdamp0(irfpwr,kopt)
       end do ! kk=1,maxmodes
     endif
 
-
   end do ! do ktype=1,mrf
-
-
-
 
 501 continue ! After end of do 500 ! (Not used)
 
 !...................................................................
 
   return
-end
+end subroutine urfdamp0
+
+end module urfdamp0_mod

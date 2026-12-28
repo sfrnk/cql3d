@@ -1,5 +1,11 @@
-!
-!
+module tdplteq_mod
+  use micfrplt_mod, only: micfrplt
+  implicit none
+  private
+  public :: tdplteq
+
+contains
+
 subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (was: each mode)
   use input_m
   use mesh_m
@@ -11,7 +17,6 @@ subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (wa
   use urf_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: krf
   integer :: ilim, iray, is, j, l, ncontr_, nline, nray_krf, nrayelt00
   real(dp) :: solz_max, solz_min
@@ -62,7 +67,6 @@ subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (wa
      ! but rays could be in the other hemisphere.
     ztop=.95
   endif
-
 
   ! YuP: min and max value of Z-coord over all flux surfaces:
   solz_min=MINVAL(solz)
@@ -233,4 +237,6 @@ subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (wa
 !..................................................................
 
   return
-end
+end subroutine tdplteq
+
+end module tdplteq_mod

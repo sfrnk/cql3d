@@ -1,9 +1,13 @@
-!
-!
+module micxinim_mod
+  implicit none
+  private
+  public :: micxinim
+
+contains
+
 subroutine micxinim
   use mesh_m
   use surf_m
-  implicit none
   integer :: i
 
 !......................................................................
@@ -19,4 +23,6 @@ subroutine micxinim
   end do
 
   return
-end
+end subroutine micxinim
+
+end module micxinim_mod

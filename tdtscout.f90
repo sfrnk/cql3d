@@ -1,5 +1,11 @@
-!
-!
+module tdtscout_mod
+  use tdinterp_mod, only: tdinterp
+  implicit none
+  private
+  public :: tdtscout
+
+contains
+
 subroutine tdtscout
   use param_m
   use input_m
@@ -11,7 +17,6 @@ subroutine tdtscout
   use solver_m
   use source_m
   use work_m
-  implicit none
   integer :: l
 
 !..................................................................
@@ -56,4 +61,6 @@ subroutine tdtscout
 100 format(5e16.6)
   close(unit=12)
   return
-end
+end subroutine tdtscout
+
+end module tdtscout_mod

@@ -1,8 +1,12 @@
-!
-!
+module frsplft_mod
+  implicit none
+  private
+  public :: frsplft
+
+contains
+
 subroutine frsplft(lrz,oldx,oldf,npts,ynewx,ynewf)
   use param_m
-  implicit none
   integer :: lrz, npts
   integer :: l
 
@@ -10,7 +14,6 @@ subroutine frsplft(lrz,oldx,oldf,npts,ynewx,ynewf)
 !     Interpolates with splines between cql3d radial mesh and the
 !     (finer) NFREYA radial mesh.
 !..................................................................
-
 
   integer, parameter :: nwka = 3*lrza+1
   real(dp) :: work(nwka), oldx(*), oldf(*), ynewx(*), ynewf(*), secondd(lrza), tab(3)
@@ -33,4 +36,6 @@ subroutine frsplft(lrz,oldx,oldf,npts,ynewx,ynewf)
     ynewf(l)=tab(1)
   end do
   return
-end
+end subroutine frsplft
+
+end module frsplft_mod

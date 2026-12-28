@@ -1,8 +1,12 @@
-!
-!
+module sigfn_mod
+  implicit none
+  private
+  public :: sigfn
+
+contains
+
 real(dp) function sigfn(ec,kn)
   use param_m, only: dp
-  implicit none
   integer :: kn
   real(dp) :: ec
   real(dp) :: a0, a1, a2, a3, a4, a5, a6, denom, elog, enum, eqs, one, s, siglog, &
@@ -18,7 +22,6 @@ real(dp) function sigfn(ec,kn)
 !     which gives fusion cross-sections in millibarns.
 !---------------------------------------------------------------------
 
-
   real(dp) :: a(5,4),b(4,4),erange(2,4),bg(4)
   data    a/6.927e4,7.454e8,2.050e6,5.2002e4,0.0, &
           5.7501e6,2.5226e3,4.5566e1,0.,0., &
@@ -33,7 +36,6 @@ real(dp) function sigfn(ec,kn)
           0.3,900., &
           0.5,5000., &
           0.5,4900./
-
 
   if (kn < 1 .or. kn > 6) go to 200
   if (kn == 5) go to 260
@@ -84,4 +86,6 @@ real(dp) function sigfn(ec,kn)
   sigfn=6.937e-15*enum**2/denom
 
 200 return
-end
+end function sigfn
+
+end module sigfn_mod

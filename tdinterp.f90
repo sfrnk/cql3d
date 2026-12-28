@@ -1,9 +1,13 @@
+module tdinterp_mod
+  implicit none
+  private
+  public :: tdinterp
 
+contains
 
 subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: nold, nnew
   integer :: i, iord
 
@@ -43,7 +47,6 @@ subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
 !..................................................................
 !     must assure that x(1).le.x(2)....
 !..................................................................
-
 
   if(x(2) <= x(1)) go to 10
   iord=0
@@ -108,4 +111,6 @@ subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
 100 if (lserial) write(*,1000)
 1000 format("failure in tdinterp: parameter kjx too small")
   call exit(1)
-end
+end subroutine tdinterp
+
+end module tdinterp_mod

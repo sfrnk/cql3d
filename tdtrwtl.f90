@@ -1,12 +1,16 @@
-!
-!
+module tdtrwtl_mod
+  implicit none
+  private
+  public :: tdtrwtl
+
+contains
+
 subroutine tdtrwtl
   use input_m
   use mesh_m
   use surf_m
   use solver_m
   use trans_m
-  implicit none
   integer :: i, j, k, l
 
 !..............................................................
@@ -25,4 +29,6 @@ subroutine tdtrwtl
   end do
 
   return
-end
+end subroutine tdtrwtl
+
+end module tdtrwtl_mod

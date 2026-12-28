@@ -1,5 +1,10 @@
-!
-!
+module vlhd_mod
+  implicit none
+  private
+  public :: vlhd
+
+contains
+
 real(dp) function vlhd(vll,vprp,thp,nmod)
   use const_m
   use input_m
@@ -8,7 +13,6 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
   use surf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: nmod
   real(dp) :: vll, vprp, thp
   real(dp) :: clight2, delv, dene, difus, factor, rovr0, taucoll, te, ti, uu, vmax, &
@@ -20,7 +24,6 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
 !
 !
 !
-
 
   if (vprprop == "enabled") then
     xvpr=1.
@@ -112,4 +115,6 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
   endif
 
   return
-end
+end function vlhd
+
+end module vlhd_mod

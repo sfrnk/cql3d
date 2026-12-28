@@ -1,5 +1,11 @@
-!
-!
+module tdsxray_mod
+  use tdsxr0_mod, only: tdsxr0
+  implicit none
+  private
+  public :: tdsxray
+
+contains
+
 subroutine tdsxray(icall,iplotsxr)
   use input_m
   use mesh_m
@@ -8,7 +14,6 @@ subroutine tdsxray(icall,iplotsxr)
   use equil_m
   use work_m
   use mpi_m
-  implicit none
   integer :: l
 
 !..................................................................
@@ -36,4 +41,6 @@ subroutine tdsxray(icall,iplotsxr)
     !Note: rpmconz(0:lrza),tr1(0:lrza) in comm.h
   endif
   return
-end
+end subroutine tdsxray
+
+end module tdsxray_mod

@@ -1,3 +1,13 @@
+module tdtranspn_mod
+  use tdtravct_mod, only: tdtravct
+  use tdtrvtor_mod, only: tdtrvtor
+  use tdtrwtl_mod, only: tdtrwtl
+  implicit none
+  private
+  public :: tdtranspn
+
+contains
+
 subroutine tdtranspn
   use const_m
   use input_m
@@ -12,7 +22,6 @@ subroutine tdtranspn
   use trans_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &
     iyy, j, k, kku, kprofile, l
   real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p
@@ -328,4 +337,6 @@ subroutine tdtranspn
   iar_csr(ieq+1)=icoeff+1
 
   return
-end
+end subroutine tdtranspn
+
+end module tdtranspn_mod

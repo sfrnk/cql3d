@@ -1,5 +1,10 @@
-!
-!
+module wploweq_mod
+  implicit none
+  private
+  public :: wploweq
+
+contains
+
 subroutine wploweq
   use const_m
   use input_m
@@ -9,7 +14,6 @@ subroutine wploweq
   use cqlp_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: k, l
   real(dp) :: zmaxtot
 
@@ -90,4 +94,6 @@ subroutine wploweq
   end do
 
   return
-end
+end subroutine wploweq
+
+end module wploweq_mod

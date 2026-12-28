@@ -1,5 +1,11 @@
-!
-!
+module ntdstore_mod
+  use restvty_mod, only: restvty
+  implicit none
+  private
+  public :: ntdstore
+
+contains
+
 subroutine ntdstore
   use input_m
   use mesh_m
@@ -9,7 +15,6 @@ subroutine ntdstore
   use equil_m
   use plot_m
   use solver_m
-  implicit none
   integer :: is, k
   save
 !
@@ -78,4 +83,6 @@ subroutine ntdstore
 70 continue
 
   return
-end
+end subroutine ntdstore
+
+end module ntdstore_mod

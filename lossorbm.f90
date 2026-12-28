@@ -1,5 +1,10 @@
-!
-!
+module lossorbm_mod
+  implicit none
+  private
+  public :: lossorbm
+
+contains
+
 subroutine lossorbm(ephi,ksp)
   use const_m
   use input_m
@@ -9,7 +14,6 @@ subroutine lossorbm(ephi,ksp)
   use source_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: ksp
   real(dp) :: ephi
   integer :: i, j, jsink
@@ -72,4 +76,6 @@ subroutine lossorbm(ephi,ksp)
 
   endif
   return
-end
+end subroutine lossorbm
+
+end module lossorbm_mod

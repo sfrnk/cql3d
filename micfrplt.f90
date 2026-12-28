@@ -1,11 +1,13 @@
+module micfrplt_mod
+  implicit none
+  private
+  public :: micfrplt
 
-!
-!
+contains
+
 subroutine micfrplt
   use plot_m
-  implicit none
   save
-
 
   textt(1)="1$"
   textt(2)="2$"
@@ -208,4 +210,6 @@ subroutine micfrplt
   textt(199)="199$"
   textt(200)="200$"
   return
-end
+end subroutine micfrplt
+
+end module micfrplt_mod

@@ -1,3 +1,10 @@
+module adcout_mod
+  implicit none
+  private
+  public :: adcout
+
+contains
+
 SUBROUTINE ADCOUT(ZS,Z2S,EZRAD,EZLOSS,ZDISTR)
 !
 !**********************************************
@@ -6,7 +13,6 @@ SUBROUTINE ADCOUT(ZS,Z2S,EZRAD,EZLOSS,ZDISTR)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: zs, z2s, ezrad, ezloss
   integer :: i
 !
@@ -29,4 +35,6 @@ SUBROUTINE ADCOUT(ZS,Z2S,EZRAD,EZLOSS,ZDISTR)
   end do
 !
   RETURN
-END
+end subroutine adcout
+
+end module adcout_mod

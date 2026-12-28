@@ -1,3 +1,15 @@
+module adcdo_mod
+  use adce_mod, only: adce
+  use adcerc_mod, only: adcerc
+  use adcinit_mod, only: adcinit
+  use adcout_mod, only: adcout
+  use adcset_mod, only: adcset
+  use adcxxs_mod, only: adcxr
+  implicit none
+  private
+  public :: adcdo
+
+contains
 
 SUBROUTINE ADCALC(INUCZ,TE,DENSE,TA,DENSA)
 !
@@ -8,7 +20,6 @@ SUBROUTINE ADCALC(INUCZ,TE,DENSE,TA,DENSA)
 !
 !
   use param_m, only: dp
-  implicit none
   integer :: inucz
   real(dp) :: te, dense, ta, densa
   real(dp) :: zna, zne, zta, zte
@@ -41,9 +52,7 @@ SUBROUTINE ADCALC(INUCZ,TE,DENSE,TA,DENSA)
   CALL ADCE(ZTE,ZNE,ZTA,ZNA)
 !
   RETURN
-END
-
-
+end subroutine adcalc
 
 SUBROUTINE ADCDO(INUCZ,TE,DENSE,TA,DENSA, &
                  ZS,Z2S, EZRAD, EZLOSS, ZDISTR)
@@ -53,7 +62,6 @@ SUBROUTINE ADCDO(INUCZ,TE,DENSE,TA,DENSA, &
 !*******************************************************
 !
   use param_m, only: dp
-  implicit none
   integer :: inucz
   real(dp) :: te, dense, ta, densa, zs, z2s, ezrad, ezloss
 !
@@ -68,4 +76,6 @@ SUBROUTINE ADCDO(INUCZ,TE,DENSE,TA,DENSA, &
   CALL ADCOUT(ZS,Z2S,EZRAD,EZLOSS,ZDISTR)
 !
   RETURN
-END
+end subroutine adcdo
+
+end module adcdo_mod

@@ -1,5 +1,17 @@
-!
-!
+module cfpcoefn_mod
+  use bavdens_mod, only: bavdens
+  use bcast_mod, only: bcast
+  use cfpleg_mod, only: cfplegm
+  use cfpmodbe_mod, only: cfpmodbe
+  use cfpsumlm_mod, only: cfpsumlm
+  use cfpsymt_mod, only: cfpsymt
+  use diagescl_mod, only: diagescl
+  implicit none
+  private
+  public :: cfp_integrals_maxw, cfpcoefn
+
+contains
+
 subroutine cfpcoefn
   use const_m
   use input_m
@@ -13,7 +25,6 @@ subroutine cfpcoefn
   use timers_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, ileff, iorbend, iorbstr, iswwflag, j, jj, jm, jp, k, ka, kbm, kion1, &
     kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, madd, mu1, mu2, mu3, naccel, &
     nintg, nintg0, nlm
@@ -195,7 +206,6 @@ subroutine cfpcoefn
       end do
     endif ! (cfp_integrals.eq.'disabled')
 
-
     !YuP[2020-07-16] alternative to the above section. Use table cfpm() instead.
     if(cfp_integrals == 'enabled')then
       ! For tam10(1:jx),tam11(1:jx),tam12(1:jx) -
@@ -277,7 +287,6 @@ subroutine cfpcoefn
 
     end do ! ka=1,ngen, line 187
   end do ! kbm=ngen+1,ntotal, line 49
-
 
 !------------------------- contribution from partially ionized ions -----
 !YuP[2019-07-26]--[2019-09]
@@ -560,14 +569,11 @@ subroutine cfpcoefn
 !YuP[2019-07-26]
 !------------------------- contribution from partially ionized ions -----
 
-
-
 !.......................................................................
 !     At this point, contributions to the FP coll coeffs for each
 !     general species due to the Maxwl background species have been
 !     added to cal(,,), etc.
 !.......................................................................
-
 
 110 continue !Branch around Maxwl contribs if nmax=0, or colmodl=2
 
@@ -842,7 +848,6 @@ subroutine cfpcoefn
 !..................................................................
   if (madd == 2) call cfpsymt
 
-
   do k=1,ngen
     fscal= one/tnorm(k)  !tnorm=vnorm**3/(GAM1*one_), see ainvnorm.f
     call dscal(iymax*jx,fscal,cal(1,1,k,l_),1)
@@ -893,7 +898,7 @@ subroutine cfpcoefn
 ! But it doesn't.  Check kerbel email, Oct 31, 2005.
 
   return
-end
+end subroutine cfpcoefn
 
 !=======================================================================
 !=======================================================================
@@ -925,7 +930,6 @@ subroutine cfp_integrals_maxw
   use impur_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: ibm, itemp, j, jb, jbm, jm, jp, kbm, kion1, kk, ll1, ll2, nintg, nintg0, &
     ntemp1
   real(dp) :: cnorm2ii, dnintg, dtemp, ebk1, ebk2, expon, fff, fmass_sp, gg, gg2, &
@@ -1019,7 +1023,6 @@ subroutine cfp_integrals_maxw
     rstmss=fmass_sp*clite2/ergtkev ! get values from comm.h
     nintg0=41.*max(1.d0,sqrt(fmass_sp/1.67e-24)) !see below, nintg
 
-
     do itemp=1,ntemp1 ! scan the range [temp_min; temp_max],
                     ! calculate integrals
       ! Uniform T-grid:
@@ -1111,7 +1114,6 @@ subroutine cfp_integrals_maxw
         enddo ! ll1
       enddo ! ll2
 
-
       do j=2,jx ! scan all j, calculate integrals(j)
 
         do jb=2,j ! 2:j
@@ -1150,8 +1152,6 @@ subroutine cfp_integrals_maxw
 return
 end subroutine cfp_integrals_maxw
 
-
-
 !=======================================================================
 !=======================================================================
 subroutine cfp_integrals_get(kk,temp_loc)
@@ -1165,7 +1165,6 @@ subroutine cfp_integrals_get(kk,temp_loc)
   use fpcoef_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: kk ! INPUT
   real(dp) :: temp_loc ! INPUT
   integer :: itemp,itemp1,itemp2,j ! local
@@ -1218,3 +1217,5 @@ subroutine cfp_integrals_get(kk,temp_loc)
 
   return
 end subroutine cfp_integrals_get
+
+end module cfpcoefn_mod

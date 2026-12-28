@@ -1,3 +1,13 @@
+module vlfbplt_mod
+  use bcast_mod, only: bcast
+  use pltcont_mod, only: pltcont
+  use urfwrong_mod, only: urfwrong
+  implicit none
+  private
+  public :: vlfbplt
+
+contains
+
 subroutine vlfbplt
   use const_m
   use input_m
@@ -12,7 +22,6 @@ subroutine vlfbplt
   use urf_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, itype, j, j1, j2, k, ks, l, l_save, luf
   real(dp) :: bcnst, omn, omn2, omomn, r1mn12, r1mn22, r40, rad1, rad2, rnpar1, &
     rnpar2, rr, signn, signom, upar01, upar02, upar11, upar12, upar21, upar22, uu01, &
@@ -33,7 +42,6 @@ subroutine vlfbplt
   save pltvlfb,pltovlp
   data pltvlfb /'enabled'/
   data pltovlp /'enabled'/
-
 
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
@@ -92,10 +100,8 @@ subroutine vlfbplt
 
   endif !  mrfn.gt.1
 
-
   ! Next part - for both mrfn=1 and mrfn>1
   if (cqlpmod /= "enabled") then
-
 
     do k=1,mrfn
 
@@ -340,7 +346,6 @@ subroutine vlfbplt
 
         endif
 
-
         do j=1,jx
           do i=1,iy
             temp1(i,j)=wcqlb(i,j,k,l)
@@ -362,10 +367,10 @@ subroutine vlfbplt
 
   endif
 
-
 660 format("Flux surface number",1x,i3,"   mode=",i1)
 661 format("vpar21/vth=",1pe15.7,"   vpar11/vth=",1pe15.7)
 
-
   return
-end
+end subroutine vlfbplt
+
+end module vlfbplt_mod

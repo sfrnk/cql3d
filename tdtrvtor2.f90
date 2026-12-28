@@ -1,5 +1,10 @@
-!
-!
+module tdtrvtor2_mod
+  implicit none
+  private
+  public :: tdtrvtor2
+
+contains
+
 subroutine tdtrvtor2(f1,f2,vp,vp_,kopt)
   use param_m
   use const_m
@@ -7,7 +12,6 @@ subroutine tdtrvtor2(f1,f2,vp,vp_,kopt)
   use mesh_m
   use surf_m
   use trans_m
-  implicit none
   integer :: kopt
   integer :: i, i_, ilr, iyy, j, k, l, leff
 
@@ -22,7 +26,7 @@ subroutine tdtrvtor2(f1,f2,vp,vp_,kopt)
 !     This new version of tdtrvtor is such that two successive calls
 !     to tdtrvtor2(f1,f2,.,.,iopt) and then tdtrrtov2(f2,f1b,.,.,iopt)
 !     gives f1b = f1 at each point i=1,iy_(l)
-!
+
 !     kopt = 1: transformation of distribution function
 !     2:       "        of quasilinear term (velsou) (ADI)
 !     3:       "        of transport term (spasou)   (ADI)
@@ -129,4 +133,6 @@ subroutine tdtrvtor2(f1,f2,vp,vp_,kopt)
   end do
 
   return
-end
+end subroutine tdtrvtor2
+
+end module tdtrvtor2_mod

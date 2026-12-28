@@ -1,5 +1,10 @@
-!
-!
+module dsk_gr_mod
+  implicit none
+  private
+  public :: dsk_gr
+
+contains
+
 subroutine dsk_gr
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine dsk_gr
   use dist_m
   use equil_m
   use mpi_m
-  implicit none
   integer :: i, ilen, j, k, l
   save
 
@@ -45,4 +49,6 @@ subroutine dsk_gr
 1005 format(5e16.8)
   close(unit=41)
 999 return
-end
+end subroutine dsk_gr
+
+end module dsk_gr_mod

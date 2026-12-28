@@ -1,5 +1,12 @@
-!
-!
+module pltfvsv_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: pltfvsv
+
+contains
+
 subroutine pltfvsv
   use const_m
   use input_m
@@ -12,7 +19,6 @@ subroutine pltfvsv
   use plot_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, iu, j, jxq, k, kmax, kmin, luf
   real(dp) :: emax, emin, fmax, fmin, pltlimmm, rr, xmaxq, xu
   save
@@ -31,7 +37,6 @@ subroutine pltfvsv
 !mnt  for various angles.
 !...
   if (noplots == "enabled1") return
-
 
   do k=1,ngen ! ---------------------------------------------
 
@@ -136,7 +141,6 @@ subroutine pltfvsv
       emax=emax*1.03
       emin=emax*contrmin
 
-
       DO J=1,JXQ
         RTAM1(J)=TAM1(J)
         TAM2(J)=ABS(TAM2(J))
@@ -187,10 +191,6 @@ subroutine pltfvsv
         xu=float(iu)
       end do
 
-
-
-
-
       rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
       if (pltlim == 'u/c') then
         write(t_,10021)
@@ -217,7 +217,6 @@ subroutine pltfvsv
       endif
 
     endif
-
 
 !     Plot pitch angle integrated distribution function <f>, normalized
 !     so integral{<f> d(gamma)} = flux surface averaged density.
@@ -250,4 +249,6 @@ subroutine pltfvsv
        ";","$")
 
   return
-end
+end subroutine pltfvsv
+
+end module pltfvsv_mod

@@ -1,10 +1,14 @@
-!
-!
+module frinitl_mod
+  implicit none
+  private
+  public :: frinitl
+
+contains
+
 subroutine frinitl
   use param_m
   use fr_input_m
   use fr_m
-  implicit none
   integer :: i, j, k
   real(dp) :: ep100
   character(8) :: machinei
@@ -421,7 +425,6 @@ subroutine frinitl
     izstrp(j)=0
   end do
 
-
   frmod="disabled"
   !gyro-radius correction for NBI deposition
   fr_gyro="disabled"
@@ -453,6 +456,7 @@ subroutine frinitl
   ! screen output of rho and psi values.
   ! Select one of psi(lr) values, set it in cqlinput.
 
-
   return
-end
+end subroutine frinitl
+
+end module frinitl_mod

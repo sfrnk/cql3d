@@ -1,7 +1,11 @@
+module coefegad_mod
+  use lossegy_mod, only: lossegy
+  implicit none
+  private
+  public :: coefegad
 
+contains
 
-!
-!
 subroutine coefegad(k)
   use input_m
   use mesh_m
@@ -9,7 +13,6 @@ subroutine coefegad(k)
   use surf_m
   use source_m
   use work_m
-  implicit none
   integer :: k
   integer :: i, j
   save
@@ -28,4 +31,6 @@ subroutine coefegad(k)
     end do
   end do
   return
-end
+end subroutine coefegad
+
+end module coefegad_mod

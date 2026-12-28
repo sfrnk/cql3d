@@ -1,5 +1,14 @@
-!
-!
+module tdsxr_mod
+  use bcast_mod, only: bcast
+  use cfpleg_mod, only: cfpleg
+  use tdnflxs_mod, only: tdnflxs
+  use tdwrng_mod, only: tdwrng
+  implicit none
+  private
+  public :: tdsxr
+
+contains
+
 subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
   use const_m
   use input_m
@@ -11,7 +20,6 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
   use sxr_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: ien, ll
   real(dp) :: chi, thpol, edotei, edotee
   integer :: il, illcal, ilplus, ilrleft, ilrnear, ilrrigt, j, jzval, l, lll, lm1, m
@@ -45,7 +53,6 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
     allocate( plegg(0:msxr) )
     call bcast(plegg,zero,(msxr+1))
   endif
-
 
   if (ien > 1) go to 700 ! skip some of calc., including plegg();
                             ! They are done at first call with ien=1
@@ -188,7 +195,6 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
     end do
 30  continue
 
-
   end do
 
 700 continue ! skipping handle
@@ -247,4 +253,6 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
 !MG end  added 11/13/2017
 
   return
-end
+end subroutine tdsxr
+
+end module tdsxr_mod

@@ -1,5 +1,12 @@
-!
-!
+module vlfsetup_mod
+  use bcast_mod, only: bcast
+  use vlfalloc_mod, only: vlfalloc
+  implicit none
+  private
+  public :: vlfsetup
+
+contains
+
 subroutine vlfsetup
   use param_m
   use const_m
@@ -9,7 +16,6 @@ subroutine vlfsetup
   use equil_m
   use urf_m
   use mpi_m
-  implicit none
   integer :: i, istat, j, k, kk, krf, l, ncalc, nhabs, nharmx
   real(dp) :: arg, bvalmin, deps, vlfpol_inrange, wcemin, xkp
 
@@ -87,7 +93,6 @@ subroutine vlfsetup
   if (lserial) write(*,*)'vlfsetup: nharms = ',nharms
   if (lserial) write(*,*)'vlfsetup: nharm = ',nharm
 
-
 !     Duplicate ray data in sets nharms(krf) long using the first ray data
 !     for each ray type krf, if there is more than one harmonic:
 !     Need to do this duplication in reverse order, k=mrfn,1,-1
@@ -157,7 +162,6 @@ subroutine vlfsetup
       cosmz(iy+1-i,l,lr_)=-cosmz(i,l,lr_)
     end do
     cosmz(iy,l,lr_)=-cosz(iy,l,lr_)
-
 
   end do
 
@@ -235,4 +239,6 @@ subroutine vlfsetup
   end do ! k=1,mrfn
 
   return
-end
+end subroutine vlfsetup
+
+end module vlfsetup_mod

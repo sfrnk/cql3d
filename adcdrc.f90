@@ -1,3 +1,11 @@
+module adcdrc_mod
+  use adcstd_mod, only: adceund
+  implicit none
+  private
+  public :: adcdrec
+
+contains
+
 SUBROUTINE ADCDREC(PTE, PNE)
 !
 !************************************************************************
@@ -52,18 +60,16 @@ SUBROUTINE ADCDREC(PTE, PNE)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: pte, pne
   integer :: iijm, itemp, ivalnc, jm, jn, jq
-  real(dp) :: adceund, esml, zay, zaynn, zbq, zchg, zdnm, zdnmrt, zdnn, zdnnrt, zdsum, &
-    zdsum0, zdsumr, zdtemp, zeij, zeijnn, ziq, zjlkev, zne, znt, znuc, zq, zqp1, zte, &
-    ztemp, zy, zynn, zzz, zzza, zzzet, zzznm, zzznn
+  real(dp) :: esml, zay, zaynn, zbq, zchg, zdnm, zdnmrt, zdnn, zdnnrt, zdsum, zdsum0, &
+    zdsumr, zdtemp, zeij, zeijnn, ziq, zjlkev, zne, znt, znuc, zq, zqp1, zte, ztemp, &
+    zy, zynn, zzz, zzza, zzzet, zzznm, zzznn
 !
 !
 !
 
 !
-  EXTERNAL ADCEUND
 !
   ESML=-45.d0
   ZJLKEV = 1.6021d-16
@@ -169,10 +175,7 @@ SUBROUTINE ADCDREC(PTE, PNE)
 !
 !
   RETURN
-END
-
-
-
+end subroutine adcdrec
 
 SUBROUTINE ADCDRC
 !
@@ -188,7 +191,6 @@ SUBROUTINE ADCDRC
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: jspc
   real(dp) :: znelec
 !
@@ -217,4 +219,6 @@ SUBROUTINE ADCDRC
   end do
 !
   RETURN
-END
+end subroutine adcdrc
+
+end module adcdrc_mod

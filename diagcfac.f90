@@ -1,8 +1,13 @@
-!
-!
+module diagcfac_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: diagcfac
+
+contains
+
 real(dp) function diagcfac(epsil,zeff)
   use param_m, only: dp
-  implicit none
   real(dp) :: epsil, zeff
   integer :: itimes
   real(dp) :: one, s, terp2, zero
@@ -43,4 +48,6 @@ real(dp) function diagcfac(epsil,zeff)
   s=terp2(zeff,epsil,n8,az,n12,ae,af,afx,afy,afxy,n8,0,0)
   diagcfac=s
   return
-end
+end function diagcfac
+
+end module diagcfac_mod

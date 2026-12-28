@@ -1,8 +1,12 @@
-!
-!
+module micgetr_mod
+  implicit none
+  private
+  public :: micgetr
+
+contains
+
 subroutine micgetr(jx,xmax,h,r,ksingul)
   use param_m, only: dp
-  implicit none
   integer :: jx, ksingul
   real(dp) :: xmax, h, r
   integer :: jxm1, jxm2, k
@@ -56,4 +60,6 @@ subroutine micgetr(jx,xmax,h,r,ksingul)
   return
 60 continue
   return
-end
+end subroutine micgetr
+
+end module micgetr_mod

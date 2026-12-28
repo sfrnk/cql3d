@@ -1,13 +1,19 @@
-!
-!
-
-!
 !..................................................................
 !     ONETWO DIVERGENCE
 !     THE CALLING SEQUENCE TO FREYA IS ALTERED. CIVIC WILL ONLY ALLOW
 !     61 ELEMENTS IN CALLING SEQUENCE. THEREFORE THE COMMUNICATION WILL
 !     BE THROUGH FRCOMM
 !..................................................................
+module freya_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  use zfreya_mod, only: freyorb, inject1, inject_old, izone_psi, logint, nbsgxn, pfit, &
+    random_my, rotate, setrz, sorspt1
+  implicit none
+  private
+  public :: freya
+
+contains
 
 subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
                  kbsp,ibstart)
@@ -15,20 +21,19 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
   use fr_input_m
   use fr_m
   use mpi_m
-  implicit none
   integer :: mi, mj, kbsp, ibstart
   integer :: i, iaxis, ib, ibion_ib, ic, ie, ier, ii, ipar, ipass, iskip, isourc, &
     izone, izp, j, kk, kmax, kmin, l, maxp, mb, mim1, mjm1, mlost, ncalls, newpar, &
     norb, npar, nparx, nrpat, nshine_nub, nzpat
   real(dp) :: angmtm, beff, bntot, bptorx, csgn, deps, dnemax, dnemin, dr, dri, drin, &
     drini, drot, droti, drpat, drutp, drutpi, dtemax, dtemin, dummy, dz, dzemax, &
-    dzemin, dzi, dzpat, ebev, ebx, elong, pabs_nub, pinj_nub, pio180, pzone, &
-    random_my, rpos, rzone, smax, volume, vplane, vrad, vtroid, vx0, vy0, vz0, wid, &
-    x0, xloss1, xloss2, xnorm, xpos, y0, ypos, z0, zetai, zpos
+    dzemin, dzi, dzpat, ebev, ebx, elong, pabs_nub, pinj_nub, pio180, pzone, rpos, &
+    rzone, smax, volume, vplane, vrad, vtroid, vx0, vy0, vz0, wid, x0, xloss1, xloss2, &
+    xnorm, xpos, y0, ypos, z0, zetai, zpos
   save
   integer, intent(out) :: ipts
 !---------------------------------------------------------------------
-!
+
 !     this subroutine calculates the particle and energy sources
 !     due to neutral beam injection.
 !
@@ -423,7 +428,6 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !     calculate beam power; account for neutralizer efficiency
 !
 
-
   bntot = zero
   do ib=ibstart,mb
     atwb = atw(ibion(ib))
@@ -648,7 +652,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
         if(ashape(i,ib) == 'b-horiz') iatype(i,ib)=8
         if(ashape(i,ib) == 'b-d3d')   iatype(i,ib)=9
       end do
-!
+
 !     Some angles for subroutine rotate
       thetp(ib)=atan2(bvofset(ib),sqrt(bleni(ib)**2-bvofset(ib)**2))
       costp(ib)=cos(thetp(ib))
@@ -760,7 +764,6 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
           endif
 
 !           Shift from particle birth point to guiding center point
-
 
         else    !On read_birth_pts.ne."enabled"  ! NUBEAM list
 
@@ -1062,7 +1065,6 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
 !     Read NUBEAM data file
 !
   use param_m, only: dp
-  implicit none
   integer :: nbirth_pts, nshine_nub
   real(dp) :: pinj_nub, pabs_nub
   integer :: i, iunit, kode, nbirth_pts_nub
@@ -1212,15 +1214,13 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
   return
 end subroutine read_nubeam_data
 
-
 subroutine zone(drutpi,ki,mfm1, mim1, mjm1,dri,dzi,psiax,psi,r,z, &
      xpos,ypos,zpos,pzone,izone)
 ! Only used when read_birth_pts="enabled"
   use param_m, only: dp
-  implicit none
   integer :: ki, mfm1, mim1, mjm1, izone
   real(dp) :: drutpi, dri, dzi, psiax, xpos, ypos, zpos, pzone
-  integer :: i, izone_psi, j
+  integer :: i, j
   real(dp) :: area1, area2, area3, area4, dum, psix, ptest, rpos
   save
 
@@ -1259,34 +1259,4 @@ subroutine zone(drutpi,ki,mfm1, mim1, mjm1,dri,dzi,psiax,psi,r,z, &
   return
 end subroutine zone
 
-
-integer function izone_psi(pzone_,psiax_,drutpi_,mfm1_)
-  use input_m
-  use mesh_m
-  use surf_m
-  use param_m, only: dp
-  implicit none
-  integer :: mfm1_
-  real(dp) :: pzone_, psiax_, drutpi_
-!..................................................................
-!     SF[2026-12-27] Index of FREYA zone at pol.flux pzone.
-!     The profiles and cross sections used by FREYA are set in frstup at
-!     eqpsi(1:mfm1), so the zones must be those of the eqpsi grid
-!     (see eqrhopsi.f):
-!     nconteq.ne."psigrid": uniform in pol.flux. This was always looked
-!        up as uniform in sqrt(pol.flux), i.e. in a wrong zone.
-!     nconteq.eq."psigrid": flux at the R-grid points, which is
-!        closer to uniform in sqrt(pol.flux).
-!     Here, drutpi= mfm1/sqrt(psilim-psiax), see freya.
-!     Same as the fix in cql3d-m by B.Biswas [2026-11-24].
-!..................................................................
-  ! for nconteq
-
-  if (nconteq /= "psigrid") then
-    izone_psi= INT((pzone_-psiax_)*drutpi_**2/mfm1_ + 1.d0)
-  else
-    izone_psi= INT(sqrt(pzone_-psiax_)*drutpi_ + 1.d0)
-  endif
-
-  return
-end function izone_psi
+end module freya_mod

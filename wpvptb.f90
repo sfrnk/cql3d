@@ -1,9 +1,13 @@
-!
-!
+module wpvptb_mod
+  implicit none
+  private
+  public :: wpvptb
+
+contains
+
 subroutine wpvptb
   use mesh_m
   use surf_m
-  implicit none
 
 !..................................................................
 !     Reset some bounce average quantities for CQLP run
@@ -16,4 +20,6 @@ subroutine wpvptb
   vptb(:,:)=1.d0 !YuP: all indexes, to be sure
 
   return
-end
+end subroutine wpvptb
+
+end module wpvptb_mod

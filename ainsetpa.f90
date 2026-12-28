@@ -1,5 +1,10 @@
-!
-!
+module ainsetpa_mod
+  implicit none
+  private
+  public :: ainsetpa
+
+contains
+
 subroutine ainsetpa
   use param_m
   use const_m
@@ -10,7 +15,6 @@ subroutine ainsetpa
   use diag_m
   use mpi_m
   use source_m
-  implicit none
   integer :: istat, l, ll
   real(dp) :: alp, r0
   save
@@ -33,7 +37,6 @@ subroutine ainsetpa
 !     Also sets values of some physical constants,
 !     and some real*8 numbers used in subroutine arguments.
 !..................................................................
-
 
 !.......................................................................
 !l    0. Restart options
@@ -91,7 +94,6 @@ subroutine ainsetpa
     end do
   endif
 
-
   if (lrzdiff == "enabled") then
 
 !     shift lrindx if lrindx(0).ne.0
@@ -109,7 +111,6 @@ subroutine ainsetpa
   do l=1,lrz
     indxlr(lrindx(l))=l
   end do
-
 
   if (cqlpmod /= "enabled") then
 
@@ -235,4 +236,6 @@ subroutine ainsetpa
   it_ampf=0
 
   return
-end
+end subroutine ainsetpa
+
+end module ainsetpa_mod

@@ -1,5 +1,10 @@
-!
-!
+module eqtopeol_mod
+  implicit none
+  private
+  public :: eqtopeol
+
+contains
+
 subroutine eqtopeol
   use param_m
   use const_m
@@ -10,7 +15,6 @@ subroutine eqtopeol
   use solver_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, i1, ii, iin, ilen, imin, iout, j, j1, jj, jq, mstep, na
   real(dp) :: amin, convert, dpsi_, drint, drint2, dzint, dzint2, fac, hundred, &
     psilim_, psimag_, psivl, rval, rvalm, val, ymideqd, zval, zvalm
@@ -69,7 +73,6 @@ subroutine eqtopeol
   if (abs(ez(nzc)) > 1.e-9) then
     stop 'eqtopeol:  Problem, ez(nzc).ne.0'
   endif
-
 
 !..................................................................
 !     Integrate first in R direction at the equatorial plane:
@@ -178,7 +181,6 @@ subroutine eqtopeol
   fac=1.
   if (epsi(imin,nzc) < epsi(imin+1,nzc)) fac=-1.
 
-
 !..................................................................
 !     Take toroidal current = 1. (Amp) with dirn given by bz(LCFS)
 !..................................................................
@@ -261,4 +263,6 @@ subroutine eqtopeol
   i1p(2)=4
   call coeff1(nnr,psiar,fpsiar,d2fpsiar,i1p,1,workk)
   return
-end
+end subroutine eqtopeol
+
+end module eqtopeol_mod

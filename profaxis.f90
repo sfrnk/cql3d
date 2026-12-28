@@ -1,5 +1,3 @@
-
-
 !======================================================================
 !======================================================================
 !YuP[2019-12-29] Another version,
@@ -9,9 +7,15 @@
 ! This modification allows cases of e0=0.0.
 ! On output, use, e.g.,  a(ll)=e_out
 ! [so, no need to have a(ll)=a(0)*rn ]
+module profaxis_mod
+  implicit none
+  private
+  public :: profaxis1
+
+contains
+
 subroutine profaxis1(e_out,expn1,expm1,e0,e1,rova)
   use param_m, only: dp
-  implicit none
   save
 !---------------------------------------------------------------------
 !     Expands "parabolic" profiles by computing the value
@@ -25,3 +29,5 @@ subroutine profaxis1(e_out,expn1,expm1,e0,e1,rova)
   !Note: in case of e0=e1, we get e_out=e1
   return
 end subroutine profaxis1
+
+end module profaxis_mod

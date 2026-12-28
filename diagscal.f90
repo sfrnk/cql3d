@@ -1,5 +1,11 @@
-!
-!
+module diagscal_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: diagscal
+
+contains
+
 subroutine diagscal(k)
   use const_m
   use input_m
@@ -11,7 +17,6 @@ subroutine diagscal(k)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j, jj
   real(dp) :: fmin, gn, ratio1, runden, sden, sden1, sden_new, swwtemp, temp_ad, thta
@@ -185,4 +190,6 @@ subroutine diagscal(k)
   endif
 
   return
-end
+end subroutine diagscal
+
+end module diagscal_mod

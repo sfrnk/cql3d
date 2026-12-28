@@ -1,5 +1,18 @@
-!
-!
+module eqrhopsi_mod
+  use aminmx_mod, only: aminmx
+  use eqflxavg_mod, only: eqflxavg
+  use eqfpsi_mod, only: eqfpsi
+  use eqonovrp_mod, only: eqonovrp
+  use eqorbit_mod, only: eqorbit
+  use eqvolpsi_mod, only: eqvolpsi
+  use eqwrng_mod, only: eqwrng
+  use exlin_mod, only: exlin
+  implicit none
+  private
+  public :: eqrhopsi
+
+contains
+
 subroutine eqrhopsi(generate)
   use param_m
   use const_m
@@ -9,14 +22,13 @@ subroutine eqrhopsi(generate)
   use equil_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, iminval, ir, irc, itestl, itestr, ival, izmag, j, jpsimnl, jpsimnr, &
     jr, jrmaxp, jrpsmxl, jrpsmxr, jz, jzmaxp, jzpsimx, kmax, kmin, l, npoints
   real(dp) :: amax, areac, bmod00, bpolsqa_, bthr00, btor00, del_psi, delpsi, dr, drr, &
     drrr, dvolum, dzz, dzzz, epsicon_, eqfh, eqpmn1, eqpmn2, eqpsimax, eqpsimin, &
-    eqrph, er1, er2, erlocal, exlin, ez1, ez2, ezlocal, flxavgd_, onovrp1, onovrp2, &
-    psi1, psi2, psilocal, psimag_old, rmag_old, rstart, terp2, volum, z1, z2, &
-    zmag_old, zmaxpsi_, zstart
+    eqrph, er1, er2, erlocal, ez1, ez2, ezlocal, flxavgd_, onovrp1, onovrp2, psi1, &
+    psi2, psilocal, psimag_old, rmag_old, rstart, terp2, volum, z1, z2, zmag_old, &
+    zmaxpsi_, zstart
   character(8) :: generate
   character(8) :: eqmirror
 
@@ -59,11 +71,10 @@ subroutine eqrhopsi(generate)
 !     091016: Setup of 2D splines and the rmaz,zmag re-calculation
 !             below has been moved up from subroutine eqorbit,
 !             to facilitate de-updown-symmetrization.
-!
+
 !     Calls to the current subroutine eqrhospi are from eqcoord, in
 !     descending order lr_=lrzmax,1,-1.
 !......................................................................
-
 
   if (lr_ == lrzmax) then   !Called on first run through.
     ibd(1)=4
@@ -201,8 +212,6 @@ subroutine eqrhopsi(generate)
     endif
 
   endif   !On lr_.eq..rzmax
-
-
 
 !..................................................................
 !     This routine  is called with generate="enabled" from eqcoord
@@ -640,4 +649,6 @@ subroutine eqrhopsi(generate)
     epsi(jrmaxp,jzmaxp-1),epsi(jrmaxp,jzmaxp),eqpsimin)
 !
   return
-end
+end subroutine eqrhopsi
+
+end module eqrhopsi_mod

@@ -1,5 +1,26 @@
-!
-!
+module impavnc0_mod
+  use bcast_mod, only: bcast, ibcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefefld_mod, only: coefefld
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefstup_mod, only: coefstup
+  use coefwti_mod, only: coefwti
+  use coefwtj_mod, only: coefwtj
+  use impchk_mod, only: impchk
+  use impnorm_mod, only: impnorm
+  use it3dalloc_mod, only: it3dalloc
+  use it3dlu_mod, only: impvec, it3dput, it3dslv
+  use lusp_mod, only: luspfac, luspsol
+  use tdtranspn_mod, only: tdtranspn
+  use tdtrvsou_mod, only: tdtrvsou
+  implicit none
+  private
+  public :: impavnc0
+
+contains
+
 subroutine impavnc0(kopt)
   use const_m
   use input_m
@@ -14,7 +35,6 @@ subroutine impavnc0(kopt)
   use trans_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: kopt
   integer :: i, i1, i2, ibandpieq, ibandto, icntsww, icoeff, icoeff_est, &
     icoeff_est_tot, icon, icount, icount_ampf, idist_itl, idist_itu, idistl, idistr, &
@@ -24,7 +44,7 @@ subroutine impavnc0(kopt)
     maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
     neq, nvar
   real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, xnorm, &
-    z00, zrhsj1
+    zrhsj1
 
 !.................................................................
 !     Impose unicity point at u=0 as boundary condition
@@ -529,7 +549,6 @@ subroutine impavnc0(kopt)
 
     if (factor == "disabled") then   !Using prior factorization...
 
-
 !.......................................................................
 !               Modification for ampfmod.eq."enabled" to obtain Kupfer
 !               g funtion.
@@ -558,7 +577,6 @@ subroutine impavnc0(kopt)
         enddo
         call coefmidv(ampfda,1)
         call coefmidt(ampfdd,1)
-
 
         ipassbnd=iyh+1-itl ! here: ampfmod case
         if (symtrap /= "enabled") ipassbnd=0  ! here: ampfmod case
@@ -1392,7 +1410,6 @@ subroutine impavnc0(kopt)
 
             else  !i.e.,lbdry(k).eq. ("conserv" or "consscal")
 
-
               if (j /= 1) then
 
                 if (lsparse) then
@@ -1493,7 +1510,6 @@ subroutine impavnc0(kopt)
 
             else   !i.e., lbdry(k).eq.('conserv' or 'consscal')
 
-
               if (j /= 1) then
 
                 do jcont=1,nvar
@@ -1582,7 +1598,6 @@ subroutine impavnc0(kopt)
               end do
 
             else   !i.e., lbdry(k).eq.("conserv".or."consscal")
-
 
               if (j /= 1) then
 
@@ -1709,7 +1724,6 @@ subroutine impavnc0(kopt)
       n_rows_A=ieq_tot
     endif
 
-
 !..................................................................
 !     SOLN_METHOD = 'it3drv':
 !     Calculate the CSR matrix of coeffs
@@ -1782,7 +1796,6 @@ subroutine impavnc0(kopt)
 
     endif  ! on smeth.eq.'it3drv' and ilast_lr
 
-
     if (smeth == 'itsol1') then
 
       icount=0
@@ -1805,12 +1818,10 @@ subroutine impavnc0(kopt)
 
     endif  !  on smeth.eq.'itsol1'
 
-
     if (smeth == 'itsol' .or. smeth == 'itsol1') then
 110   format(10(1pe10.2))
 111   format(10i10)
     endif  ! on soln_method itsol or itsol1
-
 
     if ( (smeth == 'it3dv')  .and. &
          ilast_lr == 1 .and. n == 1  ) then
@@ -1907,7 +1918,6 @@ subroutine impavnc0(kopt)
         ! Try to reduce lfil (say, to 10) or increase iwk_ilu
       endif
 
-
 !      Iterative solve using:
 !       subroutine pgmres(n, im, rhs, sol, vv, eps, maxits, iout,
 !     *                    aa, ja, ia, alu, jlu, ju, ierr)
@@ -1961,7 +1971,6 @@ subroutine impavnc0(kopt)
                ! newer compilers.
                ! It seems its removal causes the I/O to take longer.
                ! Yuri, the underscores gave bcompare a rought time. Remove this line.
-
 
       call cpu_time(tm1)
       call tmr_start(kt_gmres)
@@ -2088,7 +2097,6 @@ subroutine impavnc0(kopt)
     endif  !on smeth.eq.'direct'
     call tmr_start(kt_unpack)
 
-
 !     Deallocate it3d related storage
        !-YuP  Problem: called during first iteration of eflditer;
        ! Should be after last nefiter iteration (which is unknown).
@@ -2121,7 +2129,6 @@ subroutine impavnc0(kopt)
           f(1:iymax,0,k,ll)=0.d0 !this is 'g' function: should be 0 at j=0
         endif
       endif
-
 
       iii=iii+inewjx_(ll)
     enddo  !  On ll ; finished with updating f
@@ -2182,89 +2189,16 @@ subroutine impavnc0(kopt)
 !..................................................................
   end do ! k
 
-
-
      !-YuP  Problem: called during first iteration of eflditer;
      ! Should be after last nefiter iteration (which is unknown).
      ! Not really necessary to deallocate?
 999 continue
 
-
-
   return
 end subroutine impavnc0
 
-
-subroutine impvec(iway,k,ll,vec)
-  use input_m
-  use mesh_m
-  use surf_m
-  use dist_m
-  use param_m, only: dp
-  implicit none
-  integer :: iway, k, ll
-  integer :: i, i1, icntsww, ihalf, ii, ipassbnd, j, jstart
-!     Copy between f(,,k,ll) and the vector of unknowns for surface ll,
-!     vec(1:inewjx_(ll)), in the order used in impavnc0.
-!     iway=1: f to vec
-!     iway=2: vec to f, also for the mirror points of trapped particles
-!             (not at j=1 for lbdry="fixed", where f does not change)
-!     !SF[2026-12-27] Was in impavnc0.
-  real(dp) :: vec(*)
-
-  jstart=1
-  if (iway == 2 .and. lbdry(k) == "fixed") jstart=2
-  do j=jstart,jx
-    i1=(j-1)*inew_(ll)
-!       First the right half of the trapped region, starting at iyh.
-    ihalf=0
-    ipassbnd=0
-    if (symtrap == "enabled") then
-      icntsww=0
-      if (itl_(ll) < iyh_(ll)) then
-        ipassbnd=iyh_(ll)-itl_(ll)+1
-        icntsww=1
-      endif
-      do ii=1,ipassbnd
-        if (iway == 1) then
-          vec(i1+ii)=f(iyh_(ll)+1-ii,j,k,ll)
-        else
-          f(iyh_(ll)+1-ii,j,k,ll)=vec(i1+ii)
-        endif
-      enddo
-    else
-      icntsww=itl_(ll)-iyh_(ll)
-    endif
-!       Then in turn below itl and above itu.
-    do ii=ipassbnd+1,inew_(ll)
-      if (ihalf == 0) then
-        i=itl_(ll)-icntsww
-        ihalf=1
-      else
-        i=itu_(ll)+icntsww
-        ihalf=0
-        icntsww=icntsww+1
-      endif
-      if (iway == 1) then
-        vec(i1+ii)=f(i,j,k,ll)
-      else
-        f(i,j,k,ll)=vec(i1+ii)
-      endif
-    enddo
-!       Left half of the trapped region
-    if (iway == 2 .and. symtrap == "enabled") then
-      do i=iyh_(ll)+1,itu_(ll)
-        f(i,j,k,ll)=f(iy_(ll)+1-i,j,k,ll)
-      enddo
-    endif
-  enddo
-  return
-end
-
-
 subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)
   use param_m, only: dp
-  implicit none
 !     Append row ieq, with nvar coefficients coef in columns jcol, to
 !     the sparse matrix. Rows come in order. The columns are sorted.
 !     If a column is given twice, the last coefficient is used, as in
@@ -2292,10 +2226,7 @@ subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)
   enddo
   ialu(ieq+1)=k1
   return
-end
-
-
-
+end subroutine luspadd
 
 !=======================================================================
 !=======================================================================
@@ -2310,7 +2241,6 @@ real(dp) function z00(i,j,k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, j, k
   integer :: iboot
   real(dp) :: t00l_, t00u_, t0ml_, t0mu_, t0pl_, t0pu_, z00f, z00itl, z00itl1, &
@@ -2343,7 +2273,6 @@ real(dp) function z00(i,j,k)
 !     Vol. 95, p. 131-138 (1996).)
 !.......................................................................
 
-
 !     statement functions for itl or itu [depracated in f95]
 
   t0ml_(j)=qz(j)*( &
@@ -2361,7 +2290,6 @@ real(dp) function z00(i,j,k)
   t0pl_(j)=qz(j)*( &
     -cl(itl-1,j)*eym5(itl,l_)*(1.-dj(itl,j,k,l_))) &
     +r2y(j)*de(itl-1,j)/(2.*dx(j))*(1.-di(itl-1,j+1,k,l_))
-
 
   t0mu_(j)=qz(j)*( &
     -cl(itu+1,j-1)*dj(itu,j-1,k,l_)*eyp5(itu,l_)) &
@@ -2382,8 +2310,6 @@ real(dp) function z00(i,j,k)
     +r2y(j)*( &
     -de(itu,j)*di(itu,j+1,k,l_)/ &
     (2.*dx(j)))
-
-
 
 !  Test if bootstrap calc is needed (giving iboot=1)
   iboot=0
@@ -2425,5 +2351,6 @@ real(dp) function z00(i,j,k)
 
 end function z00
 
-
 !      end of file impavnc0.f
+
+end module impavnc0_mod

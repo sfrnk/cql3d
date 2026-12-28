@@ -1,5 +1,15 @@
-!
-!
+module tdtrdfus_mod
+  use bcast_mod, only: bcast
+  use netcdfrw2_mod, only: check_err, length_char, ncaptc2, ncvdef2, ncvpt_doubl2, &
+    ncvpt_int2, ncvptc2
+  use pack21_mod, only: pack21, unpack21
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: coll_freq, diffus_io, difus_io_scale, tdtrdfus
+
+contains
+
 subroutine tdtrdfus ! CQL3D only (not CQLP)
   use const_m
   use input_m
@@ -13,10 +23,8 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, icnst, ii, ilr, j, jkev, k, l, luf
-  real(dp) :: difusr1, eighty, rdefr, rooteps, rshape, rshape1, rsum, tdtrrshape, &
-    tdtrrshape1, vth_cnst
+  real(dp) :: difusr1, eighty, rdefr, rooteps, rshape, rshape1, rsum, vth_cnst
 
 !..............................................................
 !     This routine computes the radial diffusion coefficients as
@@ -198,8 +206,7 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
 
   return
 end subroutine tdtrdfus
-!
-!
+
 real(dp) function tdtrrshape(lr)
   use input_m
   use mesh_m
@@ -207,7 +214,6 @@ real(dp) function tdtrrshape(lr)
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   integer :: lr
   integer :: kk
 
@@ -256,15 +262,13 @@ real(dp) function tdtrrshape(lr)
 
   return
 end function tdtrrshape
-!
-!
+
 real(dp) function tdtrrshape1(lr)
   use const_m
   use input_m
   use mesh_m
   use surf_m
   use param_m, only: dp
-  implicit none
   integer :: lr
   real(dp) :: ravg
 
@@ -310,8 +314,7 @@ real(dp) function tdtrrshape1(lr)
 
   return
 end function tdtrrshape1
-!
-!
+
 subroutine tdtrvshape(k,l)
   use const_m
   use input_m
@@ -322,10 +325,9 @@ subroutine tdtrvshape(k,l)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k, l
   integer :: i, j, lr
-  real(dp) :: coll, coll_cutoff, coll_freq, gamm, vel, vpar, vprp
+  real(dp) :: coll, coll_cutoff, gamm, vel, vpar, vprp
 
 !.......................................................................
 !     This routine computes a velocity-space shape function
@@ -367,11 +369,6 @@ subroutine tdtrvshape(k,l)
   return
 end subroutine tdtrvshape
 
-
-
-
-!
-!
 real(dp) function coll_freq(vel,k,lr)
   use const_m
   use input_m
@@ -379,7 +376,6 @@ real(dp) function coll_freq(vel,k,lr)
   use species_m
   use surf_m
   use param_m, only: dp
-  implicit none
   integer :: k, lr
   real(dp) :: vel
   real(dp) :: coll_freq1, coll_freq2, energyev, fmu, fnu_perp1, fnu_perp2, tempev
@@ -403,7 +399,6 @@ real(dp) function coll_freq(vel,k,lr)
     coll_freq=ep100
     return
   endif
-
 
   !SF[2026-12-27] Added 1000., to have temperature in eV.
   lnlambda=24.-log(reden(kelec,lr)**0.5/(temp(kelec,lr)*1000.))
@@ -446,7 +441,6 @@ end function coll_freq
 
 subroutine ryaintorz(npts_in,oldx,oldf,npts,ynewx,ynewf)
   use param_m
-  implicit none
   integer :: npts_in, npts
   integer :: jj, ll
 
@@ -477,7 +471,6 @@ subroutine ryaintorz(npts_in,oldx,oldf,npts,ynewx,ynewf)
   return
 end subroutine ryaintorz
 
-
 subroutine diffus_io(kopt)
   use param_m
   use const_m
@@ -489,10 +482,9 @@ subroutine diffus_io(kopt)
   use solver_m
   use trans_m
   use work_m
-  implicit none
   integer :: kopt
-  integer :: i, istat, iy_file, iymx, j, jx_file, k, l, length_char, ll, lrz_file, &
-    n_d_rr_file, ncvdef2, nwkpack
+  integer :: i, istat, iy_file, iymx, j, jx_file, k, l, ll, lrz_file, n_d_rr_file, &
+    nwkpack
   save
 
 !.......................................................................
@@ -602,7 +594,6 @@ subroutine diffus_io(kopt)
     y_dims(1)=ydim
     y_dims(2)=rdim
 
-
 !     Define variables
 !     Note, the variable IDs (denoted below as vid) are
 !     not saved here in this subroutine; rather, the IDs
@@ -614,70 +605,70 @@ subroutine diffus_io(kopt)
     call ncaptc2(ncid,NCGLOBAL,'title',NCCHAR,length_char(ltitle), &
          ltitle,istatus)
 
-    vid=ncvdef2(ncid,'version',NCCHAR,1,char64dim,istatus)
+    vid=ncvdef2(ncid,'version',NCCHAR,1,[char64dim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,20, &
               'CQL3D version number',istatus)
 
-    vid=ncvdef2(ncid,'mnemonic',NCCHAR,1,char64dim,istatus)
+    vid=ncvdef2(ncid,'mnemonic',NCCHAR,1,[char64dim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,23, &
               'Mnemonic run identifier',istatus)
 
 !  Mesh related quantities
 
-    vid=ncvdef2(ncid,'lrzmax',NCLONG,0,0,istatus)
+    vid=ncvdef2(ncid,'lrzmax',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
                 'Number of radial surfaces',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'rya',NCDOUBLE,1,r0dim,istatus)
+    vid=ncvdef2(ncid,'rya',NCDOUBLE,1,[r0dim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,22, &
                'Normalized radial mesh',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'rpconz',NCDOUBLE,1,r0dim,istatus)
+    vid=ncvdef2(ncid,'rpconz',NCDOUBLE,1,[r0dim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
                'Major radius at outside of flux surface',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,0,istatus)
+    vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                'cms',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'lrz',NCLONG,0,0,istatus)
+    vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
                 'Number of FPd radial surfaces',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'lrindx',NCLONG,1,rdim,istatus)
+    vid=ncvdef2(ncid,'lrindx',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,30, &
                'Radial indices of FPd surfaces',istatus)
 
-    vid=ncvdef2(ncid,'jx',NCLONG,0,0,istatus)
+    vid=ncvdef2(ncid,'jx',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,27, &
                 'momentum-per-mass dimension',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'x',NCDOUBLE,1,xdim,istatus)
+    vid=ncvdef2(ncid,'x',NCDOUBLE,1,[xdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,28, &
                'normalized momentum-per-mass',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,0,istatus)
+    vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
                'velocity (momentum-per-mass) norm',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                          'cms/sec',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,0,istatus)
+    vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,20, &
                          'Energy normalization',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                          'keV',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'iy',NCLONG,0,0,istatus)
+    vid=ncvdef2(ncid,'iy',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
                 'Max pitch angle dimension',istatus)
     call check_err(istatus)
@@ -689,16 +680,16 @@ subroutine diffus_io(kopt)
                'radians',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'iy_',NCLONG,1,rdim,istatus)
+    vid=ncvdef2(ncid,'iy_',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,36, &
                 'Pitch angle dimension at each radius',istatus)
     call check_err(istatus)
 
-    vid=ncvdef2(ncid,'itl',NCLONG,1,rdim,istatus)
+    vid=ncvdef2(ncid,'itl',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
                'lower trapped-passing bndy',istatus)
 
-    vid=ncvdef2(ncid,'itu',NCLONG,1,rdim,istatus)
+    vid=ncvdef2(ncid,'itu',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
                'upper trapped-passing bndy',istatus)
     call check_err(istatus)
@@ -749,8 +740,6 @@ subroutine diffus_io(kopt)
 
   istatus= NF_CLOSE(ncid)
 
-
-
 !.......................................................................
 !  Write data  (assuming prior call with kopt=0)
 !.......................................................................
@@ -763,45 +752,44 @@ subroutine diffus_io(kopt)
 
     istatus= NF_INQ_VARID(ncid,'version',vid)
     ll=length_char(version)
-    call ncvptc2(ncid,vid,1,ll,version,ll,istatus)
+    call ncvptc2(ncid,vid,[1],[ll],version,ll,istatus)
 
     istatus= NF_INQ_VARID(ncid,'mnemonic',vid)
     ll=length_char(mnemonic)
-    call ncvptc2(ncid,vid,1,ll,mnemonic,ll,istatus)
-
+    call ncvptc2(ncid,vid,[1],[ll],mnemonic,ll,istatus)
 
     istatus= NF_INQ_VARID(ncid,'lrzmax',vid)
-    call ncvpt_int2(ncid,vid,1,1,lrzmax,istatus)
+    call ncvpt_int2(ncid,vid,[1],[1],[lrzmax],istatus)
 
     istatus= NF_INQ_VARID(ncid,'rya',vid)
-    call ncvpt_doubl2(ncid,vid,1,lrzmax,rya(1),istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rya(1),istatus)
 
     istatus= NF_INQ_VARID(ncid,'rpconz',vid)
-    call ncvpt_doubl2(ncid,vid,1,lrzmax,rpconz(1),istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rpconz(1),istatus)
 
     istatus= NF_INQ_VARID(ncid,'rhomax',vid)
-    call ncvpt_doubl2(ncid,vid,1,1,rhomax,istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
     istatus= NF_INQ_VARID(ncid,'lrz',vid)
-    call ncvpt_int2(ncid,vid,1,1,lrz,istatus)
+    call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
     istatus= NF_INQ_VARID(ncid,'lrindx',vid)
-    call ncvpt_int2(ncid,vid,1,lrz,lrindx(1),istatus)
+    call ncvpt_int2(ncid,vid,[1],[lrz],lrindx(1),istatus)
 
     istatus= NF_INQ_VARID(ncid,'jx',vid)
-    call ncvpt_int2(ncid,vid,1,1,jx,istatus)
+    call ncvpt_int2(ncid,vid,[1],[1],[jx],istatus)
 
     istatus= NF_INQ_VARID(ncid,'x',vid)
-    call ncvpt_doubl2(ncid,vid,1,jx,x,istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
     istatus= NF_INQ_VARID(ncid,'vnorm',vid)
-    call ncvpt_doubl2(ncid,vid,1,1,vnorm,istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
     istatus= NF_INQ_VARID(ncid,'enorm',vid)
-    call ncvpt_doubl2(ncid,vid,1,1,enorm,istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
     istatus= NF_INQ_VARID(ncid,'iy',vid)
-    call ncvpt_int2(ncid,vid,1,1,iymax,istatus)
+    call ncvpt_int2(ncid,vid,[1],[1],[iymax],istatus)
 
     if (iy*lrors > iyjx2) stop 'netcdfrf:  Need to set jx>lrza'
     call pack21(y,1,iy,1,lrors,tem1,iymax,lrors)
@@ -809,13 +797,13 @@ subroutine diffus_io(kopt)
     call ncvpt_doubl2(ncid,vid,start1,y_count,tem1,istatus)
 
     istatus= NF_INQ_VARID(ncid,'iy_',vid)
-    call ncvpt_int2(ncid,vid,1,lrz,iy_,istatus)
+    call ncvpt_int2(ncid,vid,[1],[lrz],iy_,istatus)
 
     istatus= NF_INQ_VARID(ncid,'itl',vid)
-    call ncvpt_int2(ncid,vid,1,lrz,itl_,istatus)
+    call ncvpt_int2(ncid,vid,[1],[lrz],itl_,istatus)
 
     istatus= NF_INQ_VARID(ncid,'itu',vid)
-    call ncvpt_int2(ncid,vid,1,lrz,itu_,istatus)
+    call ncvpt_int2(ncid,vid,[1],[lrz],itu_,istatus)
 
 !  n_d_rr is the number of diffused general species
     if (n_d_rr == 1) then
@@ -1018,15 +1006,13 @@ subroutine diffus_io(kopt)
 
   return
 end subroutine diffus_io
-!
-!
+
 real(dp) function difus_io_scale(k,iopt)
   use const_m
   use input_m
   use mesh_m
   use surf_m
   use param_m, only: dp
-  implicit none
   integer :: k, iopt
   integer :: itme, itme1, jtm
 
@@ -1082,3 +1068,5 @@ real(dp) function difus_io_scale(k,iopt)
   return
 
 end function difus_io_scale
+
+end module tdtrdfus_mod

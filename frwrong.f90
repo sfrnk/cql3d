@@ -1,10 +1,14 @@
-!
-!
+module frwrong_mod
+  implicit none
+  private
+  public :: frwrong
+
+contains
+
 subroutine frwrong(kerr)
   use mesh_m
   use surf_m
   use mpi_m
-  implicit none
   integer :: kerr
 
 ! print error messages - on mpirank.eq.0 only
@@ -28,4 +32,6 @@ subroutine frwrong(kerr)
 10050 format("subroutine freyasou - luf failure i.gt.iy")
 10990 format( "fr module-unspecified")
   stop 'frwrong:' ! stop at all MPI cores
-end
+end subroutine frwrong
+
+end module frwrong_mod

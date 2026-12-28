@@ -1,8 +1,12 @@
-!
-!
+module impnorm_mod
+  implicit none
+  private
+  public :: impnorm
+
+contains
+
 subroutine impnorm(xnorm,a,rhs,nn)
   use param_m, only: dp
-  implicit none
   integer :: nn
   real(dp) :: xnorm, rhs
   integer :: i
@@ -26,4 +30,6 @@ subroutine impnorm(xnorm,a,rhs,nn)
   endif
 
   return
-end
+end subroutine impnorm
+
+end module impnorm_mod

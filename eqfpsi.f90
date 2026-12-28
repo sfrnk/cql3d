@@ -1,5 +1,11 @@
-!
-!
+module eqfpsi_mod
+  use eqwrng_mod, only: eqwrng
+  implicit none
+  private
+  public :: eqfpsi, eqppsi
+
+contains
+
 subroutine eqfpsi(psval,fpsi__,fppsi__)
   use input_m
   use mesh_m
@@ -7,7 +13,6 @@ subroutine eqfpsi(psval,fpsi__,fppsi__)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   real(dp) :: psval, fpsi__, fppsi__
   character(8) :: eqmirror
 
@@ -47,11 +52,8 @@ subroutine eqfpsi(psval,fpsi__,fppsi__)
     fppsi__=tab(2)
   endif
   return
-end
+end subroutine eqfpsi
 
-
-!
-!
 subroutine eqppsi(psval,ppsi__,pppsi__)
   use input_m
   use mesh_m
@@ -59,7 +61,6 @@ subroutine eqppsi(psval,ppsi__,pppsi__)
   use equil_m
   use work_m
   use param_m, only: dp
-  implicit none
   real(dp) :: psval, ppsi__, pppsi__
   character(8) :: eqmirror
 
@@ -92,4 +93,6 @@ subroutine eqppsi(psval,ppsi__,pppsi__)
     pppsi__=tab(2)
   endif
   return
-end
+end subroutine eqppsi
+
+end module eqfpsi_mod

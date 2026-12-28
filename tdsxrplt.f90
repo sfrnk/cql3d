@@ -1,11 +1,16 @@
-!
-!
+module tdsxrplt_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: tdsxrplt, tdsxrvw
+
+contains
+
 subroutine tdsxrplt(en,eflux,nen,nenaa, &
                     efluxt,nv,inegsxr,softxry,npa_diag,lnwidth)
 !Can be called by NPA or SXR routines
   use param_m
   use mpi_m
-  implicit none
   integer :: nen, nenaa, nv, lnwidth
   integer :: in, j, kmax, kmin, nn
   real(dp) :: decades, em100, ep100, fmax, fmax1, fmin, fmin1
@@ -53,7 +58,6 @@ subroutine tdsxrplt(en,eflux,nen,nenaa, &
     write(*,*)'tdsxrplt: All sightlines missed plasma. Skip plots.'
     return
   endif
-
 
   if (fmin == fmax) fmin=.9*fmax-1.e-20
   decades=6.1
@@ -134,8 +138,7 @@ end subroutine tdsxrplt
 
 !=======================================================================
 !=======================================================================
-!
-!
+
 subroutine tdsxrvw(tempp4,tempp5,tempp6)
   use input_m
   use mesh_m
@@ -144,7 +147,6 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
   use mpi_m
   use sxr_m
   use param_m, only: dp, sp
-  implicit none
   integer :: iistep, ilim, istat, j, l, ncontr_, nn
 
   character(8) :: pltsxrvw
@@ -161,7 +163,6 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
   allocate(rrtab1(iyjx),STAT=istat)
   allocate(rrtab2(iyjx),STAT=istat)
 
-
 !..................................................................
 !     This routine plots out the contours (flux surfaces) in a
 !     poloidal plane, and overplots the SXR view cords.
@@ -172,7 +173,6 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
 
   pltsxrvw="enabled"
   if (pltsxrvw == "disabled") return
-
 
   CALL PGPAGE
 
@@ -276,3 +276,5 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
 
   return
 end subroutine tdsxrvw
+
+end module tdsxrplt_mod

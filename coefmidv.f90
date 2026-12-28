@@ -1,5 +1,11 @@
-!
-!
+module coefmidv_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: coefmidv
+
+contains
+
 subroutine coefmidv(c,nn)
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine coefmidv(c,nn)
   use solver_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: nn
   integer :: i, j
   save
@@ -134,4 +139,6 @@ subroutine coefmidv(c,nn)
   call bcast(temp1(0,0),zero,iyjx2)
 
   return
-end
+end subroutine coefmidv
+
+end module coefmidv_mod

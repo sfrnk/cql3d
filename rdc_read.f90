@@ -1,5 +1,10 @@
-!
-!
+module rdc_read_mod
+  implicit none
+  private
+  public :: rdc_read
+
+contains
+
 subroutine rdc_read(iunit,a,n,ierr)
 !
 !     Reads a(1:n) from the current position of the text file open on
@@ -13,7 +18,6 @@ subroutine rdc_read(iunit,a,n,ierr)
 !     !SF[2026-12-27]
 !
   use param_m, only: dp, i8
-  implicit none
   integer :: iunit,ierr
   integer(i8) :: n
   real(dp) :: a(n)
@@ -145,4 +149,6 @@ subroutine rdc_read(iunit,a,n,ierr)
 900 continue
   close(iu2)
   return
-end
+end subroutine rdc_read
+
+end module rdc_read_mod

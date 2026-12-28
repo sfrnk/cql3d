@@ -1,5 +1,10 @@
-!
-!
+module wpmshchk_mod
+  implicit none
+  private
+  public :: wpmshchk
+
+contains
+
 subroutine wpmshchk
   use const_m
   use input_m
@@ -9,7 +14,6 @@ subroutine wpmshchk
   use solver_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, l
   real(dp) :: zsum0, zsum1, zsums, zzdyh
 
@@ -18,7 +22,6 @@ subroutine wpmshchk
 !.......................................................................
 
   return
-
 
 !.......................................................................
 !l    1. compare sin(th)dth with Bdmu
@@ -120,4 +123,6 @@ subroutine wpmshchk
   if (ls <= 10) stop 'wpmshchk: Need to set ls>10'
 
 999 return
-end
+end subroutine wpmshchk
+
+end module wpmshchk_mod

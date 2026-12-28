@@ -1,3 +1,12 @@
+module urfbplt_mod
+  use bcast_mod, only: bcast
+  use pltcont_mod, only: pltcont
+  implicit none
+  private
+  public :: urfbplt
+
+contains
+
 subroutine urfbplt
   use param_m
   use const_m
@@ -8,7 +17,6 @@ subroutine urfbplt
   use plot_m
   use urf_m
   use work_m
-  implicit none
   integer :: i, iiplt3d, itype, j, k, krf
   save
 
@@ -22,7 +30,6 @@ subroutine urfbplt
   real(sp) :: R410=10.,R411=11.,R412=12.,R413=13.
 
   data pltovlp /'enabled'/
-
 
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
@@ -116,4 +123,6 @@ subroutine urfbplt
 692 format("Max value for this surface/mode:",e13.3)
 693 format("Species k=",i1)
   return
-end
+end subroutine urfbplt
+
+end module urfbplt_mod

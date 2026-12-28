@@ -1,8 +1,12 @@
-!
-!
+module urfwr0c_mod
+  implicit none
+  private
+  public :: urfwr0c
+
+contains
+
 subroutine urfwr0c(x,nrayelt,nray,nrayelts)
   use param_m, only: dp
-  implicit none
   integer :: nray, nrayelts
   integer :: iray, is
   real(dp) :: deps, z16i, z16r, zero
@@ -36,4 +40,6 @@ subroutine urfwr0c(x,nrayelt,nray,nrayelts)
   end do
 
   return
-end
+end subroutine urfwr0c
+
+end module urfwr0c_mod

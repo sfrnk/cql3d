@@ -1,5 +1,10 @@
-!
-!
+module restvty_mod
+  implicit none
+  private
+  public :: restvty
+
+contains
+
 subroutine restvty
   use const_m
   use input_m
@@ -11,9 +16,7 @@ subroutine restvty
   use equil_m
   use solver_m
   use param_m, only: dp
-  implicit none
   real(dp) :: resistlo
-
 
 !..................................................................
 !     Routine computes resistivity and related quantities
@@ -109,7 +112,6 @@ subroutine restvty
     endif
   endif !if (abs(currm(kelec,l_)) .gt. 1.e-10)
 
-
   rovsloc(l_)=resistlo/(sptzr(l_)+em90)  !CQLP only
 
 !..................................................................
@@ -148,4 +150,6 @@ subroutine restvty
   endif
 !
   return
-end
+end subroutine restvty
+
+end module restvty_mod

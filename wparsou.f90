@@ -1,5 +1,11 @@
-!
-!
+module wparsou_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: wparsou
+
+contains
+
 subroutine wparsou
   use const_m
   use input_m
@@ -10,7 +16,6 @@ subroutine wparsou
   use source_m
   use trans_m
   use param_m, only: dp
-  implicit none
   integer :: i, ief, ii, iief, iieff, il1, il12, il2, im1t1m2, imend, imshft1, &
     imshft2, imstrt, ip1t1m2, ipend, ipshft1, ipshft2, ipstrt, j, k, l, l1, l12, l2, &
     ll
@@ -314,4 +319,6 @@ subroutine wparsou
   end do
 
   return
-end
+end subroutine wparsou
+
+end module wparsou_mod

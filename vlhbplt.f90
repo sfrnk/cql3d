@@ -1,3 +1,12 @@
+module vlhbplt_mod
+  use bcast_mod, only: bcast
+  use pltcont_mod, only: pltcont
+  implicit none
+  private
+  public :: vlhbplt
+
+contains
+
 subroutine vlhbplt
   use const_m
   use input_m
@@ -8,7 +17,6 @@ subroutine vlhbplt
   use urf_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, itype, j, k
   real(dp) :: rovr0, vmax, vmin, vpar11dv, vpar21dv, vpmax, vpmin, xvpr
 
@@ -24,7 +32,6 @@ subroutine vlhbplt
   data pltvlhb /'enabled'/
   data pltovlp /'enabled'/
 
-
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
@@ -32,7 +39,6 @@ subroutine vlhbplt
   if (pltvlhb /= "enabled") return
   if (pltovlp == "enabled".and. mrfn > 1) then
     call bcast(temp1(0,0),zero,iyjx2)  !temp1(0:iyp1,0:jxp1)
-
 
     do k=1,mrfn
       do j=1,jx
@@ -79,7 +85,6 @@ subroutine vlhbplt
     vpar21dv=vmin/vth(1,lr_)
     vpar11dv=vmax/vth(1,lr_)
 
-
     do  j=1,jx
       do  i=1,iy
         temp1(i,j)=cqlb(i,j,indxlr_,k)
@@ -99,4 +104,6 @@ subroutine vlhbplt
 661 format("vpar21/vth=",1pe15.7,"   vpar11/vth=",1pe15.7)
 
   return
-end
+end subroutine vlhbplt
+
+end module vlhbplt_mod

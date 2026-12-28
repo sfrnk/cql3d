@@ -1,5 +1,17 @@
-!
-!
+module eqorbit_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  use eqfpsi_mod, only: eqfpsi
+  use eqjac_mod, only: eqjac
+  use eqrhs_mod, only: eqrhs
+  use eqwrng_mod, only: eqwrng
+  use exlin_mod, only: exlin
+  implicit none
+  private
+  public :: eqorbit
+
+contains
+
 subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   use param_m
   use const_m
@@ -9,14 +21,12 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   use equil_m
   use mpi_m
   use work_m
-  implicit none
   real(dp) :: epsicon_
   integer :: i, iless, imore, iopt, istat, istop, itask, iter, itol, ivalue, iwarn, l, &
     lbad, liw, lpi2, lrw, mf, neq, nn
   real(dp) :: a, az, bpoltst, bval, delz, des_new, dpsidr, dpsidz, drdsl, drdsu, &
-    drdsval, epsitst, err, es_min_, exlin, psi1, psi2, qsafty, rad, rcon, s, sl, sout, &
-    su, sval, terp2, xrat, zfrst, zmag_nn, zmaxd2, zmaxtst, zpcom_, zrat, zratio, &
-    zstep
+    drdsval, epsitst, err, es_min_, psi1, psi2, qsafty, rad, rcon, s, sl, sout, su, &
+    sval, terp2, xrat, zfrst, zmag_nn, zmaxd2, zmaxtst, zpcom_, zrat, zratio, zstep
   save
 
   real(dp) :: slrz(2), rwork(80)
@@ -35,8 +45,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   real(dp), pointer :: d2bpsi_(:), d2solr_(:), d2solz_(:)
   real(dp), pointer :: es_new(:), bpsi_new(:), solr_new(:), solz_new(:)
 
-  external eqrhs, eqjac
-
   data iwarn/0/
 
 !................................................................
@@ -47,7 +55,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
 !     "Orbit" equations are following along the B-field, and the
 !     R,Z values of the flux surface are traced out.
 !..................................................................
-
 
 !     Setup temp storage for non-updown-symm case
   if (eqsym == "none") then
@@ -74,7 +81,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     if (istat /= 0)  STOP 'eqorbit allocate problem'
     call bcast(solz_new,zero,SIZE(solz_new))
   endif
-
 
   if(kopt == 1) then
   !YuP[2020-06-30] Added kopt=2, which allows tracing surface
@@ -324,7 +330,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     if (iter > 10) call eqwrng(3)
     go to 30
 
-
 !..................................................................
 !     If calculation is not finished, do the next step..
 !..................................................................
@@ -391,7 +396,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     solz_(lorbit_-1)= solz_(lorbit_)
     lorbit_= lorbit_-1 ! Less one point.
   endif
-
 
 !..................................................................
 !     Compute bpsi_(nn)=B(es_(nn))/B(0.) and thtpol_(nn), the poloidal
@@ -460,7 +464,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
       bpsi_(l)=bval/bmidplne_
     endif
 
-
     if(eqsym /= 'none')then ! only for half-surface tracing:
 !.......................................................................
 !     CQL3D cannot handle multiple wells. If this happens - such as
@@ -498,7 +501,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     if (thtpol_(l) > pi*.5 .and. thtpol_(l-1) < pi*.5) lpi2=l
 
   end do ! l
-
 
   if (eqsym /= "none") then
     thtpol_(lorbit_)=pi
@@ -735,7 +737,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     lorbit_=lorbit_ + 1
     zmax_=es_(lorbit_)
 
-
     !YuP[2015/05/03] Another adjustment:
     ! a very persistent bad point (lorbit_-1)
     if( bpsi_(lorbit_-1) <= bpsi_(lorbit_) ) then
@@ -747,7 +748,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     endif
 
   endif  ! On eqsym
-
 
 !..................................................................
 !     Determine bpol and btor at poloidal angle=90 deg (R=rmag)
@@ -769,4 +769,6 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   endif
 
   return
-end
+end subroutine eqorbit
+
+end module eqorbit_mod

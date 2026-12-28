@@ -1,7 +1,13 @@
+module zfreya_mod
+  implicit none
+  private
+  public :: freyorb, inject1, inject_old, izone_psi, logint, nbsgxn, pfit, random_my, &
+    rotate, setrz, sorspt1
+
+contains
 
 subroutine chek(x,xmin,xmax,imin,imax,ick)
   use param_m, only: dp
-  implicit none
   integer :: imin, imax, ick
   real(dp) :: x, xmin, xmax
   ick = 0
@@ -16,19 +22,18 @@ subroutine chek(x,xmin,xmax,imin,imax,ick)
 end subroutine chek
 
 !Kinsey substituted crsecs version below (from onetwo)
-!
+
 subroutine crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam,zne, &
                   zni,zte,zzi,dtemax,dnemax,dzemax, &
                   sgvxne,sgxn,sgxnmi,ibstart) !for iexcit.le.0 only
 !YuP: subr.crsecs might have bugs in sgxn() array usage.
-!
+
 !     This subroutine calculates charge exchange, proton ionization, and
 !     electron ionization cross sections from the fitted results of
 !     freeman and jones, clm-r137, culham (1974).
 !
   use param_m
   use mpi_m
-  implicit none
   integer :: iexcit, mfm1, ibstart
   real(dp) :: dtemax, dnemax, dzemax
   integer :: i, ib, if7, ii, index, ion, j
@@ -203,14 +208,12 @@ subroutine crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam,zne, &
 !
   return
 end subroutine crsecs
-!
-!
+
 subroutine freyorb(atw, codeid, drutpi, drini, droti, &
   ic, iskip, izi, mfm1, norb, pinsid, potsid, pzone, &
   rinsid, rotsid, rzone, ri, zetai, v, zi, &
   ipass, iaxis, ier, izp, wid, wt, zeta,angmtp)
   use param_m, only: dp
-  implicit none
   integer :: ic, iskip, izi, mfm1, norb, ipass, iaxis, ier, izp
   real(dp) :: atw, drutpi, drini, droti, pzone, rzone, ri, zetai, v, zi, wid
   integer :: i, itm, itp, izm, nout
@@ -218,7 +221,7 @@ subroutine freyorb(atw, codeid, drutpi, drini, droti, &
     psii, psim, psip, psit, ra, rm, rmajor, rp, rt, wtm, wtp, wtx, xmass, xmassp, xzm, &
     xzp, zdif, zero, zetam, zetap, zetax, zetax2
   save
-!
+
 !     This subroutine calculates the following orbit parameters for a
 !     fast ion:
 !     ipass : 1, particle is passing
@@ -426,17 +429,15 @@ subroutine freyorb(atw, codeid, drutpi, drini, droti, &
 1020 format(i6,2i3,f12.4,2f12.2,e12.3,2(f12.2,a1,e11.3),5i4)
 1030 format(' wt',f9.4,9f12.4/(10f12.4))
 1040 format(' zeta',f7.4,9f12.4/(10f12.4))
-end
-!
-!
+end subroutine freyorb
+
 subroutine inter(dxi,iroot,nxm1,x0,ytab,x,y)
   use param_m, only: dp
-  implicit none
   integer :: iroot, nxm1
   real(dp) :: dxi, x0, x, y
   integer :: i
   real(dp) :: wt, xtab, xx
-!
+
 !     this subroutine performs a fast linear interpolation (or extrapo-
 !     lation) for y vs. x for either of two cases:
 !     1.  if iroot.eq.0, then x is uniformly spaced with
@@ -454,12 +455,10 @@ subroutine inter(dxi,iroot,nxm1,x0,ytab,x,y)
   wt = xx - i
   y  = (1.-wt)*ytab(i) + wt*ytab(i+1)
   return
-end
-!
-!
+end subroutine inter
+
 subroutine itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,r,fcap)
   use param_m, only: dp
-  implicit none
   integer :: mfm1
   real(dp) :: c1, c2, c3, drtabi, psival, rmajor, r, fcap
   real(dp) :: ptab(*)
@@ -468,12 +467,10 @@ subroutine itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,r,fcap)
   fcap = r**2 - c1*r - c2**2*psival**2 - 2.*c2*c3*psival - c3**2
   fcap = fcap/r
   return
-end
-!
-!
+end subroutine itorb
+
 subroutine logint(x,y)
   use param_m, only: dp
-  implicit none
   real(dp) :: x, y
   integer :: i0, im, ip, mdat, mdatm
   real(dp) :: d0, d0m, d0p, dm, dm0, dmp, dp0, dpm, dxp, fac0, facm, facp, ylog, &
@@ -517,15 +514,13 @@ subroutine logint(x,y)
   y=exp(ylog)
 !cc
   return
-end
-!
-!
+end subroutine logint
+
 subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
   use mpi_m
 !YuP[2021-01-12] Commented lines related to output dfdx,dfdy.
 ! All calls to this subroutine do not need such output.
   use param_m, only: dp
-  implicit none
 !yup/was      dimension p(nx,*),x(*),y(*)
   real(dp) :: p(4,4),x(4),y(4) !YuP[2018-01-24] Only 4 points are used
   integer :: nx
@@ -610,14 +605,12 @@ subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
 
   return
 end subroutine pfit
-!
-!
+
 real(dp) function ranorm(iseed)
   use param_m, only: dp
-  implicit none
   integer :: iseed
   integer :: i
-  real(dp) :: a, random_my, seed0, y
+  real(dp) :: a, seed0, y
   save
 !     generate one normal (0,1) pseudo random number using a method
 !     based on central limit theorem and power residue method
@@ -646,15 +639,13 @@ real(dp) function ranorm(iseed)
   ranorm=(a-0.5*k)/rtkd12
   return
 end function ranorm
-!
-!
+
 subroutine rotate(naptr, iatype, aheigh, awidth, alen, bhofset, &
   bvofset, cangv, cangh, ib, isourc, &
   costp, sintp, costpp, sintpp, blenp, &
   nsourc, sangv, sangh, rpivot, zpivot, &
   mlost, x0, y0, z0, vx0, vy0, vz0)
   use param_m, only: dp
-  implicit none
   integer :: naptr, ib, isourc, nsourc, mlost
   real(dp) :: x0, y0, z0, vx0, vy0, vz0
   integer :: i, iap
@@ -822,15 +813,13 @@ subroutine rotate(naptr, iatype, aheigh, awidth, alen, bhofset, &
   z0 = z0 + zpivot(ib)
 !cc
   return
-end
-!
-!
+end subroutine rotate
+
 subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
   ,pertf,trans,iprint &
   ,c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor)
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: imin, imax, ifail, maxit, iprint, mfm1
   real(dp) :: xa, xb, xmin, xmax, toler, pertf, trans, c1, c2, c3, drtabi, psival, &
     rmajor
@@ -840,7 +829,7 @@ subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
 !
 !
 !*****************************************************************
-!
+
 !**   subroutine for scalar iteration.
 !     scalit is a non-subscripted simplification of vectit, a more
 !     general code for iteration with vectors.
@@ -894,7 +883,7 @@ subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
 !     fortran name        description
 !
 !     chek      -  checks to see if a given x is between xmax and xmin.
-!
+
 !     itorb     -  a user-supplied external subroutine that defines
 !     the basic uncorrected iteration. given x, calculates
 !
@@ -1030,12 +1019,10 @@ subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
 !
 !*    ** go back and do another iteration cycle
   go to 200
-end
-!
-!
+end subroutine scalit
+
 subroutine setrz(ndim,rmin,rmax,zmin,zmax,dr,dz,nr,nz)
   use param_m, only: dp
-  implicit none
   integer :: nr, nz
   real(dp) :: rmin, rmax, zmin, zmax, dr, dz
 !-----------------------------------------------------------------------
@@ -1049,11 +1036,11 @@ subroutine setrz(ndim,rmin,rmax,zmin,zmax,dr,dz,nr,nz)
   dr=(rmax-rmin)/(nr-1)
   dz=(zmax-zmin)/(nz-1)
   return
-end
+end subroutine setrz
 !
 !
 !BH130915:  Kinsey replaces sorspt with sorspt1
-!
+
 subroutine sorspt1(nbshape,bheigh,bwidth,bhfoc,bvfoc, &
                   bhdiv,bvdiv,ib,ie,isourc,nsourc,sfrac1,vbeam, &
                   x0,y0,z0,vx0,vy0,vz0)
@@ -1064,11 +1051,9 @@ subroutine sorspt1(nbshape,bheigh,bwidth,bhfoc,bvfoc, &
 !    x-direction perp to the source along the source centerline.
 !
   use param_m
-  implicit none
   integer :: ib, ie, isourc
   real(dp) :: x0, y0, z0, vx0, vy0, vz0
-  real(dp) :: pio180, random_my, ranorm, rt2, seed0, thy, thz, vdx, vdy, vdz, vsqrt, &
-    zsqu
+  real(dp) :: pio180, rt2, seed0, thy, thz, vdx, vdy, vdz, vsqrt, zsqu
 !
   integer :: nsourc
   real(dp) :: bheigh(kb), bwidth(kb), bhfoc(kb), bvfoc(kb), &
@@ -1137,13 +1122,11 @@ subroutine sorspt1(nbshape,bheigh,bwidth,bhfoc,bvfoc, &
 !
   return
 end subroutine sorspt1
-!
-!
+
 subroutine timtor(rin, rmax, x0, y0, z0, vx0, vy0, vz0, &
   zmin, zmax, tenter, texit)
   use param_m, only: dp
-  implicit none
-!
+
 !     This subroutine calculates the times for a particle to enter and
 !     exit a toroidal box surrounding the plasma starting from the
 !     point (x0,y0,z0) and moving with velocity (vx0,vy0,vz0).
@@ -1252,7 +1235,6 @@ real(dp) function RANDOM_my(seed)
 !     will get the ensuing RNs in a sequence.
 !
   use param_m, only: dp
-  implicit none
 !
   save         saved_seed
   real(dp) :: seed, saved_seed, &
@@ -1263,8 +1245,8 @@ real(dp) function RANDOM_my(seed)
   saved_seed = MOD (16807.0d0*saved_seed, big_minus_1)
   RANDOM_my  = saved_seed / big
   return
-!
-end
+
+end function random_my
 
 !.......................................................................
 !BH130915:  Rest of this file down through spline_12 subroutine are
@@ -1282,13 +1264,12 @@ subroutine inject_old (atw,codeid,drutpi,droti,dri,dzi,elongi, &
 !     of sub. inject to be used when crsecs (iexcit=0) is used.
 !
   use param_m
-  implicit none
   integer :: ib, ie, mfm1, mim1, mjm1, newpar, izone
   real(dp) :: drutpi, droti, dri, dzi, elongi, psiax, rmajor, x0, y0, z0, vx0, vy0, &
     vz0, pzone, rzone, rpos, xpos, ypos, zpos
-  integer :: i, index, isol, izone_psi, j
-  real(dp) :: area1, area2, area3, area4, dfac, dum, psix, ptest, random_my, rzone2, &
-    seed0, tenter, texit, tstep, tt
+  integer :: i, index, isol, j
+  real(dp) :: area1, area2, area3, area4, dfac, dum, psix, ptest, rzone2, seed0, &
+    tenter, texit, tstep, tt
   real(dp) :: psi(ki,kj), sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb), &
        r(ki), z(kj), vbeam(ke,kb)
   real(dp) :: atw(kion), rin, rmax, zax, zmin, zmax
@@ -1391,7 +1372,6 @@ subroutine inject_old (atw,codeid,drutpi,droti,dri,dzi,elongi, &
   return
 end subroutine inject_old
 
-
 subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
                    elongi,ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1, &
                    mjm1,nebin,newpar,nout,psiax,psi,r,rmajor,rin, &
@@ -1402,7 +1382,6 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
   use mpi_m
 !
   use param_m, only: dp
-  implicit none
 !
 ! ----------------------------------------------------------------------
 !  This subroutine follows the particle from the pivot point into,
@@ -1417,7 +1396,6 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
   integer :: nebin !IN  nebin==ne_tk in cqlinput
   integer :: nout !IN
   integer :: izone !OUT
-  integer :: izone_psi !external func
   real(dp) :: x0,y0,z0,vx0,vy0,vz0 !IN/OUT
   real(dp) :: dzi,dri,psiax,droti !IN
   real(dp) :: debin !IN debin==de_tk in cqlinput
@@ -1472,8 +1450,6 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
   data kevperg /6.2415064d+08/
 !
   real(dp) :: wk_r(4),wk_z(4), wk_p(4,4)
-
-  real(dp) :: amaxaf,random_my !external func
 
 !     the following assumes that data from previous
 !     particle is saved. this ok only if passed through
@@ -1588,7 +1564,6 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
     sgxnmi(ie,ib) = 1.0 / xnorm
   end if ! nebin.ne.0
 
-
 ! ----------------------------------------------------------------------
 ! inject neutral into plasma
 ! ----------------------------------------------------------------------
@@ -1699,7 +1674,7 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
     vrel2 = vbeam(ie,ib)**2 + usq - 2.0*vdotu
     eova  = 0.5 * xmassp*vrel2*kevperg
     eova  = ABS (eova)
-    call getsgxn (eova, izone, 1, ktk, ib, ie, sgxn, nebin, & !tor.rot.case
+    call getsgxn ([eova], [izone], 1, ktk, ib, ie, sgxn, nebin, & !tor.rot.case
                   debin, kbe, ksge, kz, nout, sgxnloc)
   else ! nebin==ne_tk=0
     index      = ke*(ib-1) + ie
@@ -1721,18 +1696,16 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
           '         maximum number of grid elements exceeded' / &
           '         increasing ds1 to ', e10.3, ' cm')
   return
-!
+
 end subroutine inject1
 
-!
-!
 subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
                    nion,atw_beam,atw,ebkev,ebfac,ibion,vbeam, &
                    zne,zni,zte,zti,zzi,debin,dtemax,dnemax,dzemax, &
                    hxfrac,sgxn,sgxnmi,ibstart)
 !
 ! ----------------------------------------------------------------------
-!
+
 !  this subroutine calculates the neutral beam attenuation array, sgxn.
 !
 !     input:
@@ -1804,12 +1777,10 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
 !
   use param_m
   use mpi_m
-  implicit none
   integer :: iexcit, nebin, nimp, ibstart
   real(dp) :: debin, dtemax, dnemax, dzemax
   integer :: i, ib, ie, ihxerr, ind, istart, j, k, kk, ncrt, nout, nouthx
-  real(dp) :: bperp, ebin, ebmax, eova, fsgxncx, fsgxne, fsgxni, hexfrac, rmfp, teev, &
-    tiev, vbin
+  real(dp) :: bperp, ebin, ebmax, eova, hexfrac, rmfp, teev, tiev, vbin
 !
 !
   integer, parameter :: ksrc = 3
@@ -2070,19 +2041,18 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
         !YuP: Same label for different loops - ok?
 
   endif !nebin
-!
+
 1000 format (' subroutine NBSGXN reports a HEXNB return code of ', i5)
 1010 format (' ERROR: execution terminated - file "coronb" not found')
 !
   return
-!
-end subroutine NBSGXN
+
+end subroutine nbsgxn
 
 !=======================================================================
 real(dp) function fsgxncx (atw, e, zni)
 !
   use param_m, only: dp
-  implicit none
   real(dp) :: atw, e, zni
   real(dp) :: aloge, sigcx
 !
@@ -2111,7 +2081,6 @@ end function fsgxncx
 real(dp) function fsgxne (vb, te, zne)
 !
   use param_m, only: dp
-  implicit none
   real(dp) :: vb, te, zne
   real(dp) :: alogt, expo
 !
@@ -2138,13 +2107,12 @@ real(dp) function fsgxne (vb, te, zne)
             + cfione(1)
   fsgxne = EXP (expo) * zne / vb
   return
-!
-end
-!
+
+end function fsgxne
+
 real(dp) function fsgxni (atw, eova, zni, zzi)
 !
   use param_m, only: dp
-  implicit none
   real(dp) :: atw, eova, zni, zzi
   real(dp) :: aloge, ekev, expo, sigi
 !
@@ -2186,20 +2154,18 @@ real(dp) function fsgxni (atw, eova, zni, zzi)
                 (1.0 - EXP (-ekev/(32.0*zzi)))
   endif
   return
-!
-end
-!
-!
+
+end function fsgxni
+
 subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
                     debin, kbe, ksge, kz, nout, sgxnloc)
 !Only for nebin.ne.0 (Tor. rot. case)
 !
   use param_m, only: dp
-  implicit none
   integer :: ns, ktk, ib, ie, nbins, kbe, ksge, kz, nout
   real(dp) :: debin
-  integer :: i, ibin, ind, maxaf, ncrt
-  real(dp) :: amaxaf, emax
+  integer :: i, ibin, ind, ncrt
+  real(dp) :: emax
 !
 ! ----------------------------------------------------------------------
 ! this subroutine locates n*sigma in the lookup table, sgxn
@@ -2317,17 +2283,15 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
     ' ONETWO will be terminated to avoid further problems.')
 !
   return
-!
+
 end subroutine getsgxn
-!
-!
+
 subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
                      ebkev,ebfac,ibion,nebin,vbeam,zne,zni,zte, &
                      zti0,zzi,debin,sgxn,sgxnmi,atw_beam,ibstart)
 !
   use param_m
   use mpi_m
-  implicit none
   integer :: nimp, ibion, nebin, ibstart
   integer :: i, ib, ie, ierr, ind, init, izbm, j, jreff, k, ncrt, nout
   real(dp) :: atwb, ebin, ebmax, ecol, sgold, sgxnscale, tiev
@@ -2711,8 +2675,7 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
 !
   return
 end subroutine adassgxn
-!
-!
+
 subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
                     concbe,concb,concc,concn,conco,concne, &
                     qrat,ierr)
@@ -2788,7 +2751,6 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
 !
   use mpi_m
   use param_m, only: dp
-  implicit none
 
 !
 ! ipass : file read switch.  Reread files if beam species has changed
@@ -2827,7 +2789,6 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
   real(dp) :: zeff  !IN
   real(dp) :: zeff8 !local
   integer :: ncrt,nout,ierror,nunadas !local
-  integer :: LENGTH ! integer function
   real(dp) :: conche, concbe, concb, concc, concn, conco, concne
   integer :: ierr
   integer, parameter :: nsp = 8  ! 8 different ion species available
@@ -2840,7 +2801,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
   integer :: isp, z(nsp), neb(nsp), ndens(nsp), ntemp(nsp), i, j, k
   real(dp) :: eb(maxe,nsp), dens(maxn,nsp), temp(maxt,nsp)
   real(dp) :: tref(nsp), ebref(nsp), denref(nsp), svref(nsp)
-  real(dp) :: sven(maxe,maxn,nsp), svt(maxt,nsp), seval
+  real(dp) :: sven(maxe,maxn,nsp), svt(maxt,nsp)
   character(80) :: line
   data       z /1, 2, 4, 5, 6, 7, 8, 10/
 !
@@ -3149,15 +3110,14 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
 !
   return
 end subroutine adasqh6
-!
-!
+
 subroutine nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
                     ebfac,ibion,vbeam,zne,zni,zte,zzi,debin, &
                     sgxn,sgxnmi,atw_beam,ibstart)
 !
 !
 ! ----------------------------------------------------------------------
-!
+
 !     This subroutine calculates the neutral beam attenuation array sgxn
 !     using the old cross sections based on Freeman & Jones (1972).
 !     No excited state effects are included. These cross sections have
@@ -3220,11 +3180,10 @@ subroutine nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
 !
 !
   use param_m
-  implicit none
   integer :: ibstart
   real(dp) :: atw_beam
   integer :: i, ib, ie, ind, j, k
-  real(dp) :: ebin, ebmax, eova, fsgxncx, fsgxne, fsgxni, teev, vbin
+  real(dp) :: ebin, ebmax, eova, teev, vbin
 !
   integer :: mb, mfm1, ibion, nebin, nprim, nimp, nion
   real(dp) :: ebfac,debin,atw(kion),ebkev(kb),vbeam(ke,kb)
@@ -3337,14 +3296,12 @@ subroutine nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
 !
   return
 end subroutine nbsgold
-!
-!
+
 real(dp) function AMAXAF (array, first, last)
-!
+
 ! --- replacement for this LIBMATH function in UNICOS ------------------
 !
   use param_m, only: dp
-  implicit none
 
   character(45) :: what_id
   save      what_id
@@ -3361,15 +3318,13 @@ real(dp) function AMAXAF (array, first, last)
 !
   AMAXAF = maximum
   return
-!
-end
-!
-!
+
+end function amaxaf
+
 integer function MAXAF (array, first, last)
-!
+
 ! --- replacement for this LIBMATH function in UNICOS ------------------
 !
-  implicit none
 !
   integer :: first, last, index
   integer :: array(last), maximum
@@ -3382,15 +3337,13 @@ integer function MAXAF (array, first, last)
 !
   MAXAF = maximum
   return
-!
-end
-!
-!
+
+end function maxaf
+
 integer function LENGTH (string)
 !
 ! --- return trimmed (no trailing spaces or tabs) length of a string ---
 !
-  implicit none
 !
   character(1) :: last
   character(*) :: string
@@ -3408,24 +3361,21 @@ integer function LENGTH (string)
     end do
   end if
   return
-!
-end
-!
+
+end function length
+
 subroutine giveupus_cql3d(unitno)
-  implicit none
 !YuP[2017] renamed to avoid conflicts with TRANSP
 ! dummy replacement for Basis's giveupus, which gives up io unit-no. unitno.
   integer :: unitno
   return
-end
-!
-!
+end subroutine giveupus_cql3d
+
 subroutine STOP (message, status)
   use mpi_m
 !
 ! --- print specified message and then exit with the specified status --
 !
-  implicit none
 !
   integer :: status
   character(*) :: message
@@ -3438,8 +3388,8 @@ subroutine STOP (message, status)
       message, status
   end if
   call EXIT (status)
-!
-end
+
+end subroutine stop
 !======================================================================
 
 real(dp) function seval (n, u, x, y, b, c, d)
@@ -3449,7 +3399,6 @@ real(dp) function seval (n, u, x, y, b, c, d)
 !to get the b, c, d coeffs.
 !
   use param_m, only: dp
-  implicit none
 !.......................................................................
 !      BH: explicitly including:
 !-----Include file, FILEIOU.INC, 03/01/92
@@ -3461,7 +3410,7 @@ real(dp) function seval (n, u, x, y, b, c, d)
 !
   integer :: n
   real(dp) :: u, x(n), y(n), b(n), c(n), d(n)
-!
+
 ! this subroutine evaluates the cubic spline function
 !
 !    seval = y(i) + b(i)*(u-x(i)) + c(i)*(u-x(i))**2 + d(i)*(u-x(i))**3
@@ -3556,7 +3505,7 @@ real(dp) function seval (n, u, x, y, b, c, d)
 30 dx = u - x(i)
   seval = y(i) + dx*(b(i) + dx*(c(i) + dx*d(i)))
   return
-!
+
 100 format('Subroutine Seval,a spline fit evaluater,',/, &
          ' has detected that out of bounds interpolation',/, &
          ' is occuring. The value at which the cubic spline',/, &
@@ -3565,7 +3514,7 @@ real(dp) function seval (n, u, x, y, b, c, d)
          ' to ',1pe18.8,/, &
          ' You can set extend_seval=1 in the first namelist',/, &
          ' in inone if you want to ignore this problem')
-!
+
 end function seval
 !
 !======================================================================
@@ -3573,7 +3522,6 @@ end function seval
 subroutine spline_12 (n, x, y, b, c, d)
 !
   use param_m, only: dp
-  implicit none
 !
   integer :: n
   real(dp) :: x(n), y(n), b(n), c(n), d(n)
@@ -3601,7 +3549,7 @@ subroutine spline_12 (n, x, y, b, c, d)
 !    b(i) = sp(x(i))
 !    c(i) = spp(x(i))/2
 !    d(i) = sppp(x(i))/6  (derivative from the right)
-!
+
 !  the accompanying function subprogram  seval()  can be used
 !  to evaluate the spline.
 !
@@ -3675,7 +3623,37 @@ subroutine spline_12 (n, x, y, b, c, d)
   c(2) = 0.0
   d(2) = 0.0
   return
-!
+
 end subroutine spline_12
-!
-!
+
+integer function izone_psi(pzone_,psiax_,drutpi_,mfm1_)
+  use input_m
+  use mesh_m
+  use surf_m
+  use param_m, only: dp
+  integer :: mfm1_
+  real(dp) :: pzone_, psiax_, drutpi_
+!..................................................................
+!     SF[2026-12-27] Index of FREYA zone at pol.flux pzone.
+!     The profiles and cross sections used by FREYA are set in frstup at
+!     eqpsi(1:mfm1), so the zones must be those of the eqpsi grid
+!     (see eqrhopsi.f):
+!     nconteq.ne."psigrid": uniform in pol.flux. This was always looked
+!        up as uniform in sqrt(pol.flux), i.e. in a wrong zone.
+!     nconteq.eq."psigrid": flux at the R-grid points, which is
+!        closer to uniform in sqrt(pol.flux).
+!     Here, drutpi= mfm1/sqrt(psilim-psiax), see freya.
+!     Same as the fix in cql3d-m by B.Biswas [2026-11-24].
+!..................................................................
+  ! for nconteq
+
+  if (nconteq /= "psigrid") then
+    izone_psi= INT((pzone_-psiax_)*drutpi_**2/mfm1_ + 1.d0)
+  else
+    izone_psi= INT(sqrt(pzone_-psiax_)*drutpi_ + 1.d0)
+  endif
+
+  return
+end function izone_psi
+
+end module zfreya_mod

@@ -1,5 +1,12 @@
-!
-!
+module bavgmax_mod
+  use bcast_mod, only: bcast
+  use psif_mod, only: psif
+  implicit none
+  private
+  public :: bavgmax
+
+contains
+
 subroutine bavgmax
   use const_m
   use input_m
@@ -8,9 +15,8 @@ subroutine bavgmax
   use equil_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: i, iii, iiy, k, l, lrange
-  real(dp) :: dtau_tau, psif, sincost, swwswwsw, vddert, ztt
+  real(dp) :: dtau_tau, sincost, swwswwsw, vddert, ztt
 !.................................................................
 !     This routine computes the bounce average of several bbpsi
 !     related quantities.
@@ -108,8 +114,6 @@ subroutine bavgmax
     end do ! i
   end do ! l
 
-
-
   do i=2,iyh
     iii=iy_(l_)+1-i  !YuP[2021-03-11] iy-->iy_(l_)
     swwswwsw=psiiv(i,lr_)/sinn(i,l_)**2-1.
@@ -120,4 +124,6 @@ subroutine bavgmax
   batot(iy_(l_),lr_)=batot(1,lr_)  !YuP[2021-03-11] iy-->iy_(l_)
 
   return
-end
+end subroutine bavgmax
+
+end module bavgmax_mod

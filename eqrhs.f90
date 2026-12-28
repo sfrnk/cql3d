@@ -1,11 +1,15 @@
-!
-!
+module eqrhs_mod
+  implicit none
+  private
+  public :: eqrhs
+
+contains
+
 subroutine eqrhs(neq,t,yv,ydot)
   use param_m
   use mesh_m
   use surf_m
   use equil_m
-  implicit none
   integer :: neq
   real(dp) :: t
   real(dp) :: dpsidr, dpsidz, rbval, terp2
@@ -28,4 +32,6 @@ subroutine eqrhs(neq,t,yv,ydot)
   ydot(1)=dpsidz/(rbval)
   ydot(2)=-dpsidr/(rbval)
   return
-end
+end subroutine eqrhs
+
+end module eqrhs_mod

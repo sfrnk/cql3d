@@ -1,5 +1,10 @@
-!
-!
+module cfpsumlm_mod
+  implicit none
+  private
+  public :: cfpsumlm
+
+contains
+
 subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
   use const_m
   use input_m
@@ -11,7 +16,6 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
   use solver_m
   use timers_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, iiy, ilm, imx, iw, j, kk, l, m, nj
   real(dp) :: a1, a2, a2i, a3, a4, anr1, anr2, ax, ay, s1, s1i, s2, s2i, s3, s3i, s4, &
     s4i, s5, s5i
@@ -199,4 +203,6 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
   call tmr_flops(kt_cfpbavg,12.d0*nj*iiy*ngen)
 
   return
-end
+end subroutine cfpsumlm
+
+end module cfpsumlm_mod

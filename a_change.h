@@ -10,6 +10,30 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.0"
+------------------------------
+c[397] The source is now free-form Fortran 90 (*.f90, converted with
+  audit/to_f90.py). Common blocks and the header files with them are
+  replaced by data modules (*_m.f90), every routine is in a module
+  (<file>_mod), and there is implicit none everywhere, so that the 
+  compiler checks all calls. MPI calls are in mpi_m.f90 (mpi_none.f90
+  for the serial version); there is no preprocessor any more. Library
+  routines (r8blas.f, r8lsode.f, ilut.f, zcunix.f, r8subs.f, 
+  znonsym.f) are as before. 
+  Results of the serial version are bitwise the same.
+  Bug fixes, found by the checks of the compiler:
+  - vlh: cqlb,...,cqlf were never set to zero (length passed as real).
+    With cqlpmod="enabled" and lrzmax>1 vlh is called repeatedly, 
+    and the coefficients would add up.
+  - sourceko: i0tran was real*8 but filled as an integer array, so 
+    that elements not set later gave index 0 instead of 1.
+  - netcdfrw2: calls of eq_miller without the arguments psi_n,psi_m
+    (eqsource="miller").
+  - urfdamp2, MPI: salphac differed from the serial version by up to
+    6.e-7 (relative). 
+  [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261227.9"
 ------------------------------
 c[396] Bug fix: soln_method="itsol1" with precond="lu" stopped at the

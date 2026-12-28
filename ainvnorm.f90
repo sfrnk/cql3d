@@ -1,5 +1,11 @@
-!
-!
+module ainvnorm_mod
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: ainvnorm
+
+contains
+
 subroutine ainvnorm
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine ainvnorm
   use mpi_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: i, icase, k
   real(dp) :: alp, gacon2, gam1, r0
 !.....................................................................
@@ -116,4 +121,6 @@ subroutine ainvnorm
     tnorm(k)=vnorm**3/(gam1*one_)
   end do
   return
-end
+end subroutine ainvnorm
+
+end module ainvnorm_mod

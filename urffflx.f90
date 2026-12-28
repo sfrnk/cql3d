@@ -1,5 +1,11 @@
-!
-!
+module urffflx_mod
+  use bcast_mod, only: ibcast
+  implicit none
+  private
+  public :: urffflx
+
+contains
+
 subroutine urffflx
   use param_m
   use input_m
@@ -9,7 +15,6 @@ subroutine urffflx
   use urf_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, icount_outside_er, icount_outside_ez, icount_outside_lim, iray, is, &
     krf, l, luf
   real(dp) :: apsi, rray, terp2, zray
@@ -141,4 +146,6 @@ subroutine urffflx
   end do !  krf=1,mrf
 
   return
-end
+end subroutine urffflx
+
+end module urffflx_mod

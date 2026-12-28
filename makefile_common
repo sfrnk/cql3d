@@ -104,7 +104,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	eqtopeol.f90  equilib.f90  eqvolpsi.f90  eqwrng.f90  \
 	exlin.f90  exsweep.f90  exsweept.f90   \
 	exsweepx.f90  finit.f90  firstdrv.f90  fle.f90 flxfn.f90  \
-	freya.f90  freyasou.f90  frhexdrv.f90   \
+	freya.f90  freyasou.f90    \
 	frinitl.f90  frinitz.f90  frnfreya.f90  \
 	frplteq.f90  frset.f90 frsmooth.f90  frsplft.f90   \
 	frstup.f90  frsubs.f90  frwrong.f90  \
@@ -115,11 +115,11 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	micxiniz.f90  netcdfrf.f90  netcdfrw2.f90 ntdstore.f90   \
 	ntloop.f90  ownsurf.f90  pack21.f90  pltcont.f90  pltdf.f90  \
 	pltdnz.f90  pltelec.f90  pltendn.f90   \
-	pltends.f90  pltfluxs.f90 pltfofvv.f90 pltfvsv.f90  pltinit.f90  pltlosc.f90  \
+	pltends.f90  pltfluxs.f90 pltfofvv.f90 pltfvsv.f90  pltgpcv.f90  pltinit.f90  pltlosc.f90  \
 	pltmain.f90  pltpower.f90  pltprppr.f90   \
 	pltrstv.f90  pltrun.f90 pltstrml.f90  pltvec.f90  pltvectr.f90  \
 	pltvflux.f90  profaxis.f90  profiles.f90 prppr.f90   \
-	psif.f90  psifp.f90  psifpy.f90  psiinv.f90  \
+	psif.f90  psifp.f90  \
 	r8lsode.f  r8subs.f $(BLASSRC) $(LUSRC)  rdc_multi.f90 rdc_read.f90 rdc_bplt.f90 restcon.f90 resthks.f90  \
 	restvty.f90  sigalloc.f90  sigmax.f90  sigsetup.f90  \
 	sigv5d.f90 sigfn.f90      sigv.f90  \

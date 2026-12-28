@@ -1,11 +1,15 @@
+module tdnflxs_mod
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: tdnflxs
 
-!
-!
+contains
+
 subroutine tdnflxs(ll)
   use input_m
   use mesh_m
   use surf_m
-  implicit none
   integer :: ll
   integer :: iyy
   save
@@ -54,4 +58,6 @@ subroutine tdnflxs(ll)
   endif
 
   return
-end
+end subroutine tdnflxs
+
+end module tdnflxs_mod

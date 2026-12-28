@@ -1,5 +1,14 @@
-!
-!
+module rdc_multi_mod
+  use netcdfrf_mod, only: netcdf_rdcb
+  use rdc_bplt_mod, only: rdc_bplt
+  use rdc_read_mod, only: rdc_read
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: rdc_multi
+
+contains
+
 subroutine rdc_multi
   use const_m
   use input_m
@@ -10,7 +19,6 @@ subroutine rdc_multi
   use work_m
   use mpi_m
   use param_m, only: dp, i8
-  implicit none
   integer :: i, i_psi, i_upar, i_uprp, icoef, ii, ioff, istat, istep, iunit, j, kode, &
     krf, l1, l2, ll, med_size4, n_psi, n_upar, n_uprp, nval
   real(dp) :: b0f0, c0e0, dxpar, dxpdxp, dxprp, enormc, gammac, rdc_cqlbmax, &
@@ -426,7 +434,7 @@ contains
 
   subroutine setplane(ic,ls1,io)
     integer :: ic, iimn, iimx, io, ip, jp, ls1, med_size, med_window, msp1
-    real(dp) :: out_med, r8median, sgn, trim1
+    real(dp) :: out_med, sgn, trim1
 !     Coefficient ic (1 to 4 for b,c,e,f) at surface ls1, from
 !     buf(io+1:io+nplane)
 
@@ -540,12 +548,10 @@ contains
       enddo
     enddo
   end subroutine interp
-end
-
+end subroutine rdc_multi
 
 real(dp) function r8median(k,n,arr)
   use param_m, only: dp
-  implicit none
   integer :: k, n
   integer :: i, ir, j, l, mid
   real(dp) :: a, temp
@@ -617,4 +623,6 @@ real(dp) function r8median(k,n,arr)
   endif
   go to 1
 
-end
+end function r8median
+
+end module rdc_multi_mod

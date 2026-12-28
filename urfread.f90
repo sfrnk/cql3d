@@ -1,5 +1,12 @@
-!
-!
+module urfread_mod
+  use netcdfrf_mod, only: netcdfrf
+  use urfread__mod, only: urfread_
+  implicit none
+  private
+  public :: urfread
+
+contains
+
 subroutine urfread
   use param_m
   use const_m
@@ -8,7 +15,6 @@ subroutine urfread
   use surf_m
   use mpi_m
   use urf_m
-  implicit none
   integer :: nel
   integer :: io1, iray, is, k, kk, kkk, kkrf, krf
 
@@ -124,7 +130,6 @@ subroutine urfread
 
   endif
 
-
 !     Rank 0 has read the ray data; send it to all ranks
   call mpi_share_n(nrayn,0)
   call mpi_share_i(nray,nmodsa,0)
@@ -169,7 +174,6 @@ subroutine urfread
   call mpi_share_c(cweyde,nel,0)
   call mpi_share_c(cwezde,nel,0)
   call mpi_sync
-
 
 !.......................................................................
 !     irftype indicates old (=0) or new (=1) rf data input method.
@@ -229,8 +233,6 @@ subroutine urfread
 
         endif  !On krf
 
-
-
       endif                  ! on "notset"
     enddo                     ! on krf
   endif                     ! on ngen
@@ -269,7 +271,6 @@ subroutine urfread
 !     total number of modes partially summed over the combined case files.
 !.......................................................................
 
-
   do krf=1,mrf
     if (irffile(krf) == "separate") then
       irfm(krf)=nharms(krf)
@@ -282,8 +283,6 @@ subroutine urfread
     endif
   enddo
 
-
-
   if (lserial) write(*,*)
   if (lserial) write(*,*)'urfread: mrf = ',mrf
   if (lserial) write(*,*)'urfread: mrfn = ',mrfn
@@ -294,7 +293,6 @@ subroutine urfread
   if (lserial) write(*,*)'urfread: nharm1 = ',(nharm1(krf),krf=1,mrf)
   if (lserial) write(*,*)'urfread: nharms = ',(nharms(krf),krf=1,mrf)
   if (lserial) write(*,*)'urfread: nharm = ',(nharm(krf),krf=1,mrfn)
-
 
 !     Duplicate ray data in sets nharms(krf) long using the first ray data
 !     for each ray type krf, if there is more than one harmonic:
@@ -355,10 +353,11 @@ subroutine urfread
     end do
   enddo
 
-
 !     Temporary printout of some input ray data
 !     Dimensioning is nrayelt(nrayn,mrfn),
 !                     ws(nrayelts,nrayn,mrfn),etc.
 
   return
-end
+end subroutine urfread
+
+end module urfread_mod

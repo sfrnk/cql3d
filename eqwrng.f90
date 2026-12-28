@@ -1,8 +1,12 @@
-!
-!
+module eqwrng_mod
+  implicit none
+  private
+  public :: eqwrng
+
+contains
+
 subroutine eqwrng(kerr)
   use mpi_m
-  implicit none
   integer :: kerr
 
 ! print error messages - on mpirank.eq.0 only
@@ -52,4 +56,6 @@ subroutine eqwrng(kerr)
 10990 format("unspecified")
 
   stop 'eqwrng: error' ! stop at all MPI cores
-end
+end subroutine eqwrng
+
+end module eqwrng_mod

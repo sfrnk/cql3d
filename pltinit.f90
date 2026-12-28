@@ -1,13 +1,18 @@
-!
-!
+module pltinit_mod
+  use netcdfrw2_mod, only: length_char
+  implicit none
+  private
+  public :: pltinit
+
+contains
+
 subroutine pltinit
   use input_m
   use mesh_m
   use surf_m
   use mpi_m
   use work_m
-  implicit none
-  integer :: ier, length_char
+  integer :: ier
 !................................................................
 !     Initiates PGPLOT
 !................................................................
@@ -74,4 +79,6 @@ subroutine pltinit
   END IF
 
   return
-end
+end subroutine pltinit
+
+end module pltinit_mod

@@ -1,5 +1,11 @@
-!
-!
+module urfmidv_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: urfmidv_db, urfmidv_dc
+
+contains
+
 subroutine urfmidv_db(jmin,jmax)
   use const_m
   use input_m
@@ -7,7 +13,6 @@ subroutine urfmidv_db(jmin,jmax)
   use surf_m
   use urf_m
   use work_m
-  implicit none
   integer :: jmin, jmax
   integer :: i, j, jmax0, jminm
   save
@@ -65,14 +70,7 @@ subroutine urfmidv_db(jmin,jmax)
   end do
 
   return
-end
-
-
-
-
-
-
-
+end subroutine urfmidv_db
 
 !====================================================================
 !====================================================================
@@ -83,7 +81,6 @@ subroutine urfmidv_dc(jmin,jmax)
   use surf_m
   use urf_m
   use work_m
-  implicit none
   integer :: jmin, jmax
   integer :: i, j, jmax0, jminm
   save
@@ -121,4 +118,6 @@ subroutine urfmidv_dc(jmin,jmax)
   end do
 
   return
-end
+end subroutine urfmidv_dc
+
+end module urfmidv_mod

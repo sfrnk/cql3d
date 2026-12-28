@@ -1,5 +1,16 @@
-!
-!
+module eqfndpsi_mod
+  use eqflxavg_mod, only: eqflxavg
+  use eqfpsi_mod, only: eqfpsi, eqppsi
+  use eqonovrp_mod, only: eqonovrp
+  use eqorbit_mod, only: eqorbit
+  use eqvolpsi_mod, only: eqvolpsi
+  use eqwrng_mod, only: eqwrng
+  implicit none
+  private
+  public :: eqfndpsi
+
+contains
+
 subroutine eqfndpsi(psides,areades,volum)
   use const_m
   use input_m
@@ -8,7 +19,6 @@ subroutine eqfndpsi(psides,areades,volum)
   use equil_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   real(dp) :: psides, areades, volum
   integer :: ilam, iter, j, jval, kopt, l, l1
   real(dp) :: areac, areanew, bmaxbmin, bpolsqa_, delp, dlam, dvolum, epsicon_, err, &
@@ -16,11 +26,9 @@ subroutine eqfndpsi(psides,areades,volum)
     psi2, psinew, psiovr_, rho1, rho2, rhodes, rhonew, rnew, rp1, rp2, rstart, rtlam, &
     tem, val, xi0, zpsi2av, zpsiavg, zstart
 
-
 !     Set parameter for trapped particle frac calc (150 in ONETWO).
   integer, parameter :: nlam = 150
   real(dp) :: suml(nlam)
-
 
 !..................................................................
 !     This subroutine is called from subroutine eqcoord.
@@ -90,8 +98,6 @@ subroutine eqfndpsi(psides,areades,volum)
   ! It is recommended to recompute eqdsk file with a refined (R,Z) grid,
   ! or simply avoid the region close to magnetic axis in cqlinput setup.
 !..................................................................
-
-
 
   if (rovera(lr_) >= 0.) then
 !..................................................................
@@ -332,7 +338,6 @@ subroutine eqfndpsi(psides,areades,volum)
     call eqppsi(epsicon(lr_),ppsi_,pppsi_)
     pppsi(lr_)=pppsi_
 
-
 !.......................................................................
 !     Now for the case that rovera(lr_)=.lt.0.
 !.......................................................................
@@ -491,4 +496,6 @@ subroutine eqfndpsi(psides,areades,volum)
   endif
 
   return
-end
+end subroutine eqfndpsi
+
+end module eqfndpsi_mod

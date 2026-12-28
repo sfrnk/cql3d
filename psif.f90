@@ -1,6 +1,10 @@
-!
-!
-!
+module psif_mod
+  implicit none
+  private
+  public :: psif
+
+contains
+
 real(dp) function psif(xz)
   use const_m
   use input_m
@@ -8,12 +12,11 @@ real(dp) function psif(xz)
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: xz
   real(dp) :: gsexm, gsexp
   save
 !-------------------------------------------------------------------
-!
+
 !mnt  function psif(arclength)
 !mnt  calculates the ratio of mod B at arclength from the midplane
 !mnt  to mod B at the midplane; 1 < psi < psimx(lr_).
@@ -56,4 +59,6 @@ real(dp) function psif(xz)
     psif=psif-trapredc*(psif-1.)
   endif
   return
-end
+end function psif
+
+end module psif_mod

@@ -1,5 +1,12 @@
-!
-!
+module prppr_mod
+  use bcast_mod, only: bcast
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: prppr
+
+contains
+
 subroutine prppr(target,action,xll,xlu,xpl,xpu)
   use const_m
   use input_m
@@ -8,7 +15,6 @@ subroutine prppr(target,action,xll,xlu,xpl,xpu)
   use plot_m
   use work_m
   use param_m, only: dp
-  implicit none
   real(dp) :: xll, xlu, xpl, xpu
   integer :: i, i2, icase, imaxxm1, iminn, ip, ipxjpx, ipxym, j, j2, jmaxxm1, jminn, &
     jp, jp0, jpxym, luf
@@ -215,4 +221,6 @@ subroutine prppr(target,action,xll,xlu,xpl,xpu)
 !-obsolete 160    continue
 !-obsolete      endif
   return
-end
+end subroutine prppr
+
+end module prppr_mod

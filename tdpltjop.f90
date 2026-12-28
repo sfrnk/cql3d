@@ -1,6 +1,11 @@
+module tdpltjop_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: tdpltjop
 
-!
-!
+contains
+
 subroutine tdpltjop
   use param_m
   use input_m
@@ -13,7 +18,6 @@ subroutine tdpltjop
   use source_m
   use urf_m
   use work_m
-  implicit none
   integer :: i, k, kk, kke, kki, kmax, kmin, krf, l
   real(dp) :: fmax, fmin, gmax, gmin
 
@@ -69,7 +73,6 @@ subroutine tdpltjop
   do l=1,lrzmax ! for plots of profiles vs R
     RLRZAP(l)=rpcon(l) ! R_outermost of flux surf.
   enddo
-
 
 !..................................................................
 !     plots of current..
@@ -143,7 +146,6 @@ subroutine tdpltjop
     "fi - fast ion current",3x, &
     "fi+e - fi + electrons" &
     ,";","bs - Bootstrap current",3x,"tot - total current","$")
-
 
   CALL PGPAGE
 
@@ -226,8 +228,6 @@ subroutine tdpltjop
   CALL PGMTXT('B',R41P8,R4P5,R4P5,'R (=rpcon)  (cm)')
   CALL PGUNSA
 
-
-
 !..................................................................
 !     Partially integrated in rho (or psi)
 !..................................................................
@@ -246,7 +246,6 @@ subroutine tdpltjop
 !..................................................................
 !     plots of partial integration of currents
 !..................................................................
-
 
   fmin=0.
   fmax=0.
@@ -307,7 +306,6 @@ subroutine tdpltjop
   CALL PGLAB(' ','current  (Amps)',' ')
   CALL PGMTXT('B',R41P8,R4P5,R4P5,t_horiz)
   CALL PGUNSA
-
 
 !..................................................................
 !     Source Power...
@@ -406,7 +404,6 @@ subroutine tdpltjop
 6016 format(1x, 1pe9.3, 4(1x,e10.3) )
 6017 format(1x, 1pe9.3, 5(1x,e10.3) )
 
-
   RILIN=RILIN+2.
   write(t_,6022) sorpwtza !sorpwtza=sorpwti(lrzmax) !NBI+RF, all gen.species
   CALL PGMTXT('T',-RILIN,R40,R40,t_)
@@ -439,8 +436,6 @@ subroutine tdpltjop
          1pe12.4,"Watts")
 6026 format("Power from RF  (sorpw_rfi) Gen.species no.3 =", &
          1pe12.4,"Watts")
-
-
 
   ! PRINT OUT OF DEPOSITED POWER (WATTS/CC):
   ! powrft(l), powrf(l,1),...,powrf(l,5)
@@ -552,7 +547,6 @@ subroutine tdpltjop
 6129 format("Power by collisions (from ray data)    =",1pe12.4,"W")
 6130 format("Power by linear damping (from ray data)=",1pe12.4,"W")
 
-
 !..................................................................
 !     plots of sources and deposited power density [W/cm^3]..
 !..................................................................
@@ -652,7 +646,6 @@ subroutine tdpltjop
 10150 format("time step (n) is",i5,5x,"time=",1pe12.4," secs")
   ! DONE FSA SOURCE POWER
 
-
   !YuP[08-2017] Make a separate page for only RF-power density
   !(because, if the power level is too small, the curve can be too low)
   CALL PGPAGE ! START RF-only POWER DEN
@@ -715,7 +708,6 @@ subroutine tdpltjop
   CALL PGMTXT('B',R41P8,R4P5,R4P5,t_horiz)
   CALL PGUNSA
   ! DONE RF-only POWER
-
 
 !..................................................................
 !     plots of partial integration of powers [Watts]
@@ -808,7 +800,6 @@ subroutine tdpltjop
   CALL PGMTXT('B',RILIN,R4MP2,R40,t_) ! n,time
   CALL PGUNSA ! restore
 
-
 !..................................................................
 !     plots of partial integration of RF-only powers [Watts]
   !YuP[08-2017] Make a separate page for RF-power only
@@ -876,4 +867,6 @@ subroutine tdpltjop
 
   CALL PGSCH(R41) ! restore to default font size
   return
-end
+end subroutine tdpltjop
+
+end module tdpltjop_mod

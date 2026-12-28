@@ -32,5 +32,6 @@ module trans_m
   real(dp) :: adv_norm(lrza), reden_norm(lrza)
 
   !     Newton iteration in tdtravct: values of the functions, and their number
-  integer :: newt_f(300), newt_n
+  real(dp) :: newt_f(300)
+  integer :: newt_n
 end module trans_m

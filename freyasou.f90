@@ -1,5 +1,20 @@
-!
-!
+module freyasou_mod
+  use bcast_mod, only: bcast, ibcast
+  use eqfpsi_mod, only: eqfpsi
+  use frsmooth_mod, only: frsmooth
+  use frwrong_mod, only: frwrong
+  use ownsurf_mod, only: own_diag
+  use sourcpwr_mod, only: sourcpwr
+  use tdnflxs_mod, only: tdnflxs
+  use tdtoaray_mod, only: tdtoaray
+  use urfb0_mod, only: luf_bin
+  use zfreya_mod, only: random_my
+  implicit none
+  private
+  public :: freyasou
+
+contains
+
 subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   bmsprd,multiply,multiplyn,ibstart)
   use param_m
@@ -13,11 +28,10 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   use mpi_m
   use source_m
   use work_m
-  implicit none
   integer :: iqts, multiplyn, ibstart
   real(dp) :: curdep, bmsprd
-  integer :: i, ii, iless, imore, ipar, ipts, istat, iter, j, jj, jpar, k, l, ll, &
-    luf_bin, ma, mpar, mran, mrans
+  integer :: i, ii, iless, imore, ipar, ipts, istat, iter, j, jj, jpar, k, l, ll, ma, &
+    mpar, mran, mrans
   real(dp) :: a, aa, apsi, bmag, bmag2, bmra, bpol_factor, bratio, bxcomp, bycomp, &
     bzcomp, bzero, cosp, cospitch, curnorm, dotprd, dpsidr, dpsidz, epsitst, err, &
     one_wcb, psb, psibrth, qmc, qmca, rbrth, rbrth2, rcon, rhox_gyro, rhoy_gyro, &
@@ -111,7 +125,6 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   if (multiply /= "disabled") then
     allocate(ranvc(mrans),STAT=istat)
     call bcast(ranvc,zero,SIZE(ranvc))
-
 
 !..................................................................
 !     Call random number generator - scale to obtain desired
@@ -227,7 +240,6 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
     endif ! fr_gyro
 
   end do !ipar=1,ipts
-
 
 !..................................................................
 !     Subtract rotation velocity vphipl from the toroidal
@@ -414,7 +426,6 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
         go to 115
 120     continue
 
-
 !..................................................................
 !     Determine B0, i.e., B at midplane
 !..................................................................
@@ -492,7 +503,6 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
       endif
     end do ! ipar=1,ipts
 !=========================================== Done LOOP IN PARTICLES
-
 
     s=0.
     do j=1,jx
@@ -582,13 +592,11 @@ end subroutine freyasou
 !======================================================================
 !======================================================================
 
-
 subroutine frnnoa(mrans,ranvc)
   use param_m, only: dp
-  implicit none
   integer :: mrans
   integer :: i, j, k
-  real(dp) :: a, random_my, rtkd12, seed
+  real(dp) :: a, rtkd12, seed
 !     Generate a vector of mrans normal (0,1) pseudo-random numbers
 !     using a method based on the central limit theorem
 !     and power residue method.  Output becomes truly normal
@@ -625,4 +633,6 @@ subroutine frnnoa(mrans,ranvc)
     ranvc(i)=(a-0.5*k)/rtkd12
   end do
   return
-end
+end subroutine frnnoa
+
+end module freyasou_mod

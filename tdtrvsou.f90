@@ -1,5 +1,14 @@
-!
-!
+module tdtrvsou_mod
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use diagentr_mod, only: gfi
+  use tdtrvtor3_mod, only: tdtrvtor3
+  implicit none
+  private
+  public :: tdtrvsou
+
+contains
+
 subroutine tdtrvsou(k)
   use const_m
   use input_m
@@ -12,10 +21,9 @@ subroutine tdtrvsou(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, ii, j
-  real(dp) :: fpithta, gfi
+  real(dp) :: fpithta
 
 !..............................................................
 !     compute source term, due to velocity operator evaluated on
@@ -31,7 +39,6 @@ subroutine tdtrvsou(k)
 !.......................................................................
 
 !     include cthta in vsou at n=nontran-1/2
-
 
 !.......................................................................
 !l    1. Compute velsou for main mesh points
@@ -100,4 +107,6 @@ subroutine tdtrvsou(k)
     call tdtrvtor3(velsou(0,0,1,1),velsou(0,0,1,1),cynt2,cynt2_,2,k)
 
   return
-end
+end subroutine tdtrvsou
+
+end module tdtrvsou_mod

@@ -1,5 +1,11 @@
-!
-!
+module tdtrvtor_mod
+  use tdtrchkd_mod, only: tdtrchkd
+  implicit none
+  private
+  public :: tdtrvtor
+
+contains
+
 subroutine tdtrvtor(f1,f2)
   use param_m
   use const_m
@@ -8,7 +14,6 @@ subroutine tdtrvtor(f1,f2)
   use surf_m
   use plot_m
   use trans_m
-  implicit none
   integer :: i, i_, ilr, iyy, j, k, l
 
 !..............................................................
@@ -73,4 +78,6 @@ subroutine tdtrvtor(f1,f2)
 
   call tdtrchkd(f2,vpint_,denrad)
   return
-end
+end subroutine tdtrvtor
+
+end module tdtrvtor_mod

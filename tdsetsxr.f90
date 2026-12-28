@@ -1,5 +1,12 @@
-!
-!
+module tdsetsxr_mod
+  use bcast_mod, only: bcast
+  use tddsig_mod, only: haugyp, tddsig
+  implicit none
+  private
+  public :: tdsetsxr
+
+contains
+
 subroutine tdsetsxr(ien)
   use const_m
   use input_m
@@ -9,10 +16,9 @@ subroutine tdsetsxr(ien)
   use sxr_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: ien
   integer :: i, j, m
-  real(dp) :: haugyp, hy2, tddsig
+  real(dp) :: hy2
   save
 
 !......................................................................
@@ -128,4 +134,6 @@ subroutine tdsetsxr(ien)
   endif
 
   return
-end
+end subroutine tdsetsxr
+
+end module tdsetsxr_mod

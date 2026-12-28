@@ -1,3 +1,11 @@
+module tdnpalam_mod
+  use tdnpabscs_mod, only: bscs
+  implicit none
+  private
+  public :: lam
+
+contains
+
 subroutine lam(en_m,ene,stoplamda)
 !.............................................
 ! This subroutine determines the neutral mean free path as a function of
@@ -16,7 +24,6 @@ subroutine lam(en_m,ene,stoplamda)
   use surf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: mm, nn
   real(dp),dimension(lrzmax,nen_npa) :: stoplamda
   real(dp),dimension(nen_npa) :: en_m
@@ -33,4 +40,6 @@ subroutine lam(en_m,ene,stoplamda)
     end do
   end do
   return
-END
+end subroutine lam
+
+end module tdnpalam_mod

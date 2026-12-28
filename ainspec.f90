@@ -1,5 +1,10 @@
-!
-!
+module ainspec_mod
+  implicit none
+  private
+  public :: ainspec, ainspec_copy, ainspec_same
+
+contains
+
 subroutine ainspec
   use param_m
   use input_m
@@ -7,7 +12,6 @@ subroutine ainspec
   use species_m
   use surf_m
   use mpi_m
-  implicit none
   integer :: k, kg, km
 
 !.......................................................................
@@ -80,7 +84,6 @@ subroutine ainspec
       write(*,*)
     endif
   endif
-
 
   kionn=0
 !DIR$ NEXTSCALAR
@@ -160,7 +163,6 @@ subroutine ainspec
     write(*,*)
   endif
 
-
   !YuP[2022-05-31] Added more verification for species.
   !In the list of kg (general sp.) and list of km (Maxw.sp.)
   !identify same species (in km list, the species
@@ -201,8 +203,7 @@ subroutine ainspec
   !YuP[2022-01-12] Done/Added more verification for species.
 
   return
-end
-
+end subroutine ainspec
 
 !=======================================================================
 !=======================================================================
@@ -211,7 +212,6 @@ subroutine ainspec_same
   use mesh_m
   use species_m
   use surf_m
-  implicit none
   integer :: kg, km
 
 !..................................................................
@@ -236,8 +236,7 @@ subroutine ainspec_same
   enddo
 
   return
-end
-
+end subroutine ainspec_same
 
 !=======================================================================
 !=======================================================================
@@ -248,7 +247,6 @@ subroutine ainspec_addmaxw
   use species_m
   use surf_m
   use mpi_m
-  implicit none
   integer :: k, kg, km, knew, kpos
 
 !..................................................................
@@ -345,8 +343,7 @@ subroutine ainspec_addmaxw
   enddo ! kg
 
   return
-end
-
+end subroutine ainspec_addmaxw
 
 !=======================================================================
 !=======================================================================
@@ -354,7 +351,6 @@ subroutine ainspec_cpnml(k1,k2)
   use input_m
   use mesh_m
   use surf_m
-  implicit none
   integer :: k1, k2
 
 !..................................................................
@@ -383,8 +379,7 @@ subroutine ainspec_cpnml(k1,k2)
   tempb(:,k2)=tempb(:,k1)
 
   return
-end
-
+end subroutine ainspec_cpnml
 
 !=======================================================================
 !=======================================================================
@@ -395,7 +390,6 @@ subroutine ainspec_copy
   use species_m
   use surf_m
   use param_m, only: dp
-  implicit none
   integer :: kg, km, ll
   real(dp) :: sumd, sumn
 
@@ -436,4 +430,6 @@ subroutine ainspec_copy
   enddo
 
   return
-end
+end subroutine ainspec_copy
+
+end module ainspec_mod

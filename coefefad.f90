@@ -1,5 +1,11 @@
-!
-!
+module coefefad_mod
+  use coefefld_mod, only: coefefld
+  implicit none
+  private
+  public :: coefefad
+
+contains
+
 subroutine coefefad(k)
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine coefefad(k)
   use fpcoef_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: ztrda, ztrdd
@@ -41,4 +46,6 @@ subroutine coefefad(k)
   end do
 
   return
-end
+end subroutine coefefad
+
+end module coefefad_mod

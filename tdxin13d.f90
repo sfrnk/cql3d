@@ -1,9 +1,13 @@
+module tdxin13d_mod
+  use profaxis_mod, only: profaxis1
+  implicit none
+  private
+  public :: tdxin13d
 
-!
-!
+contains
+
 subroutine tdxin13d(a,rya,klrz,m,k,expn1,expm1)
   use param_m, only: dp
-  implicit none
   integer :: klrz, m, k
   real(dp) :: expn1, expm1
   integer :: ll
@@ -23,3 +27,5 @@ subroutine tdxin13d(a,rya,klrz,m,k,expn1,expm1)
   enddo
   return
 end subroutine tdxin13d
+
+end module tdxin13d_mod

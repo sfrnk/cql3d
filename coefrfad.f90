@@ -1,5 +1,11 @@
-!
-!
+module coefrfad_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: coefrfad
+
+contains
+
 subroutine coefrfad(k,xrf)
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine coefrfad(k,xrf)
   use urf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   real(dp) :: xrf
   integer :: i, j, kk, krf, l
@@ -157,4 +162,6 @@ subroutine coefrfad(k,xrf)
   endif  !On rdcmod
 
   return
-end
+end subroutine coefrfad
+
+end module coefrfad_mod

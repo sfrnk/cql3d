@@ -1,5 +1,14 @@
-!
-!
+module coefwtj_mod
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefmidv_mod, only: coefmidv
+  implicit none
+  private
+  public :: coefwtj
+
+contains
+
 subroutine coefwtj(k)
   use const_m
   use input_m
@@ -11,7 +20,6 @@ subroutine coefwtj(k)
   use trans_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j
   real(dp) :: db_dbb, op, wsub
@@ -40,7 +48,6 @@ subroutine coefwtj(k)
 
     op=one+em12
     call coefmidv(dbb,2)
-
 
     do j=1,jx
 
@@ -114,7 +121,6 @@ subroutine coefwtj(k)
 
   endif ! if (chang.ne."disabled")
 
-
 !.......................................................................
 !     Ensures correct differentiation at end of intervals
 !.......................................................................
@@ -124,6 +130,7 @@ subroutine coefwtj(k)
     dj(i,0,k,l_)=0.d0
   end do
 
-
   return
-end
+end subroutine coefwtj
+
+end module coefwtj_mod

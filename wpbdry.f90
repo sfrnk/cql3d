@@ -1,5 +1,10 @@
-!
-!
+module wpbdry_mod
+  implicit none
+  private
+  public :: wpbdry
+
+contains
+
 subroutine wpbdry(kiorj,kspec,kleft,kright,kopt)
   use const_m
   use input_m
@@ -11,7 +16,6 @@ subroutine wpbdry(kiorj,kspec,kleft,kright,kopt)
   use source_m
   use trans_m
   use param_m, only: dp
-  implicit none
   integer :: kiorj, kspec, kleft, kright, kopt
   integer :: i, iband, iforbak, iief, iieff, inewtry, ipoint, ivelmid, iyend, iystart, &
     j, k, l, ll, lsrow
@@ -507,4 +511,6 @@ subroutine wpbdry(kiorj,kspec,kleft,kright,kopt)
 630 continue
 
   return
-end
+end subroutine wpbdry
+
+end module wpbdry_mod

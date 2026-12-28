@@ -1,11 +1,15 @@
-!
-!
+module cfpsymt_mod
+  implicit none
+  private
+  public :: cfpsymt
+
+contains
+
 subroutine cfpsymt
   use input_m
   use mesh_m
   use surf_m
   use fpcoef_m
-  implicit none
   integer :: i, ii, j, k
 
 !..................................................................
@@ -13,7 +17,6 @@ subroutine cfpsymt
 !..................................................................
 
   save
-
 
   do k=1,ngen
     do i=1,iyh
@@ -29,4 +32,6 @@ subroutine cfpsymt
     end do
   end do
   return
-end
+end subroutine cfpsymt
+
+end module cfpsymt_mod

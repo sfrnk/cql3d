@@ -1,5 +1,11 @@
-!
-!
+module micgnbnd_mod
+  use micgmbnd_mod, only: micgmbnd
+  implicit none
+  private
+  public :: micgnbnd
+
+contains
+
 subroutine micgnbnd
   use const_m
   use input_m
@@ -8,7 +14,6 @@ subroutine micgnbnd
   use equil_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: i, ilzhfs, m
   real(dp) :: ak0, bk0, dbnd, dm, s, sm, xlbmd2, xlbnd1, xu, ybnd
   save
@@ -82,4 +87,6 @@ subroutine micgnbnd
     vptb(i,lr_)=abs(coss(i,l_))*tau(i,lr_)
   end do
   return
-end
+end subroutine micgnbnd
+
+end module micgnbnd_mod

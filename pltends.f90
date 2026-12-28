@@ -1,5 +1,12 @@
-!
-!
+module pltends_mod
+  use aminmx_mod, only: aminmx
+  use pltgpcv_mod, only: gpcv2d, gswd2d
+  implicit none
+  private
+  public :: pltends
+
+contains
+
 subroutine pltends
   use input_m
   use mesh_m
@@ -11,7 +18,6 @@ subroutine pltends
   use solver_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: j, jxq, k, kmax, kmin
   real(dp) :: curramp, dgts, emax, emin, fnmax, fnmin, rr
 !
@@ -34,7 +40,6 @@ subroutine pltends
   real(sp) :: RJXA1(jx),RJXA2(jx),RJXA3(jx)
   real(sp) :: R4P3=.3,R4P65=.65,R4P95=.95
   real(sp) :: RPG1,RPG2
-
 
   real(dp) :: wk_nch(nonch)
 !
@@ -127,7 +132,6 @@ subroutine pltends
          "Parallel position s=",1pe14.6,"cm")
     RILIN=RILIN+2.
     CALL PGMTXT('B',RILIN,R40,R40,t_)
-
 
 100 continue
 
@@ -238,7 +242,6 @@ subroutine pltends
   RILIN=RILIN+1.
   CALL PGMTXT('B',RILIN,R40,R40,t_)
 
-
   do k=1,ngen
     CALL PGPAGE ! new page(s)
   end do
@@ -258,3 +261,5 @@ subroutine pltends
   CALL PGSCH(R41) ! restore to default font size
   return
 end subroutine pltends
+
+end module pltends_mod

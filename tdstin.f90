@@ -1,15 +1,18 @@
-!
-!
+module tdstin_mod
+  implicit none
+  private
+  public :: tdstin
+
+contains
+
 subroutine tdstin
   use input_m
   use mesh_m
   use surf_m
-  implicit none
   integer :: k, m
   save
 !
 !
-
 
 !..................................................................
 !     This routine initializes flux surface dependent data so the
@@ -35,4 +38,6 @@ subroutine tdstin
   end do
 
   return
-end
+end subroutine tdstin
+
+end module tdstin_mod

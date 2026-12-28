@@ -1,5 +1,11 @@
-!
-!
+module tdeqdsk_mod
+  use firstdrv_mod, only: firstdrv
+  implicit none
+  private
+  public :: tdeqdsk
+
+contains
+
 subroutine tdeqdsk
   use param_m
   use const_m
@@ -12,7 +18,6 @@ subroutine tdeqdsk
   use solver_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, ilr, ipestg, j, k, ku, l, ll, mode, ne, nfp_, nimp, nion, nit, nn, &
     nprim, nti
   real(dp) :: dpsi_, factr, raxis, ymideqd, zaxis
@@ -41,7 +46,6 @@ subroutine tdeqdsk
 !     Called from tdinitl, if partner.eq."bram",
 !        and from tdtloop, if n.ge.nstop.
 !.......................................................................
-
 
   if (eqmod /= "enabled") return
 
@@ -123,7 +127,6 @@ subroutine tdeqdsk
 !..................................................................
 !     f
 !..................................................................
-
 
         do ll=1,lrz
           fpsiz(ll)=sqrt(fpsiz2(ll))
@@ -232,7 +235,6 @@ subroutine tdeqdsk
     prareq(i)=prareq(i)/10.
     ppareq(i)=ppareq(i)*1.e+7
   end do
-
 
 !..................................................................
 !     Now for the case partner="bramb"
@@ -470,4 +472,6 @@ subroutine tdeqdsk
 220 format(5e16.9)
 221 format(6i5)
   return
-end
+end subroutine tdeqdsk
+
+end module tdeqdsk_mod

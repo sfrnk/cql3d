@@ -1,5 +1,14 @@
-!
-!
+module tdreadf_mod
+  use bcast_mod, only: bcast, ibcast
+  use netcdfrw2_mod, only: length_char
+  use pack21_mod, only: unpack21
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: tdreadf
+
+contains
+
 subroutine tdreadf(kopt)
   use const_m
   use input_m
@@ -14,10 +23,9 @@ subroutine tdreadf(kopt)
   use urf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: kopt
-  integer :: i, ist1, istat, iy_rstrt, j, j1, j2, jx_rstrt, k, length_char, ll, &
-    lrz_rstrt, ngen_rstrt, nwkpack
+  integer :: i, ist1, istat, iy_rstrt, j, j1, j2, jx_rstrt, k, ll, lrz_rstrt, &
+    ngen_rstrt, nwkpack
   real(dp) :: enorm_rstrt, f1, f2, fj0, fof_fj0, foverf, hn, hnr, reden_code, &
     reden_eps, reden_rat, redenr, renorm_f, senergy_code, senergy_eps, senergyr, sn, &
     snr, vnorm_rstrt, vnorm_rstrt2
@@ -123,7 +131,6 @@ subroutine tdreadf(kopt)
       return
     endif  !On kopt.eq.3
 
-
 !     read in dimension IDs and sizes
     istatus= NF_INQ_DIMID(ncid,'xdim',xdim) !-YuP: NetCDF-f77
     istatus= NF_INQ_DIMID(ncid,'ydim',ydim) !-YuP: NetCDF-f77
@@ -193,7 +200,6 @@ subroutine tdreadf(kopt)
       write(*,*)
       stop
     endif
-
 
     !The structure of 'f' in mnemonic.nc file can be different
     !depending on ngen and on netcdfshort settings.
@@ -291,14 +297,8 @@ subroutine tdreadf(kopt)
       enddo  !on ll
     enddo  !on k=1,ngen
 
-
     istatus=NF_CLOSE(ncid)
     if (lroot) write(*,*)'tdreadf[nlrestrt="ncdfdist"]:Done reading f'
-
-
-
-
-
 
 !.......................................................................
 !     Read netcdf distribution function, v-mesh changed
@@ -323,7 +323,6 @@ subroutine tdreadf(kopt)
       if (istatus /= NF_NOERR) then
         if (lroot) write(*,*)'tdreadf:  distrfunc.nc missing/problem'
       endif
-
 
 !     read in dimension IDs and sizes
       istatus= NF_INQ_DIMID(ncid,'xdim',xdim)
@@ -644,7 +643,6 @@ subroutine tdreadf(kopt)
 !     can use code cynt2, coss, tau, for density calc from f_rstrt.
 !.......................................................................
 
-
       call tdnflxs(ll)
       call bcast(tam2r,zero,jx_rstrt)
       do i=1,iy
@@ -700,7 +698,6 @@ subroutine tdreadf(kopt)
 
     enddo  !On k=1,ngen
 
-
     if (l_ == 1) then
 
       istatus=NF_CLOSE(ncid)
@@ -718,4 +715,6 @@ subroutine tdreadf(kopt)
 
   return
 
-end
+end subroutine tdreadf
+
+end module tdreadf_mod

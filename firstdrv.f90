@@ -1,8 +1,12 @@
-!
-!
+module firstdrv_mod
+  implicit none
+  private
+  public :: firstdrv
+
+contains
+
 subroutine firstdrv(x,f,fprim,n)
   use param_m, only: dp
-  implicit none
   integer :: n
   integer :: l
   real(dp) :: a, h1, h2
@@ -36,4 +40,6 @@ subroutine firstdrv(x,f,fprim,n)
   a=h2**2/h1**2
   fprim(n)=(f(n-1)*a - f(n-2) - f(n)*(a-1))/(a*h1-h2)
   return
-end
+end subroutine firstdrv
+
+end module firstdrv_mod

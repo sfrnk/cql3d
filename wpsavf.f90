@@ -1,5 +1,10 @@
-!
-!
+module wpsavf_mod
+  implicit none
+  private
+  public :: wpsavf
+
+contains
+
 subroutine wpsavf
   use input_m
   use mesh_m
@@ -7,7 +12,6 @@ subroutine wpsavf
   use cqlp_m
   use dist_m
   use solver_m
-  implicit none
   integer :: i, j, k, l
 
 !..............................................................
@@ -20,7 +24,6 @@ subroutine wpsavf
   if (relaxtsp /= "enabled" .or. n < nonavgf .or. &
     n > nofavgf) go to 200
   !Note: Default values:  relaxtsp="disabled", nonavgf=5, nofavgf=10
-
 
 !.......................................................................
 !l    1. relaxtsp=enabled: mix f_n and f_n+1
@@ -59,4 +62,6 @@ subroutine wpsavf
   !particularly with "9= Power computed from df/dt"]
 
   return
-end
+end subroutine wpsavf
+
+end module wpsavf_mod

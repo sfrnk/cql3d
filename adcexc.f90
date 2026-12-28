@@ -1,3 +1,11 @@
+module adcexc_mod
+  use adcstd_mod, only: adceund, adcexpe1
+  implicit none
+  private
+  public :: adcecex
+
+contains
+
 SUBROUTINE ADCECEX(PTE, PNE)
 !
 !**************************************************************
@@ -12,17 +20,15 @@ SUBROUTINE ADCECEX(PTE, PNE)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: pte, pne
   integer :: ibound, iijm, ivalnc, j, jm, jn, jq
-  real(dp) :: adceund, adcexpe1, esml, zchg, zgnm, zgnn, zjlkev, zjm, zjn, znmsum, &
-    znuc, zte, ztemp, zxnm, zxnn, zznm, zznn
+  real(dp) :: esml, zchg, zgnm, zgnn, zjlkev, zjm, zjn, znmsum, znuc, zte, ztemp, &
+    zxnm, zxnn, zznm, zznn
 !
 !
 !
   real(dp), save :: ZDNN(28), ZGAMNN(28)
 !
-  EXTERNAL ADCEUND, ADCEXPE1
 !
   DATA (ZDNN(J),J=1,28) / 0., 0., &
     1.2, .91, .89, .92, .86, .87, .85, 0., &
@@ -110,4 +116,6 @@ SUBROUTINE ADCECEX(PTE, PNE)
   RADCLX(NSPC) = 0.
 !
   RETURN
-END
+end subroutine adcecex
+
+end module adcexc_mod

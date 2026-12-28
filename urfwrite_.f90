@@ -1,5 +1,12 @@
-!
-!
+module urfwrite__mod
+  use urfwr0_mod, only: urfwr0
+  use urfwr0c_mod, only: urfwr0c
+  implicit none
+  private
+  public :: urfwrite_
+
+contains
+
 subroutine urfwrite_(krf,i_)
   use const_m
   use input_m
@@ -8,7 +15,6 @@ subroutine urfwrite_(krf,i_)
   use equil_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: krf, i_
   integer :: iray, is
   real(dp) :: sbsign
@@ -76,7 +82,6 @@ subroutine urfwrite_(krf,i_)
   call urfwr0(salphac(1,1,krf),nrayelt(1,krf),nray(krf),nrayelts)
   call urfwr0(salphal(1,1,krf),nrayelt(1,krf),nray(krf),nrayelts)
 
-
 !.....................................................................
 !     Adjust data to standard external format specified in urfread_.f.
 !     (See urfread_.f. Perform inverse transformation)
@@ -116,7 +121,6 @@ subroutine urfwrite_(krf,i_)
   enddo  ! iray
 
 !..................................................................
-
 
   do iray=1,nray(krf)
     write(i_,3) nrayelt(iray,krf),jslofas(iray,krf), &
@@ -192,7 +196,8 @@ subroutine urfwrite_(krf,i_)
 
 !..................................................................
 
-
   close(unit=i_)
   return
-end
+end subroutine urfwrite_
+
+end module urfwrite__mod

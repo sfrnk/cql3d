@@ -1,5 +1,11 @@
-!
-!
+module tdsetnpa_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: tdsetnpa
+
+contains
+
 subroutine tdsetnpa(sigmanpa)
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine tdsetnpa(sigmanpa)
   use work_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: ien, istride, kk, ncoefs
   real(dp) :: e
 
@@ -29,11 +34,9 @@ subroutine tdsetnpa(sigmanpa)
   real(dp),dimension(19) :: wk  !Dimension 3*6+1
   integer :: iop(2)
 
-
   character(30) :: kermsg
 
 !
-
 
   call bcast(sigmanpa,zero,nen_npa*npaproc)
 
@@ -131,4 +134,6 @@ subroutine tdsetnpa(sigmanpa)
   enddo
 
   return
-end
+end subroutine tdsetnpa
+
+end module tdsetnpa_mod

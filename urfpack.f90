@@ -1,3 +1,14 @@
+module urfpack_mod
+  use tdnflxs_mod, only: tdnflxs
+  use urfedge_mod, only: urfedge
+  use urfpackm_mod, only: pack16
+  use urfwrong_mod, only: urfwrong
+  implicit none
+  private
+  public :: urfpack
+
+contains
+
 subroutine urfpack
   use param_m
   use const_m
@@ -9,7 +20,6 @@ subroutine urfpack
   use equil_m
   use urf_m
   use mpi_m
-  implicit none
   integer :: icount_outside_er, icount_outside_ez, ii1, ilwjx, iray, is, iupjx, j, &
     jmax, jmin, k, krf, l, ll, locatn, luf, nray0
   real(dp) :: bcnst, omn, omn2, omomn, r1mn12, r1mn22, rad1, rad2, rnpar1, rnpar2, &
@@ -35,7 +45,6 @@ subroutine urfpack
 !        but with guess index iguess.
 !     pack16/unpack16, as below.
 !.......................................................................
-
 
   wx=.5
 
@@ -85,12 +94,12 @@ subroutine urfpack
 !     in packed form in array ilowp and iupp. The number of bits
 !     utilized from each number in ilim1 or ilim2 will be the rightmost
 !     16 bits of each word. The routine pack16 accomplishes
-!     compression. The variable "locatn16" pinpoints the address
+!     compression. The variable "locatn" pinpoints the address
 !     in the packed array where the first of the jx contributions
 !     from a given ray element will be stored.
 !     jjx is the first multiple of 8 greater than jx .
 !     Similary, ifct1 and ifct2 are stored in packed form in ifct1_
-!     and ifct2_, in 16 bit (i.e., 2 byte) form. locatn16 specifies
+!     and ifct2_, in 16 bit (i.e., 2 byte) form. locatn specifies
 !     the storage location in the compressed arrays.
 !
 !     From man pack on Cray C90 and J90 (after one or more "q"):
@@ -117,12 +126,8 @@ subroutine urfpack
 !     are for 16-bit words.
 !.......................................................................
 
-        ![2026-01-24] was locatn16=(jjx*(is-1)+jjx*nrayelts*(iray-1))/ibytes16 +1
-        !Per Grant Rutherford and John Wright, this version
-        !helps to avoid overflow when number of rays
-        !and ray elements is very large:
-        !locatn16=(jjx/ibytes16)*((is-1)+nrayelts*(iray-1)) +1
-          locatn= (jjx/ibytes16)*(is-1) +1 ![2026-01-24]
+          ! Start of ray element is in the packed arrays
+          locatn=jjx*(is-1)+1
 
 !.......................................................................
 !     Determine the poloidal angle on the flux surface where the ray
@@ -255,7 +260,6 @@ subroutine urfpack
 !..................................................................
 !     Lower Hybrid/Fast Wave, or non-relativistic ions
 !..................................................................
-
 
 !..................................................................
 !     Determine the local minimum and maximum parallel speed for
@@ -488,7 +492,6 @@ subroutine urfpack
                   ll,lr_,j)
               end do
 
-
             else
 
 !...............................................................
@@ -538,7 +541,6 @@ subroutine urfpack
                     -vres1/sx(j),ll,lr_,j)
                 endif
 
-
               end do
 
             endif
@@ -584,11 +586,11 @@ subroutine urfpack
 !     2 byte chunks (ifct1_ and ifct2_) to save space.
 !..................................................................
 
-          call pack16(ilowp(locatn,iray,krf),8,ilim1,jjx) ![2026-01-24]
-          call pack16( iupp(locatn,iray,krf),8,ilim2,jjx) ![2026-01-24]
+          call pack16(ilowp(locatn,iray,krf),8,ilim1,jjx)
+          call pack16( iupp(locatn,iray,krf),8,ilim2,jjx)
           !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2)
-          call pack16(ifct1_(locatn,iray,krf),8,ifct1,jjx) ![2026-01-24]
-          call pack16(ifct2_(locatn,iray,krf),8,ifct2,jjx) ![2026-01-24]
+          call pack16(ifct1_(locatn,iray,krf),8,ifct1,jjx)
+          call pack16(ifct2_(locatn,iray,krf),8,ifct2,jjx)
 
         end do ! is=1,nrayelt(iray,krf)
       end do ! iray=nray0,nray(krf)
@@ -604,7 +606,6 @@ subroutine urfpack
 
   end do     !end of loop over modes krf=1,mrfn
 
-
   if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
     if (lserial) write(*,*)'URFpacked ifct1 to ifct1_; Sizes=', &
                size(ifct1),size(ifct1_)
@@ -612,4 +613,6 @@ subroutine urfpack
 
   if (lserial) write(*,*)'urfpack:  END'
   return
-end
+end subroutine urfpack
+
+end module urfpack_mod

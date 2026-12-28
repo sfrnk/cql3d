@@ -1,6 +1,12 @@
+module urfbes_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: urfbes
 
-!
-!
+contains
+
 subroutine urfbes
   use const_m
   use input_m
@@ -9,7 +15,6 @@ subroutine urfbes
   use urf_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, iray, is, istat, k, kmax, kmin, krf, ncalc, nhabs, nharmx
   real(dp) :: arg, bvalmin, em, emax, emin, wcemin, xkp
   save
@@ -120,4 +125,6 @@ subroutine urfbes
   if (lserial) write(*,*)'End urfbes'
 
   return
-end
+end subroutine urfbes
+
+end module urfbes_mod

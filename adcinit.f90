@@ -1,3 +1,10 @@
+module adcinit_mod
+  implicit none
+  private
+  public :: adcinit
+
+contains
+
 SUBROUTINE ADCINIT
 !
 !**********************************************
@@ -5,7 +12,6 @@ SUBROUTINE ADCINIT
 !**********************************************
 !
   use adc_m
-  implicit none
   integer :: i,j,k ! local
 !
 !
@@ -124,4 +130,6 @@ SUBROUTINE ADCINIT
   end do
 !
   RETURN
-END SUBROUTINE ADCINIT
+end subroutine adcinit
+
+end module adcinit_mod

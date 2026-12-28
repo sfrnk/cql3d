@@ -1,5 +1,11 @@
-!
-!
+module micgmbnd_mod
+  use psif_mod, only: psif
+  implicit none
+  private
+  public :: micgmbnd
+
+contains
+
 subroutine micgmbnd(xlbmd2)
   use const_m
   use input_m
@@ -7,11 +13,10 @@ subroutine micgmbnd(xlbmd2)
   use surf_m
   use equil_m
   use param_m, only: dp
-  implicit none
   real(dp) :: xlbmd2
   integer :: l
-  real(dp) :: ab, alph, delmu, hh, psi1, psi2, psif, ul, umns, umx2, upls, ustar, &
-    ustar2, uumns, uupls, uz
+  real(dp) :: ab, alph, delmu, hh, psi1, psi2, ul, umns, umx2, upls, ustar, ustar2, &
+    uumns, uupls, uz
 
 !......................................................................
 !     This routine computes the pass/trapped boundary volume element.
@@ -43,4 +48,6 @@ subroutine micgmbnd(xlbmd2)
 100 format(i4,3(1pe16.8),3(1pe10.2))
   end do
   return
-end
+end subroutine micgmbnd
+
+end module micgmbnd_mod

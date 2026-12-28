@@ -1,6 +1,23 @@
+module pltvec_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefefad_mod, only: coefefad
+  use coeffpad_mod, only: coeffpad
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefrfad_mod, only: coefrfad
+  use coefstup_mod, only: coefstup
+  use diagentr_mod, only: gfi, gfu
+  use pltvectr_mod, only: pltvectr
+  use prppr_mod, only: prppr
+  implicit none
+  private
+  public :: pltvec
 
-!
-!
+contains
+
 subroutine pltvec(lefct)
   use const_m
   use input_m
@@ -14,11 +31,10 @@ subroutine pltvec(lefct)
   use trans_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: lefct
   integer :: i, ipxjpx, j, k, kmax, kmin
-  real(dp) :: gfi, gfu, pltlimmm, rhead, rhlog, rhmax, rhmaxsww, rhmin, rhminsww, &
-    rhscale, t0t, veclen, veclnth0, xll, xlu, xmaxq, xpl, xpu, xrf
+  real(dp) :: pltlimmm, rhead, rhlog, rhmax, rhmaxsww, rhmin, rhminsww, rhscale, t0t, &
+    veclen, veclnth0, xll, xlu, xmaxq, xpl, xpu, xrf
 
 !...................................................................
 !     Plots fluxes with arrows..
@@ -37,7 +53,6 @@ subroutine pltvec(lefct)
      ! to avoid overwriting xtail,ytail arrays
 
   include 'advnce.h'
-
 
 !...................................................................
 !     vector plot for fluxes (x-par,x-perp) coordinates
@@ -146,7 +161,6 @@ subroutine pltvec(lefct)
 231 format("(bottom linear, top logrithmic length of flux vector)")
 
 398 format("n=",i4,3x,"time=",1pe13.6," secs","   r/a=",1pe10.4)
-
 
 !...................................................................
 !     The coefficients of the equation are currently defined on the
@@ -288,7 +302,6 @@ subroutine pltvec(lefct)
       CALL PGLINE(2,RPGX,RPGY)
     endif
 
-
     !------- TOP plot (log() scale for arrows) --------------
     rhmin=ep90
     rhmax=-ep90
@@ -355,3 +368,5 @@ subroutine pltvec(lefct)
   end do ! k=1,ngen
   return
 end subroutine pltvec
+
+end module pltvec_mod

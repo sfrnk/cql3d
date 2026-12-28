@@ -1,5 +1,11 @@
-!
-!
+module pltpower_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: pltpower
+
+contains
+
 subroutine pltpower
   use const_m
   use input_m
@@ -10,7 +16,6 @@ subroutine pltpower
   use diag_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, idmax, idmin, k, lu
   real(dp) :: emax, emin, hmax, hmin
 !
@@ -209,4 +214,6 @@ subroutine pltpower
   end do ! k=1,ngen
 
   return
-end
+end subroutine pltpower
+
+end module pltpower_mod

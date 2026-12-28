@@ -1,5 +1,13 @@
-!
-!
+module sigv5d_mod
+  use bcast_mod, only: bcast
+  use cfpleg_mod, only: cfplegm
+  use sigmax_mod, only: sigmax
+  implicit none
+  private
+  public :: sigv5d
+
+contains
+
 subroutine sigv5d
   use const_m
   use input_m
@@ -11,7 +19,6 @@ subroutine sigv5d
   use sigma_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: i, iq, j, jv1, jv2, k, kk, knumb, l, l1, mmx1
   real(dp) :: bn1, bn2, flklk, sum
 !
@@ -46,7 +53,6 @@ subroutine sigv5d
   else
     mmx1=0
   endif
-
 
   allocate(fla(jx,lz),flb(jx,lz),cfb(jx,lz),cfull(jx,jx),suml(lz))
 
@@ -139,7 +145,6 @@ subroutine sigv5d
       flklk=1.0
     endif
 
-
 !     Reaction rate at each position l along field line, summed over
 !     Legendre index l1 and over velocities jv1,jv2:
 !       sum(l)= sum[feta(jv1,l)*csv(jv1,jv2;l1)*fetb(jv2,l)],
@@ -216,7 +221,6 @@ subroutine sigv5d
       'sigv5d: lr_, fuspwrv(1:4,lr_)',lr_,fuspwrv(1:4,lr_)
   endif
 
-
 !     BH120315:
 !     Fusion reaction rates <sigma*v> are defined such that
 !     the total volumetric rate (reactions /(sec*cm**3) is
@@ -230,4 +234,6 @@ subroutine sigv5d
 !     That is, <sigma*v>=sigf(,)*(1+delta_ij)/(n_i*n_j).
 
   return
-end
+end subroutine sigv5d
+
+end module sigv5d_mod

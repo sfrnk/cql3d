@@ -1,3 +1,11 @@
+module adcei_mod
+  use adcstd_mod, only: adceund, adcfchi
+  implicit none
+  private
+  public :: adceci
+
+contains
+
 SUBROUTINE ADCECI(PTE, PNE)
 !
 !*********************************************************************
@@ -9,14 +17,12 @@ SUBROUTINE ADCECI(PTE, PNE)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: pte, pne
   integer :: iflag, ilmax
 
 !
 !
 !
-  EXTERNAL ADCXECI,ADCBFI,ADCYGR
 !
 !     ILMAX = CURRENT MAXIMUM NUMBER OF RATE OPTIONS
 !
@@ -51,9 +57,7 @@ SUBROUTINE ADCECI(PTE, PNE)
   IF(IFLAG /= 0) LECIOK = 1
   RETURN
 
-END
-
-
+end subroutine adceci
 
 SUBROUTINE ADCXECI(PTE, PNE)
 !
@@ -93,15 +97,12 @@ SUBROUTINE ADCXECI(PTE, PNE)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: pte, pne
   integer :: ivalnc, jn, jq
-  real(dp) :: adceund, zchg, zesum, zfy, zgaunt, zisum, zitemp, zjlkev, zjn, zte, zxn, &
-    zy
+  real(dp) :: zchg, zesum, zfy, zgaunt, zisum, zitemp, zjlkev, zjn, zte, zxn, zy
 !
 !
 !
-  EXTERNAL ADCEUND
 !
   ZJLKEV = 1.6021E-16
 !
@@ -159,9 +160,7 @@ SUBROUTINE ADCXECI(PTE, PNE)
 !
 !
   RETURN
-END SUBROUTINE ADCXECI
-
-
+end subroutine adcxeci
 
 SUBROUTINE ADCBFI(KNUCZ, PTE, PNE, PBFI, PBFIL, KFLAG)
 !
@@ -189,7 +188,6 @@ SUBROUTINE ADCBFI(KNUCZ, PTE, PNE, PBFI, PBFIL, KFLAG)
 !**********************************************************************
 !
   use param_m, only: dp
-  implicit none
   integer :: knucz, kflag
   real(dp) :: pte, pne
   integer :: inspc, jspc
@@ -395,10 +393,7 @@ SUBROUTINE ADCBFI(KNUCZ, PTE, PNE, PBFI, PBFIL, KFLAG)
   RETURN
 80 CALL ADCBFIT(KNUCZ, PTE, PNE, EO, AO, AAO, BTO, PBFI, PBFIL)
   RETURN
-END
-
-
-
+end subroutine adcbfi
 
 SUBROUTINE ADCBFIT(KNUCZ, PTE, PNE, PE, PA, PAA, &
                    PBT, PBFI, PBFIL)
@@ -409,7 +404,6 @@ SUBROUTINE ADCBFIT(KNUCZ, PTE, PNE, PE, PA, PAA, &
 !*******************************************************************
 !
   use param_m, only: dp
-  implicit none
   integer :: knucz
   real(dp) :: pte, pne
   integer :: inspc, j, jspc
@@ -470,9 +464,7 @@ SUBROUTINE ADCBFIT(KNUCZ, PTE, PNE, PE, PA, PAA, &
   end do
 !
   RETURN
-END
-
-
+end subroutine adcbfit
 
 SUBROUTINE ADCYGR(KNUCZ, PTE, PNE, PYGRI, PYGRL, KFLAG)
 !
@@ -496,11 +488,10 @@ SUBROUTINE ADCYGR(KNUCZ, PTE, PNE, PYGRI, PYGRL, KFLAG)
 !******************************************************************
 !
   use param_m, only: dp
-  implicit none
   integer :: knucz, kflag
   real(dp) :: pte, pne
   integer :: ics, j, jbe, jss
-  real(dp) :: a, adcfchi, b, c, chi, d, tev
+  real(dp) :: a, b, c, chi, d, tev
 !
   real(dp), save :: EION(10,3), EIONFE(10,3), EIONSC(10,3), RATE(10,3), CA(3), CB(3), &
     CC(3), CD(3)
@@ -508,7 +499,6 @@ SUBROUTINE ADCYGR(KNUCZ, PTE, PNE, PYGRI, PYGRL, KFLAG)
 !
   real(dp) :: PYGRI(1), PYGRL(1)
 !
-  EXTERNAL ADCFCHI
 !
   DATA ((NSS(JBE,JSS),JBE=1,10),JSS=1,3)/ 1,9*2,0,0,1,7*2, &
         4*0,1,2,3,4,5,6/
@@ -569,4 +559,6 @@ SUBROUTINE ADCYGR(KNUCZ, PTE, PNE, PYGRI, PYGRL, KFLAG)
   end do
 !
   RETURN
-END
+end subroutine adcygr
+
+end module adcei_mod

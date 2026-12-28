@@ -1,3 +1,12 @@
+module adcset_mod
+  use adcfnm_mod, only: adcfnm
+  use adctip_mod, only: adctip
+  implicit none
+  private
+  public :: adcset
+
+contains
+
 SUBROUTINE ADCSET(KNUCZ)
 !
 !*************************************************************
@@ -6,12 +15,10 @@ SUBROUTINE ADCSET(KNUCZ)
 !*************************************************************
 !
   use adc_m
-  implicit none
   integer :: knucz
 !
 !
 !
-  EXTERNAL ADCAPN,ADCMAYR,ADCMORE,ADCTIP,ADCFNM
 !
   NUCZ = KNUCZ
 !
@@ -28,9 +35,7 @@ SUBROUTINE ADCSET(KNUCZ)
   CALL ADCFNM
 !
   RETURN
-END
-
-
+end subroutine adcset
 
 SUBROUTINE ADCAPN
 !
@@ -53,7 +58,6 @@ SUBROUTINE ADCAPN
 !********************************************************************
 !
   use adc_m
-  implicit none
   integer :: icount, ifull, ishell, jn, jq
 !
 !
@@ -85,9 +89,7 @@ SUBROUTINE ADCAPN
   NVALNC(NSPC) = 1
 !
   RETURN
-END
-
-
+end subroutine adcapn
 
 SUBROUTINE ADCMORE
 !
@@ -152,14 +154,12 @@ SUBROUTINE ADCMORE
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: iexcit, ihole, iijm, iijn, ivalnc, jjq, jm, jn, jq
   real(dp) :: zbeex, zbeiz, zberec
 !
   real(dp) :: ZSEN(10), ZBETOT(100), ZDUM(10)
 !
 !
-  EXTERNAL ADCSHEN
 !
 !
 !     MAIN SPECIES LOOP
@@ -240,9 +240,7 @@ SUBROUTINE ADCMORE
   end do
 !
   RETURN
-END
-
-
+end subroutine adcmore
 
 SUBROUTINE ADCSHEN(KQ, KHOLE, KEXCIT, PSEN, PBETOT)
 !
@@ -266,7 +264,6 @@ SUBROUTINE ADCSHEN(KQ, KHOLE, KEXCIT, PSEN, PBETOT)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: kq, khole, kexcit
   real(dp) :: pbetot
   integer :: jm, jn, jnm1, jnp1
@@ -356,9 +353,7 @@ SUBROUTINE ADCSHEN(KQ, KHOLE, KEXCIT, PSEN, PBETOT)
   end do
 !
   RETURN
-END SUBROUTINE ADCSHEN
-
-
+end subroutine adcshen
 
 SUBROUTINE ADCMAYR
 !
@@ -413,9 +408,8 @@ SUBROUTINE ADCMAYR
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: iijm, im, in, ivalnc, jm, jn, jq
-  real(dp) :: adcpali, zjn, zqn, zqnm, zqnn
+  real(dp) :: zjn, zqn, zqnm, zqnn
 !
   real(dp) :: ZSIGMA(10,10)
 !
@@ -423,7 +417,6 @@ SUBROUTINE ADCMAYR
 !
   real(dp), save :: SIGMAY(10,10)
 !
-  EXTERNAL ADCPALI
 !
   DATA ((SIGMAY(JN,JM),JN=1,10),JM=1,10)/ &
     .625,.938,.981,.987,.994,.997,.999,1.00,1.00,1.00, &
@@ -518,8 +511,7 @@ SUBROUTINE ADCMAYR
 !
 !
   RETURN
-END
-
+end subroutine adcmayr
 
 real(dp) FUNCTION ADCPALI(PQ,KN)
 !
@@ -533,7 +525,6 @@ real(dp) FUNCTION ADCPALI(PQ,KN)
 !*******************************************************************
 !
   use param_m, only: dp
-  implicit none
   integer :: kn
   real(dp) :: pq
   real(dp) :: zalpha, zkn
@@ -549,4 +540,6 @@ real(dp) FUNCTION ADCPALI(PQ,KN)
 !
 !
   RETURN
-END FUNCTION ADCPALI
+end function adcpali
+
+end module adcset_mod

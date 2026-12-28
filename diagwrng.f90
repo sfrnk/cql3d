@@ -1,11 +1,15 @@
-!
-!
+module diagwrng_mod
+  implicit none
+  private
+  public :: diagwrng
+
+contains
+
 subroutine diagwrng(kerr)
   use input_m
   use mesh_m
   use surf_m
   use mpi_m
-  implicit none
   integer :: kerr
   integer :: i
   save
@@ -18,7 +22,6 @@ subroutine diagwrng(kerr)
 
   character(80) :: cptline
   integer :: getpid
-
 
   if (lroot) then
 ! Print-out from id=0 only:
@@ -86,7 +89,6 @@ subroutine diagwrng(kerr)
 
   endif
 
-
   stop    ! can be stopped by any core
   return
 
@@ -116,4 +118,6 @@ subroutine diagwrng(kerr)
 10220 format("(urfmod=enabled.and.iy.gt.255)not allowed. urfpack:ilim1")
 10990 format("unspecified")
 
-end
+end subroutine diagwrng
+
+end module diagwrng_mod

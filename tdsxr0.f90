@@ -1,5 +1,15 @@
-!
-!
+module tdsxr0_mod
+  use bcast_mod, only: bcast
+  use eqfpsi_mod, only: eqfpsi
+  use tdsetsxr_mod, only: tdsetsxr
+  use tdsxr_mod, only: tdsxr
+  use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
+  implicit none
+  private
+  public :: tdsxr0
+
+contains
+
 subroutine tdsxr0(rb,ene,icall,iplotsxr)
   use param_m
   use const_m
@@ -11,13 +21,11 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   use mpi_m
   use sxr_m
   use work_m
-  implicit none
   integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istat1, istat4, istat5, &
     istat6, istep, itempp, j, l, nenaa, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, dedotee, dedotei, den, dotprd, &
     dpsidr, dpsidz, ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, &
     xcomp, xx, ycomp, yy, zcomp, zz
-
 
 !.......................................................................
 !     This subroutine calculates and plots a SXR energy spectrum.
@@ -81,7 +89,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !     the input variable zeff(lr_).
 !.......................................................................
 
-
   character(8) :: icall,iplotsxr,icalls
   real(dp) :: rb(0:lrzmax),ene(lrzmax)
   real(dp) :: efluxwk(nen,lrzmax)  ! local working array
@@ -100,8 +107,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
     STOP 'tdsxr0: tempp4-tempp6 allocation problem'
   endif
 !.......................................................................
-
-
 
   icalls=icall
   iistep=0
@@ -203,8 +208,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 
     phis=atan2(xs_(2),xs_(1))
-
-
 
 !.......................................................................
 !     Beginning of if-statement for circular/noncircular
@@ -343,19 +346,11 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
 !.......................................................................
 
-
-
-
-
-
-
-
 !.......................................................................
 !     If non-circular:
 !.......................................................................
 
     else
-
 
       if ((psimag-psilim) <= 0.0) stop 'psimag.lt.psilim in tdsxr0'
       tr(0)=zero
@@ -661,7 +656,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
       enddo ! i=1,lrzmax
     enddo ! ien=1,nen
 
-
 !.......................................................................
 !     Integrate energy flux spectra from enmin to enmax.
 !     Assume the flux varies as exp(-e/t) between flux values,
@@ -722,4 +716,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   deallocate(tempp4,tempp5,tempp6,STAT=istat1)
 
   return
-end
+end subroutine tdsxr0
+
+end module tdsxr0_mod

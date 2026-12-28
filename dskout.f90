@@ -1,5 +1,12 @@
-!
-!
+module dskout_mod
+  use bcast_mod, only: bcast
+  use tdboothi_mod, only: sptz
+  implicit none
+  private
+  public :: dskout, read_data_files
+
+contains
+
 subroutine dskout(ll)
   use input_m
   use mesh_m
@@ -10,7 +17,6 @@ subroutine dskout(ll)
   use urf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: ll
   integer :: i, ilen, j, k
   real(dp) :: vmaxdvt, vn2, x2
@@ -91,7 +97,7 @@ subroutine dskout(ll)
 !     vmaxdvt= vnorm/(temp/mass)**0.5
 !     eovedd= electric  field, normalized to Driecer field
 !             (calc'd in sub restvty).
-!
+
 !     distribution function normalised so that
 !         integral( (dx)**3 f) = density at minumum B point.
 !
@@ -113,7 +119,6 @@ subroutine dskout(ll)
       write(4,1005)  ((f(i,j,k,ll),i=1,iy),j=1,jx)
     end do
   endif
-
 
 !..................................................................
 !     In the following disk write:
@@ -157,7 +162,6 @@ end subroutine dskout
 !=======================================================================
 !=======================================================================
 
-
 subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 !YuP[2021-01-21] read data files.  Revised [2021-02-08].
 !(Initial purpose - coupling with NIMROD.
@@ -174,7 +178,6 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
   use mpi_m
   use trans_m
   use param_m, only: dp
-  implicit none
   integer :: irow_lcfs, kstate, ll, lr
   real(dp) :: bpsi_max_in, e_data_abs, e_sptzr, e_sptzr_abs, err1, eta_sptzr, &
     psi0_data, psi_data_lcfs, r0_data, r_data_cm, r_data_lcfs, sum_ni_zi, sum_ni_zi2, &
@@ -286,7 +289,6 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
     if(.NOT. allocated(ryain_t))then !YuP[2021-08-20] added: time-dependent
       allocate(ryain_t(1:njene,1:nbctime),STAT=istat)
     endif
-
 
     !Form format specs.  ONLY FOR NIMROD data files:
     write(cdum,'(i4)') (nstates+1) ! columns corr to 0:nstates
@@ -406,7 +408,6 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
         !Get E directly from data, from column "E.B/B"
         elecin_t(irow,jtm)= e_data*1.d-2 !converted V/m to V/cm
       endif !(elecfld_data.eq.'readdata')then
-
 
       !The following evaluation of eta
       !is only needed for elecfld_data.eq.'jspitzer'
@@ -536,9 +537,10 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 
   endif ! kopt.eq.1 .and. ipresent.eq.1
 
-
 200 continue
   close(iunit)
 
   return
 end subroutine read_data_files
+
+end module dskout_mod

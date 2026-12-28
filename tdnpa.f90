@@ -1,5 +1,12 @@
-!
-!
+module tdnpa_mod
+  use bcast_mod, only: bcast
+  use tdfinterp_mod, only: tdfinterp
+  implicit none
+  private
+  public :: tdnpa
+
+contains
+
 subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
   use const_m
   use input_m
@@ -8,7 +15,6 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
   use surf_m
   use urf_m
   use param_m, only: dp
-  implicit none
   integer :: ibinn
   real(dp) :: pitch, thpol
   integer :: j
@@ -64,7 +70,6 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
     enddo
   endif  ! On npa_process(1)
 
-
   if (npaproc >= 2 .and. npa_process(2) == 'cxb4') then
     do j=1,nen_npa
       call tdfinterp(vel(j),pitch,rya(ibinn),thpol,fdist)
@@ -72,7 +77,6 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
                     *(sigmanpa(j,2)*vel(j)**2)
     enddo
   endif  ! On npa_process(2)
-
 
   if (npaproc >= 5 .and. npa_process(5) == 'radrecom') then
 !        Using Bethe-Salpeter recombination cross-section formula.
@@ -103,4 +107,6 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
   endif  ! On npa_process(5)
 
   return
-end
+end subroutine tdnpa
+
+end module tdnpa_mod

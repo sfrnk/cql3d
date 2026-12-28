@@ -1,5 +1,13 @@
-!
-!
+module souplt_mod
+  use aminmx_mod, only: aminmx
+  use pltcont_mod, only: pltcont
+  use pltfofvv_mod, only: fofv
+  implicit none
+  private
+  public :: souplt
+
+contains
+
 subroutine souplt
 !called pltmain-->souplt, for each ll=1:lrors
   use input_m
@@ -11,7 +19,6 @@ subroutine souplt
   use source_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: icend, itype, jc, jcs, k
   real(dp) :: crnt
 
@@ -25,7 +32,6 @@ subroutine souplt
   real(sp) :: R4MP2=-.2,R40=0.,R41=1.
 
   if (pltso == "disabled") return
-
 
   do k=1,ngen
 
@@ -79,7 +85,7 @@ subroutine souplt
 
   CALL PGSCH(R41) ! restore to default font size
   return
-end
+end subroutine souplt
 !
 !=======================================================================
 subroutine pltsofvv
@@ -92,7 +98,6 @@ subroutine pltsofvv
   use source_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: j, jj, jxq, k, kmax, kmin, luf
   real(dp) :: fmax, fmin, pltlimmm, rr, xmaxq
 !
@@ -109,7 +114,6 @@ subroutine pltsofvv
 
   character(8) :: target
   character(8) :: tx_
-
 
   do k=1,ngen
 
@@ -178,8 +182,6 @@ subroutine pltsofvv
     RXMAXQ=xmaxq
 !-----YuP[2018-01-02] done
 
-
-
 !       Obtain integrated distribution in tam1
     call fofv(target,"nonorm") ! uses temp3; out: tam1(j)
     !In case of isotropized distribution:
@@ -198,8 +200,6 @@ subroutine pltsofvv
     do jj=1,jxq
       if (tam1(jj) < fmin ) tam1(jj)=fmin
     enddo
-
-
 
     DO J=1,JXQ
       RTAM1(J)=wk_tam(J) ! either u/c or u/vnorm
@@ -224,8 +224,6 @@ subroutine pltsofvv
     CALL PGUNSA
     CALL PGLINE(JXQ,RTAM1,RTAM2)
 
-
-
     write(t_,10040) k
 10040 format("Particle source integrated over theta0 for species",i3)
 
@@ -242,7 +240,6 @@ subroutine pltsofvv
     RILIN=RILIN+1.
     CALL PGMTXT('B',RILIN,R4MP2,R40,t_)
 
-
     rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
     write(t_,10030) n,timet
 10030 format("time step (n) is",i5,5x,"time=",1pe12.4," secs")
@@ -254,11 +251,11 @@ subroutine pltsofvv
     RILIN=RILIN+1.
     CALL PGMTXT('B',RILIN,R4MP2,R40,t_)
 
-
   end do ! k species
-
 
   CALL PGSCH(R41) ! restore to default font size
   return
-end
+end subroutine pltsofvv
 !
+
+end module souplt_mod

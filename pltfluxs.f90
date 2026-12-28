@@ -1,6 +1,25 @@
+module pltfluxs_mod
+  use aminmx_mod, only: aminmx
+  use bcast_mod, only: bcast
+  use bsl_mod, only: bsl
+  use bsu_mod, only: bsu
+  use coefefad_mod, only: coefefad
+  use coefegad_mod, only: coefegad
+  use coeffpad_mod, only: coeffpad
+  use coefload_mod, only: coefload
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefrfad_mod, only: coefrfad
+  use coefstup_mod, only: coefstup
+  use coefsyad_mod, only: coefsyad
+  use diagentr_mod, only: gfi
+  use pltgpcv_mod, only: gpcv2d, gswd2d
+  implicit none
+  private
+  public :: pltfluxs
 
-!
-!
+contains
+
 subroutine pltfluxs
   use const_m
   use input_m
@@ -14,9 +33,8 @@ subroutine pltfluxs
   use work_m
   use mpi_m
   use param_m, only: dp, sp
-  implicit none
   integer :: i, iii, iu, j, jxq, k, kk, kkk, kmax, kmin, luf, midtrp
-  real(dp) :: emax, emin, fmax, fmin, gfi, pltlimmm, rr, trpmd, xmaxq, xrf, xu
+  real(dp) :: emax, emin, fmax, fmin, pltlimmm, rr, trpmd, xmaxq, xrf, xu
 
 !...................................................................
 !     Plots velocity (momentum-per-mass)  fluxes versus u,
@@ -112,8 +130,6 @@ subroutine pltfluxs
 70      call coefload(k)
         write(t_,970) k
 
-
-
 100     continue
 
 !...................................................................
@@ -144,11 +160,9 @@ subroutine pltfluxs
         call coefmidt(de,2)
         call coefmidt(df,3)
 
-
 !...................................................................
 !     Fluxes
 !...................................................................
-
 
         if (kkk == 1) then
           do j=1,jx
@@ -165,8 +179,6 @@ subroutine pltfluxs
             end do
           end do
         endif
-
-
 
 !...
 !mnt  Plot fluxes as a function of velocity for various
@@ -230,7 +242,6 @@ subroutine pltfluxs
             tam1(j)=enerkev(j,k) !YuP[2018-01-08] added 2nd index (k)
           enddo
         endif
-
 
         call bcast(tam4,zero,jxq)
         do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
@@ -351,4 +362,6 @@ subroutine pltfluxs
 970 format("species no.",i2,5x,"Krook velocity space flux")
 
   return
-end
+end subroutine pltfluxs
+
+end module pltfluxs_mod

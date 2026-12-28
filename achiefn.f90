@@ -1,5 +1,27 @@
-!
-!
+module achiefn_mod
+  use cfpcoefc_mod, only: cfpcoefc
+  use cfpgamma_mod, only: cfpgamma
+  use diag_mod, only: diag
+  use diaggnde_mod, only: diaggnde
+  use dskout_mod, only: dskout
+  use efield_mod, only: efield
+  use exsweep_mod, only: exsweep
+  use finit_mod, only: finit
+  use impavnc0_mod, only: impavnc0
+  use netcdfrw2_mod, only: netcdfmain
+  use ntdstore_mod, only: ntdstore
+  use ntloop_mod, only: ntloop
+  use pltmain_mod, only: pltmain
+  use pltrun_mod, only: pltrun
+  use restvty_mod, only: restvty
+  use sourcee_mod, only: sourcee
+  use tdoutput_mod, only: tdoutput
+  implicit none
+  private
+  public :: achiefn
+
+contains
+
 subroutine achiefn(kopt)
   use param_m
   use const_m
@@ -10,7 +32,6 @@ subroutine achiefn(kopt)
   use plot_m
   use timers_m
   use trans_m
-  implicit none
   integer :: kopt
   integer :: i
   real(dp) :: zdttot
@@ -35,7 +56,6 @@ subroutine achiefn(kopt)
   character(80) :: cptline
   integer :: getpid
   real(dp) :: cputime
-
 
   if (kopt == 0) then
 
@@ -155,13 +175,6 @@ subroutine achiefn(kopt)
     endif ! lown_
   endif  !On kopt.eq.3
 
-
-
-
-
-
-
-
   if (kopt == 1) then
 !..................................................
 !     Compute plasma energy and density and energy transfer
@@ -269,9 +282,8 @@ subroutine achiefn(kopt)
 
   endif ! if kopt=1
 
-
-
-
 999 return
 
-end
+end subroutine achiefn
+
+end module achiefn_mod

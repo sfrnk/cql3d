@@ -1,11 +1,15 @@
-!
-!
+module tdtrsym_mod
+  implicit none
+  private
+  public :: tdtrsym
+
+contains
+
 subroutine tdtrsym
   use input_m
   use mesh_m
   use surf_m
   use trans_m
-  implicit none
   integer :: i, i_, j, k, l
 
   do k=1,ngen
@@ -20,4 +24,6 @@ subroutine tdtrsym
     end do
   end do
   return
-end
+end subroutine tdtrsym
+
+end module tdtrsym_mod

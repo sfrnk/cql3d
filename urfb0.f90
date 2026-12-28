@@ -1,5 +1,12 @@
-!
-!
+module urfb0_mod
+  use tdnflxs_mod, only: tdnflxs
+  use urfpackm_mod, only: unpack16
+  implicit none
+  private
+  public :: luf_bin, urfb0
+
+contains
+
 subroutine urfb0
   use param_m
   use const_m
@@ -11,7 +18,6 @@ subroutine urfb0
   use mpi_m
   use urf_m
   use work_m
-  implicit none
   integer :: i, i1, i2, ii, ij, im1, indx, ip1, iray, is, j, jm1, jmax, jmin, jp1, k, &
     krf, ll, locatn, lrloc
   real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
@@ -31,10 +37,8 @@ subroutine urfb0
 !                 Modification, to facilitate MPI parallelization.
 !c..................................................................
 
-
   complex(dp) :: cwz,cwxyp,cwxym,cei
   cei=(0.,1.)
-
 
 !..................................................................
 !     Zero out the coefficients: all flux surfaces
@@ -182,25 +186,12 @@ subroutine urfb0
 !     Unpack packed data - see subroutine urfpack.
 !..................................................................
 
-        ![2026-01-24] was locatn16=(jjx*(is-1)+jjx*nrayelts*(iray-1))/ibytes16+1
-        !Per Grant Rutherford and John Wright, this version
-        !helps to avoid overflow when number of rays
-        !and ray elements is very large:
-        !locatn16=(jjx/ibytes16)*((is-1)+nrayelts*(iray-1)) +1
-        ! locatn16 specifies the storage location
-        ! in the compressed arrays.
-        locatn= (jjx/ibytes16)*(is-1) +1 ![2026-01-24]
-        call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx) ![2026-01-24]
-        call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx) ![2026-01-24]
-        !BH,YuP[2020-12-18] Changed unpack-->unpack16(which uses integer*2)
-        call unpack16(ifct1_(locatn,iray,krf),8,ifct1(1:jjx),jjx) ![2026-01-24]
-        call unpack16(ifct2_(locatn,iray,krf),8,ifct2(1:jjx),jjx) ![2026-01-24]
-         !YuP[2020-12-18] Do not use a range in the above arrays
-         !in the first arguments of unpack16 subroutines!
-         !The 1st argument in subr.unpack is integer*1,
-         !and the 1st arg, in unpack16 is integer*2,
-         ! while ilowp,iupp,ifct1_,ifct2_ are integer*4 by default.
-         !This is done by design of unpack and unpack16 subroutines.
+        ! Start of ray element is in the packed arrays
+        locatn=jjx*(is-1)+1
+        call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx)
+        call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx)
+        call unpack16(ifct1_(locatn,iray,krf),8,ifct1(1:jjx),jjx)
+        call unpack16(ifct2_(locatn,iray,krf),8,ifct2(1:jjx),jjx)
 
         do j=jmin,jmax
           i2=ilim2(j)
@@ -311,7 +302,6 @@ subroutine urfb0
     call mpi_share_r(urfc(1,1,1,krf),iy*jx*lrz,mpi_worker(krf))
   enddo
 
-
   ! Renormalize urf* coeffs.
   do krf=1,mrfn
     k=  nrfspecies(krfn(krf))
@@ -364,22 +354,16 @@ subroutine urfb0
   if (lroot) write(*,*) &
     'urfb0/AFTER renorm: sum(urfb)=', n,sum(urfb)
 
-
-
   return
-end
-
-
+end subroutine urfb0
 
 !=======================================================================
 !=======================================================================
 !=======================================================================
 !=======================================================================
-
 
 integer function luf_bin(px,parray,kn)
   use param_m, only: dp
-  implicit none
   integer :: kn
   real(dp) :: px
   integer :: k1, k2, k3
@@ -435,4 +419,6 @@ integer function luf_bin(px,parray,kn)
 
 10 continue
   return
-end function
+end function luf_bin
+
+end module urfb0_mod

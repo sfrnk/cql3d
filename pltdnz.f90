@@ -1,5 +1,12 @@
-!
-!
+module pltdnz_mod
+  use aminmx_mod, only: aminmx
+  use pltelec_mod, only: pltelec
+  implicit none
+  private
+  public :: pltdnz
+
+contains
+
 subroutine pltdnz
   use const_m
   use input_m
@@ -9,10 +16,9 @@ subroutine pltdnz
   use diag_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: k, kmax, kmin, l, ny
   real(dp) :: fmax, fmin, fu, xu, xv
-!
+
 !     plot the density as a function of poloidal angle for a given
 !     set of energy ranges.
 !
@@ -47,10 +53,8 @@ subroutine pltdnz
     RPGMIN=fu
     RPGMAX=1.
 
-
     CALL PGSWIN(RTAM1(1),RTAM1(LZ),RPGMIN,RPGMAX)
     CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
-
 
     xu=negyrg
     do ny=1,negyrg
@@ -108,4 +112,6 @@ subroutine pltdnz
   CALL PGUNSA
 
   return
-end
+end subroutine pltdnz
+
+end module pltdnz_mod

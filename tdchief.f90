@@ -1,5 +1,71 @@
-!
-!
+module tdchief_mod
+  use achief1_mod, only: achief1
+  use achiefn_mod, only: achiefn
+  use aclear_mod, only: aclear
+  use aindfpa_mod, only: aindfpa
+  use ainpla_mod, only: impurity_update
+  use ainplt_mod, only: ainplt
+  use ainpltpa_mod, only: ainpltpa
+  use ainsetpa_mod, only: ainsetpa
+  use ampfar_mod, only: ampfdiff, ampfefldb, ampfinit, ampfsoln
+  use cfpcoefn_mod, only: cfp_integrals_maxw
+  use cfpgamma_mod, only: cfpgamma
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefstup_mod, only: coefstup
+  use coefwti_mod, only: coefwti
+  use coefwtj_mod, only: coefwtj
+  use diag_mod, only: diag
+  use diagentr_mod, only: diagentr_vol
+  use diaggnde_mod, only: diaggnde
+  use diagimpd_mod, only: diagimpd
+  use diagscal_mod, only: diagscal
+  use dsk_gr_mod, only: dsk_gr
+  use dskout_mod, only: dskout
+  use eflditer_mod, only: eflditer
+  use frnfreya_mod, only: frnfreya
+  use it3dlu_mod, only: it3dslv
+  use netcdfrf_mod, only: netcdfrf
+  use netcdfrw2_mod, only: f3dwrite, f4dwrite, netcdfmain, netcdfrw2
+  use ntdstore_mod, only: ntdstore
+  use ownsurf_mod, only: own_diag, own_gthr
+  use pltendn_mod, only: plt_fow_cons
+  use pltinit_mod, only: pltinit
+  use pltmain_mod, only: pltmain
+  use pltrun_mod, only: pltrun
+  use profiles_mod, only: profiles
+  use restvty_mod, only: restvty
+  use sigv_mod, only: sigv
+  use tddiag_mod, only: tddiag
+  use tdinitl_mod, only: tdinitl
+  use tdnflxs_mod, only: tdnflxs
+  use tdnpadiag_mod, only: tdnpadiag
+  use tdoutput_mod, only: tdoutput
+  use tdplteq_mod, only: tdplteq
+  use tdpltmne_mod, only: tdpltmne
+  use tdsxray_mod, only: tdsxray
+  use tdtloop_mod, only: tdtloop
+  use tdtoaray_mod, only: tdtoaray
+  use tdtransp_mod, only: tdtransp
+  use tdtrcon_mod, only: tdtrcon
+  use tdtrdfus_mod, only: diffus_io, difus_io_scale
+  use tdtrfcop_mod, only: tdtrfcop
+  use tdtrrsou_mod, only: tdtrrsou
+  use tdtrsavf_mod, only: tdtrsavf
+  use urfchief_mod, only: urfchief
+  use urfwrite_mod, only: urfwrite
+  use wparsou_mod, only: wparsou
+  use wpavg_mod, only: wpavg
+  use wpelecf_mod, only: wpelecf
+  use wpsavf_mod, only: wpsavf
+  use wptrafx_mod, only: wptrafx
+  use wptramu_mod, only: wptramu
+  implicit none
+  private
+  public :: tdchief
+
+contains
+
 subroutine tdchief
   use param_m
   use const_m
@@ -21,12 +87,11 @@ subroutine tdchief
   use trans_m
   use urf_m
   use work_m
-  implicit none
   integer :: i, iflag, iflag1, ii, ilend, ilold, in, iperiod, is, it, j, k, kopt, krf, &
     ll, n_sub_wp, nefiter_all, nefiter_in, nefiter_out, niter, nn
-  real(dp) :: difus_io_scale, s, sumdtr, t, t_after_diag1, t_after_diag2, &
-    t_after_soln, t_before_soln, t_end, t_n_start, t_urf1, t_urf2, t_urf3, tavg12, &
-    time1, timedf, timeon, timespn, timestrt
+  real(dp) :: s, sumdtr, t, t_after_diag1, t_after_diag2, t_after_soln, t_before_soln, &
+    t_end, t_n_start, t_urf1, t_urf2, t_urf3, tavg12, time1, timedf, timeon, timespn, &
+    timestrt
   save
 
 !..................................................................
@@ -91,7 +156,6 @@ subroutine tdchief
     call ainpltpa ! plots out the parameters
     call tmr_stop(kt_plots)
   endif
-
 
 !..................................................................
 !     If namelist variable lrzmax.eq.1, then run the 2D code and
@@ -194,7 +258,6 @@ subroutine tdchief
       call tmr_stop(kt_frstup)
     endif
   endif !(frmodp.eq."enabled") !YuP[2025-12-12] added if
-
 
 !BH171014: Could make this function of beam number.
   k=kfrsou(1)  !Only set up for one modulated beam species.
@@ -372,7 +435,6 @@ subroutine tdchief
 !     Initialize electric fields at turnon of ampfmod.
 !.......................................................................
 
-
   if (ampfmod == 'enabled' .and. n == 0) then
      !YuP[21-08-2017] added: no time adv. yet, no ampf iterations yet,
      !simply fill-in and save the values at n=0 for plotting.
@@ -453,7 +515,6 @@ subroutine tdchief
     ! elecfldn(ll,nn,0)=elecfldn(ll,nn-1,it_prev) ! where nn==n+1 (and ll=0:lrz)
     ! So, if nonampf=1, then we have here n=0, or nn=1,
     ! which means that we need the values of elecfldn at nn-1=0.
-
 
 !        elecfld(1:lrz) has been set.  If n=1=nonampf, then is given;
 !                       If n.ge.nonampf, then set near end of ampfsoln.
@@ -660,7 +721,6 @@ subroutine tdchief
       enddo
     endif
 
-
 !......................................................................
 !     TIME ADVANCE ON FLUX SURFACE rz(ll).
 !     If cqlpmod.ne.'enabled', transp='enabled', soln_method='it3drv',
@@ -816,7 +876,6 @@ subroutine tdchief
     endif  ! On n.eq.nstop
   endif  ! On tavg
 
-
 !     Power transfer diagnostics, by the rank which has the surface
   do ll=l1own,min(l2own,ilend)
     call tdnflxs(ll) ! determine l_,lr_, etc.
@@ -881,7 +940,6 @@ subroutine tdchief
   !another - with transp=enabled, but setting d_rr-->0.
   !The results should be same (at least to a good accuracy).
 
-
   call mpi_sync
 
 !......................................................................
@@ -895,7 +953,6 @@ subroutine tdchief
 2 continue ! if nstop.eq.0, from l 328
 
   if (ilend == lrors-1) n_(lrors)=n_(lrors-1)
-
 
 !YuP[2021-03-22] Not certain if the radial (or parallel) transport
 !(about 50 lines below) should be here or few lines higher, i.e.
@@ -939,7 +996,6 @@ subroutine tdchief
       endif ! on cqlpmod
     endif  ! on transp, etc.
   endif  ! on soln_method.ne.it3drv
-
 
 !.......................................................................
 !     Plot flag and plot time set:
@@ -1037,7 +1093,6 @@ subroutine tdchief
   call tmr_stop(kt_diagtr)
   call mpi_sync
 
-
 !YuP[2023-05-17]commented  call profiles  !YuP[2021-08-04] Moved here from line 954.
                  !Brings namelist specified profiles up to time n
 !YuP[2023-05-17] why commented:
@@ -1110,7 +1165,6 @@ subroutine tdchief
       call tdnflxs(ilold)
     endif
   endif
-
 
 !.......................................................................
 !     NPA synthetic diagnostic
@@ -1258,4 +1312,6 @@ subroutine tdchief
   endif
 
   return
-end
+end subroutine tdchief
+
+end module tdchief_mod

@@ -1,4 +1,12 @@
 !******************************************************************
+module diagescl_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: diagescl
+
+contains
+
 subroutine diagescl(k)
   use const_m
   use input_m
@@ -10,7 +18,6 @@ subroutine diagescl(k)
   use urf_m
   use work_m
   use param_m, only: dp
-  implicit none
   integer :: k
   integer :: i, j, naccel
   real(dp) :: c0t, denscl, dratio, drift, fmxwl, hn, ovthesq, pfrac, svll, thta, &
@@ -103,4 +110,6 @@ subroutine diagescl(k)
   denscl=dratio*xlndneg/hn
   call dscal(iyjx2,denscl,f(0,0,ngen,l_),1)
   return
-end
+end subroutine diagescl
+
+end module diagescl_mod

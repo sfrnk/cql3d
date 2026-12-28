@@ -1,9 +1,13 @@
-!
-!
+module aindfpa_mod
+  implicit none
+  private
+  public :: ain_transcribe, aindfpa
+
+contains
+
 subroutine aindfpa
   use param_m
   use input_m
-  implicit none
   integer :: ll
 
 !..................................................................
@@ -59,12 +63,10 @@ subroutine aindfpa
   nlrestrt="disabled"
 
   return
-end
-!
-!
+end subroutine aindfpa
+
 subroutine ain_transcribe(filename)
   use mpi_m
-  implicit none
   integer :: inumber, kiostat, len_line1, max_length
 
 !..................................................................
@@ -107,4 +109,6 @@ subroutine ain_transcribe(filename)
   write(*,*)
 
   return
-end
+end subroutine ain_transcribe
+
+end module aindfpa_mod

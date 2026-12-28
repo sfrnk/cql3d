@@ -1,5 +1,10 @@
-!
-!
+module restcon_mod
+  implicit none
+  private
+  public :: restcon
+
+contains
+
 subroutine restcon
   use const_m
   use input_m
@@ -10,7 +15,6 @@ subroutine restcon
   use equil_m
   use solver_m
   use param_m, only: dp
-  implicit none
   integer :: i, ilzhfs, l
   real(dp) :: cr, qqg, qx, qz, s, ssg, u, uu
   save
@@ -56,4 +60,6 @@ subroutine restcon
   cr=.56/bnumb(kionn)*(3.-bnumb(kionn))/(3.+bnumb(kionn))
   eovsz=1./((1.-cr*(1.-fc))*fc)
   return
-end
+end subroutine restcon
+
+end module restcon_mod

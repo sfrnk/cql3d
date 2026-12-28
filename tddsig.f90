@@ -1,8 +1,12 @@
-!
-!
+module tddsig_mod
+  implicit none
+  private
+  public :: haugyp, tddsig
+
+contains
+
 real(dp) function tddsig(k,p0,thet0,z)
   use param_m, only: dp
-  implicit none
   real(dp) :: p0, thet0, z
   real(dp) :: beta, beta0, const, cost, del0, del02, del04, e, e0, e02, e2, ep_, eq, &
     f_elwert, one, p, p02, p2, pi, q, q2, r0, sint, t0, zero
@@ -89,12 +93,10 @@ real(dp) function tddsig(k,p0,thet0,z)
 
   return
 
-end
-!
-!
+end function tddsig
+
 real(dp) function haugyp(ec,e,t)
   use param_m, only: dp
-  implicit none
   real(dp) :: ec, e, t
   real(dp) :: a2, ap, betarho, betaw, c, c0, e0, fee, gw2, gw4, one, p0, pi, r0, r1, &
     r2, rho2, rho22, rho24, s, s0, s1, s10, s11, s12, s13, s14, s2, s3, s4, s5, s6, &
@@ -102,8 +104,6 @@ real(dp) function haugyp(ec,e,t)
     z1, z2, z3, z4, z5, z6, z7a, z7b, z8, zero
 
   real(dp) :: mec2
-
-
 
 !      function [seHC,seH,fee,ec,e,t] = haugyp(ec,e,t)
 !
@@ -126,7 +126,7 @@ real(dp) function haugyp(ec,e,t)
 !              (radians).
 !
 !	Output:
-!
+
 !	  - haugyp function value = seHC,
 !           seHC: Haug + Coulomb factor bremstrahlung
 !                 cross-section (cm**2) [n,m]
@@ -386,4 +386,6 @@ real(dp) function haugyp(ec,e,t)
   haugyp=seHC
 
   return
-end
+end function haugyp
+
+end module tddsig_mod

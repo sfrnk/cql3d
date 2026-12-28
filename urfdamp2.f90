@@ -1,5 +1,14 @@
-!
-!
+module urfdamp2_mod
+  use bcast_mod, only: bcast, ibcast
+  use tdnflxs_mod, only: tdnflxs
+  use urfmidv_mod, only: urfmidv_db, urfmidv_dc
+  use urfpackm_mod, only: unpack16
+  implicit none
+  private
+  public :: urfdamp2
+
+contains
+
 subroutine urfdamp2(krf)
   use param_m
   use const_m
@@ -12,7 +21,6 @@ subroutine urfdamp2(krf)
   use mpi_m
   use urf_m
   use work_m
-  implicit none
   integer :: krf
   integer :: i, i1, i2, indx, iray, is, j, jmax, jmax0, jmaxp, jmin, jminm, k, l, ll, &
     locatn, nray0
@@ -119,12 +127,8 @@ subroutine urfdamp2(krf)
       jmaxp=min0(jmax+1,jx)
       jminm=max0(jmin-1,1)
 
-      ![2026-01-24] was locatn16=(jjx*(is-1)+jjx*nrayelts*(iray-1))/ibytes16+1
-      !Per Grant Rutherford and John Wright, this version
-      !helps to avoid overflow when number of rays
-      !and ray elements is very large:
-      !locatn16=(jjx/ibytes16)*((is-1)+nrayelts*(iray-1)) +1
-      locatn= (jjx/ibytes16)*(is-1) +1 ![2026-01-24]
+      ! Start of ray element is in the packed arrays
+      locatn=jjx*(is-1)+1
       call bcast(db(1,0),zero,iyjxp1)
       call bcast(dc(1,0),zero,iyjxp1)
       call ibcast(ilim1d,0,jx)
@@ -133,17 +137,10 @@ subroutine urfdamp2(krf)
 !..................................................................
 !     Unpack stored data - see subroutine urfpack
 !..................................................................
-      call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx) ![2026-01-24]
-      call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx) ![2026-01-24]
-      !BH,YuP[2020-12-18] Changed unpack-->unpack16(which uses integer*2)
-      call unpack16(ifct1_(locatn,iray,krf),8,ifct1(1:jjx),jjx) ![2026-01-24]
-      call unpack16(ifct2_(locatn,iray,krf),8,ifct2(1:jjx),jjx) ![2026-01-24]
-         !YuP[2020-12-18] Do not use a range in the above arrays
-         !in the first arguments of unpack16 subroutines!
-         !The 1st argument in subr.unpack is integer*1,
-         !and the 1st arg, in unpack16 is integer*2,
-         ! while ilowp,iupp,ifct1_,ifct2_ are integer*4 by default.
-         !This is done by design of unpack and unpack16 subroutines.
+      call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx)
+      call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx)
+      call unpack16(ifct1_(locatn,iray,krf),8,ifct1(1:jjx),jjx)
+      call unpack16(ifct2_(locatn,iray,krf),8,ifct2(1:jjx),jjx)
 
 !..................................................................
 !     rr is the major radius R location of the ray element.
@@ -323,7 +320,6 @@ subroutine urfdamp2(krf)
 
       urfpwr(is,iray,krf)=prf_rayel
 
-
 !         See scaleurf in cqlinput_help for explanation of following
 !         procedure.
       urfpt=urfpwr(is,iray,krf)+urfpwrc(is,iray,krf) &
@@ -355,6 +351,7 @@ subroutine urfdamp2(krf)
 
   end do ! do iray=nray0,nray(krf)
 
-
   return
-end
+end subroutine urfdamp2
+
+end module urfdamp2_mod

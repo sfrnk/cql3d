@@ -1,5 +1,15 @@
-!
-!
+module diaggnde2_mod
+  use bcast_mod, only: bcast
+  use cfpleg_mod, only: cfpleg
+  use diagcfac_mod, only: diagcfac
+  use diagdenz_mod, only: diagdenz
+  use diagwrng_mod, only: diagwrng
+  implicit none
+  private
+  public :: diaggnde2
+
+contains
+
 subroutine diaggnde2
   use const_m
   use input_m
@@ -15,10 +25,9 @@ subroutine diaggnde2
   use work_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, ilegen, j, k, kk, kstate
-  real(dp) :: areaovol, cn, dens_kstate, diagcfac, en, faccur, factor, fgni, gn, gni, &
-    hn, hni, psifct, s, sn, wpar_, wperp_, xq, zeff1, zfact
+  real(dp) :: areaovol, cn, dens_kstate, en, faccur, factor, fgni, gn, gni, hn, hni, &
+    psifct, s, sn, wpar_, wperp_, xq, zeff1, zfact
   save
 
 !..................................................................
@@ -112,7 +121,6 @@ subroutine diaggnde2
 !     currvs contains partial sums of the current; cn is the full
 !     integral.
 !..................................................................
-
 
       currv(j,k,l_)=tam13(j)*x(j)*gammi(j)*cint2(j)*dxi(j)
       if (j == 1) then
@@ -219,7 +227,6 @@ subroutine diaggnde2
 !     flux surface in question. Once again curr and currm are
 !     PARALLEL current.
 !..................................................................
-
 
       faccur=reden(k,lr_)*hni*zmaxpsi(lr_)*vnorm*bnumb(k)*charge
       if (cqlpmod == "enabled") faccur=denpar(k,ls_)*vnorm* &
@@ -501,4 +508,6 @@ subroutine diaggnde2
 99 continue
 !
   return
-end
+end subroutine diaggnde2
+
+end module diaggnde2_mod

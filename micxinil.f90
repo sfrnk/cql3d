@@ -1,5 +1,14 @@
-!
-!
+module micxinil_mod
+  use bcast_mod, only: bcast
+  use psifp_mod, only: psiinv
+  use tdinlegw_mod, only: tdinlegw
+  use wpwrng_mod, only: wpwrng
+  implicit none
+  private
+  public :: micxinil
+
+contains
+
 subroutine micxinil
   use const_m
   use input_m
@@ -12,10 +21,9 @@ subroutine micxinil
   use work_m
   use mpi_m
   use param_m, only: dp
-  implicit none
   integer :: i, ii, iif, iii, iitl, iitu, iiy, iiyh, ilcqlp, ill, ilundsc, ilzhfs, iq, &
     iupdown, j, k, l, lll, lss, m
-  real(dp) :: fac, one6, psiinv, su, zt
+  real(dp) :: fac, one6, su, zt
   save
 !..................................................................
 !     This routine computes various constants and constant arrays.
@@ -463,8 +471,6 @@ subroutine micxinil
   call dscal(lz*mxp1,-one,waa(1,0,lr_),1)
   call dscal(lz*mxp1,-one,wbb(1,0,lr_),1)
 
-
-
 !......................................................................
 !     lmax(i,l_) is the highest l such a particle with midplane
 !     pitch angle y(i,l_) attains and passes z(l,l_).
@@ -519,7 +525,6 @@ subroutine micxinil
     lmax(itl,lr_)=lz_bmax(lr_)
     lmax(itu,lr_)=lz_bmax(lr_)
   endif
-
 
 !.......................................................................
 !     zboun(i,lr_) is the pt along an orbit at which a trapped particle
@@ -624,4 +629,6 @@ subroutine micxinil
 999 continue
 
   return
-end
+end subroutine micxinil
+
+end module micxinil_mod

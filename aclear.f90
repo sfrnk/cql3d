@@ -1,5 +1,11 @@
-!
-!
+module aclear_mod
+  use bcast_mod, only: bcast
+  implicit none
+  private
+  public :: aclear
+
+contains
+
 subroutine aclear
   use param_m
   use const_m
@@ -13,7 +19,6 @@ subroutine aclear
   use solver_m
   use source_m
   use urf_m
-  implicit none
   integer :: i, k, kk, l
   save
 
@@ -137,7 +142,6 @@ subroutine aclear
     irzplt(l)=0 ! in namelist: dimensioned as (lrorsa)
   end do
 
-
 !.......................................................................
 !l    2. 2-D arrays
 !.......................................................................
@@ -215,6 +219,7 @@ subroutine aclear
     tsave(i)=-one
   enddo
 
-
   return
-end
+end subroutine aclear
+
+end module aclear_mod

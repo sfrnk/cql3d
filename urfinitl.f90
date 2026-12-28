@@ -1,5 +1,11 @@
-!
-!
+module urfinitl_mod
+  use netcdfrw2_mod, only: length_char
+  implicit none
+  private
+  public :: urfinitl
+
+contains
+
 subroutine urfinitl
   use param_m
   use input_m
@@ -8,8 +14,7 @@ subroutine urfinitl
   use mpi_m
   use urf_m
   use work_m
-  implicit none
-  integer :: i, k, krf, length_char
+  integer :: i, k, krf
 
   real(sp) :: R47=7.,R48=8.,R49=9.,R40=0.
 
@@ -38,7 +43,6 @@ subroutine urfinitl
 !..................................................................
 
   if(urfmod == "disabled") return
-
 
 !..................................................................
 !     If eqsource="tsc", then ensure that xbr [Prior to genray]
@@ -212,4 +216,6 @@ subroutine urfinitl
   endif  !On rfread
 
   return
-end
+end subroutine urfinitl
+
+end module urfinitl_mod

@@ -1,5 +1,45 @@
-!
-!
+module achief1_mod
+  use achiefn_mod, only: achiefn
+  use ainalloc_mod, only: ainalloc
+  use aindflt1_mod, only: aindflt1
+  use aindflt_mod, only: aindflt
+  use aindfpa_mod, only: ain_transcribe
+  use aingeom_mod, only: aingeom
+  use ainitial_mod, only: ainitial
+  use ainpla_mod, only: ainpla
+  use ainsetva_mod, only: ainsetva
+  use ainspec_mod, only: ainspec
+  use ainvnorm_mod, only: ainvnorm
+  use baviorbt_mod, only: baviorbt, baviorbto
+  use cfpgamma_mod, only: cfpgamma
+  use coefmidt_mod, only: coefmidt
+  use coefmidv_mod, only: coefmidv
+  use coefstup_mod, only: coefstup
+  use coefwti_mod, only: coefwti
+  use coefwtj_mod, only: coefwtj
+  use diagimpd_mod, only: diagimpd
+  use diagscal_mod, only: diagscal
+  use eqindflt_mod, only: eqindflt
+  use eqinitl_mod, only: eqinitl
+  use frinitl_mod, only: frinitl
+  use frset_mod, only: frset
+  use it3dlu_mod, only: it3dslv
+  use micxinil_mod, only: micxinil
+  use micxinit_mod, only: micxinit
+  use micxiniz_mod, only: micxiniz
+  use netcdfrw2_mod, only: netcdfrw2
+  use ntloop_mod, only: ntloop
+  use ownsurf_mod, only: ownalloc
+  use pltmain_mod, only: pltmain
+  use profiles_mod, only: profiles
+  use tdnflxs_mod, only: tdnflxs
+  use wploweq_mod, only: wploweq
+  implicit none
+  private
+  public :: achief1
+
+contains
+
 subroutine achief1
   use param_m
   use input_m
@@ -10,7 +50,6 @@ subroutine achief1
   use trans_m
   use work_m
   use mpi_m
-  implicit none
   integer :: i, ieq_tot, k
   real(dp) :: s, t
   save
@@ -236,6 +275,7 @@ subroutine achief1
   enddo ! k
   call achiefn(1)  !Compute plasma energy, density and energy transfer
 
-
   return
-end
+end subroutine achief1
+
+end module achief1_mod

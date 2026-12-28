@@ -1,3 +1,9 @@
+module adcxxs_mod
+  implicit none
+  private
+  public :: adcxr
+
+contains
 
 SUBROUTINE ADCXR(DENSN, TEMPN)
 !
@@ -8,7 +14,6 @@ SUBROUTINE ADCXR(DENSN, TEMPN)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   real(dp) :: densn, tempn
 !
 !
@@ -23,9 +28,7 @@ SUBROUTINE ADCXR(DENSN, TEMPN)
   STOP
 
 101 RETURN
-END
-
-
+end subroutine adcxr
 
 SUBROUTINE ADCBCXR(PNNEUT, PVNEUT, KNCXB, KCXOPT, KERR, KVUNIT)
 !
@@ -50,14 +53,12 @@ SUBROUTINE ADCBCXR(PNNEUT, PVNEUT, KNCXB, KCXOPT, KERR, KVUNIT)
 !
   use adc_m
   use param_m, only: dp
-  implicit none
   integer :: kncxb, kcxopt, kerr, kvunit
   integer :: inspc, itemp, jb, jspc
   real(dp) :: s, zjlkev, znflux
 
 !
 !
-  EXTERNAL ADCXXS
 !
   real(dp) :: PNNEUT(KNCXB), PVNEUT(KNCXB)
   real(dp) :: ZSIGMA(100)
@@ -107,9 +108,7 @@ SUBROUTINE ADCBCXR(PNNEUT, PVNEUT, KNCXB, KCXOPT, KERR, KVUNIT)
          I3,' NCXB=',I3,' NCXOPT=',I3,'NSPC=',I3)
 
 2 RETURN
-END
-
-
+end subroutine adcbcxr
 
 SUBROUTINE ADCXXS(PVEL, PVCMS, PSIGMA, KNSPC, KVUNIT, &
                      KOPT, KERR)
@@ -141,7 +140,6 @@ SUBROUTINE ADCXXS(PVEL, PVCMS, PSIGMA, KNSPC, KVUNIT, &
 !*********************************************************************
 !
   use param_m, only: dp
-  implicit none
   integer :: knspc, kvunit, kopt, kerr
   real(dp) :: pvel, pvcms
   integer :: icount, ix, ixp1, jspc
@@ -300,4 +298,6 @@ SUBROUTINE ADCXXS(PVEL, PVCMS, PSIGMA, KNSPC, KVUNIT, &
   end do
 !
   RETURN
-END
+end subroutine adcxxs
+
+end module adcxxs_mod

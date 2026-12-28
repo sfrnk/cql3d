@@ -1,5 +1,16 @@
-!
-!
+module netcdfrf_mod
+  use bcast_mod, only: ibcast
+  use netcdfrw2_mod, only: check_err, length_char, ncaptc2, ncvdef2, ncvpt_doubl2, &
+    ncvpt_int2, ncvptc2
+  use ownsurf_mod, only: own_swap
+  use pack21_mod, only: pack21, unpack21
+  use tdnflxs_mod, only: tdnflxs
+  implicit none
+  private
+  public :: netcdf_rdcb, netcdfrf
+
+contains
+
 subroutine netcdfrf(kopt,krf)
   use param_m
   use const_m
@@ -11,10 +22,8 @@ subroutine netcdfrf(kopt,krf)
   use solver_m
   use urf_m
   use work_m
-  implicit none
   integer :: kopt, krf
-  integer :: i, ii, iray, is, j, len_ii, length_char, ll, ncvdef2, neltmax, nr, &
-    nray_krf, nrays, ntwo
+  integer :: i, ii, iray, is, j, len_ii, ll, neltmax, nr, nray_krf, nrays, ntwo
   real(dp) :: sbsign, wdnpar_new_max, wdnpar_new_min, wdnpar_old, wdnpar_old_max, &
     wdnpar_old_min
   save
@@ -23,13 +32,13 @@ subroutine netcdfrf(kopt,krf)
 !     http://www.unidata.ucar.edu/packages/netcdf/index.html
 !     (Had a problem with linking to netCDF-3 subroutines
 !      on account of embedded underscores in their names).
-!
+
 !     This subroutine either reads an rf data file (see below),
 !       or creates/writes a netCDF file with name "mnemonic"_rf.nc,
 !       for RF data from cql3d.
 !      (Additional standard netCDF output is given
 !       in file "mnemonic".nc).
-!
+
 !     Action of the subroutine is controlled by kopt,krf,
 !       time step counter n:
 !       kopt=0, n=0, initialize "mnemonic"_rf.nc and write data
@@ -105,14 +114,10 @@ subroutine netcdfrf(kopt,krf)
 
   cei=(0.,1.)
 
-
-
   write(*,'(a,4i6)')'Begin netcdfrf, n,kopt,krf,irfn(krf):', &
                                      n,kopt,krf,irfn(krf)
 
   if(n == 0) call ibcast(numrec,1,SIZE(numrec)) ! counter for data recording
-
-
 
 ! --- begin if ---
   if ((kopt == 0 .or. kopt == 1) .and. &
@@ -184,7 +189,6 @@ subroutine netcdfrf(kopt,krf)
 
     tau_count(1)=iy
     tau_count(2)=lrzmax
-
 
 !.......................................................................
 !l    1. Initialize, creating new netcdf file
@@ -269,48 +273,47 @@ subroutine netcdfrf(kopt,krf)
 !       internal representation of data on a particular
 !       machine, e.g., 32- or 64-bit based calculations.
 
-
 !--------------------------
 !     Ray data
 !--------------------------
 
-      vid=ncvdef2(ncid,'nray',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'nray',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,14, &
                   'Number of rays',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'freqcy',NCDOUBLE,0,0,istatus)
+      vid=ncvdef2(ncid,'freqcy',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,14, &
                   'Wave frequency',istatus)
       call check_err(istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,2, &
                  'Hz',istatus)
 
-      vid=ncvdef2(ncid,'lh',NCCHAR,1,cdim,istatus)
+      vid=ncvdef2(ncid,'lh',NCCHAR,1,[cdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,37, &
                 'Indicates raylh LH ray data file used',istatus)
 
-      vid=ncvdef2(ncid,'fw',NCCHAR,1,cdim,istatus)
+      vid=ncvdef2(ncid,'fw',NCCHAR,1,[cdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,37, &
                 'Indicates rayfw FW ray data file used',istatus)
 
-      vid=ncvdef2(ncid,'ech',NCCHAR,1,cdim,istatus)
+      vid=ncvdef2(ncid,'ech',NCCHAR,1,[cdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
                 'Indicates rayech ECH ray data file used',istatus)
 
-      vid=ncvdef2(ncid,'nharm1',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'nharm1',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,21, &
                   'First harmonic number',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'nharms',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'nharms',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name0',NCCHAR,39, &
                   'Number of harmonics, starting at nharm1',istatus)
       call ncaptc2(ncid,vid,'long_name1',NCCHAR,27, &
                   ' Only .gt.1 for one rf mode',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'nrayelt',NCLONG,1,nraydim,istatus) ! dep. on krf
+      vid=ncvdef2(ncid,'nrayelt',NCLONG,1,[nraydim],istatus) ! dep. on krf
       call ncaptc2(ncid,vid,'long_name',NCCHAR,35, &
                   'Number of ray elements for each ray',istatus)
       call check_err(istatus)
@@ -424,71 +427,69 @@ subroutine netcdfrf(kopt,krf)
       call ncaptc2(ncid,vid,'units',NCCHAR,5, &
                  '1/cms',istatus)
 
-
 !--------------------------
 !     Additional Time-independent data
 !--------------------------
 
-
-      vid=ncvdef2(ncid,'lrzmax',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'lrzmax',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
                   'Number of radial surfaces',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'rya',NCDOUBLE,1,r0dim,istatus)
+      vid=ncvdef2(ncid,'rya',NCDOUBLE,1,[r0dim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,22, &
                  'Normalized radial mesh',istatus)
 
-      vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,0,istatus)
+      vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                  'cms',istatus)
 
-      vid=ncvdef2(ncid,'lrz',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
                   'Number of FPd radial surfaces',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'lrindx',NCLONG,1,rdim,istatus)
+      vid=ncvdef2(ncid,'lrindx',NCLONG,1,[rdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,30, &
                  'Radial indices of FPd surfaces',istatus)
 
-      vid=ncvdef2(ncid,'jx',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'jx',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,27, &
                   'momentum-per-mass dimension',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'mrf',NCLONG,0,0,istatus) !-YuP: added
+      vid=ncvdef2(ncid,'mrf',NCLONG,0,[0],istatus) !-YuP: added
       call ncaptc2(ncid,vid,'long_name',NCCHAR,23, &
                   'number of rf wave types',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'mrfn',NCLONG,0,0,istatus) !-YuP[2017]added
+      vid=ncvdef2(ncid,'mrfn',NCLONG,0,[0],istatus) !-YuP[2017]added
       call ncaptc2(ncid,vid,'long_name',NCCHAR,59, &
         'number of rf modes (sum over all wave types and all nharms)', &
         istatus)
       call check_err(istatus)
-      vid=ncvdef2(ncid,'krf',NCLONG,0,0,istatus) !-YuP: added
+      vid=ncvdef2(ncid,'krf',NCLONG,0,[0],istatus) !-YuP: added
       call ncaptc2(ncid,vid,'long_name',NCCHAR,30, &
                   'This file: rf wave type number',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'x',NCDOUBLE,1,xdim,istatus)
+      vid=ncvdef2(ncid,'x',NCDOUBLE,1,[xdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,28, &
                  'normalized momentum-per-mass',istatus)
 
-      vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,0,istatus)
+      vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
                  'velocity (momentum-per-mass) norm',istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                            'cms/sec',istatus)
 
-      vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,0,istatus)
+      vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,20, &
                            'Energy normalization',istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                            'keV',istatus)
 
-      vid=ncvdef2(ncid,'iy',NCLONG,0,0,istatus)
+      vid=ncvdef2(ncid,'iy',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,21, &
                   'Pitch angle dimension',istatus)
       call check_err(istatus)
@@ -499,16 +500,16 @@ subroutine netcdfrf(kopt,krf)
       call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                  'radians',istatus)
 
-      vid=ncvdef2(ncid,'iy_',NCLONG,1,rdim,istatus)
+      vid=ncvdef2(ncid,'iy_',NCLONG,1,[rdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,36, &
                   'Pitch angle dimension at each radius',istatus)
       call check_err(istatus)
 
-      vid=ncvdef2(ncid,'itl',NCLONG,1,rdim,istatus)
+      vid=ncvdef2(ncid,'itl',NCLONG,1,[rdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
                  'lower trapped-passing bndy',istatus)
 
-      vid=ncvdef2(ncid,'itu',NCLONG,1,rdim,istatus)
+      vid=ncvdef2(ncid,'itu',NCLONG,1,[rdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
                  'upper trapped-passing bndy',istatus)
 
@@ -518,12 +519,11 @@ subroutine netcdfrf(kopt,krf)
       call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                            'cms',istatus)
 
-
 !--------------------------
 !     Time-dependent data
 !--------------------------
 
-      vid=ncvdef2(ncid,'time',NCDOUBLE,1,tdim,istatus)
+      vid=ncvdef2(ncid,'time',NCDOUBLE,1,[tdim],istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                            'seconds',istatus)
 
@@ -560,7 +560,6 @@ subroutine netcdfrf(kopt,krf)
       call check_err(istatus)
       write(*,*)' netcdfrf 3.After NF_DEF_DIM/urfb istatus=',istatus
 
-
 !.......................................................................
 !l    1.1.4 end the define-mode and start the data-mode
 !     p. 51-2 of netcdf manual
@@ -590,56 +589,56 @@ subroutine netcdfrf(kopt,krf)
 !--------------------------
 
       istatus= NF_INQ_VARID(ncid,'lrzmax',vid)
-      call ncvpt_int2(ncid,vid,1,1,lrzmax,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[lrzmax],istatus)
 
       istatus= NF_INQ_VARID(ncid,'rya',vid)
-      call ncvpt_doubl2(ncid,vid,1,lrzmax,rya(1),istatus)
+      call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rya(1),istatus)
 
       istatus= NF_INQ_VARID(ncid,'rhomax',vid)
-      call ncvpt_doubl2(ncid,vid,1,1,rhomax,istatus)
+      call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
       istatus= NF_INQ_VARID(ncid,'lrz',vid)
-      call ncvpt_int2(ncid,vid,1,1,lrz,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
       istatus= NF_INQ_VARID(ncid,'lrindx',vid)
-      call ncvpt_int2(ncid,vid,1,lrz,lrindx(1),istatus)
+      call ncvpt_int2(ncid,vid,[1],[lrz],lrindx(1),istatus)
 
       istatus= NF_INQ_VARID(ncid,'jx',vid)
-      call ncvpt_int2(ncid,vid,1,1,jx,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[jx],istatus)
 
       istatus= NF_INQ_VARID(ncid,'mrf',vid)  !-YuP: added
-      call ncvpt_int2(ncid,vid,1,1,mrf,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[mrf],istatus)
 
       istatus= NF_INQ_VARID(ncid,'mrfn',vid)  !-YuP[2017]added
-      call ncvpt_int2(ncid,vid,1,1,mrfn,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[mrfn],istatus)
       !number of rf modes (sum over all wave types and all nharms)
       istatus= NF_INQ_VARID(ncid,'krf',vid)  !-YuP: added
-      call ncvpt_int2(ncid,vid,1,1,krf,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[krf],istatus)
 
       istatus= NF_INQ_VARID(ncid,'x',vid)
-      call ncvpt_doubl2(ncid,vid,1,jx,x,istatus)
+      call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
       istatus= NF_INQ_VARID(ncid,'vnorm',vid)
-      call ncvpt_doubl2(ncid,vid,1,1,vnorm,istatus)
+      call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
       istatus= NF_INQ_VARID(ncid,'enorm',vid)
-      call ncvpt_doubl2(ncid,vid,1,1,enorm,istatus)
+      call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
       istatus= NF_INQ_VARID(ncid,'iy',vid)
-      call ncvpt_int2(ncid,vid,1,1,iymax,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[iymax],istatus)
 
       call pack21(y,1,iy,1,lrors,tem1,iymax,lrors)
       istatus= NF_INQ_VARID(ncid,'y',vid)
       call ncvpt_doubl2(ncid,vid,start,y_count,tem1,istatus)
 
       istatus= NF_INQ_VARID(ncid,'iy_',vid)
-      call ncvpt_int2(ncid,vid,1,count(3),iy_,istatus)
+      call ncvpt_int2(ncid,vid,[1],count(3),iy_,istatus)
 
       istatus= NF_INQ_VARID(ncid,'itl',vid)
-      call ncvpt_int2(ncid,vid,1,count(3),itl_,istatus)
+      call ncvpt_int2(ncid,vid,[1],count(3),itl_,istatus)
 
       istatus= NF_INQ_VARID(ncid,'itu',vid)
-      call ncvpt_int2(ncid,vid,1,count(3),itu_,istatus)
+      call ncvpt_int2(ncid,vid,[1],count(3),itu_,istatus)
 
       call pack21(tau,1,iy,1,lrzmax,tem1,iy,lrzmax)
       istatus= NF_INQ_VARID(ncid,'tau',vid)
@@ -652,7 +651,7 @@ subroutine netcdfrf(kopt,krf)
 !--------------------------------------------------------
 
     istatus= NF_INQ_VARID(ncid,'time',vid)
-    call ncvpt_doubl2(ncid,vid,start(4),1,timet,istatus)
+    call ncvpt_doubl2(ncid,vid,start(4),[1],[timet],istatus)
 
     if ( netcdfshort == 'longer_b' ) then
       istatus= NF_INQ_VARID(ncid,'urfb',vid)
@@ -665,7 +664,6 @@ subroutine netcdfrf(kopt,krf)
 
 !UNNECESSARY      call ncclos(ncid,istatus)
     istatus=NF_CLOSE(ncid)
-
 
 !-----------------------------------------------------------------------
 !
@@ -683,7 +681,7 @@ subroutine netcdfrf(kopt,krf)
 !l    3.2 Variables saved at each time-step
 
       istatus= NF_INQ_VARID(ncid,'time',vid)
-      call ncvpt_doubl2(ncid,vid,start(4),1,timet,istatus)
+      call ncvpt_doubl2(ncid,vid,start(4),[1],[timet],istatus)
 
       if ( netcdfshort == 'longer_b' ) then
         istatus= NF_INQ_VARID(ncid,'urfb',vid)
@@ -760,32 +758,32 @@ subroutine netcdfrf(kopt,krf)
 !     Put data
 !--------------------------
       istatus= NF_INQ_VARID(ncid,'nray',vid)
-      call ncvpt_int2(ncid,vid,1,1,nray_krf,istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],[nray_krf],istatus)
 
       istatus= NF_INQ_VARID(ncid,'freqcy',vid)
-      call ncvpt_doubl2(ncid,vid,1,1,freqcy(irfn(krf)),istatus)
+      call ncvpt_doubl2(ncid,vid,[1],[1],freqcy(irfn(krf)),istatus)
 
       istatus= NF_INQ_VARID(ncid,'lh',vid)
-      call ncvptc2(ncid,vid,1,8,lh,8,istatus)
+      call ncvptc2(ncid,vid,[1],[8],lh,8,istatus)
 
       istatus= NF_INQ_VARID(ncid,'fw',vid)
-      call ncvptc2(ncid,vid,1,8,fw,8,istatus)
+      call ncvptc2(ncid,vid,[1],[8],fw,8,istatus)
 
       istatus= NF_INQ_VARID(ncid,'ech',vid)
-      call ncvptc2(ncid,vid,1,8,ech,8,istatus)
+      call ncvptc2(ncid,vid,[1],[8],ech,8,istatus)
 
       istatus= NF_INQ_VARID(ncid,'nharm1',vid)
-      call ncvpt_int2(ncid,vid,1,1,nharm1(krf),istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],nharm1(krf),istatus)
            !YuP: Careful! nharm1() was not duplicated into each mode,
            !so it is still a function of krf
 
       istatus= NF_INQ_VARID(ncid,'nharms',vid)
-      call ncvpt_int2(ncid,vid,1,1,nharms(krf),istatus)
+      call ncvpt_int2(ncid,vid,[1],[1],nharms(krf),istatus)
            !YuP: Careful! nharms() was not duplicated into each mode,
            !so it is still a function of krf
 
       istatus= NF_INQ_VARID(ncid,'nrayelt',vid)
-      call ncvpt_int2(ncid,vid,1,nray_krf,nrayelt(:,irfn(krf)),istatus)
+      call ncvpt_int2(ncid,vid,[1],[nray_krf],nrayelt(:,irfn(krf)),istatus)
 
 !BH170920: Added (1,1,krf) in below section of coding down to l 982, to get
 !BH170920: krf dependent data going in to the respective krf data file.
@@ -905,7 +903,6 @@ subroutine netcdfrf(kopt,krf)
       istatus= NF_INQ_VARID(ncid,'cwezde',vid)
       call ncvpt_doubl2(ncid,vid,start,ray_count,urftmp,istatus)
 
-
       call pack21 &
         (fluxn(1,1,irfn(krf)),1,nrayelts,1,nrayn,urftmp,neltmax,nray_krf) ! depends on krf
       istatus= NF_INQ_VARID(ncid,'fluxn',vid)
@@ -932,7 +929,6 @@ subroutine netcdfrf(kopt,krf)
         neltmax,nray_krf) ! depends on krf
       istatus= NF_INQ_VARID(ncid,'salphal',vid)
       call ncvpt_doubl2(ncid,vid,start,ray_count,urftmp,istatus)
-
 
 ! --- full update of data file (last time-step only) ---
 
@@ -1010,22 +1006,16 @@ subroutine netcdfrf(kopt,krf)
 
       enddo  !  iray
 
-
 !..................................................................
       istatus = NF_CLOSE(ncid) !-YuP: NetCDF-f77
       call check_err(istatus)
 
-
 ! --- endif (n.eq.nstop) ---
     endif
-
 
 !-----------------------------------------------------------------------
 ! --- endif ((kopt.eq.0) .or. (kopt.eq.1))
   endif
-
-
-
 
 !-----------------------------------------------------------------------
 !
@@ -1113,10 +1103,8 @@ subroutine netcdfrf(kopt,krf)
     istatus= NF_INQ_VARID(ncid,'nrayelt',vid)
     istatus= NF_GET_VARA_INT(ncid,vid,(1),ray_count(2),nrayelt(:,krf))
 
-
     if(kopt == 4) goto 300 !-> Finish reading (for urfsetup)
                            !   Close file. ----------------------
-
 
     if (nrays > nrayn .or. neltmax > nrayelts) then
       write(*,*)'netcdfrf:  nrays,neltmax= ', nrays,neltmax
@@ -1318,24 +1306,16 @@ subroutine netcdfrf(kopt,krf)
 
     enddo   ! iray
 
-
 300 istatus = NF_CLOSE(ncid) !-YuP: close file
     call check_err(istatus)
 
 ! --- endif --- (kopt = 2  or  3 or 4)
   endif
 
-
   return
-end
-
-
-
-
+end subroutine netcdfrf
 
 !==========================================================================
-
-
 
 subroutine netcdf_rdcb(krf)
   use input_m
@@ -1346,16 +1326,15 @@ subroutine netcdf_rdcb(krf)
   use solver_m
   use urf_m
   use work_m
-  implicit none
   integer :: krf
-  integer :: ividc, ivide, ividf, length_char, ll, ncvdef2, numrec_rdcb
+  integer :: ividc, ivide, ividf, ll, numrec_rdcb
   save
 
 !     This subroutine uses netCDF-2 subroutines.
 !     http://www.unidata.ucar.edu/packages/netcdf/index.html
 !     (Had a problem with linking to netCDF-3 subroutines
 !      on account of embedded underscores in their names).
-!
+
 !     This subroutine writes an DC file of urfb0 diffusion coeffs.
 !       into a netCDF file with name "mnemonic"_rdc."krf".nc,
 !       where "krf" is numeric value of krf.
@@ -1408,7 +1387,6 @@ subroutine netcdf_rdcb(krf)
   tau_count(1)=iy
   tau_count(2)=lrzmax
 
-
 !.......................................................................
 !l    1.1.1 create netCDF filename (Entering define mode.)
 !     integer function nccre(filename,overwrite?,error_code)
@@ -1433,7 +1411,6 @@ subroutine netcdf_rdcb(krf)
   istatus= NF_DEF_DIM(ncid, 'r',  lrz,    rdim)
   istatus= NF_DEF_DIM(ncid, 'r0', lrzmax, r0dim) !-YuP: NetCDF-f77
 
-
 !     unlimited dimension for time, dimension name= 'time'
 !     ncddef(ncid,'time',NF_UNLIMITED,error_code)
   istatus= NF_DEF_DIM(ncid, 'time',NF_UNLIMITED,tdim) !-YuP: NetCDF-f77
@@ -1454,61 +1431,60 @@ subroutine netcdf_rdcb(krf)
 !     Additional Time-independent data
 !--------------------------
 
-
-  vid=ncvdef2(ncid,'lrzmax',NCLONG,0,0,istatus)
+  vid=ncvdef2(ncid,'lrzmax',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
               'Number of radial surfaces',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'rya',NCDOUBLE,1,r0dim,istatus)
+  vid=ncvdef2(ncid,'rya',NCDOUBLE,1,[r0dim],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,22, &
              'Normalized radial mesh',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'rpconz',NCDOUBLE,1,r0dim,istatus)
+  vid=ncvdef2(ncid,'rpconz',NCDOUBLE,1,[r0dim],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
              'Major radius at outside of flux surface',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,0,istatus)
+  vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,[0],istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3, &
              'cms',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'lrz',NCLONG,0,0,istatus)
+  vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
               'Number of FPd radial surfaces',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'lrindx',NCLONG,1,rdim,istatus)
+  vid=ncvdef2(ncid,'lrindx',NCLONG,1,[rdim],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,30, &
              'Radial indices of FPd surfaces',istatus)
 
-  vid=ncvdef2(ncid,'jx',NCLONG,0,0,istatus)
+  vid=ncvdef2(ncid,'jx',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,27, &
               'momentum-per-mass dimension',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'x',NCDOUBLE,1,xdim,istatus)
+  vid=ncvdef2(ncid,'x',NCDOUBLE,1,[xdim],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,28, &
              'normalized momentum-per-mass',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,0,istatus)
+  vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
              'velocity (momentum-per-mass) norm',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                        'cms/sec',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,0,istatus)
+  vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,20, &
                        'Energy normalization',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                        'keV',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'iy',NCLONG,0,0,istatus)
+  vid=ncvdef2(ncid,'iy',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,21, &
               'Pitch angle dimension',istatus)
   call check_err(istatus)
@@ -1520,13 +1496,13 @@ subroutine netcdf_rdcb(krf)
              'radians',istatus)
   call check_err(istatus)
 
-  vid=ncvdef2(ncid,'iy_',NCLONG,1,rdim,istatus)
+  vid=ncvdef2(ncid,'iy_',NCLONG,1,[rdim],istatus)
 
-  vid=ncvdef2(ncid,'itl',NCLONG,1,rdim,istatus)
+  vid=ncvdef2(ncid,'itl',NCLONG,1,[rdim],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
              'lower trapped-passing bndy',istatus)
 
-  vid=ncvdef2(ncid,'itu',NCLONG,1,rdim,istatus)
+  vid=ncvdef2(ncid,'itu',NCLONG,1,[rdim],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
              'upper trapped-passing bndy',istatus)
   call check_err(istatus)
@@ -1536,7 +1512,6 @@ subroutine netcdf_rdcb(krf)
              'tau_bounce * abs(speed)',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                        'cms',istatus)
-
 
   vid=ncvdef2(ncid,'rdcb',NCDOUBLE,3,dims,istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
@@ -1576,7 +1551,6 @@ subroutine netcdf_rdcb(krf)
   istatus= NF_ENDDEF(ncid) !-YuP: NetCDF-f77
   call check_err(istatus)
 
-
 !-----------------------------------------------------------------------
 !l    1.2 Write data
 !
@@ -1594,43 +1568,42 @@ subroutine netcdf_rdcb(krf)
 !
 !     p. 79, 89 of netcdf-2 manual
 
-
 !--------------------------
 !     Time-independent data
 !--------------------------
 
   istatus= NF_INQ_VARID(ncid,'lrzmax',vid)
-  call ncvpt_int2(ncid,vid,1,1,lrzmax,istatus)
+  call ncvpt_int2(ncid,vid,[1],[1],[lrzmax],istatus)
 
   istatus= NF_INQ_VARID(ncid,'rya',vid)
-  call ncvpt_doubl2(ncid,vid,1,tau_count(2),rya(1),istatus)
+  call ncvpt_doubl2(ncid,vid,[1],tau_count(2),rya(1),istatus)
 
   istatus= NF_INQ_VARID(ncid,'rpconz',vid)
-  call ncvpt_doubl2(ncid,vid,1,tau_count(2),rpconz(1),istatus)
+  call ncvpt_doubl2(ncid,vid,[1],tau_count(2),rpconz(1),istatus)
 
   istatus= NF_INQ_VARID(ncid,'rhomax',vid)
-  call ncvpt_doubl2(ncid,vid,1,1,rhomax,istatus)
+  call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
   istatus= NF_INQ_VARID(ncid,'lrz',vid)
-  call ncvpt_int2(ncid,vid,1,1,lrz,istatus)
+  call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
   istatus= NF_INQ_VARID(ncid,'lrindx',vid)
-  call ncvpt_int2(ncid,vid,1,lrz,lrindx(1),istatus)
+  call ncvpt_int2(ncid,vid,[1],[lrz],lrindx(1),istatus)
 
   istatus= NF_INQ_VARID(ncid,'jx',vid)
-  call ncvpt_int2(ncid,vid,1,1,jx,istatus)
+  call ncvpt_int2(ncid,vid,[1],[1],[jx],istatus)
 
   istatus= NF_INQ_VARID(ncid,'x',vid)
-  call ncvpt_doubl2(ncid,vid,1,jx,x,istatus)
+  call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
   istatus= NF_INQ_VARID(ncid,'vnorm',vid)
-  call ncvpt_doubl2(ncid,vid,1,1,vnorm,istatus)
+  call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
   istatus= NF_INQ_VARID(ncid,'enorm',vid)
-  call ncvpt_doubl2(ncid,vid,1,1,enorm,istatus)
+  call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
   istatus= NF_INQ_VARID(ncid,'iy',vid)
-  call ncvpt_int2(ncid,vid,1,1,iymax,istatus)
+  call ncvpt_int2(ncid,vid,[1],[1],[iymax],istatus)
 
   if (iy*lrors > iyjx2) stop 'netcdfrf:  Need to set jx>lrza'
   call pack21(y,1,iy,1,lrors,tem1,iymax,lrors)
@@ -1638,13 +1611,13 @@ subroutine netcdf_rdcb(krf)
   call ncvpt_doubl2(ncid,vid,start,y_count,tem1,istatus)
 
   istatus= NF_INQ_VARID(ncid,'iy_',vid)
-  call ncvpt_int2(ncid,vid,1,lrz,iy_,istatus)
+  call ncvpt_int2(ncid,vid,[1],[lrz],iy_,istatus)
 
   istatus= NF_INQ_VARID(ncid,'itl',vid)
-  call ncvpt_int2(ncid,vid,1,lrz,itl_,istatus)
+  call ncvpt_int2(ncid,vid,[1],[lrz],itl_,istatus)
 
   istatus= NF_INQ_VARID(ncid,'itu',vid)
-  call ncvpt_int2(ncid,vid,1,lrz,itu_,istatus)
+  call ncvpt_int2(ncid,vid,[1],[lrz],itu_,istatus)
 
   call pack21(tau,1,iy,1,lrzmax,tem1,iy,lrzmax)
   istatus= NF_INQ_VARID(ncid,'tau',vid)
@@ -1686,4 +1659,6 @@ subroutine netcdf_rdcb(krf)
   call check_err(istatus)
 
   return
-end
+end subroutine netcdf_rdcb
+
+end module netcdfrf_mod

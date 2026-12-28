@@ -1,12 +1,16 @@
-!
-!
+module urfrays_mod
+  implicit none
+  private
+  public :: urfrays
+
+contains
+
 subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
   use input_m
   use mesh_m
   use surf_m
   use urf_m
   use mpi_m
-  implicit none
   integer :: initrf, nrayptlh, nrayptec, nrayptfw
   integer :: nraypts
 
@@ -70,4 +74,6 @@ subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
 101 format("Call for n=",i5," mode=",i5, "begins for ray tracing")
 102 format(3i5)
   return
-end
+end subroutine urfrays
+
+end module urfrays_mod

@@ -1,5 +1,8 @@
 !***********************************************************************
 program a_cql3d
+  use abchief_mod, only: abchief
+  use it3dalloc_mod, only: it3ddalloc
+  use timers_mod, only: tmr_report
   use mpi_m
   use timers_m
   use param_m, only: sp

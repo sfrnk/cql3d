@@ -1,6 +1,11 @@
-!
-!
-!
+module pltelec_mod
+  use aminmx_mod, only: aminmx
+  implicit none
+  private
+  public :: pltelec
+
+contains
+
 subroutine pltelec
   use input_m
   use mesh_m
@@ -10,11 +15,10 @@ subroutine pltelec
   use source_m
   use work_m
   use param_m, only: dp, sp
-  implicit none
   integer :: kmax, kmin, l
   real(dp) :: b, fmax, fmin
   save
-!
+
 !mnt  this routine plots electron density as a function of poloidal angl
 !
 
@@ -61,4 +65,6 @@ subroutine pltelec
 611 format("species ",i3, " (electrons)   n= ",i5,"  time= ",1pe14.4)
 612 format("density (line-integration) =",1pe16.5)
   return
-end
+end subroutine pltelec
+
+end module pltelec_mod
