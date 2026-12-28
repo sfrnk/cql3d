@@ -11,6 +11,13 @@
 **  NAME THIS FILE cqlinput
 **  [Last update, Dec. 1, 2020, or later.]
 **
+**  MPI ranks and OpenMP threads (SF261228): the flux surfaces are 
+**  divided over the MPI ranks, and those of a rank over its threads.
+**  Set the environment variable OMP_NUM_THREADS; without it there is 
+**  one thread per rank. Threads need much less memory than ranks. 
+**  With Open MPI, use mpirun --bind-to none. There is nothing to set
+**  in cqlinput, and results do not depend on the number of threads.
+**
 **  Several namelist groups are defined: setup0, setup, sousetup, 
 **                                 rfsetup, trsetup, frsetup,....
 **

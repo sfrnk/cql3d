@@ -42,4 +42,4 @@ Done on 2026-12-27, c[382]-c[385]. **The last commit that has everything below i
 
 ## Checking again
 
-`python3 audit/dead_code.py` should report 0 unreachable routines. Its count of commented-out lines (about 1,000) is what is left of formulas and notes that look like code. For another round: one group per commit, build all makefiles, and require bitwise identical serial output with `compare_nc.py --ignore version`.
+`python3 audit/dead_code.py` should report 0 unreachable routines. It also lists variables of the data modules that nothing uses; there should be none. Its count of commented-out lines (about 850) is what is left of formulas and notes that look like code. For another round: one group per commit, and require bitwise identical serial output with `compare_nc.py --ignore version`.

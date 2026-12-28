@@ -1,5 +1,7 @@
 # makefile for the MPI version of CQL3D on WSL2/Ubuntu with Intel ifx and Intel MPI
 #
+# NOT TRIED since the conversion to modules and OpenMP threads (2026-12-28).
+#
 # Installing the compiler.  oneAPI 2026.1 is the last release supporting
 # Ubuntu 22.04, so the versioned packages are used here:
 #   wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \

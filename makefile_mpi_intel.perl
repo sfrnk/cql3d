@@ -1,6 +1,7 @@
 # makefile for the MPI version of CQL3D on Perlmutter (NERSC), Intel compilers
 #
-# NOT YET TESTED on Perlmutter in this form (2026-12-27). It replaces a makefile
+# NOT YET TESTED on Perlmutter in this form (2026-12-27), and NOT TRIED anywhere
+# since the conversion to modules and OpenMP threads (2026-12-28). It replaces a makefile
 # used there in 2023-2026, which lacked several source files needed now. New
 # compared with that one: reals promoted to 8 bytes, and LibSci for BLAS.
 #

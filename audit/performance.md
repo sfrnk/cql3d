@@ -1,6 +1,22 @@
 # Performance audit
 
-All numbers were measured on 2026-12-27 on an i9-13900H (WSL2, 10 cores, 46 GB), gfortran 11.4 at `-O3`, with the timers of c[365]. "Core-seconds" are summed over ranks. Estimates are marked as such.
+All numbers were measured on 2026-12-27 and 28 on an i9-13900H (WSL2, 10 cores, 46 GB), gfortran 11.4 at `-O3`, with the timers of c[365]. "Core-seconds" are summed over ranks. Estimates are marked as such.
+
+## Third round (2026-12-28, c[397]-c[402]): modules, threads, PARDISO
+
+ITER case on 10 cores, two runs each. Conversion, checks and limits are in [shared_memory.md](shared_memory.md).
+
+| Ranks x threads | Time | Memory, all ranks |
+|---|---|---|
+| second round, 10 ranks | 13.5-15 s | 12.0 GB |
+| **1 x 10** | **8.5-9.0 s** | **4.9 GB** |
+| 2 x 5 | 9.3-9.6 s | 5.4 GB |
+| 3 x 3 (9 cores) | 9.1-9.7 s | 5.7 GB |
+| 10 x 1 | 10.9-11.5 s | 9.7 GB |
+
+- **PARDISO** takes 0.15 s for one LU at 300 x 600, UMFPACK 0.24 s.
+- **Coefficients** are stored for one surface per thread, unless an option needs them later.
+- **Left:** LU 2.9 s, ordering 0.8 s in the first step only, 1.2-1.7 s on one thread. The largest single item is still the LU; see "what is left" below.
 
 ## Second round (2026-12-27, c[390]-c[396]): memory, scaling, iterative solver
 
@@ -67,7 +83,7 @@ What changed: matrix products for the collision sums, Legendre moments and fusio
 - **LU:** a third of the time. UMFPACK runs at 7-10 GF/s because most of its dense blocks are small. On the small regression grids it is slightly slower than the tuned banded LU.
 - **Scaling:** 6 ranks take 30-38 s for ITER, no better than 3. Each rank still holds 6 GB (all surfaces), repeats the setup of the power diagnostics for every surface (`diagcoef`, `diagimpd`), and receives all coefficients.
 
-The rest of this file is the audit as it was before both rounds.
+The rest of this file is the audit as it was before all rounds. File names there are those of that time (`.f`).
 
 ## Summary
 

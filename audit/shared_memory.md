@@ -1,8 +1,45 @@
-# Fortran 90 modules and shared memory: audit and plan
+# Fortran 90 modules and shared memory
 
 Branch `f90-openmp`, started 2026-12-28 from `audit` at ad0cc79. Measured on an i9-13900H (10 cores, WSL2) with gfortran 11.4.
 
-**Result:** feasible, and worth it mainly for memory. The conversion can be done mostly by a script and checked against the present code.
+**Result:** done, see below. The rest of this file is the audit from before the conversion.
+
+## What was done, 2026-12-28
+
+The change log has the details, c[397]-c[402].
+
+| Step | Check | Result |
+|---|---|---|
+| Free form, `implicit none` | compiled code of each file | the same |
+| Data modules, one module per routine file, `mpi_m` | serial `.nc` files, all of `trial_runs.py` | bitwise identical, except for the bug fixes in c[397] |
+| PARDISO | against LAPACK | same to roundoff |
+| Threads in the time step, memory, threads elsewhere | 1 against 10 threads, 5 repeats | bitwise identical |
+| All | regression tests, MPI build with 1 x 10 and 2 x 5 (ranks x threads) | passed |
+| All | bounds checks, 4 threads | no errors |
+
+**ITER on 10 cores**, two runs each:
+
+| Ranks x threads | Time | Memory, all ranks |
+|---|---|---|
+| before, 10 ranks | 13.5-15 s | 12.0 GB |
+| **1 x 10** | **8.5-9.0 s** | **4.9 GB** |
+| 2 x 5 | 9.3-9.6 s | 5.4 GB |
+| 3 x 3 (9 cores) | 9.1-9.7 s | 5.7 GB |
+| 10 x 1 | 10.9-11.5 s | 9.7 GB |
+
+The output of all four is the same for every variable. The estimate had been 5-7 GB and about 10 s.
+
+- **Use threads within a machine**, and MPI ranks to go beyond it.
+- **What limits it now:** 1.2-1.7 s of the run use one thread (reading and plots, setup of the meshes, clearing of arrays, netCDF), and the LU is about 35% of the time. More threads than surfaces per rank are of no use.
+- **One thread only:** CQLP, `adimeth="enabled"`, and `precond="ilut"`.
+- **Left out on purpose**, because the gain is small: `micxinit`/`micxinil` (0.3 s), clearing of arrays (0.25 s), `diaggnde`, netCDF. The statement functions in `advnce.h`, `trans.h` and `wpadvnc.h` stay as they are.
+
+**Bug found on the way (c[401]):** with `pltprpp="enabled"` and more than one surface, plots changed the mesh that the knock-on source uses. After the first plot the source was wrong by factors of 2 to 3 for some surfaces, on rank 0 only. Earlier knock-on runs with these plots should be repeated.
+
+**Not checked:**
+- The Intel and Perlmutter makefiles since the conversion, and PARDISO on AMD processors.
+- 133 routines that no trial run enters (`coverage.md`). Their compiled code was compared after the first step only; after that the compiler checked the calls.
+- Threads in options without a trial run, except by `shared_writes.py`. It found all nine races that I put in as a test, but it works on text and can miss others.
 
 ## What has to change
 
@@ -34,7 +71,7 @@ Branch `f90-openmp`, started 2026-12-28 from `audit` at ad0cc79. Measured on an 
 
 | Solver | Analysis, 1 core | Factor, 1 core | Systems/s, 10 processes | Systems/s, 10 threads |
 |---|---|---|---|---|
-| UMFPACK, OpenBLAS 0.3.20 (now) | 0.09 s | 0.235 s | 22.2 | 15.6 |
+| UMFPACK, OpenBLAS 0.3.20 (before) | 0.09 s | 0.235 s | 22.2 | 15.6 |
 | UMFPACK, MKL | 0.08 s | 0.225 s | 22.6 | 22.7 |
 | UMFPACK, BLIS | 0.09 s | 0.273 s | 19.3 | 18.7 |
 | PARDISO, METIS | 0.28 s | 0.177 s | | |
@@ -48,12 +85,3 @@ Branch `f90-openmp`, started 2026-12-28 from `audit` at ad0cc79. Measured on an 
 - **Several threads for one surface** work with PARDISO: 0.147 s on 1 thread, 0.060 on 4, 0.052 on 10.
 - PETSc was not tested, since it calls these same solvers. PARDISO was not tested on AMD processors.
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
-
-## Steps
-
-1. Free form and `implicit none`. The compiled code must stay the same.
-2. Common blocks become data modules.
-3. Routines into modules; the MPI preprocessor is replaced.
-4. PARDISO as an option, then threads over the surfaces in the time step.
-5. One set of coefficients per thread instead of per surface.
-6. Threads in setup, fusion rates, RF and diagnostics.

@@ -2,10 +2,15 @@
 
 Branch `audit`, local. The audit itself changed only the timers (c[365]), which leave results unchanged.
 
-**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Dead code, old makefiles and commented-out code are removed (c[382]-c[385]), about 72,000 lines, with unchanged results; see [dead_code.md](dead_code.md). The second round (c[386]-c[396]) cut the memory from 6.1 to 2.0 GB per rank on 3 ranks, made 6 and 10 ranks useful (ITER in 15 and 14 s), and gave the iterative solvers a parallel LU preconditioner. The findings below describe the code before these changes, so their line numbers fit commit f4868a9.
+**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Dead code, old makefiles and commented-out code are removed (c[382]-c[385]), about 72,000 lines, with unchanged results; see [dead_code.md](dead_code.md). The second round (c[386]-c[396]) cut the memory from 6.1 to 2.0 GB per rank on 3 ranks, made 6 and 10 ranks useful (ITER in 15 and 14 s), and gave the iterative solvers a parallel LU preconditioner.
+
+**Update 2026-12-28, branch `f90-openmp`:** the code is now free-form Fortran 90 with modules and OpenMP threads, and has PARDISO as a faster solver. ITER on 10 cores takes 9 s and 4.9 GB; see [shared_memory.md](shared_memory.md).
+
+The findings below describe the code before these changes, so their line numbers fit commit f4868a9.
 
 | Report | Content |
 |---|---|
+| [shared_memory.md](shared_memory.md) | conversion to modules and threads: results, limits, comparison of solvers |
 | [performance.md](performance.md) | where time goes, floors, ranked optimization list |
 | [formulation.md](formulation.md) | differences from the manual, papers and help; suspected bugs |
 | [coverage.md](coverage.md) | what the tests do not run, smoke runs, proposed tests |
@@ -42,7 +47,7 @@ Branch `audit`, local. The audit itself changed only the timers (c[365]), which 
 | 6 | The "your decision" list in `dead_code.md` | Decided for most; the rest is under "Still open" there |
 
 ## Files that would help
-To be asked from B. Harvey and Yu. Petrov; also noted in the source (`freya.f`, `vlf.f`, `sourceko.f`, `ampfar.f`) and in `README_cql3d_tests`.
+To be asked from B. Harvey and Yu. Petrov; also noted in the source (`freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90`) and in `README_cql3d_tests`.
 - `g128742.00335`, the equilibrium for `cqlinput_nstx_freya`. I used another NSTX equilibrium in its place.
 - A working electron-cyclotron input for `vlfmod`, and runs with knock-on electrons, Ampere-Faraday or pellets that you trust.
 
@@ -56,6 +61,8 @@ python3 audit/compare_nc.py A.nc B.nc                # compare two outputs
 python3 audit/timing_report.py RUN_timing.csv        # timer table
 python3 audit/coverage.py GCNO_DIR GCDA_ROOT         # coverage, needs a --coverage build
 python3 audit/dead_code.py; python3 audit/check_help.py
+python3 audit/shared_writes.py                       # data that threads would share by mistake; must print 0 items
+python3 audit/to_f90.py --help                       # convert a fixed-form file of the original authors
 ```
 
 Benchmarks are in `bench/`; the header of each file says how to build or use it.

@@ -1,5 +1,29 @@
 # Test coverage audit
 
+## Now (2026-12-28, Fortran 90 version)
+
+All cases of `trial_runs.py` with the serial version run 26,806 of 41,314 executable lines (65%). They do not enter 154 of 580 routines; 133 of these (5,729 lines) are in the code itself, the others in libraries. The serial build has no sparse solver and no MPI, so `it3dlu.f90`, `lusp.f90` and some small routines count as not run here although the MPI runs use them. Without these, the largest are:
+
+| Files | Lines | What |
+|---|---|---|
+| `adc*` | 874 | atomic data |
+| `ainpla.f90` | 612 | pellet and impurity ionization states |
+| `netcdfrw2.f90` | 528 | `f3dwrite`, `f4dwrite`, `ncwritef4d` |
+| `pltrun.f90`, `pltfluxs.f90`, `pltelec.f90`, `pltlosc.f90` | 497 | plots |
+| `eqelpse.f90`, `eqtopeol.f90` | 398 | Miller and other analytic equilibria |
+| `zfreya.f90`, `freya.f90`, `frsubs.f90` | 413 | beam orbit losses, reading of NUBEAM data |
+| `netcdfrf.f90`, `urfwrite*.f90`, `urfwr0*.f90` | 277 | output of RF data |
+| `wptrafx.f90`, `wpchgdy.f90` | 164 | CQLP with transport |
+| `tdinlegw.f90`, `tdtscinp.f90` | 290 | Legendre weights, input for TSC |
+| `dskout.f90`: `read_data_files` | 131 | NIMROD data |
+| `cfpcoefn.f90`: `cfp_integrals_*` | 129 | tables of collision integrals |
+| `baviorbt.f90`, `lossegy.f90`, `lossorbm.f90` | 205 | orbit shift and loss models |
+| `achief1.f90` | 106 | `lrzmax=1` |
+
+New trial runs since the audit: `efit` (iteration for a target current) and `pinch` (iteration for the pinch velocity). `python3 audit/coverage.py` has the full list. The rest of this file is the audit from before the conversion.
+
+## Audit, 2026-12-27
+
 Measured with gcov on the serial code (`-O0`), one coverage directory per case, merged with `audit/coverage.py`. Counts are executable lines, 47,021 in 636 routines.
 
 | Cases | Lines run | Routines never entered |
@@ -39,7 +63,7 @@ Each is a regression input plus the settings shown, run once. "Runs" means it re
 | `npa_diag="enabled"` | 5 | Runs. |
 | `implct="disabled"` | 2 | Runs, also with MPI (17% wrong there before c[391]), but the current differs by 58% after 2 steps. Expected to some degree from operator splitting; not studied. |
 | Restart, `nlrestrt="ncdfdist"` | 1.0 | Works: the first step after a restart equals step 9 of the continuous run in current, energy and density to the 5 digits compared. |
-| `efiter="enabled"` | 2 | No result. My input did not define the target current, and it gave NaN. |
+| `efiter="enabled"` | 2 | Runs, as `efit` in `trial_runs.py`. In the audit it gave NaN, because my input did not define the target current. |
 
 ### `it3drv` against split transport
 Test 7 (first run) to the same end time, both on the uniform pitch-angle mesh (`tfac=-1`, which the code sets for `it3drv`) and with constant time step (`nondtr1` switched off). Total toroidal current at the edge:

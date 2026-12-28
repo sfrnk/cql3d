@@ -71,6 +71,10 @@ c[402] More loops divided over the OpenMP threads: reading and
   and is now in tdtrsweep.f90. Results are bitwise the same. ITER 
   test on 10 cores: 8.5-9 s with 1 rank and 10 threads, 11-11.5 s 
   with 10 ranks. [SF, 2026-12-28]
+c[403] Comments, help file and audit scripts brought in line with the
+  modules, and 29 unused shared variables removed. Results are bitwise
+  the same. The Intel and Perlmutter makefiles have not been tried 
+  since c[397]. [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

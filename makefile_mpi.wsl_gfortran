@@ -6,7 +6,8 @@
 #            and for the faster solver PARDISO: intel-oneapi-mkl-classic-devel
 # PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     make -j8 -f makefile_mpi.wsl_gfortran
-# Run:       mpirun.openmpi -np 4 ./xcql3d_mpi.wsl_gfortran
+# Run:       export OMP_NUM_THREADS=10
+#            mpirun.openmpi -np 1 --bind-to none ./xcql3d_mpi.wsl_gfortran
 # Options:   see makefile_common
 
 NAME       = xcql3d_mpi.wsl_gfortran
