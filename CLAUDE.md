@@ -83,7 +83,7 @@ The threads of a rank divide its surfaces or rays (`!$omp do` loops in `tdchief`
 
 The `.f` files (`r8blas.f`, `r8lsode.f`, `ilut.f`, `zcunix.f`, `r8subs.f`, `znonsym.f`) are libraries by others, left in fixed form and outside of modules. `for_lsode` in `r8lsode.f` is called by nothing but must stay, because it initializes the ODE solver.
 
-Dead code, backup copies and old makefiles were removed on 2026-12-27 (`audit/dead_code.md`); the last commit that has them is 599bf14. Do not add new ones: git has the history. `python3 audit/dead_code.py` lists unreachable routines and unused shared variables.
+Dead code, backup copies and old makefiles were removed on 2026-12-27; `audit/dead_code.md` says what looks unused but must stay. The last commit that has them is 599bf14. Do not add new ones: git has the history. `python3 audit/dead_code.py` lists unreachable routines and unused shared variables.
 
 ## Conventions
 

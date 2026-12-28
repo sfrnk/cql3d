@@ -1,7 +1,8 @@
 /* Count the floating-point operations one timed block really executes.
 
-   usage: flopcount EXE TIMER_ID NTIMERS OCCURRENCE [MAXSTEPS]
-   (run in a directory with cqlinput; EXE must be a serial build)
+   usage: flopcount EXE TIMER_ID OCCURRENCE [MAXSTEPS]
+   (run in a directory with cqlinput; EXE must be a serial build without
+   threads; TIMER_ID is the number of a kt_... in timers_m.f90)
 
    Runs EXE to the OCCURRENCE-th call tmr_start(TIMER_ID), then single-steps
    to the matching tmr_stop and counts SSE2/AVX double-precision add, sub,
@@ -66,10 +67,11 @@ static void go(int req) { int st; ptrace(req, pid, 0, 0); waitpid(pid, &st, 0);
   if (!WIFSTOPPED(st)) { fprintf(stderr, "program ended before the block was reached\n"); exit(3); } }
 
 int main(int c, char **v) {
-  if (c < 5) { fprintf(stderr, "usage: flopcount EXE ID NTIMERS OCCURRENCE [MAXSTEPS]\n"); return 2; }
-  int id = atoi(v[2]), nt = atoi(v[3]), occ = atoi(v[4]);
-  double maxs = c > 5 ? atof(v[5]) : 3e7;
-  unsigned long s0 = sym(v[1], "tmr_start_"), s1 = sym(v[1], "tmr_stop_"), sc = sym(v[1], "tmrcom_");
+  if (c < 4) { fprintf(stderr, "usage: flopcount EXE ID OCCURRENCE [MAXSTEPS]\n"); return 2; }
+  int id = atoi(v[2]), occ = atoi(v[3]);
+  double maxs = c > 4 ? atof(v[4]) : 3e7;
+  unsigned long s0 = sym(v[1], "__timers_m_MOD_tmr_start"),
+    s1 = sym(v[1], "__timers_m_MOD_tmr_stop"), sf = sym(v[1], "__timers_m_MOD_tmr_flop");
   if (!(pid = fork())) {
     personality(ADDR_NO_RANDOMIZE); ptrace(PTRACE_TRACEME, 0, 0, 0);
     if (!freopen("/dev/null", "w", stdout)) _exit(1);
@@ -84,10 +86,10 @@ int main(int c, char **v) {
     if (strstr(line, "r-xp")) tend = hi; }
   fclose(m);
   if (s0 >= base) base = 0;                      /* not position independent */
-  s0 += base; s1 += base; sc += base;
+  s0 += base; s1 += base; sf += base;
   long orig = ptrace(PTRACE_PEEKTEXT, pid, s0, 0);
   struct user_regs_struct r; int seen = 0;
-  double f0, f1; unsigned long fa = sc + 8UL * (2UL * nt + id - 1), ret;
+  double f0, f1; unsigned long fa = sf + 8UL * (id - 1), ret;
   for (;;) {
     ptrace(PTRACE_POKETEXT, pid, s0, (orig & ~0xffL) | 0xcc);
     go(PTRACE_CONT); ptrace(PTRACE_GETREGS, pid, 0, &r);
