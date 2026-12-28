@@ -29,7 +29,9 @@ sudo apt install build-essential gfortran git python3 python3-numpy python3-scip
 
 If `pgplot5` is not found, run `sudo add-apt-repository multiverse` and `sudo apt update`.
 
-**2. Intel MKL (optional).** It has PARDISO, the fastest solver, also on AMD processors. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
+**2. A faster solver (optional).** Take one of the two, depending on the processor.
+
+*Intel processors: MKL.* It has PARDISO, the fastest solver. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
 
 ```bash
 sudo apt install wget gpg
@@ -42,6 +44,17 @@ sudo apt install intel-oneapi-mkl-classic-devel
 ```
 
 The makefile finds MKL and UMFPACK by itself. If you install one of them after building, run `make -f makefile_mpi.wsl_gfortran clean` and build again.
+
+*AMD processors: AOCL,* AMD's BLAS and LAPACK. With it UMFPACK is as fast as PARDISO, so MKL is not needed. It matters most with more than 8 threads. The script is in the directory of the code (step 4), needs no `sudo`, and compiles for 5 to 10 minutes:
+
+```bash
+sudo apt install cmake
+JOBS=16 ./build_aocl.sh                                # installs to ~/opt/aocl/6.0.0
+make -f makefile_mpi.wsl_gfortran clean
+make -j8 -f makefile_mpi.wsl_gfortran BLAS=aocl        # instead of the command in step 4
+```
+
+`BLAS=aocl` must be given each time you run `make`.
 
 **3. PGPLOT directory.** `PGPLOT_DIR` must be the directory containing `libpgplot.so`, which is `/usr/lib` for the Ubuntu package:
 
@@ -87,6 +100,8 @@ The MPI version also has OpenMP threads, which need much less memory than ranks.
 export OMP_NUM_THREADS=10
 mpirun.openmpi -np 1 --bind-to none ./xcql3d_mpi.wsl_gfortran
 ```
+
+For large meshes, `export GLIBC_TUNABLES=glibc.malloc.hugetlb=1` (large memory pages) saved another 4 to 6 % of the time on an AMD processor. Results are the same.
 
 Without `OMP_NUM_THREADS` there is one thread per rank. The serial version is run as `./xcql3d_gfortran64`.
 

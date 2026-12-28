@@ -547,7 +547,9 @@
 **               as "lapack", but the unknowns are eliminated in a 
 **               better order, and only nonzero coefficients are 
 **               stored. Much faster and much less memory for large 
-**               iy,jx. "pardiso" is the faster one. LU with iy=300,
+**               iy,jx. "pardiso" is the faster one on Intel
+**               processors. On AMD they take the same time in a run,
+**               if compiled with BLAS=aocl. LU with iy=300,
 **               jx=600 on one core: 0.15 s instead of 0.24 s (Intel
 **               i9-13900H), 0.24 s instead of 0.30 s (AMD Ryzen 5950X).
 **           ="lapack", banded LU, dgbtrf/dgbtrs.

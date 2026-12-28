@@ -10,6 +10,17 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.1"
+------------------------------
+c[404] New makefile option BLAS=aocl: BLAS and LAPACK from AMD (AOCL),
+  compiled by build_aocl.sh. The sparse solver is then UMFPACK, and
+  Intel MKL is not needed. Test 3 with 300 x 600 x 32 surfaces, 10 
+  steps, on a Ryzen 9 5950X: 34.2 s with 8 threads and 29.3 s with 16,
+  the same as with PARDISO; UMFPACK with OpenBLAS takes 36.6 and
+  41.8 s. Other builds are as before. MUMPS and ParU were tried, and
+  not taken, see audit/performance.md. [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261228.0"
 ------------------------------
 c[397] The source is now free-form Fortran 90 (*.f90, converted with

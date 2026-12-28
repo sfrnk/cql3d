@@ -51,7 +51,7 @@ All four give the same output. Use threads within a machine, and MPI ranks to go
 
 - **OpenBLAS takes a global lock in every call.** With 10 threads an 8 x 8 `dgemm` runs at 0.25 GF/s, against 7.3 with 10 processes. From 64 x 64 on there is no difference.
 - **PARDISO keeps about 110 MB of analysis per surface.** So there is one solver per thread, and only the ordering is stored for each surface.
-- PETSc was not tested, since it calls these same solvers. For PARDISO on AMD see the next section.
+- PETSc was not tested, since it calls these same solvers. For AMD processors see the next section.
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
@@ -77,6 +77,38 @@ python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --
 - **MKL uses `libmkl_def` here, not `libmkl_avx2`.** `MKL_ENABLE_INSTRUCTIONS`, `MKL_CBWR` and `MKL_DEBUG_CPU_TYPE` do not change that. A large `dgemm` still has full speed (70 GF/s, as with OpenBLAS), but one of 32 x 32 runs at 31 GF/s against 51. This is a likely reason for the slower LU, but not a proven one.
 - **About 4.3 s of the 10 s** with 8 threads are in parts that use one thread, mostly the initialization. More than 8 cores were not measured.
 
+### Sparse solvers and AOCL on the AMD processor
+
+`bench/lu_solvers.c`, four matrices of test 3 at 300 x 600 (139,200 to 174,600 unknowns; 154,800 for one thread), Ryzen 9 5950X, 2 to 4 s for each number. AOCL-BLAS is 6.0.0, compiled by `build_aocl.sh`. All solutions have a residual at roundoff.
+
+| Solver | Factor, 1 core | Systems/s, 8 threads | Systems/s, 16 threads |
+|---|---|---|---|
+| **PARDISO (MKL 2026.3), minimum degree** | **0.18 s** | **32-33** | **44** |
+| UMFPACK, OpenBLAS | 0.28 s | 19-20 | 13 |
+| UMFPACK, AOCL | 0.30 s | 20-21 | 27-28 |
+| UMFPACK, AOCL, memory switches advised by AMD | 0.35-0.38 s | 18 | 26-27 |
+| UMFPACK, MKL | 0.30 s | 20 | 29 |
+| UMFPACK 7.14.1 compiled with `-O3 -march=native`, AOCL | 0.29 s | 21 | |
+| UMFPACK, AOCL, large memory pages | 0.23-0.26 s | 24 | |
+| ParU, AOCL | 0.41 s | 14 | |
+| MUMPS 5.6.2, AOCL, large pages | 0.15 s (METIS) | **crashes**; with 8 processes 35 (AMD ordering) or 33 (METIS) | |
+
+In CQL3D, same case as above but 10 steps, 1 rank, one run each. LU, ordering and solution are means per thread with 8 threads:
+
+| Solver | 8 threads | 16 threads | 8 threads, large pages | LU | Ordering, analysis | Solution |
+|---|---|---|---|---|---|---|
+| PARDISO, OpenBLAS | 34.6 s | 29.3 s | 32.8 s | 11.5 s | 4.9 s | 0.7 s |
+| PARDISO, AOCL | 34.5 s | 29.6 s | 33.2 s | 11.3 s | 4.8 s | 0.7 s |
+| UMFPACK, OpenBLAS | 36.6 s | 41.8 s | 35.0 s | 18.1 s | 0.5 s | 1.4 s |
+| **UMFPACK, AOCL (`BLAS=aocl`)** | **34.2 s** | **29.3 s** | **32.1 s** | 15.6 s | 0.5 s | 1.5 s |
+
+- **UMFPACK with AOCL is as fast as PARDISO in a run**, though its LU is slower: PARDISO repeats part of the analysis for each surface in each step, because it is not kept. With 2 steps the times vary by up to 2 s from run to run, more than the solvers differ.
+- **The BLAS is only a quarter of the time of UMFPACK** (0.067 of 0.29 s). The rest is its own work on small matrices, so no BLAS can make it much faster. Block size, scaling and front allocation change it by less than 3 %, and ordering with METIS is no better.
+- **OpenBLAS is the worse choice with many threads.** Its lock costs little with 8 threads, but half of the speed with 16. An 8 x 8 `dgemm` runs at 11 GF/s with one thread, and at 0.11 GF/s in each of 16 (`bench/peak.c`, `./peak small`). AOCL and MKL: 7.6 and 5.3.
+- **AMD advises other memory switches** for calls from many threads (pools off, own allocator on). With them each `dtrsm` takes about 2.5 us more, also with one thread.
+- **MUMPS was not taken.** With 8 processes it is 6 % faster than PARDISO. Called by several threads at once it stops with an error or crashes (in `DMUMPS_LOAD_INIT`), and its sequential library cannot be in one program with a real MPI library.
+- **Large memory pages:** `GLIBC_TUNABLES=glibc.malloc.hugetlb=1`. UMFPACK gives its memory back and asks for it again in each factorization, about 40,000 page faults; PARDISO has a tenth of that.
+
 ## Iterative solver
 Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads:
 
@@ -99,6 +131,7 @@ The iterations do not depend on the number of ranks. `lu` keeps the factors of e
 | 3 | LU of an earlier step as preconditioner, also for `itsol` | none with 1 step | Saves most factorizations in runs with many steps, but needs memory for all factors |
 | 4 | Power diagnostics | up to about 0.8 s | Loop order and vectorization, not studied |
 | 5 | Parts that use one thread | up to about 1.3 s | Many small ones |
+| 6 | Keep the analysis of PARDISO for each surface | little with 1 step. I guess 4 of 34.5 s in the AMD case with 10 steps | About 110 MB for each surface at 300 x 600 |
 
 Single precision with refinement for the LU has not been tried.
 

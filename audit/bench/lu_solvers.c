@@ -3,9 +3,16 @@
  * matrix again and again, as the flux surfaces do.
  *   gcc -O3 -march=native -fopenmp -DUMFPACK lu_solvers.c -I/usr/include/suitesparse -lumfpack -lm
  *   -DPARDISO: link MKL (libmkl_rt); -DMUMPS: -ldmumps_seq; -DSUPERLU: -lsuperlu
+ *   -DPARU: -lparu -lumfpack
  *   ./a.out t|p NWORKERS SECONDS mat_l01_k1.bin mat_l02_k1.bin ...
  * t: threads, p: processes. The BLAS can be exchanged with LD_PRELOAD. The files
- * are described in sparse_lu.py; "error" is relative to the solution in sol_*. */
+ * are described in sparse_lu.py; "error" is relative to the solution in sol_*,
+ * "residual" is max|Ax-b| / max(|A||x|+|b|). Worker i runs on CPU i*PIN (default 2,
+ * for processors with two CPUs per core; PIN=0: anywhere).
+ * Settings in the environment: U_BLOCK, U_SCALE, U_ORDER, U_FRONT (UMFPACK, see
+ * umfpack.h), P_* (PARDISO), M_ORDER (MUMPS). */
+#define _GNU_SOURCE
+#include <sched.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -18,7 +25,7 @@
 #include <sys/wait.h>
 #include <omp.h>
 #define NWMAX 64
-typedef struct { pthread_barrier_t b; double gb[NWMAX], rate[NWMAX], sym[NWMAX], fac[NWMAX], sol[NWMAX], err[NWMAX]; } shared;
+typedef struct { pthread_barrier_t b; double gb[NWMAX], rate[NWMAX], sym[NWMAX], fac[NWMAX], sol[NWMAX], err[NWMAX], res[NWMAX]; } shared;
 typedef struct { int n, nz, *Ap, *Ai; double *Ax; } csr;    /* by rows, from 0 */
 static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t); return t.tv_sec + 1e-9*t.tv_nsec; }
 
@@ -28,12 +35,35 @@ static double now(void) { struct timespec t; clock_gettime(CLOCK_MONOTONIC, &t);
 typedef struct { void *sy, *nu; double c[UMFPACK_CONTROL], in[UMFPACK_INFO]; } solver;
 static int analyse(solver *s, csr *a) {
   umfpack_di_defaults(s->c); s->c[UMFPACK_STRATEGY] = UMFPACK_STRATEGY_SYMMETRIC; s->c[UMFPACK_IRSTEP] = 0; s->nu = NULL;
+  const char *e;
+  if ((e = getenv("U_BLOCK"))) s->c[UMFPACK_BLOCK_SIZE] = atof(e);
+  if ((e = getenv("U_SCALE"))) s->c[UMFPACK_SCALE] = atof(e);        /* 0 none, 1 sum, 2 max */
+  if ((e = getenv("U_ORDER"))) s->c[UMFPACK_ORDERING] = atof(e);     /* 1 AMD, 3 METIS */
+  if ((e = getenv("U_FRONT"))) s->c[UMFPACK_FRONT_ALLOC_INIT] = atof(e);
   return umfpack_di_symbolic(a->n, a->n, a->Ap, a->Ai, a->Ax, &s->sy, s->c, s->in); }
 static int factor(solver *s, csr *a) {
   if (s->nu) umfpack_di_free_numeric(&s->nu);
   return umfpack_di_numeric(a->Ap, a->Ai, a->Ax, s->sy, &s->nu, s->c, s->in); }
 static int solve(solver *s, csr *a, double *b, double *x) {
   return umfpack_di_solve(UMFPACK_At, a->Ap, a->Ai, a->Ax, x, b, s->nu, s->c, s->in); }
+#elif defined(PARU)
+#include "ParU_C.h"
+#define NAME "ParU"
+/* takes columns, and has no solution with the transposed factors: gets the transpose of the rows */
+typedef struct { ParU_C_Symbolic *sy; ParU_C_Numeric *nu; ParU_C_Control c; cholmod_sparse A; } solver;
+static int analyse(solver *s, csr *a) {
+  int n = a->n, nz = a->nz; int64_t *p = calloc(n + 2, 8), *i = malloc(8L*nz); double *x = malloc(8L*nz);
+  for (int k = 0; k < nz; k++) p[a->Ai[k] + 2]++;
+  for (int k = 0; k < n; k++) p[k+2] += p[k+1];
+  for (int r = 0; r < n; r++) for (int k = a->Ap[r]; k < a->Ap[r+1]; k++) { int64_t q = p[a->Ai[k] + 1]++; i[q] = r; x[q] = a->Ax[k]; }
+  s->A = (cholmod_sparse){ .nrow = n, .ncol = n, .nzmax = nz, .p = p, .i = i, .x = x, .stype = 0,
+    .itype = CHOLMOD_LONG, .xtype = CHOLMOD_REAL, .dtype = CHOLMOD_DOUBLE, .sorted = 1, .packed = 1 };
+  ParU_C_Init_Control(&s->c); s->c.paru_max_threads = 1; s->c.umfpack_strategy = UMFPACK_STRATEGY_SYMMETRIC; s->nu = NULL;
+  return ParU_C_Analyze(&s->A, &s->sy, &s->c); }
+static int factor(solver *s, csr *a) {
+  if (s->nu) ParU_C_Freenum(&s->nu, &s->c);
+  return ParU_C_Factorize(&s->A, s->sy, &s->nu, &s->c); }
+static int solve(solver *s, csr *a, double *b, double *x) { return ParU_C_Solve_Axb(s->sy, s->nu, b, x, &s->c); }
 #elif defined(PARDISO)
 extern void pardiso_(void*, int*, int*, int*, int*, int*, double*, int*, int*, int*, int*, int*, int*, double*, double*, int*);
 extern void pardisoinit_(void*, int*, int*);
@@ -92,6 +122,8 @@ static int solve(solver *s, csr *a, double *b, double *x) {
 #endif
 
 static void work(int me, double secs, const char *name, shared *s) {
+  int step = getenv("PIN") ? atoi(getenv("PIN")) : 2; cpu_set_t cs; CPU_ZERO(&cs); CPU_SET(me*step, &cs);
+  if (step) sched_setaffinity(0, sizeof cs, &cs);
   int h[6]; FILE *f = fopen(name, "rb"); csr a;
   if (!f || fread(h, 4, 6, f) != 6) { perror(name); exit(1); }
   int n = a.n = h[0], nz = a.nz = h[5];
@@ -126,12 +158,19 @@ static void work(int me, double secs, const char *name, shared *s) {
   pthread_barrier_wait(&s->b);
   double d = 0, m = 0;
   for (int i = 0; i < n; i++) { d = fmax(d, fabs(x[i] - ref[i])); m = fmax(m, fabs(ref[i])); }
-  s->err[me] = d/m;
+  s->err[me] = d/m; d = m = 0;
+  for (int i = 0; i < n; i++) {
+    double r = -rhs[i], c = fabs(rhs[i]);
+    for (int k = a.Ap[i]; k < a.Ap[i+1]; k++) { r += a.Ax[k]*x[a.Ai[k]]; c += fabs(a.Ax[k]*x[a.Ai[k]]); }
+    d = fmax(d, fabs(r)); m = fmax(m, c);
+  }
+  s->res[me] = d/m;
   struct rusage r; getrusage(RUSAGE_SELF, &r); s->gb[me] = r.ru_maxrss/1048576.0;
 }
 
 int main(int argc, char **argv) {
   if (argc < 5) { fprintf(stderr, "see the top of the source\n"); return 1; }
+  omp_set_max_active_levels(1);
   int threads = argv[1][0] == 't', nw = atoi(argv[2]), nf = argc - 4; double secs = atof(argv[3]);
   shared *s = mmap(NULL, sizeof *s, PROT_READ | PROT_WRITE, MAP_SHARED | MAP_ANONYMOUS, -1, 0);
   pthread_barrierattr_t a; pthread_barrierattr_init(&a);
@@ -143,12 +182,12 @@ int main(int argc, char **argv) {
     for (int me = 0; me < nw; me++) if (fork() == 0) { work(me, secs, argv[4 + me % nf], s); fflush(stdout); _exit(0); }
     while (wait(NULL) > 0) ;
   }
-  double r = 0, gb = 0, y = 0, fa = 0, so = 0, er = 0;
+  double r = 0, gb = 0, y = 0, fa = 0, so = 0, er = 0, rs = 0;
   for (int i = 0; i < nw; i++) {
-    r += s->rate[i]; y += s->sym[i]/nw; fa += s->fac[i]/nw; so += s->sol[i]/nw; er = fmax(er, s->err[i]);
+    r += s->rate[i]; y += s->sym[i]/nw; fa += s->fac[i]/nw; so += s->sol[i]/nw; er = fmax(er, s->err[i]); rs = fmax(rs, s->res[i]);
     gb = threads ? s->gb[0] : gb + s->gb[i];
   }
-  printf("%-8s %2d %s  analysis %5.2f s, factor %6.3f s, solve %6.3f s; all: %5.1f systems/s, peak %5.2f GB, error %.0e\n",
-         NAME, nw, threads ? "threads  " : "processes", y, fa, so, r, gb, er);
+  printf("%-8s %2d %s  analysis %5.2f s, factor %6.3f s, solve %6.3f s; all: %5.1f systems/s, peak %5.2f GB, error %.0e, residual %.0e\n",
+         NAME, nw, threads ? "threads  " : "processes", y, fa, so, r, gb, er, rs);
   return 0;
 }
