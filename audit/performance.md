@@ -2,6 +2,37 @@
 
 All numbers were measured on 2026-12-27 on an i9-13900H (WSL2, 10 cores, 46 GB), gfortran 11.4 at `-O3`, with the timers of c[365]. "Core-seconds" are summed over ranks. Estimates are marked as such.
 
+## Results so far (2026-12-27, c[378]-c[381])
+
+Wall time of whole runs, in seconds. "Default" is a build without UMFPACK (OpenBLAS and the banded LU).
+
+| Case, 300 x 600 | Ranks | Before | Default | With UMFPACK | Ratio |
+|---|---|---|---|---|---|
+| ITER, 60 surfaces, 2 species | 3 | 224 | 58 | 30 | 7.5x |
+| Test 5, 30 surfaces, 2 species | 4 | 69.6 | | 19.2 | 3.6x |
+| Test 3, 60 surfaces, 1 species | 4 | 78.1 | | 15.9 | 4.9x |
+
+ITER kernels, in core-seconds (all ranks added). "Floor" is operations / 68 GF/s.
+
+| Part | Before | Now | Ratio | Floor | Now / floor |
+|---|---|---|---|---|---|
+| Collision sums and bounce average | 113 | 1.3 | 86x | 0.8 | 1.6 |
+| LU factorization, without ordering | 196 | 31 | 6.3x | 4.7 | 6.6 |
+| LU ordering, once per surface | | 4.9 | | not determined | |
+| Triangular solves | 8 | 2.1 | 4x | 0.05 | 42; limited by memory, bound not determined |
+| Fusion rates in the time step | 15.4 | 1.3 | 12x | not determined | |
+| Matrix assembly | 10 | 2.3 | 4x | not determined | |
+| Reading the RF coefficient files (rank 0) | about 20 | about 3 | 7x | not determined | |
+
+What changed: matrix products for the collision sums, Legendre moments and fusion rates (`cfpsumlm.f`, `cfplegm`, `sigv5d.f`); OpenBLAS; sparse LU (`lu_umfpack.f`); rank 0 does its share of the work; fast reader (`rdc_read.f`). All results agree with the references in the serial, gfortran MPI and ifx MPI builds, and the ITER distribution function agrees with the banded LU to 3e-11.
+
+**What limits it now**
+- **LU:** a third of the time. UMFPACK runs at 7-10 GF/s because most of its dense blocks are small. On the small regression grids it is slightly slower than the tuned banded LU.
+- **Scaling:** 6 ranks take 30-38 s for ITER, no better than 3. Each rank still holds 6 GB (all surfaces), repeats the setup of the power diagnostics for every surface (`diagcoef`, `diagimpd`), and receives all coefficients.
+- Next: diagnostics by surface, no coefficient broadcasts, less memory per rank. Then a faster LU.
+
+The rest of this file is the audit as it was before these changes.
+
 ## Summary
 
 1. Two kernels take about 70% of the work of the ITER run: the banded LU and the collision sums.

@@ -100,6 +100,8 @@ Signs in 3.1 and 3.4; R0 means `rmag`; E and F in 3.10; lambda in 2.13; the 1/sy
 - **cql3d-m, FREYA fix 04851e3:** `freya.f:1794` and `zfreya.f:4799,5029` read `nconteq` through `common/params/ nconteq,nconteqn`, but that block starts with `iy,jx`. The test `nconteq.ne."psigrid"` is then always true. That is right for the default and wrong for `nconteq="psigrid"`. Here the variable comes from `comm.h`.
 - **Total pressure** (`tdtoaray.f`, `tdtoarad.f`) still counts a species twice if it is both general and Maxwellian and `kpress` is not "disabled" for one of them. Automatically added copies have it disabled.
 - **`tdtranspn.f:227,254`** treats only `lbdry="conserv"` specially at v=0, not "consscal" or "conscalm".
+- **CQLP trial case is sensitive to rounding:** compiling only `cfpcoefn.f` of the old code with FMA changes its current by a factor of 2 and f by 3%. The cause is not known. It cannot serve as a reference case until this is understood.
+- **Ampere-Faraday, `restp` and `restnp`:** serial and MPI results differ by 86%, in the old code too. Fields and currents agree to 1e-7 to 1e-8.
 - **Innermost surface on the axis** (`rya(1)=1.e-6`, test 2): `jhirsh=0` bootstrap gives NaN there, as before.
 
 ## Checked and not a problem

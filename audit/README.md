@@ -2,7 +2,7 @@
 
 Branch `audit`, local. The audit itself changed only the timers (c[365]), which leave results unchanged.
 
-**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). Nothing was deleted. The findings below describe the code before these changes.
+**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Nothing was deleted. The findings below describe the code before these changes.
 
 | Report | Content |
 |---|---|
