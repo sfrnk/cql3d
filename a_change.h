@@ -12,6 +12,10 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.4"
 ------------------------------
+c[389] Bug fix, knock-on source with even jx (fle.f): xl and dxl were
+  written one element past their end. MPI runs aborted at the end in
+  MPI_Finalize. [SF, 2026-12-27]
+
 c[387] Bug fix, soln_method="it3drv" (tdtranspn.f): the equation at
   v=0 is the sum of the equations of all pitch angles, but only the
   radial terms of the last angle were in it, and none for

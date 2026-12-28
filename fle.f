@@ -457,13 +457,11 @@ c     At the first call, set up the mesh.  This is independent of lp.
 
 c     Set up the mesh:
 
-cBH180717: Resetting jfl=jx in ainsetva.  Otherwise, following
-cBH180717: dcopy can give an overwrite for jfl<jx (which is not 
-cBH180717: detected with gdb/ddd bounds checking).
-cBH180717:      jflh=0  Not used.
-
-      call dcopy(jx,x,1,xl(1),1)
-      call dcopy(jx,dx,1,dxl(1),1)
+c     SF[2026-12-27] Copy jfl values, not jx: ainsetva sets jfl=jx for
+c     knockon, but then reduces it to jx-1 if jx is even. The mesh ends
+c     at x(jfl).
+      call dcopy(jfl,x,1,xl(1),1)
+      call dcopy(jfl,dx,1,dxl(1),1)
 
       go to 999
 
