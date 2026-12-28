@@ -4,7 +4,7 @@
 # PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     make -j8 -f makefile_gfortran64.Ubuntu
 # Run:       ./xcql3d_gfortran64
-# Options:   see makefile_common. BLAS=openblas SPARSELU=umfpack OPTIMIZE=-O3
+# Options:   see makefile_common. BLAS=openblas SPARSELU=pardiso OPTIMIZE=-O3
 #            is faster; the defaults here need no library and give the
 #            reference results of the regression tests.
 

@@ -74,7 +74,7 @@ subroutine impavnc0(kopt)
   integer :: janelt(12)
   character(1) :: transpose
 
-!     Sparse matrix by rows, for lu_method="umfpack" !SF[2026-12-27]
+!     Sparse matrix by rows, for luspfac !SF[2026-12-27]
   integer, allocatable, save :: ialu(:),jalu(:)
   real(dp), allocatable, save :: aalu(:)
 !     smeth: soln_method, but "direct" with precond="lu", which sets up
@@ -352,7 +352,7 @@ subroutine impavnc0(kopt)
 ! simply check whether the array is already allocated or not.
 !..................................................................
   lsparse= smeth == 'direct' .and. &
-    (lu_method == 'umfpack' .or. lprlu)
+    (lu_method /= 'lapack' .or. lprlu)
   if (lsparse) then
     !At most 12 coeffs in a row, except inew+1 in one row for j=1.
     lenalu=12*inewjx+iymax+4
@@ -2048,7 +2048,7 @@ subroutine impavnc0(kopt)
 
         call tmr_start(kt_dgbtrf)
         if (lsparse) then
-          call luspfac(l_,lrors,1,inewjx,ialu,jalu,aalu,flop,info)
+          call luspfac(l_,1,inewjx,ialu,jalu,aalu,flop,info)
           call tmr_stop(kt_dgbtrf)
           call tmr_flops(kt_dgbtrf,flop)
         else

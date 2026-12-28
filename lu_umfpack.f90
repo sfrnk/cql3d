@@ -1,9 +1,5 @@
-!
-!
-!     lu_umfpack.f: sparse LU for the velocity-space equations, with
-!     the UMFPACK library (SuiteSparse). For lu_method="umfpack" in
-!     impavnc0. Compile either this file, or lu_none.f for no library.
-!     !SF[2026-12-27]
+!     Sparse LU for the velocity-space equations with the UMFPACK library
+!     (SuiteSparse). For lu_method="umfpack", see lusp.f90. !SF[2026-12-27]
 !
 !     The matrix is given by rows. UMFPACK takes columns, so it gets
 !     the transposed matrix, and solves with the transposed factors.
@@ -11,16 +7,22 @@
 !     step, so the ordering (symbolic analysis) is saved for each
 !     surface, and redone only if the pattern changes.
 !
-module lusp_umf
-  use param_m, only: i8
+module lu_umfpack_mod
+  use param_m, only: dp, i8
+  use lu_pattern_mod, only: lupattern
+  use timers_m
   use iso_c_binding
   implicit none
-  type(c_ptr), allocatable, save :: psymb(:)  !for each surface
-  integer(i8), allocatable, save :: kpat(:)     !checksum of pattern
-  type(c_ptr), allocatable, save :: pnum(:)   !factorizations
-  integer, save :: nkey=0
-  real(c_double), save :: cntl(20), uinfo(90)
-  integer(c_int), parameter :: iat=1 !UMFPACK_At: solve A'x=b
+  private
+  public :: umffac, umfini, umfsol
+  logical, parameter, public :: lumfpack=.true.
+
+  type(c_ptr), allocatable :: psymb(:)   ! ordering, for each surface
+  integer(i8), allocatable :: kpat(:)    ! and its pattern
+  type(c_ptr), allocatable :: pnum(:)    ! factorizations
+  real(c_double) :: cntl(20)
+  integer(c_int), parameter :: iat=1     ! UMFPACK_At: solve A'x=b
+
   interface
     subroutine umfpack_di_defaults(c) bind(C)
       import
@@ -59,55 +61,33 @@ module lusp_umf
       type(c_ptr) :: pn
     end subroutine
   end interface
-end module lusp_umf
-
-module lusp_mod
-  implicit none
-  private
-  public :: luspfac, lusphave, luspsol
 
 contains
 
-integer function lusphave()
-!     1 if a sparse solver is available, else 0.
-  lusphave=1
-  return
-end function lusphave
+subroutine umfini(nkeys,nnum)
+!     nkeys flux surfaces, and up to nnum factorizations at a time.
+  integer :: nkeys, nnum
+  if (allocated(psymb)) return
+  allocate(psymb(nkeys),kpat(nkeys),pnum(nnum))
+  psymb=c_null_ptr
+  pnum=c_null_ptr
+  call umfpack_di_defaults(cntl)
+  ! Positions in Control(), counted from 1; see umfpack.h.
+  cntl(6)=3.d0  ! UMFPACK_STRATEGY= symmetric: pattern is nearly
+                ! symmetric. Pivots off the diagonal are still
+                ! taken when needed for stability.
+  cntl(8)=0.d0  ! UMFPACK_IRSTEP: no iterative refinement; the
+                ! error is the same as with the LAPACK band solver.
+end subroutine umfini
 
-subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
-!     Factor the matrix with rows i=1,n: columns ja(k), values aa(k),
-!     k=iap(i)+1,iap(i+1). ja counts from 0, and increases in a row.
-!     key=1,nkeys is the flux surface. The factorization is kept with
-!     number knum=1,nkeys, until the next call with the same knum.
-!     flop= number of operations. info.ne.0: failed or singular.
-  use timers_m
-  use param_m, only: dp, i8
-  use lusp_umf
-  integer :: key,nkeys,knum,n,iap(n+1),ja(*),info
-  real(dp) :: aa(*),flop
+subroutine umffac(key,knum,n,iap,ja,aa,flop,info)
+!     Arguments: see luspfac.
+  integer :: key, knum, n, iap(n+1), ja(*), info
+  real(dp) :: aa(*), flop
   integer(i8) :: ksum
-  integer :: k
+  real(c_double) :: uinfo(90)
   flop=0.d0
-  if (nkey == 0) then
-    nkey=nkeys
-    allocate(psymb(nkey),kpat(nkey),pnum(nkey))
-    psymb=c_null_ptr
-    pnum=c_null_ptr
-    call umfpack_di_defaults(cntl)
-    !Positions in Control(), counted from 1; see umfpack.h.
-    cntl(6)=3.d0  !UMFPACK_STRATEGY= symmetric: pattern is nearly
-                  ! symmetric. Pivots off the diagonal are still
-                  ! taken when needed for stability.
-    cntl(8)=0.d0  !UMFPACK_IRSTEP: no iterative refinement; the
-                  ! error is the same as with the LAPACK band solver.
-  endif
-  ksum=n
-  do k=1,n+1
-    ksum=ieor(ishftc(ksum,5),int(iap(k),8))*1099511628211_8
-  enddo
-  do k=1,iap(n+1)
-    ksum=ieor(ishftc(ksum,5),int(ja(k),8))*1099511628211_8
-  enddo
+  ksum=lupattern(n,iap,ja)
   if (c_associated(psymb(key)) .and. kpat(key) /= ksum) &
     call umfpack_di_free_symbolic(psymb(key))
   if (.not.c_associated(psymb(key))) then
@@ -117,30 +97,23 @@ subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
     kpat(key)=ksum
     if (info /= 0) return
   endif
-  if (c_associated(pnum(knum))) &
-    call umfpack_di_free_numeric(pnum(knum))
-  info=umfpack_di_numeric(iap,ja,aa,psymb(key),pnum(knum), &
-    cntl,uinfo)
-  flop=uinfo(43)  !UMFPACK_FLOPS
-  return
-end subroutine luspfac
+  if (c_associated(pnum(knum))) call umfpack_di_free_numeric(pnum(knum))
+  info=umfpack_di_numeric(iap,ja,aa,psymb(key),pnum(knum),cntl,uinfo)
+  flop=uinfo(43)  ! UMFPACK_FLOPS
+end subroutine umffac
 
-subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
-!     Solve with factorization knum. rhs is replaced by the solution.
-!     The matrix itself is not used, as there is no refinement.
-  use param_m, only: dp
-  use lusp_umf
-  integer :: knum,n,iap(n+1),ja(*),info
-  real(dp) :: aa(*),rhs(n),flop
+subroutine umfsol(knum,n,iap,ja,aa,rhs,flop,info)
+!     Arguments: see luspsol. The matrix is not used: no refinement.
+  integer :: knum, n, iap(n+1), ja(*), info
+  real(dp) :: aa(*), rhs(n), flop
   real(dp), allocatable :: x(:)
+  real(c_double) :: uinfo(90)
   info=-1
   if (.not.c_associated(pnum(knum))) return
   allocate(x(n))
-  info=umfpack_di_solve(iat,iap,ja,aa,x,rhs,pnum(knum), &
-    cntl,uinfo)
-  flop=uinfo(85)  !UMFPACK_SOLVE_FLOPS
+  info=umfpack_di_solve(iat,iap,ja,aa,x,rhs,pnum(knum),cntl,uinfo)
+  flop=uinfo(85)  ! UMFPACK_SOLVE_FLOPS
   rhs=x
-  return
-end subroutine luspsol
+end subroutine umfsol
 
-end module lusp_mod
+end module lu_umfpack_mod

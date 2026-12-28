@@ -6,7 +6,7 @@
 !     soln_method="direct", make a diagonal block of the matrix. With
 !     "it3drv", tdtranspn gives the radial coupling: a term on the
 !     diagonal, and terms to the two neighbor surfaces.
-!     Each block is factored on its own (UMFPACK), by the MPI rank
+!     Each block is factored on its own (lusp.f90), by the MPI rank
 !     which has the surface. The preconditioner solves first for the
 !     odd surfaces, then for the even ones with the new values at the
 !     odd ones. So it is exact without radial coupling, and the
@@ -58,7 +58,7 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
   use param_m, only: dp
   use it3dlu_m
   use mpi_m
-  integer :: ll, neq
+  integer :: ll, neq, nnz
   integer :: ia(neq+1),ja(*)
   real(dp) :: aa(*),b(neq)
   logical :: lmat
@@ -68,17 +68,17 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
     allocate(brhs(ieq_(l1own):ieq_(l2own)+inewjx_(l2own)-1))
   endif
   if (lmat) then
-    nz=ia(neq+1)
+    nnz=ia(neq+1)
     if (allocated(blk(ll)%aa)) then
-      if (size(blk(ll)%aa) < nz) &
+      if (size(blk(ll)%aa) < nnz) &
         deallocate(blk(ll)%ia,blk(ll)%ja,blk(ll)%aa)
     endif
     if (.not.allocated(blk(ll)%aa)) &
-      allocate(blk(ll)%ia(neq+1),blk(ll)%ja(nz),blk(ll)%aa(nz))
+      allocate(blk(ll)%ia(neq+1),blk(ll)%ja(nnz),blk(ll)%aa(nnz))
     blk(ll)%n=neq
     blk(ll)%ia(1:neq+1)=ia(1:neq+1)
-    blk(ll)%ja(1:nz)=ja(1:nz)
-    blk(ll)%aa(1:nz)=aa(1:nz)
+    blk(ll)%ja(1:nnz)=ja(1:nnz)
+    blk(ll)%aa(1:nnz)=aa(1:nnz)
     lufresh(ll)=.false.
   endif
   brhs(ieq_(ll):ieq_(ll)+neq-1)=b(1:neq)
@@ -300,7 +300,7 @@ subroutine it3dfac(ll,lall)
   knum=1
   if (lall) knum=ll
   call tmr_start(kt_dgbtrf)
-  call luspfac(ll,lrors,knum,blk(ll)%n,blk(ll)%ia,blk(ll)%ja, &
+  call luspfac(ll,knum,blk(ll)%n,blk(ll)%ia,blk(ll)%ja, &
     blk(ll)%aa,flop,info)
   call tmr_stop(kt_dgbtrf)
   call tmr_flops(kt_dgbtrf,flop)

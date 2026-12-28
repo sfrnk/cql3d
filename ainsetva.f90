@@ -1483,14 +1483,14 @@ subroutine ainsetva(kopt)
     STOP 'ainsetva: wrong precond'
   endif
   if (precond == "lu" .and. soln_method /= "direct" .and. &
-      lusphave() == 0) then
-    if (lroot) write(*,*)'WARNING: compiled without UMFPACK. Resetting '// &
-              'precond lu ==> ilut'
+      .not.lusphave(" ")) then
+    if (lroot) write(*,*)'WARNING: compiled without a sparse solver. '// &
+              'Resetting precond lu ==> ilut'
     precond="ilut"
   endif
   if (precond == "auto") then
     precond="ilut"
-    if (lusphave() == 1) precond="lu"
+    if (lusphave(" ")) precond="lu"
   endif
   if (precond == "ilut" .and. soln_method /= "direct" .and. &
       gmres_tol > 1.d-8) then
@@ -1505,19 +1505,22 @@ subroutine ainsetva(kopt)
   endif
 
 !     LU solver for soln_method="direct" !SF[2026-12-27]
-  if (lu_method /= "auto" .and. lu_method /= "umfpack" .and. &
-      lu_method /= "lapack") then
-    if (lroot) write(*,*)'ainsetva: lu_method should be auto, umfpack, lapack'
+  if (lu_method /= "auto" .and. lu_method /= "pardiso" .and. &
+      lu_method /= "umfpack" .and. lu_method /= "lapack") then
+    if (lroot) write(*,*)'ainsetva: lu_method should be auto, pardiso, '// &
+              'umfpack, lapack'
     STOP 'ainsetva: wrong lu_method'
   endif
-  if (lu_method == "umfpack" .and. lusphave() == 0) then
-    if (lroot) write(*,*)'WARNING: compiled without UMFPACK. Resetting '// &
-              'lu_method umfpack ==> lapack'
-    lu_method="lapack"
+  if ((lu_method == "umfpack" .or. lu_method == "pardiso") .and. &
+      .not.lusphave(lu_method)) then
+    if (lroot) write(*,*)'WARNING: compiled without lu_method=',lu_method, &
+              ' Resetting to auto.'
+    lu_method="auto"
   endif
   if (lu_method == "auto") then
     lu_method="lapack"
-    if (lusphave() == 1) lu_method="umfpack"
+    if (lusphave("umfpack")) lu_method="umfpack"
+    if (lusphave("pardiso")) lu_method="pardiso"
   endif
 
 !     Necessary for some code logic:

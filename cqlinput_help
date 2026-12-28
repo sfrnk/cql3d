@@ -532,14 +532,16 @@
 **      default: manymat="disabled".   Only implemented for
 **      soln_method="direct"
 **
-**  lu_method="auto"[default], solver for soln_method="direct":
-**               "umfpack" if the code was compiled with it, else 
-**               "lapack".
-**           ="umfpack", sparse LU from the UMFPACK library. Same 
-**               equations and solution (to roundoff) as "lapack", but 
-**               the unknowns are eliminated in a better order, and only 
-**               nonzero coefficients are stored. Much faster and much
-**               less memory for large iy,jx.
+**  lu_method="auto"[default], solver for soln_method="direct": the
+**               first of the following that the code was compiled with.
+**           ="pardiso", sparse LU from the Intel MKL library.
+**           ="umfpack", sparse LU from the UMFPACK library. 
+**               Both have the same equations and solution (to roundoff)
+**               as "lapack", but the unknowns are eliminated in a 
+**               better order, and only nonzero coefficients are 
+**               stored. Much faster and much less memory for large 
+**               iy,jx. "pardiso" is the faster one: 0.15 s instead of
+**               0.24 s for the LU with iy=300, jx=600.
 **           ="lapack", banded LU, dgbtrf/dgbtrs.
 **
 **  soln_method="direct"[default],  use lapack dgbtrf/dgbtrs direct
@@ -574,10 +576,10 @@
 **               
 **  precond="auto"[default], preconditioner for the iterative solvers,
 **               soln_method="itsol", "itsol1", "it3dv", "it3drv":
-**               "lu" if the code was compiled with UMFPACK, else 
-**               "ilut".
-**         ="lu", LU factorization (UMFPACK) of the equations of each
-**               flux surface. The radial transport terms are left to 
+**               "lu" if the code was compiled with PARDISO or UMFPACK,
+**               else "ilut".
+**         ="lu", LU factorization (as in lu_method) of the equations of
+**               each flux surface. The radial transport terms are left to 
 **               the iterations, about 10 for each time step. The MPI
 **               ranks share the surfaces. The factors are kept in 
 **               memory, and used again in the next time steps as long 

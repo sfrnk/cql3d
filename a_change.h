@@ -32,6 +32,10 @@ c[397] The source is now free-form Fortran 90 (*.f90, converted with
   - urfdamp2, MPI: salphac differed from the serial version by up to
     6.e-7 (relative). 
   [SF, 2026-12-28]
+c[398] lu_method="pardiso": sparse LU from the Intel MKL library, now the
+  default when the code is compiled with it (makefile variable 
+  SPARSELU). ITER test, 6 ranks: 13.6 s instead of 15 s with UMFPACK.
+  Files lusp.f90, lu_pardiso.f90, lu_umfpack.f90. [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

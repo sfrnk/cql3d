@@ -1,5 +1,6 @@
 module ainalloc_mod
   use bcast_mod, only: bcast, ibcast
+  use lusp_mod, only: luspini
   implicit none
   private
   public :: ainalloc
@@ -1237,6 +1238,8 @@ subroutine ainalloc
 
   !YuP[2019-09-18] For pellet='enabled' :
   dMpellet_dvol_sum=0.d0 ! initialize ! Mass density from pellet
+
+  call luspini(lu_method,lrors,lrors)
 
 !     Check that allocations were OK
   if (istat_tot /= 0) then
