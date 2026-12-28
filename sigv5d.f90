@@ -12,6 +12,7 @@ subroutine sigv5d
   use const_m
   use input_m
   use mesh_m
+  use species_m
   use surf_m
   use dist_m
   use equil_m
@@ -19,8 +20,10 @@ subroutine sigv5d
   use sigma_m
   use work_m
   use param_m, only: dp
-  integer :: i, iq, j, jv1, jv2, k, kk, knumb, l, l1, mmx1
-  real(dp) :: bn1, bn2, flklk, sum
+  integer :: i, iq, iq1, iq2, iqk(4), k, kk, knumb, l, l1, mm, mmx1, ns, nsp
+  integer :: isp(2,4)    ! species a and b of each reaction, 0 if there is none
+  integer :: msp(ntotal), mlast(ntotal)
+  real(dp) :: flklk(4), sums(4), w(lz)
 !
 !.......................................................................
 !     Called for each flux surface.
@@ -40,8 +43,7 @@ subroutine sigv5d
 !BH110330:  Legendre poly expansion different from mx, similar
 !BH110330:  to SXR case.
 
-  real(dp), allocatable :: fla(:,:),flb(:,:),cfb(:,:),cfull(:,:), &
-    suml(:)
+  real(dp), allocatable :: flm(:,:,:),aw(:,:),b(:,:)
 
   !YuP[06-2016] Moved outside of if[] below.
   !Both arrays should be initialized to 0.
@@ -54,156 +56,111 @@ subroutine sigv5d
     mmx1=0
   endif
 
-  allocate(fla(jx,lz),flb(jx,lz),cfb(jx,lz),cfull(jx,jx),suml(lz))
-
-!     Loop over nuclear reactions
+!     Species "a" and "b" of each reaction: the general species, if there
+!     is one, or else the Maxwellian. iqk: index of the reaction in csv.
   iq=0
-
+  iqk=0
+  isp=0
+  msp=0
+  nsp=0
   do knumb=1,4
     if (isigmas(knumb) == 0) cycle
     iq=iq+1
-!     Species 1 (i.e., "a"):
-    kk=igenrl(1,knumb)
-    k=imaxwln(1,knumb)
-    if(k == 0 .and. kk == 0) cycle !-> next reaction type
+    iqk(knumb)=iq
+    do i=1,2
+      isp(i,knumb)=igenrl(i,knumb)
+      if (isp(i,knumb) == 0) isp(i,knumb)=imaxwln(i,knumb)
+    enddo
+    if (knumb >= 3) isp(2,knumb)=isp(1,knumb)
+    if (isp(1,knumb) == 0 .or. isp(2,knumb) == 0) then
+      isp(:,knumb)=0     !-> next reaction type
+      cycle
+    endif
+    do i=1,2
+      k=isp(i,knumb)
+      if (msp(k) == 0) then
+        nsp=nsp+1
+        msp(k)=nsp
+      endif
+    enddo
+!     Factor to account for like-like collisions (BobH:950307)
+    flklk(knumb)=1.0
+    if (knumb == 3 .or. knumb == 4) flklk(knumb)=0.5
+  enddo
 
 !BH120314: Removed isigsvg2 option, since no sensible use for it.
 !BH120314: Also, maxwln distributions added below for temp1 had
 !BH120314: different density normalization:
 !BH120314: Distributions now normalized int*d^3x{f}=reden.
 !BH120314:
-!BH120314:c     Put a background Maxwellian in temp1 with energy of k,
 
-    call bcast(temp3(0,0),zero,iyjx2)
-    if (kk == 0) then  !No species 'a' general distrn.  Use maxwl.
-      bn1=reden(k,lr_)
-      call sigmax(k) !gives Maxwl species "a" in temp3
-    else  !i.e., kk.ne.0
-      bn1=reden(kk,lr_)
-      if (isigsgv1 == 0) then
-        do j=0,jx+1
-          do i=0,iy+1
-            temp3(i,j)=f(i,j,kk,l_)
-          enddo
-        enddo
-      else
-!           Generate Maxwellian in temp3 with energy and density of kk:
-        call sigmax(kk)
-      endif
-    endif
-    do j=0,jx+1
-      do i=0,iy+1
-        temp1(i,j)=temp3(i,j)
-      enddo
-    enddo
-
-    if (knumb < 3) then  !That is, different species interacting.
-                            !Reactant "b" different than "a".
-!       Species 2, (i.e., "b"):
-      kk=igenrl(2,knumb)
-      k=imaxwln(2,knumb)
-      if(k == 0 .and. kk == 0) cycle !-> next reaction type
-
+!     Legendre coefficients of the distribution of each species k, for all
+!     points l along the field line: flm(j,(l-1)*(mlast(k)+1)+l1+1,msp(k)).
+!     A Maxwellian has only l1=0. !SF[2026-12-28] Once for each species
+!     (was: again for each reaction)
+  allocate(flm(jx,lz*(mmx1+1),nsp),aw(jx,lz),b(jx,lz))
+  do k=1,ntotal
+    if (msp(k) == 0) cycle
+    if (k > ngen .or. isigsgv1 /= 0) then
+      mlast(k)=0
       call bcast(temp3(0,0),zero,iyjx2)
-      if (kk == 0) then
-        bn2=reden(k,lr_)
-        call sigmax(k)      !Maxwl in temp3
-      else                   !i.e., kk.ne.0
-        bn2=reden(kk,lr_)
-        if (isigsgv1 == 0) then
-          do j=0,jx+1
-            do i=0,iy+1
-              temp3(i,j)=f(i,j,kk,l_)
-            enddo
-          enddo
-        else
-!              Generate Maxwln in temp3 with energy and density of kk:
-          call sigmax(kk)
-        endif
-      endif
-      do j=0,jx+1
-        do i=0,iy+1
-          temp2(i,j)=temp3(i,j)
-        enddo
-      enddo
-
-    else   !knumb=3 or 4
-
-      bn2=bn1
-      do j=0,jx+1
-        do i=0,iy+1
-          temp2(i,j)=temp1(i,j)
-        enddo
-      enddo
-
-    endif
-
-!     Factor to account for like-like collisions (BobH:950307)
-    if (knumb == 3 .or. knumb == 4) then
-      flklk=0.5
+      call sigmax(k) ! Maxwellian with density and energy of k in temp3
+      call cfplegm(temp3,0,0,1,1,lz,flm(1,1,msp(k)))
     else
-      flklk=1.0
+      mlast(k)=mmx1
+      call cfplegm(f(0,0,k,l_),0,mmx1,1,1,lz,flm(1,1,msp(k)))
     endif
+  enddo
 
-!     Reaction rate at each position l along field line, summed over
-!     Legendre index l1 and over velocities jv1,jv2:
-!       sum(l)= sum[feta(jv1,l)*csv(jv1,jv2;l1)*fetb(jv2,l)],
-!     where feta,fetb are Legendre coefficients of distributions a,b.
-!     csv is symmetric in jv1,jv2, and is stored for jv1.ge.jv2.
-!     !SF[2026-12-27] Done as matrix products; before, with loops over
-!     jv1,jv2 for each l,l1.
-    suml=zero
-    do l1=0,mmx1
-      call cfplegm(temp1,l1,l1,1,1,lz,fla)
-      if (knumb >= 3) then
-        flb=fla
-      else
-        call cfplegm(temp2,l1,l1,1,1,lz,flb)
-      endif
-      do jv1=1,jx
-        do jv2=1,jv1
-          cfull(jv2,jv1)=csv(iind(jv1)+jv2,l1,iq)
-          cfull(jv1,jv2)=cfull(jv2,jv1)
-        enddo
-      enddo
-      do jv1=2,jx  !Terms with only one of jv1,jv2 at v=0 are not used
-        cfull(1,jv1)=zero
-        cfull(jv1,1)=zero
-      enddo
-      call dgemm('N','N',jx,lz,jx,one,cfull,jx,flb,jx,zero,cfb,jx)
+!     Flux surface (i.e. volume) averages:
+  do l=1,lz
+    w(l)=dz(l,lr_)/bbpsi(l,lr_)/zmaxpsi(lr_)
+  enddo
+
+!     Reaction rate (n_a*n_b*<sigma*v>) for reaction knumb: sum over
+!     velocities jv1,jv2, points l along the field line and Legendre
+!     index l1 of
+!       w(l)*feta(jv1,l)*csv(jv1,jv2;l1)*fetb(jv2,l),
+!     where feta,fetb are the Legendre coefficients of distributions a,b.
+!     Units: [reactions/sec/cm^3]
+!     (f in cql3d is normalized to the density. It was not in cql, the
+!     1D in radius, pre-cql3d radial code.)
+!     Reactions 3 and 4 have the same a and b, and are done together.
+  do knumb=1,3
+    iq1=iqk(knumb)
+    iq2=iq1
+    if (knumb == 3 .and. isigmas(4) /= 0) then
+      iq2=iqk(4)
+      if (isigmas(3) == 0) iq1=iq2
+      isp(:,3)=isp(:,4)
+    endif
+    k=isp(1,knumb)
+    kk=isp(2,knumb)
+    if (k == 0) cycle     ! no such reaction
+    sums=zero
+    do l1=0,min(mlast(k),mlast(kk))
+      mm=mlast(k)+1
+      ns=msp(k)
       do l=1,lz
-        do jv1=1,jx
-          suml(l)=suml(l)+fla(jv1,l)*cfb(jv1,l)
-        enddo
+        aw(:,l)=w(l)*flm(:,(l-1)*mm+l1+1,ns)
       enddo
+      mm=mlast(kk)+1
+      ns=msp(kk)
+      do l=1,lz
+        b(:,l)=flm(:,(l-1)*mm+l1+1,ns)
+      enddo
+      call sigsum(aw,b,k == kk,l1,iq1,iq2,sums)
     enddo ! l1 (Legendre pol. order)
-
-    do l=1,lz
-      sum=suml(l)
-
-!     sum=sum*bn1*bn2   (Normalization of f in cql3d changed from cql).
-!     cql is the 1D in radius, pre-cql3d radial code.
-
-      sum=sum*flklk ! Reaction rate (n_a*n_b*<sigma*v>)
-           ! summed over Legendre indices and dual-j indices;
-           ! Units: [reactions/sec/cm^3]
-           ! This value (sum) is for a given surface (lr_),
-           ! given pol.angle (l),
-           ! and given reaction type (knumb).
-
+    do k=knumb,4
+      if (k > knumb .and. knumb < 3) exit
+      if (isigmas(k) == 0) cycle
       if (isigsgv1 == 0) then
-        !Flux surface (i.e. volume) averages:
-        sigf(knumb,lr_)=sigf(knumb,lr_) &
-          +sum*dz(l,lr_)/bbpsi(l,lr_)/zmaxpsi(lr_)
+        sigf(k,lr_)=sums(iqk(k))*flklk(k)
       else
-        !Flux surface (i.e. volume) averages:
-        sigm(knumb,lr_)=sigm(knumb,lr_) &
-          +sum*dz(l,lr_)/bbpsi(l,lr_)/zmaxpsi(lr_)
+        sigm(k,lr_)=sums(iqk(k))*flklk(k)
       endif
-
-    end do ! lz
-
-  end do ! knumb=1,4 reaction type
+    enddo
+  end do ! reaction type
 
 !     Watts/cm**3
   fuspwrm(1,lr_)=sigm(1,lr_)*17.6*1.602e-13
@@ -235,5 +192,51 @@ subroutine sigv5d
 
   return
 end subroutine sigv5d
+
+subroutine sigsum(aw,b,lsame,l1,iq1,iq2,sums)
+!.......................................................................
+!     Add sum(jv1,jv2,l) aw(jv1,l)*csv(jv1,jv2)*b(jv2,l) to sums(iq), for
+!     reactions iq1 to iq2. lsame: a and b are the same species.
+!     csv is symmetric in jv1,jv2 and has the elements jv2<=jv1, so what
+!     is needed is p+transpose(p), p=sum(l) aw(:,l)*b(:,l), for jv2<=jv1.
+!     It is done for nb values of jv1 at a time, which fit into the cache.
+!     Terms with only one of jv1,jv2 at v=0 are not used.
+!     !SF[2026-12-28]
+!.......................................................................
+  use const_m
+  use input_m
+  use sigma_m
+  use param_m, only: dp
+  logical :: lsame
+  integer :: l1, iq1, iq2
+  real(dp) :: aw(jx,lz), b(jx,lz), sums(4)
+  integer, parameter :: nb=120
+  integer :: i0, iq, j0, j1, jv1, jv2, n
+  real(dp) :: fac, s
+  real(dp), allocatable :: p(:,:)
+
+  allocate(p(jx,nb))
+  fac=one
+  if (lsame) fac=two     ! p is symmetric
+  do j0=1,jx,nb
+    j1=min(j0+nb-1,jx)
+    n=j1-j0+1
+    call dgemm('N','T',j1,n,lz,one,aw,jx,b(j0,1),jx,zero,p,jx)
+    if (.not.lsame) &
+      call dgemm('N','T',j1,n,lz,one,b,jx,aw(j0,1),jx,one,p,jx)
+    do iq=iq1,iq2
+      do jv1=j0,j1
+        i0=iind(jv1)
+        s=zero
+        !$omp simd reduction(+:s)
+        do jv2=2,jv1-1
+          s=s+csv(i0+jv2,l1,iq)*p(jv2,jv1-j0+1)
+        enddo
+        s=s+half*csv(i0+jv1,l1,iq)*p(jv1,jv1-j0+1)
+        sums(iq)=sums(iq)+fac*s
+      enddo
+    enddo
+  enddo
+end subroutine sigsum
 
 end module sigv5d_mod

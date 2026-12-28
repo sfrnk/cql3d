@@ -124,6 +124,13 @@ c[408] Faster matrix assembly: impavnc0 computes the nine coefficients
   coefficients could be made symmetric in pitch angle, depending on
   what was in memory. Rounding level changes only (up to 1.e-9 in
   test 5). [SF, 2026-12-28]
+c[409] Faster fusion rates (sigv5d): Legendre coefficients once for
+  each species instead of each reaction, only order 0 for a Maxwellian,
+  D-D reactions together, and the points along the field line summed
+  before the product with csv (new routine sigsum). ITER test, 10
+  threads: 0.06 s instead of 0.46 s, 4.0-4.4 s and 3.9 GB for the whole
+  run. Fusion rates change by 2.e-15, nothing else does.
+  [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"
