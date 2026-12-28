@@ -41,7 +41,7 @@ subroutine impavnc0(kopt)
     icount_ampf, idist_itl, idist_itu, idistl, idistr, ieq_tot, ieqp, ierr, ierr_csr, &
     ifirst_lr, ihalf, iii, ilast_lr, inbrhs, &
     indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, inr, iout, ipassbnd, &
-    istat, iunit, j, jcont, k, kku, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
+    istat, iunit, j, jcont, k, kku, ksp, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
     m1, m3, maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
     neq, nvar
   real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, wj1, xnorm, &
@@ -1718,7 +1718,7 @@ subroutine impavnc0(kopt)
 
     if (smeth == 'it3drv' .and. ilast_lr == 1) then
       call tmr_start(kt_tdtranspn)
-      call tdtranspn
+      call tdtranspn(k)
 
 ! Use SPARSKIT (in BLASSM/blassm.f) CSR addition routine aplb,
 ! Computes matrix sum:    C = A+B, in CSR format
@@ -2018,9 +2018,11 @@ subroutine impavnc0(kopt)
 
     if (lprlu) then
 !       Iterative, with LU as preconditioner (it3dlu.f90)
-      call it3dput(l_,inewjx,ialu,jalu,aalu,rhs, &
+      ksp=1  !only one set of equations is kept for itsol
+      if (lall3d) ksp=k
+      call it3dput(l_,ksp,inewjx,ialu,jalu,aalu,rhs, &
         factor /= "disabled")
-      if (lall3d) cycle !tdchief calls it3dslv after all surfaces
+      if (lall3d) cycle !tdchief calls it3dall after all surfaces
       call it3dslv(k,l_,l_,.false.)
 
     elseif (smeth == 'direct') then

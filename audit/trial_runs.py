@@ -27,7 +27,7 @@ CQLP = ['--add', 'setup0:cqlpmod="enabled",lrz=1,lrzmax=1,ls=20,lsmax=20,nlwritf
 RUNS = {
     't5': ('5', []), 't7': ('7', []), 'npa': ('5', ['--add', 'setup:npa_diag="enabled"']),
     'plot5': ('5', ['--set', "noplots='disabled'"]), 'plot7': ('7', ['--set', "noplots='disabled'"]),
-    '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []),
+    '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []), '5t': ('5t', []),
     't4': ('4', []), 't3': ('3', []), 't2': ('2', []), 't6': ('6', []),
     't1.0': ('1.0', []), 't1.1': ('1.1', []),
     'plot2': ('2', ['--set', "noplots='disabled'"]), 'plot3': ('3', ['--set', "noplots='disabled'"]),

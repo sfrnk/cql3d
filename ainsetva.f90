@@ -1480,16 +1480,6 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-  !SF[2026-12-27] The matrix for all surfaces is for one species.
-  if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
-      soln_method == 'it3drv')) then
-    if (lroot) then
-      write(*,*)'ainsetva: soln_method=it3dv, it3drv need ngen=1.'
-      write(*,*)'ainsetva: Use direct or itsol.'
-    endif
-    STOP 'ainsetva: soln_method it3dv or it3drv with ngen>1'
-  endif
-
 !     Preconditioner for the iterative solvers !SF[2026-12-27]
   if (precond /= "auto" .and. precond /= "ilut" .and. &
       precond /= "lu") then
@@ -1499,6 +1489,29 @@ subroutine ainsetva(kopt)
   if (precond == "auto") then
     precond="lu"
     if (lserial) precond="ilut" ! for the reference results
+    if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
+      soln_method == 'it3drv')) precond="lu" ! ilut is for one species
+  endif
+!     Several general species with it3dv, it3drv !SF[2026-12-28]
+  if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
+      soln_method == 'it3drv')) then
+    if (precond == "ilut") then
+      if (lroot) write(*,*)'ainsetva: it3dv and it3drv with ngen>1 need'// &
+                ' precond=lu'
+      STOP 'ainsetva: it3dv or it3drv, precond=ilut, ngen>1'
+    endif
+    if (soln_method == 'it3drv' .and. transp == "enabled") then
+      if (pinch /= "disabled") then
+        if (lroot) write(*,*)'ainsetva: pinch is for ngen=1. With more'// &
+                  ' species, set pinch=disabled'
+        STOP 'ainsetva: pinch with ngen>1'
+      endif
+      if (colmodl == 4) then
+        if (lroot) write(*,*)'ainsetva: colmodl=4 does not advance the last'// &
+                  ' general species: not with it3drv'
+        STOP 'ainsetva: it3drv with colmodl=4'
+      endif
+    endif
   endif
   if (precond == "ilut" .and. soln_method /= "direct" .and. &
       gmres_tol > 1.d-8) then

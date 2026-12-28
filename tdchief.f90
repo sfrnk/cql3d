@@ -19,7 +19,7 @@ module tdchief_mod
   use eflditer_mod, only: eflditer
   use finit_mod, only: finit
   use frnfreya_mod, only: frnfreya
-  use it3dlu_mod, only: it3dslv
+  use it3dlu_mod, only: it3dall
   use netcdfrf_mod, only: netcdfrf
   use netcdfrw2_mod, only: f3dwrite, f4dwrite, netcdfmain, netcdfrw2
   use ntdstore_mod, only: ntdstore
@@ -774,7 +774,7 @@ subroutine tdchief
   !$omp end parallel
 
   if (l3d) then
-    if (precond == "lu") call it3dslv(1,l1own,l2own,.true.)
+    if (precond == "lu") call it3dall
     !$omp parallel do num_threads(nthr) private(ll) schedule(dynamic)
     do ll=l1own,min(l2own,ilend)
       call tdnflxs(ll)

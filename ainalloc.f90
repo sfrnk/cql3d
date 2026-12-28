@@ -1052,7 +1052,11 @@ subroutine ainalloc
   !$omp end parallel
   call bsl_alloc
   call bsu_alloc
-  call luspini(max(lrors,nthreads))
+  if (soln_method == "it3dv" .or. soln_method == "it3drv") then
+    call luspini(max(lrors*ngen,nthreads))
+  else
+    call luspini(max(lrors,nthreads))
+  endif
 
 !     Check that allocations were OK
   if (istat_tot /= 0) then

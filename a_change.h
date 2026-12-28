@@ -67,6 +67,28 @@ c[417] it3dv and it3drv with precond="lu": new rule for keeping the LU of
   5% less time in test 7i with many steps, for 15 and 30 surfaces.
   [SF, 2026-12-28]
 
+c[418] it3dv and it3drv now take several general species (ngen > 1), with 
+  precond="lu". They are solved in turn (it3dall in it3dlu.f90), since 
+  they are coupled only by coefficients from the old f. Matrix and LU 
+  are kept for each species: ITER, 300 x 600 x 60 with 2 species, needs
+  28 GB. The serial version then also takes "lu" for precond="auto".
+  Not for pinch other than "disabled" (tdtravct is for one species), nor
+  it3drv with colmodl=4: the code stops with a message.
+  When an old LU had to be given up in a step, the next try is after 
+  1, 3, 7, ... steps.
+  New run "5t" in run_cases.py and trial_runs.py, and two species in 
+  diffusion_test.py. Results for ngen=1 are not changed.
+  [SF, 2026-12-28]
+
+c[419] GMRES with precond="lu" stops by an estimate of the error of f, 
+  not by the residual (it3derr in it3dlu.f90). With large time steps and
+  radial diffusion the residual was much too small. Test 5 with it3drv,
+  difusr=1.e4, dtr=1. and gmres_tol=1.e-5, error against 1.e-12:
+    current 3.e-1, now 1.e-5;  density 2.e-3, now 1.e-9.
+  About one more iteration for small time steps. The limit of 400 
+  iterations counts only those with a new LU.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

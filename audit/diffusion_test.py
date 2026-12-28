@@ -7,7 +7,8 @@ With a diffusion coefficient that does not depend on velocity, the density must
 follow V' dn/dt = d/drho (V' D dn/drho). This runs test 3 for 40 steps of 5 ms
 with D=1 m2/s, without RF and pinch, with splitting and with it3drv, and for the
 boundary conditions at the outer edge (f_bc_out), and solves the 1D equation with
-the same mesh and time step. PASSED needs the number of particles within 1% and
+the same mesh and time step. Test 5 does the same for two general species, H and D,
+without beam. PASSED needs the number of particles within 1% and
 the profile within 5%. The profile differs by 2 to 4% because of the mesh in pitch
 angle: with f_bc_out=1 by 2.4, 0.6 and 0.05% for iy=80, 160 and 320. Takes 10 s.
 """
@@ -16,26 +17,29 @@ import numpy as np
 from scipy.io import netcdf_file
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-CASES = [('direct', -1.0), ('direct', 0.0), ('direct', 0.8), ('direct', 1.0),
-         ('it3drv', -1.0), ('it3drv', 0.8)]
+CASES = [('3', 'direct', -1.0), ('3', 'direct', 0.0), ('3', 'direct', 0.8), ('3', 'direct', 1.0),
+         ('3', 'it3drv', -1.0), ('3', 'it3drv', 0.8), ('5', 'direct', 0.8), ('5', 'it3drv', -1.0),
+         ('5', 'it3drv', 0.8)]
 D, DT, STEPS = 1.0e4, 5.0e-3, 40
 
 
-def command(a, out, soln, edge):
+def command(a, out, case, soln, edge):
     c = [sys.executable, os.path.join(REPO, 'audit/run_cases.py'), '--exe', a.exe, '--out', out,
-         '--cases', '3', '--lrz', '15']
+         '--cases', case, '--lrz', '15']
     if a.np:
         c += ['--np', str(a.np), '--threads', str(a.threads)]
     for s in ('iy=80', 'jx=120', f'nstop={STEPS}', 'nplot=99', 'nrstrt=1', f'dtr={DT}',
               "transp='enabled'", 'tfac=-1.', "lbdry(1)='conserv'", 'colmodl=1', f'difusr={D}',
               "urfmod='disabled'", "pinch='disabled'", "relaxtsp='disabled'"):
         c += ['--set', s]
+    if case == '5':
+        c += ['--set', "frmod='disabled'", '--add', "setup:lbdry(2)='conserv',lossmode(1)='disabled','disabled'"]
     return c + ['--add', 'trsetup:difus_rshape(1)=1.,difus_rshape(2)=0.,difus_rshape(5)=0.,'
                 f'f_bc_out={edge}', '--add', f'setup:soln_method="{soln}",gmres_tol=1.d-9']
 
 
-def diffusion(v, edge):
-    n0 = v['density'][:][0, :, 0] * 1.0
+def diffusion(v, edge, k):
+    n0 = v['density'][:][0, :, k] * 1.0
     m = len(n0)
     dvol, h = v['dvol'][:] * 1.0, v['h_r'][:][-m:] * 1.0
     rho = v['rya'][:] * float(v['rhomax'].data)
@@ -70,24 +74,26 @@ os.makedirs(base, exist_ok=True)
 bad = 0
 for i in range(0, len(CASES), a.jobs):
     runs = []
-    for soln, edge in CASES[i:i + a.jobs]:
-        out = os.path.join(base, f'{soln}_{edge}')
-        runs.append((soln, edge, out, subprocess.Popen(command(a, out, soln, edge), cwd=REPO,
+    for case, soln, edge in CASES[i:i + a.jobs]:
+        out = os.path.join(base, f'{case}_{soln}_{edge}')
+        runs.append((case, soln, edge, out, subprocess.Popen(command(a, out, case, soln, edge), cwd=REPO,
                      stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)))
-    for soln, edge, out, r in runs:
+    for case, soln, edge, out, r in runs:
+        name = f'test {case} {soln:7s} f_bc_out={edge:4.1f}'
         text = r.communicate()[0]
-        nc = [f for f in glob.glob(f'{out}/test3/*.nc') if 'krf' not in f and '_flux_' not in f]
+        nc = [f for f in glob.glob(f'{out}/test{case}/*.nc') if 'krf' not in f and '_flux_' not in f]
         if r.returncode or not nc:
-            print(f'{soln:7s} f_bc_out={edge:4.1f}  FAIL, no output\n{text}')
+            print(f'{name}  FAIL, no output\n{text}')
             bad += 1
             continue
         v = netcdf_file(nc[0], mmap=False).variables
-        total, n1, dvol = diffusion(v, edge)
-        n = v['density'][:][-1, :, 0]
-        left, left1, prof = n @ dvol / total, n1 @ dvol / total, np.abs(n / n1 - 1).max()
-        ok = abs(left / left1 - 1) < 0.01 and prof < 0.05
-        bad += not ok
-        print(f'{soln:7s} f_bc_out={edge:4.1f}  particles left {left:.4f}, 1D equation {left1:.4f}, '
-              f'largest difference of the profile {100 * prof:.1f}%  {"ok" if ok else "FAIL"}')
+        for k in range(2 if case == '5' else 1):
+            total, n1, dvol = diffusion(v, edge, k)
+            n = v['density'][:][-1, :, k]
+            left, left1, prof = n @ dvol / total, n1 @ dvol / total, np.abs(n / n1 - 1).max()
+            ok = abs(left / left1 - 1) < 0.01 and prof < 0.05
+            bad += not ok
+            print(f'{name} species {k + 1}: particles left {left:.4f}, 1D equation {left1:.4f}, '
+                  f'largest difference of the profile {100 * prof:.1f}%  {"ok" if ok else "FAIL"}')
 print('FAILED' if bad else 'PASSED')
 sys.exit(bool(bad))

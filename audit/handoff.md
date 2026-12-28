@@ -1,6 +1,6 @@
 # Handoff
 
-State of 2026-12-28: branch `f90-openmp`, commit 3bc71c2, version `git_cql3d_261228.0`. The work on speed, memory and the conversion to Fortran 90 is finished, and nothing is half done. Regression tests pass (serial, and MPI 2 x 5). The branch is pushed, but not merged: `master` is 70 commits behind and has none of this work.
+State of 2026-12-28: branch `f90-openmp`, version `git_cql3d_261228.3`, up to c[419]. The work on speed, memory, the conversion to Fortran 90 and the iterative solver `it3drv` is finished, and nothing is half done. Regression tests pass (serial, and MPI 2 x 5). The commits after 954e5d1 are not pushed. The branch is not merged: `master` has none of this work.
 
 ## To do, in the order I recommend
 
@@ -17,6 +17,7 @@ State of 2026-12-28: branch `f90-openmp`, commit 3bc71c2, version `git_cql3d_261
 | 8 | **Options that do not work**, such as ray tracing with one surface, `npskip>1` with `iexcit=0`, `ngauss=9`, and `vlfmod` for electron cyclotron waves | anyone | [coverage.md](coverage.md) |
 | 9 | **CQLP:** find out why its trial run is so sensitive to rounding. Until then it cannot be a reference | anyone | [formulation.md](formulation.md) |
 | 10 | **Speed:** nothing large that is simple is left | | [performance.md](performance.md) |
+| 10a | **Pinch with several species:** which density should each species be held to? `tdtravct` takes one species only, for splitting too | user decides | c[418] |
 | 11 | **OSX makefile:** there is none at present, a new one is wanted later | user | |
 
 ## Needed from B. Harvey and Yu. Petrov
@@ -27,6 +28,7 @@ Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_c
 
 ## Decisions that stand
 - **Solvers:** only `lu_method="grid"` and `"lapack"`, no other solver libraries, and no single precision in the LU.
+- **`it3drv`:** no coarser radial grids for the preconditioner, since very strong radial diffusion is an edge case (2026-12-28). See [performance.md](performance.md) for when they would help.
 - **Serial build:** its defaults stay `lapack` and `ilut`, since it makes the reference results.
 - **Options:** Ampere-Faraday, the iterative solvers, CQLP and the simplified or external RF models must keep working, tested or not.
 - **Checking:** build and test only the gfortran MPI makefile, against the serial gfortran build.

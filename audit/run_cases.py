@@ -55,10 +55,13 @@ VARIANTS = {
     '7i': ('7', {}, ['setup:soln_method="it3drv",gmres_tol=1.d-10']),
     # The same solver with RF, colmodl=3, soft X-rays, and electric field
     '3i': ('3', {'transp': "'enabled'"}, ['setup:soln_method="it3drv",gmres_tol=1.d-10']),
-    # Beam, RF and two species; it3drv takes only one species
+    # Beam, RF and two species
     '5i': ('5', {}, ['setup:soln_method="itsol",gmres_tol=1.d-10']),
+    # The same with radial diffusion. No reference, so only run if asked for
+    '5t': ('5', {'transp': "'enabled'", 'pinch': "'disabled'", 'difusr': '1.e4', 'dtr': '0.1'},
+           ['setup:soln_method="it3drv",gmres_tol=1.d-7']),
 }
-DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7'] + sorted(VARIANTS)
+DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7'] + sorted(set(VARIANTS) - {'5t'})
 # Test 4 needs genray.nc from GENRAY's test10, which is not in this repo. The
 # archived CQL3D output of test 4 holds every ray variable CQL3D reads, so it is
 # used instead (delpwr in it has already been damped by that run).

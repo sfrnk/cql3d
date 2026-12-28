@@ -108,6 +108,15 @@ Iterations for a true error of 1e-5 in `f`, with the matrices of the code writte
 - Coarser grids need three times the LU solves per iteration, and twice the LU memory: 3.5 GB more at 300 x 600 x 32. They pay off above about 15 iterations with red-black.
 - Judge a preconditioner by the true error. The residual is measured after the preconditioner, so some look better by it than they are.
 - **Coarser grids are not in the code, by decision of the user (2026-12-28):** diffusion that strong is an edge case.
+- **Large time steps have the same effect as strong diffusion,** because D times the time step counts. Test 5 with 32 surfaces, D = 1 m2/s and steps of 1 s needs 50 to 100 iterations at `gmres_tol=1e-5`, and up to 245 at 1e-10.
+- The stopping rule by the error (c[419]) adds about one iteration: 8 to 12% of the GMRES time in the first two cases above.
+
+ITER, 300 x 600 x 60, two species, D = 1 m2/s, 3 steps of 5 ms, 1 rank x 10 threads:
+
+| Transport | Whole run | GMRES | Iterations | Memory |
+|---|---|---|---|---|
+| `it3drv` | 39 s | 26.5 s | 15-16 for each species and step, one LU for all steps | 28 GB |
+| split, `direct` | 14 s | | | 5.6 GB |
 
 A new LU takes the time of 2 to 5 iterations (15 surfaces of 200 x 300: 2; 32 of 300 x 600: 5). The rule in c[417] uses 4.
 

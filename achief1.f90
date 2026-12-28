@@ -23,7 +23,7 @@ module achief1_mod
   use eqinitl_mod, only: eqinitl
   use frinitl_mod, only: frinitl
   use frset_mod, only: frset
-  use it3dlu_mod, only: it3dslv
+  use it3dlu_mod, only: it3dall
   use micxinil_mod, only: micxinil, micxtab
   use micxinit_mod, only: micxinit
   use micxiniz_mod, only: micxiniz
@@ -234,7 +234,7 @@ subroutine achief1
   if (lown_) call achief_solve(0) ! get solution for new f. !
 !-------------------------------------------!
   if (precond == "lu" .and. (soln_method == "it3dv" .or. &
-    soln_method == "it3drv")) call it3dslv(1,l1own,l2own,.true.)
+    soln_method == "it3drv")) call it3dall
   ! Start time advancement:
   if(nefiter == 1) then
     n=n+1

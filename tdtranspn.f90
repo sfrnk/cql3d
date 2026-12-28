@@ -8,7 +8,7 @@ module tdtranspn_mod
 
 contains
 
-subroutine tdtranspn
+subroutine tdtranspn(k)
   use const_m
   use input_m
   use mesh_m
@@ -22,8 +22,9 @@ subroutine tdtranspn
   use trans_m
   use mpi_m
   use param_m, only: dp
+  integer, intent(in) :: k  ! general species
   integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &
-    iyy, j, k, kku, kprofile, l, npair, nrow
+    iyy, j, kku, kprofile, l, npair, nrow
   integer :: icsr(lrz+1)    ! first coefficient of each surface
   real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p, wj1
   logical :: lcons,lsum,lpair
@@ -36,17 +37,20 @@ subroutine tdtranspn
 !     for full 2DVel-1Drho matrix prepartory to solution by iterative
 !     sparse-matrix methods:    soln_method="it3drv".
 !     "l" is the index for the radial mesh bins.
-!     Presently, the set up for transport handles only one general
-!     species (k) at a time.
+!     It is called for each general species in turn, from k=1 (only with
+!     precond="lu"; "ilut" is for one species). !SF[2026-12-28]
 !     tdtranspn provides an alternative (new) soln method to the
 !     splitting soln implemented in tdtransp.
 !     BH071105
 !.......................................................................
-  !$omp parallel do if(precond == "lu" .and. lrors > 1) private(l)
-  do l=1,lrors
-    fvn(:,:,1:ngen,l)=f(:,:,1:ngen,l)
-  enddo
-  !$omp end parallel do
+!     f is still that of the previous step for all species if k=1.
+  if (k == 1) then
+    !$omp parallel do if(precond == "lu" .and. lrors > 1) private(l)
+    do l=1,lrors
+      fvn(:,:,1:ngen,l)=f(:,:,1:ngen,l)
+    enddo
+    !$omp end parallel do
+  endif
 !..............................................................
 !     The distribution from the previous time step resides in
 !     fvn(i,j,k,l).  This is now (071111) defined on the complete
@@ -91,7 +95,7 @@ subroutine tdtranspn
 !  Copy fvn to frn as in tdtransp, although they are now on same grid
 !.......................................................................
 
-  call tdtrvtor(fvn,frn)
+  if (k == 1) call tdtrvtor(fvn,frn)
 
 !..............................................................
 !     Generate advection coefficients - then determine the
@@ -99,15 +103,14 @@ subroutine tdtranspn
 !     Presently only set up for 1 general species,
 !       except for pinch.eq."disabled" (adv()=0.).
 !..............................................................
-  if (ngen > 1) then
-    stop 'tdtranspn: Presently set up for only 1 gen species: STOP'
+  if (k == 1) then
+    kprofile=kelecm
+    if (niong /= 0) kprofile=kionm(1)
+    if (colmodl == 0) kprofile=1
+    call tdtravct(frn,kprofile,1)  !Obtain d_r advection coeffs
+                                   !No-op if pinch="disabled"
+    call tdtrwtl              !  Sets all dl(,,,)=0.5
   endif
-  kprofile=kelecm
-  if (niong /= 0) kprofile=kionm(1)
-  if (colmodl == 0) kprofile=1
-  call tdtravct(frn,kprofile,1)  !Obtain d_r advection coeffs
-                                 !No-op if pinch="disabled"
-  call tdtrwtl              !  Sets all dl(,,,)=0.5
 !.......................................................................
 !.......................................................................
 !  Following do loop setup from impavnc0 might be expanded for
@@ -178,7 +181,6 @@ subroutine tdtranspn
 !.......................................................................
 !  Main loops setting up radial transport coefficients
 !.......................................................................
-  k=1  ! only one gen species for time being
   lcons= lbdry(k) == "conserv" .or. lbdry(k) == "consscal" &
     .or. lbdry(k) == "conscalm"
 !     The number of coefficients of each surface: so each has its place
@@ -256,10 +258,9 @@ subroutine tdtranspn
 !             index for scaling of coeffs (saved in impavnc0):
         if (soln_method == "itsol" .or. soln_method == "itsol1" &
            .or. soln_method == "direct") then
-          kku=ieq+(k-1)*iyjx  !-YuP-> version from impavnc
+          kku=ieq+(k-1)*iyjx_(l)  !-YuP-> version from impavnc
         else
-          kku=ieq-(ieq_(l)-1)+(k-1)*iyjx
-          ! k.gt.1 not enabled for soln_method it3dv or it3drv
+          kku=ieq-(ieq_(l)-1)+(k-1)*iyjx_(l)
         endif
 
 !             Radial coupling of this point: ccm to l-1 (ccmm to l-1 at

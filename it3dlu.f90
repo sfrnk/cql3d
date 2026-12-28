@@ -13,15 +13,21 @@
 !     iterations do not depend on the number of ranks. The ranks
 !     exchange the solution at the edges of their blocks of surfaces,
 !     and the sums for the scalar products.
-!     The equations are solved by GMRES, preconditioned from the left:
-!     the residual is then an estimate of the error of f.
+!     The equations are solved by GMRES, preconditioned from the left.
+!     The residual can be much smaller than the error of f, if the
+!     radial diffusion in a time step is large. So the iterations stop
+!     by an estimate of the error, see it3derr. !SF[2026-12-28]
 !     Threads work on different surfaces, or with "itsol" they call
 !     it3dslv at the same time.
 !     The LU factors are kept, and used in the next time steps too, as
 !     long as this costs few more iterations.
+!     The general species are coupled only by coefficients from the old
+!     f. So with "it3dv" and "it3drv", it3dall solves for one after the
+!     other. Matrix, right-hand side and LU are kept for each of them.
+!     !SF[2026-12-28]
 !
 module it3dlu_m
-  use param_m, only: dp
+  use param_m, only: dp, ngena
   implicit none
   type lublk
     integer n
@@ -39,13 +45,17 @@ module it3dlu_m
     type(kryvec) :: vk(mkry+1)
   end type
   type(krywrk), allocatable, save, target :: kwrk(:)  !for each thread
-  type(lublk), allocatable, save :: blk(:)
-  real(dp), allocatable, save :: brhs(:)
-  logical, allocatable, save :: lufresh(:)
-  logical, save :: lunew=.true.  !new LU for it3dv, it3drv
-  integer, save :: niter1=0      !iterations with a new LU
-  integer, save :: nextra=0      !more than these, all steps since then
-  real(dp), save :: dtlu=0.d0    !time step for which the LU was made
+!     Last index: general species, or 1 with "itsol"
+  type(lublk), allocatable, save :: blk(:,:)
+  real(dp), allocatable, save :: brhs(:,:)
+  logical, allocatable, save :: lufresh(:,:)
+!     For it3dv, it3drv, for each general species
+  logical, save :: lunew(ngena)=.true.  !new LU in the next step
+  integer, save :: niter1(ngena)=0      !iterations with a new LU
+  integer, save :: nextra(ngena)=0      !more than these, all steps since then
+  real(dp), save :: dtlu(ngena)=0.d0    !time step for which the LU was made
+  integer, save :: nfail(ngena)=0       !old LU given up, times in sequence
+  integer, save :: nwait(ngena)=0       !steps before the next try with an old LU
   integer, save :: neq1,neq2     !equations of this rank
   integer, save :: neh1,neh2     !same, with neighbor surfaces
   logical, save :: lradial       !with radial coupling
@@ -59,12 +69,25 @@ module it3dlu_mod
   use tdtranspn_mod, only: tdtranspn
   implicit none
   private
-  public :: impvec, it3dput, it3dslv
+  public :: impvec, it3dall, it3dput, it3dslv
 
 contains
 
-subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
+subroutine it3dall
+!     it3dv, it3drv: solve for all general species. All ranks call it.
+  use input_m
+  use mesh_m
+  use surf_m
+  integer :: k
+  do k=1,ngen
+    if (colmodl == 4 .and. k == ngen) cycle  !not advanced, see impavnc0
+    call it3dslv(k,l1own,l2own,.true.)
+  enddo
+end subroutine it3dall
+
+subroutine it3dput(ll,ksp,neq,ia,ja,aa,b,lmat)
 !     Keep the equations of surface ll: matrix (if lmat) and rhs b.
+!     ksp is the species, or 1 with "itsol".
 !     Rows and columns are as for luspfac.
   use mesh_m
   use surf_m
@@ -72,32 +95,32 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
   use param_m, only: dp
   use it3dlu_m
   use mpi_m
-  integer :: ll, neq, nnz
+  integer :: ll, ksp, neq, nnz
   integer :: ia(neq+1),ja(*)
   real(dp) :: aa(*),b(neq)
   logical :: lmat
   !$omp critical (it3dput_setup)
   if (.not.allocated(blk)) then
-    allocate(blk(l1own:l2own),lufresh(l1own:l2own))
+    allocate(blk(l1own:l2own,nblk3d()),lufresh(l1own:l2own,nblk3d()))
     lufresh=.false.
-    allocate(brhs(ieq_(l1own):ieq_(l2own)+inewjx_(l2own)-1))
+    allocate(brhs(ieq_(l1own):ieq_(l2own)+inewjx_(l2own)-1,nblk3d()))
   endif
   !$omp end critical (it3dput_setup)
   if (lmat) then
     nnz=ia(neq+1)
-    if (allocated(blk(ll)%aa)) then
-      if (size(blk(ll)%aa) < nnz) &
-        deallocate(blk(ll)%ia,blk(ll)%ja,blk(ll)%aa)
+    if (allocated(blk(ll,ksp)%aa)) then
+      if (size(blk(ll,ksp)%aa) < nnz) &
+        deallocate(blk(ll,ksp)%ia,blk(ll,ksp)%ja,blk(ll,ksp)%aa)
     endif
-    if (.not.allocated(blk(ll)%aa)) &
-      allocate(blk(ll)%ia(neq+1),blk(ll)%ja(nnz),blk(ll)%aa(nnz))
-    blk(ll)%n=neq
-    blk(ll)%ia(1:neq+1)=ia(1:neq+1)
-    blk(ll)%ja(1:nnz)=ja(1:nnz)
-    blk(ll)%aa(1:nnz)=aa(1:nnz)
-    lufresh(ll)=.false.
+    if (.not.allocated(blk(ll,ksp)%aa)) &
+      allocate(blk(ll,ksp)%ia(neq+1),blk(ll,ksp)%ja(nnz),blk(ll,ksp)%aa(nnz))
+    blk(ll,ksp)%n=neq
+    blk(ll,ksp)%ia(1:neq+1)=ia(1:neq+1)
+    blk(ll,ksp)%ja(1:nnz)=ja(1:nnz)
+    blk(ll,ksp)%aa(1:nnz)=aa(1:nnz)
+    lufresh(ll,ksp)=.false.
   endif
-  brhs(ieq_(ll):ieq_(ll)+neq-1)=b(1:neq)
+  brhs(ieq_(ll):ieq_(ll)+neq-1,ksp)=b(1:neq)
   return
 end subroutine it3dput
 
@@ -119,26 +142,30 @@ subroutine it3dslv(k,la,lb,lall)
   use param_m, only: dp
   use it3dlu_m
   integer :: k, la, lb
-  integer :: i, ie0, istat, j, kk, kr, ll, m, mm, nold, nr, ntot
-  real(dp) :: beta, hnew, resid, resid0, t, toler, xnrm
+  integer :: i, ie0, istat, j, ksp, kk, kr, ll, m, mm, nold, nr, ntot
+  real(dp) :: amp, amp0, beta, chg, chg0, hnew, resid, t, toler, xnrm
   logical :: lall,lnew
   type(krywrk), pointer :: q
-  integer, parameter :: maxits=400 !iterations, as for ilut
+  integer, parameter :: maxits=400 !iterations with a new LU, as for ilut
 !     A new LU takes the time of 2 to 5 iterations. So make one when an
 !     old LU has cost more than nlucost iterations, compared with the
 !     step in which it was new, and give it up during a step after
 !     3*nlucost more. With another time step it is of no use.
+!     If it was given up, make a new LU in the next 1, 3, 7, ... steps
+!     before the next try.
 !     !SF[2026-12-28] (was: after 30 iterations)
   integer, parameter :: nlucost=4
   integer :: maxold
   real(dp) :: hh(mkry+1,mkry),gcs(mkry),gsn(mkry),gg(mkry+1), &
-    hc(mkry+1)
+    hc(mkry+1),zz(mkry)
 
   !$omp critical (it3dput_setup)
   if (.not.allocated(kwrk)) allocate(kwrk(nthreads))
-  if (.not.allocated(brhs)) allocate(brhs(1))  !rank without a surface
+  if (.not.allocated(brhs)) allocate(brhs(1,nblk3d())) !rank without a surface
   !$omp end critical (it3dput_setup)
   q => kwrk(ithread())
+  ksp=1
+  if (lall) ksp=k
   lradial=lall .and. soln_method == "it3drv"
   lcomm=lall .and. lrzmax > 1
   neq1=1
@@ -160,17 +187,17 @@ subroutine it3dslv(k,la,lb,lall)
       if (istat /= 0) STOP 'it3dslv: no memory for radial terms'
     endif
     call tmr_start(kt_tdtranspn)
-    call tdtranspn
+    call tdtranspn(k)
 !       Diagonal terms go to the blocks
     !$omp parallel do private(ll,ie0,i,kr,kk) schedule(dynamic)
     do ll=la,lb
       ie0=ieq_(ll)-1
-      do i=1,blk(ll)%n
+      do i=1,blk(ll,ksp)%n
         do kr=iar_csr(ie0+i),iar_csr(ie0+i+1)-1
           if (jar_csr(kr) == ie0+i .and. ar_csr(kr) /= zero) then
-            do kk=blk(ll)%ia(i)+1,blk(ll)%ia(i+1)
-              if (blk(ll)%ja(kk) == i-1) then
-                blk(ll)%aa(kk)=blk(ll)%aa(kk)+ar_csr(kr)
+            do kk=blk(ll,ksp)%ia(i)+1,blk(ll,ksp)%ia(i+1)
+              if (blk(ll,ksp)%ja(kk) == i-1) then
+                blk(ll,ksp)%aa(kk)=blk(ll,ksp)%aa(kk)+ar_csr(kr)
                 ar_csr(kr)=zero
               endif
             enddo
@@ -207,23 +234,27 @@ subroutine it3dslv(k,la,lb,lall)
   enddo
   !$omp end parallel do
 
-  lnew=lunew .or. .not.lall
-  if (lall .and. dtreff /= dtlu) then
-    lnew=.true.
-    dtlu=dtreff
+  lnew=.true.
+  if (lall) then
+    lnew=lunew(k) .or. dtreff /= dtlu(k) .or. nwait(k) > 0
+    nwait(k)=max(nwait(k)-1,0)
+    if (lnew) dtlu(k)=dtreff
   endif
   ntot=0       !iterations
   nold=0       !of these, with an old LU
-  maxold=niter1+3*nlucost
-  resid0=zero  !preconditioned residual at the start
-  toler=zero
+  maxold=niter1(k)+3*nlucost
+  toler=-one   !largest preconditioned residual allowed
+  chg=zero      !change of x, and its error relative to the residual:
+  amp=one      !largest values of all restarts, and since the last one
+  chg0=zero
 10 continue
+  amp0=one
   if (lnew) then
     !$omp parallel do if(lall) private(ll) schedule(dynamic)
     do ll=la,lb
-      if (.not.lufresh(ll)) then
-        call it3dfac(ll,lall)
-        lufresh(ll)=.true.
+      if (.not.lufresh(ll,ksp)) then
+        call it3dfac(ll,ksp,lall)
+        lufresh(ll,ksp)=.true.
       endif
     enddo
     !$omp end parallel do
@@ -232,14 +263,13 @@ subroutine it3dslv(k,la,lb,lall)
   call tmr_start(kt_gmres)
 20 continue
 !     Start, or restart
-  call it3dmat(q%x,q%w,la,lb)
-  call it3dvec(3,zero,brhs(neq1),q%w(neq1))
-  call it3dpre(q%w,q%r,la,lb,lall)
+  call it3dmat(q%x,q%w,la,lb,ksp)
+  call it3dvec(3,zero,brhs(neq1,ksp),q%w(neq1))
+  call it3dpre(q%w,q%r,la,lb,ksp,lall)
   call it3dnrm(q%r,q%vwgt,beta)
-  if (resid0 == zero) then
-    resid0=beta
+  if (toler < zero) then
     call it3dnrm(q%x,q%vwgt,xnrm)
-    toler=max(gmres_tol*beta,1.d-13*xnrm) !not below roundoff
+    toler=1.d-13*xnrm !not below roundoff
   endif
   resid=beta
   if (beta <= toler) go to 80
@@ -250,8 +280,8 @@ subroutine it3dslv(k,la,lb,lall)
   do m=1,mkry
     ntot=ntot+1
     call it3dvec(1,one,q%vk(m)%v,q%r(neq1))
-    call it3dmat(q%r,q%w,la,lb)
-    call it3dpre(q%w,q%r,la,lb,lall)
+    call it3dmat(q%r,q%w,la,lb,ksp)
+    call it3dpre(q%w,q%r,la,lb,ksp,lall)
     call it3dort(q%r,m,q%vk,q%vwgt,hc,hnew)
     hh(1:m,m)=hc(1:m)
     hh(m+1,m)=hnew
@@ -269,8 +299,13 @@ subroutine it3dslv(k,la,lb,lall)
     gg(m+1)=-gsn(m)*gg(m)
     gg(m)=gcs(m)*gg(m)
     resid=abs(gg(m+1))
+    call it3derr(hh,gg,m,zz,amp,chg)
+    amp=max(amp,amp0)
+    chg=max(chg,chg0)
+    toler=max(gmres_tol*chg/amp,1.d-13*xnrm)
     mm=m
-    if (resid <= toler .or. ntot >= maxits) go to 30
+    if (resid <= toler) go to 30
+    if (lnew .and. ntot-nold >= maxits) go to 30
     if (.not.lnew .and. ntot >= maxold) go to 30
     if (m < mkry) then
       if (.not.allocated(q%vk(m+1)%v)) &
@@ -290,10 +325,12 @@ subroutine it3dslv(k,la,lb,lall)
   do i=1,mm
     call it3dvec(2,hc(i),q%vk(i)%v,q%x(neq1))
   enddo
+  amp0=amp
+  chg0=chg
   if (resid > toler) then
-    if (ntot >= maxits) then
-      if (lroot) write(*,*)'it3dslv: no convergence. n,iterations,residual=', &
-        n,ntot,resid/resid0
+    if (lnew .and. ntot-nold >= maxits) then
+      if (lroot) write(*,*)'it3dslv: no convergence. n,iterations,error=', &
+        n,ntot,resid*amp/chg
       STOP 'it3dslv: no convergence, see gmres_tol'
     endif
     if (.not.lnew .and. ntot >= maxold) then
@@ -308,16 +345,21 @@ subroutine it3dslv(k,la,lb,lall)
   call tmr_stop(kt_gmres)
 
   if (lall) then
-    if (lroot) write(*,'(a,3i5,1pe10.2,l3)') &
-      'it3dslv: n,iterations,with old LU,residual,new LU=', &
-      n,ntot,nold,resid/max(resid0,em90),lnew
+    if (lroot) write(*,'(a,3i5,1pe10.2,l3,i3)') &
+      'it3dslv: n,iterations,with old LU,error,new LU,species=', &
+      n,ntot,nold,resid*amp/max(chg,em90),lnew,k
     if (lnew) then
-      niter1=ntot-nold
-      nextra=0
+      niter1(k)=ntot-nold
+      nextra(k)=0
+      if (nold > 0) then
+        nfail(k)=min(nfail(k)+1,10)
+        nwait(k)=2**nfail(k)-1
+      endif
     else
-      nextra=nextra+max(ntot-niter1,0)
+      nfail(k)=0
+      nextra(k)=nextra(k)+max(ntot-niter1(k),0)
     endif
-    lunew= nextra > nlucost
+    lunew(k)= nextra(k) > nlucost
   endif
 
   call tmr_start(kt_unpack)
@@ -330,7 +372,43 @@ subroutine it3dslv(k,la,lb,lall)
   return
 end subroutine it3dslv
 
-subroutine it3dfac(ll,lall)
+subroutine it3derr(r,g,m,z,amp,chg)
+!     After m iterations of GMRES, from its triangular matrix r and the
+!     rotated right-hand side g:
+!     chg=  norm of the change of x since the start of this cycle
+!     amp= 1/(smallest singular value of r). The error of x is up to amp
+!          times the residual. By inverse iteration, z is the vector from
+!          the iteration before.
+  use param_m, only: dp
+  use it3dlu_m, only: mkry
+  integer :: i, it, m
+  real(dp) :: r(mkry+1,mkry),g(mkry+1),z(mkry),w(mkry),amp,chg,s
+  do i=m,1,-1
+    w(i)=(g(i)-sum(r(i,i+1:m)*w(i+1:m)))/r(i,i)
+  enddo
+  chg=sqrt(sum(w(1:m)**2))
+  z(m)=1.d0
+  do it=1,3
+    z(1:m)=z(1:m)/sqrt(sum(z(1:m)**2))
+    do i=1,m
+      w(i)=(z(i)-sum(r(1:i-1,i)*w(1:i-1)))/r(i,i)
+    enddo
+    do i=m,1,-1
+      z(i)=(w(i)-sum(r(i,i+1:m)*z(i+1:m)))/r(i,i)
+    enddo
+    s=sqrt(sum(z(1:m)**2))
+  enddo
+  amp=sqrt(s)
+end subroutine it3derr
+
+integer function nblk3d()
+!     Number of species for which equations and LU are kept
+  use input_m
+  nblk3d=1
+  if (soln_method == "it3dv" .or. soln_method == "it3drv") nblk3d=ngen
+end function nblk3d
+
+subroutine it3dfac(ll,ksp,lall)
 !     LU factors of the diagonal block of surface ll
   use mesh_m
   use surf_m
@@ -338,25 +416,25 @@ subroutine it3dfac(ll,lall)
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-  integer :: ll
+  integer :: ll, ksp
   integer :: info, knum
   real(dp) :: flop
   logical :: lall
   knum=ithread()
-  if (lall) knum=ll
+  if (lall) knum=ll+(ksp-1)*lrors
   call tmr_start(kt_dgbtrf)
-  call luspfac(ll,knum,blk(ll)%n,blk(ll)%ia,blk(ll)%ja, &
-    blk(ll)%aa,flop,info)
+  call luspfac(ll,knum,blk(ll,ksp)%n,blk(ll,ksp)%ia,blk(ll,ksp)%ja, &
+    blk(ll,ksp)%aa,flop,info)
   call tmr_stop(kt_dgbtrf)
   call tmr_flops(kt_dgbtrf,flop)
   if (info /= 0) then
-    print *,'it3dfac: LU failed. n,l_,info=',n,ll,info
+    print *,'it3dfac: LU failed. n,l_,species,info=',n,ll,ksp,info
     STOP 'it3dfac'
   endif
   return
 end subroutine it3dfac
 
-subroutine it3dmat(p,q,la,lb)
+subroutine it3dmat(p,q,la,lb,ksp)
 !     q= matrix times p. Sets p at the neighbor surfaces.
   use const_m
   use mesh_m
@@ -365,7 +443,7 @@ subroutine it3dmat(p,q,la,lb)
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-  integer :: la, lb
+  integer :: la, lb, ksp
   integer :: i, ie0, kk, ll
   real(dp) :: s
   real(dp) :: p(neh1:neh2),q(neh1:neh2)
@@ -375,10 +453,10 @@ subroutine it3dmat(p,q,la,lb)
   do ll=la,lb
     call tmr_start(kt_gmmat)
     ie0=ieq_(ll)-1
-    do i=1,blk(ll)%n
+    do i=1,blk(ll,ksp)%n
       s=zero
-      do kk=blk(ll)%ia(i)+1,blk(ll)%ia(i+1)
-        s=s+blk(ll)%aa(kk)*p(ie0+1+blk(ll)%ja(kk))
+      do kk=blk(ll,ksp)%ia(i)+1,blk(ll,ksp)%ia(i+1)
+        s=s+blk(ll,ksp)%aa(kk)*p(ie0+1+blk(ll,ksp)%ja(kk))
       enddo
       if (lradial) then
         do kk=iar_csr(ie0+i),iar_csr(ie0+i+1)-1
@@ -393,7 +471,7 @@ subroutine it3dmat(p,q,la,lb)
   return
 end subroutine it3dmat
 
-subroutine it3dpre(p,q,la,lb,lall)
+subroutine it3dpre(p,q,la,lb,ksp,lall)
 !     Preconditioner: solve for q, odd surfaces first. Changes p.
   use mesh_m
   use surf_m
@@ -402,7 +480,7 @@ subroutine it3dpre(p,q,la,lb,lall)
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-  integer :: la, lb
+  integer :: la, lb, ksp
   integer :: i, ie1, ie2, info, iodd, kk, knum, ll
   real(dp) :: flop
   real(dp) :: p(neh1:neh2),q(neh1:neh2)
@@ -415,7 +493,7 @@ subroutine it3dpre(p,q,la,lb,lall)
       if (mod(ll,2) == iodd) then
         call tmr_start(kt_gmsolve)
         ie1=ieq_(ll)
-        ie2=ieq_(ll)+blk(ll)%n-1
+        ie2=ieq_(ll)+blk(ll,ksp)%n-1
         if (iodd == 0 .and. lradial) then
           do i=ie1,ie2
             do kk=iar_csr(i),iar_csr(i+1)-1
@@ -426,8 +504,8 @@ subroutine it3dpre(p,q,la,lb,lall)
         endif
         q(ie1:ie2)=p(ie1:ie2)
         knum=ithread()
-        if (lall) knum=ll
-        call luspsol(knum,blk(ll)%n,q(ie1),flop,info)
+        if (lall) knum=ll+(ksp-1)*lrors
+        call luspsol(knum,blk(ll,ksp)%n,q(ie1),flop,info)
         if (info /= 0) STOP 'it3dpre: solve failed'
         call tmr_stop(kt_gmsolve)
         call tmr_flops(kt_gmsolve,flop)
