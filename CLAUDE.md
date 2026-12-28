@@ -29,6 +29,8 @@ make -j8 -f makefile_gfortran64.Ubuntu
 
 The executable takes no arguments. It reads the namelist file `cqlinput` and any files it names (eqdsk, ray data) from the current directory, and writes `<mnemonic>.nc` and `<mnemonic>.ps` there. MPI executables run with any number of ranks, also one. Cross-section data is looked up relative to the run directory (`./adas_dir/`, falling back to `/usr/local/adas_dir/`; `./ADPAK_data/`), so link these in when a case needs them.
 
+**What to verify:** build and test only the gfortran MPI makefile (`makefile_mpi.wsl_gfortran`), and compare it with the result of the serial gfortran build. Do not build or test the Intel and Perlmutter makefiles unless asked: checking every compiler has cost a lot of time.
+
 The cases are in `00_Cql3d_Regression_Tests/`, described in `README_cql3d_tests`. Run and check them with:
 
 ```bash
