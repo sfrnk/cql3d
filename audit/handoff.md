@@ -1,6 +1,6 @@
 # Handoff
 
-State of 2026-12-28: branch `f90-openmp`, version `git_cql3d_261228.3`, up to c[419]. The work on speed, memory, the conversion to Fortran 90 and the iterative solver `it3drv` is finished, and nothing is half done. Regression tests pass (serial, and MPI 2 x 5). The commits after 954e5d1 are not pushed. The branch is not merged: `master` has none of this work.
+State of 2026-12-28: branch `f90-openmp`, version `git_cql3d_261228.3`, up to c[420]. The work on speed, memory, the conversion to Fortran 90 and the iterative solver `it3drv` is finished, and nothing is half done. Regression tests pass (serial, and MPI 2 x 5). The commits after 954e5d1 are not pushed. The branch is not merged: `master` has none of this work.
 
 ## To do, in the order I recommend
 
@@ -16,7 +16,7 @@ State of 2026-12-28: branch `f90-openmp`, version `git_cql3d_261228.3`, up to c[
 | 7 | **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13). The first is ready to run | anyone | [coverage.md](coverage.md) |
 | 8 | **Options that do not work**, such as ray tracing with one surface, `npskip>1` with `iexcit=0`, `ngauss=9`, and `vlfmod` for electron cyclotron waves | anyone | [coverage.md](coverage.md) |
 | 9 | **CQLP:** find out why its trial run is so sensitive to rounding. Until then it cannot be a reference | anyone | [formulation.md](formulation.md) |
-| 10 | **Speed:** nothing large that is simple is left | | [performance.md](performance.md) |
+| 10 | **Speed:** nothing large that is simple is left. With radial diffusion, use `it3drv` with `gmres_tol=1.d-3` and longer time steps than with splitting | | [performance.md](performance.md) |
 | 10a | **Pinch with several species:** which density should each species be held to? `tdtravct` takes one species only, for splitting too | user decides | c[418] |
 | 11 | **OSX makefile:** there is none at present, a new one is wanted later | user | |
 

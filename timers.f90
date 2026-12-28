@@ -54,7 +54,7 @@ subroutine tmr_report
     'sxr'      , 'npa'      , 'plots'    , 'output'   , 'netcdf'   , &
     'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'  , &
     'lusymb'   , 'thrwait'  , 'alloc'    , 'rdcmulti' , 'sigsetup' , &
-    'gmsolve'  , 'gmmat'    , 'gmortho'  /
+    'gmsolve'  , 'gmmat'    , 'gmortho'  , 'gmcoarse' /
   allocate(buf(5,ntimers,nthreads),bufall(5,ntimers,nthreads,mpisize))
   !$omp parallel private(i,it)
   it=ithread()

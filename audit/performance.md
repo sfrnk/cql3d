@@ -100,9 +100,10 @@ Iterations for a true error of 1e-5 in `f`, with the matrices of the code writte
 
 | Preconditioner | 32 surfaces, D = 1 | D = 10 | D = 100 | 60 surfaces, D = 1 |
 |---|---|---|---|---|
-| Red-black (in the code) | 12 | 21 | 46 | 22 |
-| **Coarser radial grids** | 4 | 4 | 5 | 4 |
-| Red-black with a small system for functions smooth in speed and pitch angle | 6 | 17 | none | 11, none for 1e-7 |
+| Red-black (before c[420]) | 12 | 21 | 46 | 22 |
+| **Red-black after a coarse solution** (in the code since c[420]) | 3 | 7 | 15 | 5 |
+| Coarser radial grids | 4 | 4 | 5 | 4 |
+| Split step (velocity, then radius) | 27-43 | 55 or more | | 48 or more |
 
 - Solving along the radius for each speed and pitch angle first does not help: 48 instead of 42 iterations with D = 100 and 30 surfaces (by the residual).
 - Coarser grids need three times the LU solves per iteration, and twice the LU memory: 3.5 GB more at 300 x 600 x 32. They pay off above about 15 iterations with red-black.
@@ -111,12 +112,36 @@ Iterations for a true error of 1e-5 in `f`, with the matrices of the code writte
 - **Large time steps have the same effect as strong diffusion,** because D times the time step counts. Test 5 with 32 surfaces, D = 1 m2/s and steps of 1 s needs 50 to 100 iterations at `gmres_tol=1e-5`, and up to 245 at 1e-10.
 - The stopping rule by the error (c[419]) adds about one iteration: 8 to 12% of the GMRES time in the first two cases above.
 
-ITER, 300 x 600 x 60, two species, D = 1 m2/s, 3 steps of 5 ms, 1 rank x 10 threads:
+### Coarse solution (c[420])
+`it3dcrs.f90`: about 200 functions for each surface, smooth in speed (16 nodes) and pitch angle (3 intervals each for co-passing, trapped and counter-passing), times the shape of `f`. The equations for them, summed over velocity space, are block tridiagonal along the radius. Two things decide whether it works:
+- **Solve surface by surface, with pivoting inside a surface only.** A general sparse LU raised roundoff by up to 1e7, and the iterations stopped at an error of 1e-3.
+- **The shape is `f` after a step of radial transport alone** (`tdtrsweep`), so that it is right where transport fills a tail. With `f` itself, the first step of test 7 took 119 iterations instead of 28.
 
-| Transport | Whole run | GMRES | Iterations | Memory |
+It needs little memory (3 blocks of 200 x 200 for each surface) and is made new in each step. ITER, 300 x 600 x 60, two species, D = 1 m2/s, 3 steps of 5 ms, 1 rank x 10 threads, measured one after the other:
+
+| Transport | Whole run | GMRES | Iterations for each species and step | Memory |
 |---|---|---|---|---|
-| `it3drv` | 39 s | 26.5 s | 15-16 for each species and step, one LU for all steps | 28 GB |
-| split, `direct` | 14 s | | | 5.6 GB |
+| `it3drv` before c[420] | 34.7 s | 24.2 s | 16 | 28 GB |
+| `it3drv` | 26.3 s | 14.1 s | 6-9 | 27 GB |
+| `it3drv`, `gmres_tol=1e-3` | 18.5 s | 7.1 s | 4-5 | 27 GB |
+| split, `direct` | 12.2 s | | | 5.6 GB |
+
+Other cases, GMRES time before and after, two runs each: test 3i at 300 x 600 x 32, D = 1: 3.4, 3.4 and 1.8, 1.6 s. Test 7i with 30 surfaces, D = 100: 4.8, 4.6 and 4.8, 4.9 s. At such strong diffusion each speed and pitch angle has its own radial profile, which smooth functions cannot follow.
+
+At `gmres_tol=1e-5` the far tail (`f` below 1e-12 of its maximum) can have larger errors than before in the first steps with D = 100, by factors of up to 1e4 at some points; the median is smaller.
+
+### Which time step, and which tolerance
+ITER, 100 x 200 x 60, two species, D = 1 m2/s, RF, `lbdry="conserv"`, error after 40 ms against `it3drv` with steps of 0.6 ms. f: root mean square; current: largest error of the profile.
+
+| Step (ms) | f, split | f, `it3drv` | Current, split | Current, `it3drv` |
+|---|---|---|---|---|
+| 20 | 6.8e-2 | 6.5e-3 | 33% | 10% |
+| 10 | 4.3e-2 | 3.2e-3 | 20% | 5% |
+| 5 | 2.9e-2 | 1.5e-3 | 11% | 2.3% |
+| 2.5 | 2.1e-2 | 6.5e-4 | 6% | 1% |
+| 0.6 | 1.1e-2 | | | |
+
+Splitting converges to the same result, but slowly, most of all near the axis. So `it3drv` with steps of 20 ms is better than splitting with 2.5 ms in `f`, but not in the current. With steps of 5 ms, `gmres_tol` of 1e-2, 1e-3, 1e-4 and 1e-5 changes the current by 9e-4, 7e-5, 1e-6 and 4e-8, with 37, 62, 97 and 136 iterations in 8 steps for both species: 1e-3 is far below the error of the time step.
 
 A new LU takes the time of 2 to 5 iterations (15 surfaces of 200 x 300: 2; 32 of 300 x 600: 5). The rule in c[417] uses 4.
 

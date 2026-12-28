@@ -10,7 +10,9 @@
 !     which has the surface. The preconditioner solves first for the
 !     odd surfaces, then for the even ones with the new values at the
 !     odd ones. So it is exact without radial coupling, and the
-!     iterations do not depend on the number of ranks. The ranks
+!     iterations do not depend on the number of ranks. With "it3drv" it
+!     starts from a coarse solution for all surfaces together (it3dcrs.f90),
+!     which takes a half to two thirds of the iterations away. The ranks
 !     exchange the solution at the edges of their blocks of surfaces,
 !     and the sums for the scalar products.
 !     The equations are solved by GMRES, preconditioned from the left.
@@ -26,47 +28,11 @@
 !     other. Matrix, right-hand side and LU are kept for each of them.
 !     !SF[2026-12-28]
 !
-module it3dlu_m
-  use param_m, only: dp, ngena
-  implicit none
-  type lublk
-    integer n
-    integer, allocatable :: ia(:),ja(:)
-    real*8, allocatable :: aa(:)
-  end type
-  type kryvec
-    real*8, allocatable :: v(:)
-  end type
-  integer, parameter :: mkry=50    !vectors before a restart
-  integer, parameter :: nblock=1024  !part of a vector for one thread
-  type krywrk                      !work space, kept between steps
-    real(dp), allocatable :: x(:),r(:),w(:)
-    real(dp), allocatable :: vwgt(:)
-    type(kryvec) :: vk(mkry+1)
-  end type
-  type(krywrk), allocatable, save, target :: kwrk(:)  !for each thread
-!     Last index: general species, or 1 with "itsol"
-  type(lublk), allocatable, save :: blk(:,:)
-  real(dp), allocatable, save :: brhs(:,:)
-  logical, allocatable, save :: lufresh(:,:)
-!     For it3dv, it3drv, for each general species
-  logical, save :: lunew(ngena)=.true.  !new LU in the next step
-  integer, save :: niter1(ngena)=0      !iterations with a new LU
-  integer, save :: nextra(ngena)=0      !more than these, all steps since then
-  real(dp), save :: dtlu(ngena)=0.d0    !time step for which the LU was made
-  integer, save :: nfail(ngena)=0       !old LU given up, times in sequence
-  integer, save :: nwait(ngena)=0       !steps before the next try with an old LU
-  integer, save :: neq1,neq2     !equations of this rank
-  integer, save :: neh1,neh2     !same, with neighbor surfaces
-  logical, save :: lradial       !with radial coupling
-  logical, save :: lcomm         !sums over MPI ranks
-  !     With "itsol", each thread solves for another surface
-  !$omp threadprivate(neq1,neq2,neh1,neh2,lradial,lcomm)
-end module it3dlu_m
-
 module it3dlu_mod
   use lusp_mod, only: luspfac, luspsol
+  use it3dcrs_mod, only: crsset, crssol
   use tdtranspn_mod, only: tdtranspn
+  use tdtrsweep_mod, only: tdtrsweep
   implicit none
   private
   public :: impvec, it3dall, it3dput, it3dslv
@@ -144,7 +110,7 @@ subroutine it3dslv(k,la,lb,lall)
   integer :: k, la, lb
   integer :: i, ie0, istat, j, ksp, kk, kr, ll, m, mm, nold, nr, ntot
   real(dp) :: amp, amp0, beta, chg, chg0, hnew, resid, t, toler, xnrm
-  logical :: lall,lnew
+  logical :: lall,lcrs,lnew
   type(krywrk), pointer :: q
   integer, parameter :: maxits=400 !iterations with a new LU, as for ilut
 !     A new LU takes the time of 2 to 5 iterations. So make one when an
@@ -188,6 +154,7 @@ subroutine it3dslv(k,la,lb,lall)
     endif
     call tmr_start(kt_tdtranspn)
     call tdtranspn(k)
+    if (k == 1) call tdtrsweep  !frn: for the coarse equations
 !       Diagonal terms go to the blocks
     !$omp parallel do private(ll,ie0,i,kr,kk) schedule(dynamic)
     do ll=la,lb
@@ -234,6 +201,14 @@ subroutine it3dslv(k,la,lb,lall)
   enddo
   !$omp end parallel do
 
+!     The coarse equations are new in each step, also with an old LU
+  lcrs=lradial .and. lrors > 3
+  if (lcrs) then
+    call crsset(k,ksp,la,lb,lcrs)
+    if (.not.lcrs .and. lroot) write(*,*) &
+      'it3dslv: no coarse solution in this step. n,species=',n,k
+  endif
+
   lnew=.true.
   if (lall) then
     lnew=lunew(k) .or. dtreff /= dtlu(k) .or. nwait(k) > 0
@@ -265,7 +240,7 @@ subroutine it3dslv(k,la,lb,lall)
 !     Start, or restart
   call it3dmat(q%x,q%w,la,lb,ksp)
   call it3dvec(3,zero,brhs(neq1,ksp),q%w(neq1))
-  call it3dpre(q%w,q%r,la,lb,ksp,lall)
+  call it3dpre(q%w,q%r,k,la,lb,ksp,lall,lcrs)
   call it3dnrm(q%r,q%vwgt,beta)
   if (toler < zero) then
     call it3dnrm(q%x,q%vwgt,xnrm)
@@ -281,7 +256,7 @@ subroutine it3dslv(k,la,lb,lall)
     ntot=ntot+1
     call it3dvec(1,one,q%vk(m)%v,q%r(neq1))
     call it3dmat(q%r,q%w,la,lb,ksp)
-    call it3dpre(q%w,q%r,la,lb,ksp,lall)
+    call it3dpre(q%w,q%r,k,la,lb,ksp,lall,lcrs)
     call it3dort(q%r,m,q%vk,q%vwgt,hc,hnew)
     hh(1:m,m)=hc(1:m)
     hh(m+1,m)=hnew
@@ -338,6 +313,10 @@ subroutine it3dslv(k,la,lb,lall)
       nold=ntot
       call tmr_stop(kt_gmres)
       go to 10
+    endif
+    if (lcrs .and. ntot >= 2*mkry) then
+      lcrs=.false.  !it does not help
+      if (lroot) write(*,*)'it3dslv: go on without coarse solution. n,species=',n,k
     endif
     go to 20
   endif
@@ -471,8 +450,9 @@ subroutine it3dmat(p,q,la,lb,ksp)
   return
 end subroutine it3dmat
 
-subroutine it3dpre(p,q,la,lb,ksp,lall)
+subroutine it3dpre(p,q,k,la,lb,ksp,lall,lcrs)
 !     Preconditioner: solve for q, odd surfaces first. Changes p.
+!     With lcrs, the even surfaces have the coarse solution before that.
   use mesh_m
   use surf_m
   use solver_m
@@ -480,11 +460,12 @@ subroutine it3dpre(p,q,la,lb,ksp,lall)
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-  integer :: la, lb, ksp
+  integer :: k, la, lb, ksp
   integer :: i, ie1, ie2, info, iodd, kk, knum, ll
   real(dp) :: flop
   real(dp) :: p(neh1:neh2),q(neh1:neh2)
-  logical :: lall
+  logical :: lall,lcrs
+  if (lcrs) call crssol(p,q,k,la,lb)
   do iodd=1,0,-1
     if (iodd == 0 .and. lradial) call it3dhal(q)
     !$omp parallel do if(lb > la) copyin(neh1,neh2,lradial) &
@@ -494,7 +475,7 @@ subroutine it3dpre(p,q,la,lb,ksp,lall)
         call tmr_start(kt_gmsolve)
         ie1=ieq_(ll)
         ie2=ieq_(ll)+blk(ll,ksp)%n-1
-        if (iodd == 0 .and. lradial) then
+        if (lradial .and. (iodd == 0 .or. lcrs)) then
           do i=ie1,ie2
             do kk=iar_csr(i),iar_csr(i+1)-1
               if (jar_csr(kk) < ie1 .or. jar_csr(kk) > ie2) &

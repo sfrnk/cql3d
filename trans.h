@@ -19,7 +19,6 @@
 !     are applied as appropriate.
 !..............................................................
 
-real(dp), external :: cvmgt
 real(dp) :: ztr, ztrp, ytr, xtr, alpr, alprp, betr, betrp, gamr, gamrp, delr, f1l, &
   sfu, sfup, yout, betro, betrop
 
@@ -34,7 +33,7 @@ ytr(i,l)=h_r(lrindx(l))*drrt(k)*d_rr(idx(i,l),j,k,indxlr(l))/ &
 !            soln_method=direct, transp=enabled case.
 !     The drt(k) scale factor is only applied for difus_io(k).eq.
 !     "drrdrin"; else d_r is calculated from the scaled d_rr.
-xtr(i,l)=cvmgt(-h_r(lrindx(l))*drt(k)*d_r(idx(i,l),j,k,indxlr(l))* &
+xtr(i,l)=merge(-h_r(lrindx(l))*drt(k)*d_r(idx(i,l),j,k,indxlr(l))* &
   bovcos(idx(i,l),l),-h_r(lrindx(l))*d_r(idx(i,l),j,k,indxlr(l))* &
   bovcos(idx(i,l),l),difus_io(k) == "drrdrin")
 
@@ -80,7 +79,7 @@ sfu(i,j,k,l)=drrt(k)*d_rr(idx(i,l),j,k,indxlr(l)) &
   *vptb_(idx(i,l+1),lrindx(l)+1)*zmaxpsii(lrindx(l)+1)- &
   frn(idx(i,l),j,k,l)* &
   vptb_(idx(i,l),lrindx(l))*zmaxpsii(lrindx(l)))/drp5(lrindx(l))- &
-  cvmgt(drt(k)*d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l), &
+  merge(drt(k)*d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l), &
   d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l), &
   difus_io(k) == "drrdrin")
 
@@ -89,7 +88,7 @@ sfup(i,j,k,l)=drrt(k)*d_rr(idx(i,l),j,k,indxlr(l))* &
   (frn(idx(i,l+1),j,k,l+1)*vptb_(idx(i,l+1),lrindx(l)+1)* &
   zmaxpsii(lrindx(l)+1)-frn(idx(i,l),j,k,l)* &
   vptb_(idx(i,l),lrindx(l))*zmaxpsii(lrindx(l)))/drp5(lrindx(l))- &
-  cvmgt(drt(k)*d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l), &
+  merge(drt(k)*d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l), &
   d_r(idx(i,l),j,k,indxlr(l))*f1l(i,j,k,l), &
   difus_io(k) == "drrdrin")
 !*************************************************************

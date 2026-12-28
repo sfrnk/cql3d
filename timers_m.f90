@@ -12,7 +12,7 @@ module timers_m
   !     To add a timer: add a kt_ name here, raise ntimers, and give
   !     its label in the same position in tmr_names in timers.f90.
 
-  integer, parameter :: ntimers = 62, ntmrstk = 40
+  integer, parameter :: ntimers = 63, ntmrstk = 40
   integer, parameter :: kt_total = 1  ! whole run, abchief
   integer, parameter :: kt_init = 2  ! tdinitl, except the parts below
   integer, parameter :: kt_iniequil = 3  ! aingeom, micxiniz: equilibrium, flux surfaces
@@ -75,6 +75,7 @@ module timers_m
   integer, parameter :: kt_gmsolve = 60  ! it3dlu: solutions with the LU
   integer, parameter :: kt_gmmat = 61  ! it3dlu: product of matrix and vector
   integer, parameter :: kt_gmortho = 62  ! it3dlu: scalar products, Gram-Schmidt
+  integer, parameter :: kt_gmcoar = 63  ! it3dcrs: coarse equations of it3dlu
 
   !     tmr_excl, tmr_incl: seconds without/with nested timers.
   !     tmr_flop: floating-point operations reported by tmr_flops.

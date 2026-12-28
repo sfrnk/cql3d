@@ -582,6 +582,10 @@
 **             ="it3drv", is full 3D-implicit solve including radial
 **               transport terms, using SPARSKIT2 GMRES routine with
 **               preconditioning (see precond).
+**               In a time step it takes longer than "direct" with 
+**               splitting, but the time step can be longer: ITER with 
+**               difusr=1.e4, error of f after 40 ms: 0.7% with steps of
+**               20 ms, and with splitting 6%, or 2% with 2.5 ms.
 **             "it3dv" and "it3drv" with ngen.gt.1 need precond="lu", and
 **               "it3drv" then also pinch="disabled" and colmodl.ne.4.
 **               
@@ -592,7 +596,7 @@
 **               with ngen.gt.1).
 **         ="lu", LU factorization (as lu_method="grid") of the equations
 **               of each flux surface. The radial transport terms are left to 
-**               the iterations, 10 to 20 for each time step, and up to 
+**               the iterations, 3 to 10 for each time step, and up to 
 **               100 with many surfaces if difusr*dtr is large. The MPI
 **               ranks share the surfaces. The factors are kept in 
 **               memory, and used again in the next time steps as long 
@@ -606,7 +610,11 @@
 **               With precond="lu" the iterations stop when the 
 **               estimated error of the new f is this small, relative to
 **               its change in the time step. Currents have about this
-**               accuracy too.
+**               accuracy too. For "it3drv" 1.d-3 is enough in most runs, 
+**               with half the iterations: ITER with difusr=1.e4 and steps
+**               of 5 ms, error of the current 7.e-5, and 2.e-2 from the
+**               time step. Use 1.d-5 or less if f matters where it is 
+**               below 1.d-8 of its maximum.
 **               With precond="ilut" they stop when the residual of the
 **               equations has fallen by this factor.
 **               Use 1.d-10 then: in regression test 3 with

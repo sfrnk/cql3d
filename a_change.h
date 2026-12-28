@@ -89,6 +89,17 @@ c[419] GMRES with precond="lu" stops by an estimate of the error of f,
   iterations counts only those with a new LU.
   [SF, 2026-12-28]
 
+c[420] it3drv with precond="lu": half the iterations for D of about
+  1 m2/s. Each iteration starts from a coarse solution for all surfaces
+  together (new file it3dcrs.f90), with about 200 functions for each
+  surface that are smooth in speed and pitch angle, times the shape of f.
+  ITER, 300 x 600 x 60, 2 species, D=1 m2/s: 6 to 9 iterations instead 
+  of 16, whole run of 3 steps 26 s instead of 35 s. No gain for D=100.
+  tdtrsweep is faster (no calls of cvmgt in trans.h). Its results in the
+  serial version are bitwise the same; it3drv changes within gmres_tol.
+  gmres_tol=1.d-3 is enough for most runs, see cqlinput_help.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

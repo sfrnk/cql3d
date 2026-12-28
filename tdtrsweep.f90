@@ -17,6 +17,7 @@ subroutine tdtrsweep
   use work_m
   use param_m, only: dp
   integer :: i, i_, ic, ii, ij, j, k, l, lu, lv
+  real(dp) :: zal(jx), zbe(jx), zde(jx), zga(jx)
 !..............................................................
 !     Implicit radial transport step: solves the tridiagonal equations
 !     for frn, for each species, momentum and pitch angle. For tdtransp,
@@ -31,7 +32,7 @@ subroutine tdtrsweep
 !..............................................................
 !     Loop over momentum
 !..............................................................
-    !$omp parallel do private(ic,i,i_,ii,ij,j,l,lu,lv) schedule(dynamic)
+    !$omp parallel do private(ic,i,i_,ii,ij,j,l,lu,lv,zal,zbe,zde,zga) schedule(dynamic)
     do ic=1,iytr(lrors)/2
       if (l_lower(ic) > ltrend) cycle
       i_=iytr(lrors)+1-ic
@@ -77,10 +78,15 @@ subroutine tdtrsweep
 !..................................................................
         do l=l_lower(i)+1,min(lpt(i),lrors)-1
           do j=1,jx
-            eg_(j,ii,l)=alpr(i,l)/(betr(i,l)-gamr(i,l) &
-              *eg_(j,ii,l-1))
-            fg_(j,ii,l)=(delr(i,l)+gamr(i,l)*fg_(j,ii,l-1)) &
-              /(betr(i,l)-gamr(i,l)*eg_(j,ii,l-1))
+            zal(j)=alpr(i,l)
+            zbe(j)=betr(i,l)
+            zga(j)=gamr(i,l)
+            zde(j)=delr(i,l)
+          end do
+          do j=1,jx
+            zbe(j)=zbe(j)-zga(j)*eg_(j,ii,l-1)
+            eg_(j,ii,l)=zal(j)/zbe(j)
+            fg_(j,ii,l)=(zde(j)+zga(j)*fg_(j,ii,l-1))/zbe(j)
           end do
         end do
         if (lpt(i) > lrors) then
@@ -100,11 +106,15 @@ subroutine tdtrsweep
 !..................................................................
         do l=lrors-1,lpt(i)+1,-1
           do j=1,jx
-            eg_(j,ii,l)=gamr(i,l)/(betr(i,l)-alpr(i,l) &
-              *eg_(j,ii,l+1))
-            fg_(j,ii,l)=(delr(i,l)+alpr(i,l) &
-              *fg_(j,ii,l+1)) &
-              /(betr(i,l)-alpr(i,l)*eg_(j,ii,l+1))
+            zal(j)=alpr(i,l)
+            zbe(j)=betr(i,l)
+            zga(j)=gamr(i,l)
+            zde(j)=delr(i,l)
+          end do
+          do j=1,jx
+            zbe(j)=zbe(j)-zal(j)*eg_(j,ii,l+1)
+            eg_(j,ii,l)=zga(j)/zbe(j)
+            fg_(j,ii,l)=(zde(j)+zal(j)*fg_(j,ii,l+1))/zbe(j)
           end do
         end do
 256     continue

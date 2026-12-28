@@ -38,6 +38,10 @@ ACCEPT = {
     ('it3dput', 'it3dlu_m%*'): 'per surface; allocated in a critical section',
     ('it3dslv', 'it3dlu_m%*'): 'lunew, niter1 only for all surfaces together, lufresh per surface',
     ('it3dfac', 'it3dlu_m%*'): EACH,
+    ('crsmesh', 'it3dcrs_mod%*'): 'once, by crsset outside of parallel regions',
+    ('crsset', 'it3dcrs_mod%*'): 'in its loops per surface, else outside of parallel regions',
+    ('crsmax', 'it3dcrs_mod%*'): EACH, ('crsblk', 'it3dcrs_mod%*'): EACH, ('crssol', 'it3dcrs_mod%*'): EACH,
+    ('crsset', 'shp'): EACH, ('crssol', 'q'): EACH,
     ('tdtranspn', 'ar_csr'): ROWS, ('tdtranspn', 'jar_csr'): ROWS, ('tdtranspn', 'iar_csr'): ROWS,
     ('sourcee', 'nonso'): FIRST, ('sourceko', 'plot_m%*'): FIRST, ('sourceko', 'i0tran'): FIRST,
     ('sourceko', 'ifirst'): FIRST, ('fle', 'ifirst'): FIRST, ('fle', 'fle_mod%*'): FIRST, ('flealloc', 'plot_m%*'): FIRST,
@@ -67,7 +71,7 @@ CHANGES = {
     'date_and_time': [1, 2, 3, 4], 'get_environment_variable': [2, 3, 4],
     'ilut': [7, 8, 9, 11, 12, 13], 'pgmres': [3, 4, 5], 'bndcsr': [6, 7, 8, 11, 12], 'exit': [], 'pgend': [],
     'zcunix': [], 'dvode': None, 'aplb': [7, 8, 9, 11, 12], 'terp1': [], 'size': [], 'dble': [],
-    'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
+    'mpi_allgatherv': [], 'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
 }
 NAME = re.compile(r'[a-z_]\w*')
 STRING = re.compile(r"'(?:[^']|'')*'|\"(?:[^\"]|\"\")*\"")
