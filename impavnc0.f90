@@ -44,8 +44,8 @@ subroutine impavnc0(kopt)
     istat, iunit, j, jcont, k, kku, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
     m1, m3, maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
     neq, nvar
-  real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, xnorm, &
-    zrhsj1
+  real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, wj1, xnorm, &
+    xnormj1, zrhsj1
 
 !.................................................................
 !     Impose unicity point at u=0 as boundary condition
@@ -1369,6 +1369,17 @@ subroutine impavnc0(kopt)
 
 5000      continue
 
+!     Equations for j=1 (v=0) are summed over i, below. Each one is per
+!     volume, so it is multiplied by its volume, cynt2; the ones for
+!     trapped particles, i=itl to iyh, are also those for iy+1-i.
+!     !SF[2026-12-28] The sum was without cynt2, so the density was only
+!     conserved if the flux from j=1 to 2 was the same for all i.
+          if (lcons .and. j == 1) then
+            wj1=cynt2(i,l_)
+            if (lsym .and. indexsww <= ipassbnd) wj1=2.d0*wj1
+            xnormj1=xnorm*wj1
+          endif
+
 !.......................................................................
 !     SOLN_METHOD='direct'/'itsol1': put normalized contribs into matrix
 !.......................................................................
@@ -1409,15 +1420,15 @@ subroutine impavnc0(kopt)
                 do icon=1,nvar
                   if (janelt(icon) <= inew) then
 !     (i,j=1) contributions -> (iy,1) point
-                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnorm !here direct
+                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here direct
                   else
 !     (i,j=2) contributions -> (i,2) point
                     zavarj1(janelt(icon)-inew+1)= &
-                      zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnorm
+                      zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnormj1
                     ijaj1(janelt(icon)-inew+1)=janelt(icon)
                   endif
                 end do
-                zrhsj1=zrhsj1+rhs(ieq)*xnorm
+                zrhsj1=zrhsj1+rhs(ieq)*xnormj1
 
 !     modify matrix and right-hand-side
 !     assumes point iy is the last of the j=1 sequence
@@ -1504,15 +1515,15 @@ subroutine impavnc0(kopt)
                 do icon=1,nvar
                   if (janelt(icon) <= inew) then
 !     (i,j=1) contributions -> (iy,1) point
-                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnorm !here itsol
+                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here itsol
                   else
 !     (i,j=2) contributions -> (i,2) point
                     zavarj1(janelt(icon)-inew+1)= &
-                      zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnorm !here itsol
+                      zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnormj1 !here itsol
                     ijaj1(janelt(icon)-inew+1)=janelt(icon)
                   endif
                 end do
-                zrhsj1=zrhsj1+rhs(ieq)*xnorm
+                zrhsj1=zrhsj1+rhs(ieq)*xnormj1
 
 !     modify matrix and right-hand-side
 !     assumes point iy is the last of the j=1 sequence
@@ -1591,17 +1602,17 @@ subroutine impavnc0(kopt)
                 do icon=1,nvar
                   if ((janelt(icon)-(ieq_(l_)-1)) <= inew) then
 !     (i,j=1) contributions -> (iy,1) point
-                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnorm !here it3drv
+                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here it3drv
                   else
 !     (i,j=2) contributions -> (i,2) point
                     zavarj1((janelt(icon)-(ieq_(l_)-1))-inew+1)= &
                       zavarj1((janelt(icon)-(ieq_(l_)-1))-inew+1)+ &
-                      zmatcont(icon)*xnorm
+                      zmatcont(icon)*xnormj1
                     ijaj1((janelt(icon)-(ieq_(l_)-1))-inew+1)= &
                       janelt(icon)-(ieq_(l_)-1)
                   endif
                 end do
-                zrhsj1=zrhsj1+rhs(ieq)*xnorm
+                zrhsj1=zrhsj1+rhs(ieq)*xnormj1
 
 !     modify matrix and right-hand-side
 !     assumes point iy is the last of the j=1 sequence

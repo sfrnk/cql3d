@@ -28,6 +28,23 @@ c[414] Radial transport with meshy="fixed_y" did not conserve particles
   is in the equations. Only the conservation diagnostic uses it.
   [SF, 2026-12-28]
 
+c[415] Density is now conserved at v=0 (lbdry="conserv", the default,
+  "consscal" and "conscalm"). There, the equations of all pitch angles
+  are added up, but without their volumes (cynt2, twice for trapped
+  particles). This conserved density only if the flux out of the v=0
+  cell was the same for all pitch angles. The error was largest with 
+  colmodl=0 or 3 when f changes quickly. Test 3 with difusr=1.e4 and
+  f_bc_out=1. (no particles lost), change of the total in 5 steps:
+    splitting, colmodl=3: -1.6e-4, now  1.e-11
+    splitting, colmodl=0:  2.0e-2, now  1.e-12
+    it3drv,    colmodl=3:  7.9e-4, now  1.e-12
+  consn in test 4 is 1.2e-9, was 4.7e-5. Largest changes of results:
+  1.3% (powers) in test 7, 0.7% (curpol) in test 5; below 1.e-4 in the
+  other regression tests.
+  Same change in tdtranspn, for the radial terms with it3drv.
+  New reference results for c[414] and c[415]: test_results_261228.zip.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

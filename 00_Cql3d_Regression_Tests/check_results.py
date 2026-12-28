@@ -22,7 +22,7 @@ import numpy as np
 from scipy.io import netcdf_file
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-REF = os.path.join(HERE, 'test_results_261227.zip')
+REF = os.path.join(HERE, 'test_results_261228.zip')
 SKIP = ('_krf', 'genray', '_flux_')      # ray data copies and flux plots
 FLOOR, FACTOR, NOISE = 1e-6, 5.0, 1e-2
 

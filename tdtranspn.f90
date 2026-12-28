@@ -25,7 +25,7 @@ subroutine tdtranspn
   integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &
     iyy, j, k, kku, kprofile, l, npair, nrow
   integer :: icsr(lrz+1)    ! first coefficient of each surface
-  real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p
+  real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p, wj1
   logical :: lcons,lsum,lpair
   include 'trans.h'
   save ifirst
@@ -207,7 +207,7 @@ subroutine tdtranspn
 
   !$omp parallel do if(precond == "lu" .and. l2own > l1own) schedule(dynamic) &
   !$omp&  private(l,ieq,icoeff,iyy,inew,ipassbnd,j,ihalf,icntsww,indexsww,i,ii,kku, &
-  !$omp&  ccm,ccmm,cc0,ccp,lpair,lsum,sum1m,sum10,sum1p)
+  !$omp&  ccm,ccmm,cc0,ccp,lpair,lsum,sum1m,sum10,sum1p,wj1)
   do l=l1own,l2own   !loop over flux surfaces of this MPI rank
 
     ieq=ieq_(l)-1       !equation counter
@@ -293,6 +293,7 @@ subroutine tdtranspn
 !             sets f(i)=f(iyy) by the others. So the last equation also
 !             gets the radial terms of all i. !SF[2026-12-27] It had only
 !             the terms of i=iyy, and only for lbdry="conserv".
+!             !SF[2026-12-28] The terms are weighted as in impavnc0.
         lsum= j == 1 .and. lcons .and. l < lrz
         if (lsum) then
           if (indexsww == 1) then
@@ -300,9 +301,11 @@ subroutine tdtranspn
             sum10=0.d0
             sum1p=0.d0
           endif
-          sum1m=sum1m+ccm+ccmm
-          sum10=sum10+cc0
-          sum1p=sum1p+ccp
+          wj1=cynt2(i,l)
+          if (indexsww <= ipassbnd) wj1=2.d0*wj1
+          sum1m=sum1m+wj1*(ccm+ccmm)
+          sum10=sum10+wj1*cc0
+          sum1p=sum1p+wj1*ccp
           ccm=sum1m
           cc0=sum10
           ccp=sum1p
