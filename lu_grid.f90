@@ -1,5 +1,5 @@
 !     Sparse LU for the velocity-space equations, made for their grid. For
-!     lu_method="grid", see lusp.f90. Needs no library besides dgemm.
+!     lu_method="grid", see lusp.f90. It needs only dgemm of the BLAS.
 !     !SF[2026-12-28]
 !
 !     Multifrontal method: the grid is cut in two again and again (nested
@@ -25,7 +25,6 @@ module lu_grid_mod
   implicit none
   private
   public :: lgrfac, lgrini, lgrsol
-  logical, parameter, public :: lgrid=.true.
 
   integer, parameter :: nleaf=24   ! unknowns of a rest that is not cut
   integer, parameter :: nsmall=24  ! pivots: up to this many without blocks

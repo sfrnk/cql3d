@@ -1,13 +1,12 @@
-!     Accuracy and speed of lu_grid.f90 (lu_method="grid") and PARDISO on
+!     Accuracy and speed of lu_grid.f90 (lu_method="grid") and LAPACK on
 !     matrices written by a CQL3D run. f is compared point by point with a
 !     reference: band LU, refined with residuals in quadruple precision.
 !     The largest error over all points would hide a wrong tail of f.
 !
 !       F="-fdefault-real-8 -fdefault-double-8 -march=native -fopenmp -O3 -std=legacy"
-!       M=/opt/intel/oneapi/mkl/latest/lib
-!       gfortran $F lu_accuracy.f90 -o lu_accuracy -L$M -Wl,-rpath,$M \
-!         -lmkl_gf_lp64 -lmkl_sequential -lmkl_core -lpthread -lm
-!       OMP_STACKSIZE=64M ./lu_accuracy grid|pardiso NTHREADS SECONDS mat_l01_k1.bin ...
+!       gfortran $F lu_accuracy.f90 -o lu_accuracy -lopenblas
+!       export OMP_STACKSIZE=64M OPENBLAS_NUM_THREADS=1
+!       ./lu_accuracy grid|lapack NTHREADS SECONDS mat_l01_k1.bin ...
 !     (in audit/bench). SECONDS=0: errors, for each matrix once. Otherwise each
 !     thread solves its own matrices again and again for this time.
 !
@@ -43,7 +42,7 @@ program lu_accuracy
   use lu_grid_mod
   use mesh_m
   use omp_lib
-  use param_m, only: dp, i8
+  use param_m, only: dp
   implicit none
   type mat
     integer :: n, inew, jx, iyh, itl, itu, nz, nothing
@@ -54,11 +53,10 @@ program lu_accuracy
   type(mat), allocatable, target :: mm(:)
   type(mat), pointer :: m
   character(200) :: arg, method
-  integer :: i, info, ip(64), it, iu, me, nm, nsum, nt
-  integer, allocatable :: iperm(:)
-  integer(i8) :: pt(64)
+  integer :: i, info, it, iu, kl, ku, me, nm, nsum, nt
+  integer, allocatable :: ipv(:)
   real(dp) :: flop, fsum, sec, t0, t1, tend, tsum
-  real(dp), allocatable :: x(:)
+  real(dp), allocatable :: ab(:,:), x(:)
 
   call get_command_argument(1,method)
   call get_command_argument(2,arg)
@@ -92,7 +90,7 @@ program lu_accuracy
   if (sec <= 0.d0) write(*,'(a)') 'Largest relative error of f, and number of '// &
     'points, for f/max above 1.e-10, 1.e-20, 1.e-40, below'
   tend=omp_get_wtime()+sec
-  !$omp parallel num_threads(nt) private(i,flop,info,ip,iperm,it,m,me,pt,t0,t1,x) &
+  !$omp parallel num_threads(nt) private(ab,i,flop,info,ipv,it,kl,ku,m,me,t0,t1,x) &
   !$omp&  reduction(+:tsum,fsum,nsum)
   me=omp_get_thread_num()
   it=0
@@ -107,24 +105,14 @@ program lu_accuracy
     if (method == 'grid') then
       call lgrfac(i,me+1,m%n,m%ia,m%ja,m%a,flop,info,m%b)
       if (info == 0) call lgrsol(me+1,m%n,x,t1,info)
-    else                         ! as in lu_pardiso.f90, with the ordering
-      if (allocated(iperm)) deallocate(iperm)
-      allocate(iperm(m%n))
-      pt=0
-      ip=0
-      ip(1)=1
-      ip(5)=2
-      ip(10)=13
-      ip(19)=-1
-      ip(35)=1
-      call pardiso(pt,1,1,11,11,m%n,m%a,m%ia,m%ja,iperm,1,ip,0,x,x,info)
-      call pardiso(pt,1,1,11,22,m%n,m%a,m%ia,m%ja,iperm,1,ip,0,x,x,info)
-      flop=1.d6*ip(19)
-      call pardiso(pt,1,1,11,33,m%n,m%a,m%ia,m%ja,iperm,1,ip,0,m%b,x,info)
+    else
+      call band(m,ab,kl,ku,ipv)
+      call dgbtrf(m%n,m%n,kl,ku,ab,size(ab,1),ipv,info)
+      flop=2.d0*m%n*kl*(kl+ku)
+      x=m%b
+      call dgbtrs('n',m%n,kl,ku,1,ab,size(ab,1),ipv,x,m%n,info)
     endif
     t1=omp_get_wtime()
-    if (method /= 'grid') &
-      call pardiso(pt,1,1,11,-1,m%n,m%a,m%ia,m%ja,iperm,1,ip,0,x,x,i)
     if (info /= 0) write(*,*) trim(m%nm),' failed, info=',info
     if (it > 0 .or. sec <= 0.d0) then       ! the first one allocates memory
       tsum=tsum+t1-t0
@@ -179,22 +167,9 @@ subroutine reference(m)
     close(iu)
     return
   endif
-  kl=0
-  ku=0
-  do i=1,m%n
-    do k=m%ia(i)+1,m%ia(i+1)
-      kl=max(kl,i-m%ja(k)-1)
-      ku=max(ku,m%ja(k)+1-i)
-    enddo
-  enddo
-  ld=2*kl+ku+1
-  allocate(ab(ld,m%n),r(m%n),xq(m%n),ipv(m%n))
-  ab=0.d0
-  do i=1,m%n
-    do k=m%ia(i)+1,m%ia(i+1)
-      ab(kl+ku+i-m%ja(k),m%ja(k)+1)=m%a(k)
-    enddo
-  enddo
+  call band(m,ab,kl,ku,ipv)
+  ld=size(ab,1)
+  allocate(r(m%n),xq(m%n))
   call dgbtrf(m%n,m%n,kl,ku,ab,ld,ipv,info)
   xq=0
   do it=1,6
@@ -213,5 +188,29 @@ subroutine reference(m)
   write(iu) m%x
   close(iu)
 end subroutine reference
+
+subroutine band(m,ab,kl,ku,ipv)
+!     The matrix in the band storage of LAPACK
+  type(mat) :: m
+  real(dp), allocatable :: ab(:,:)
+  integer, allocatable :: ipv(:)
+  integer :: i, k, kl, ku
+  kl=0
+  ku=0
+  do i=1,m%n
+    do k=m%ia(i)+1,m%ia(i+1)
+      kl=max(kl,i-m%ja(k)-1)
+      ku=max(ku,m%ja(k)+1-i)
+    enddo
+  enddo
+  if (allocated(ab)) deallocate(ab,ipv)
+  allocate(ab(2*kl+ku+1,m%n),ipv(m%n))
+  ab=0.d0
+  do i=1,m%n
+    do k=m%ia(i)+1,m%ia(i+1)
+      ab(kl+ku+i-m%ja(k),m%ja(k)+1)=m%a(k)
+    enddo
+  enddo
+end subroutine band
 
 end program lu_accuracy

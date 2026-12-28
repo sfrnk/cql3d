@@ -1052,7 +1052,7 @@ subroutine ainalloc
   !$omp end parallel
   call bsl_alloc
   call bsu_alloc
-  call luspini(lu_method,lrors,max(lrors,nthreads))
+  call luspini(max(lrors,nthreads))
 
 !     Check that allocations were OK
   if (istat_tot /= 0) then

@@ -2058,7 +2058,7 @@ subroutine impavnc0(kopt)
       transpose = 'n'
       call tmr_start(kt_dgbtrs)
       if (lsparse) then
-        call luspsol(ithread(),inewjx,ialu,jalu,aalu,rhs,flop,info)
+        call luspsol(ithread(),inewjx,rhs,flop,info)
         call tmr_stop(kt_dgbtrs)
         call tmr_flops(kt_dgbtrs,flop)
       else

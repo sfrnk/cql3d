@@ -2,7 +2,6 @@ module ainsetva_mod
   use ainspec_mod, only: ainspec_same
   use diagwrng_mod, only: diagwrng
   use dskout_mod, only: read_data_files
-  use lusp_mod, only: lusphave
   use wpwrng_mod, only: wpwrng
   implicit none
   private
@@ -1488,15 +1487,9 @@ subroutine ainsetva(kopt)
     if (lroot) write(*,*)'ainsetva: precond should be auto, lu or ilut'
     STOP 'ainsetva: wrong precond'
   endif
-  if (precond == "lu" .and. soln_method /= "direct" .and. &
-      .not.lusphave(" ")) then
-    if (lroot) write(*,*)'WARNING: compiled without a sparse solver. '// &
-              'Resetting precond lu ==> ilut'
-    precond="ilut"
-  endif
   if (precond == "auto") then
-    precond="ilut"
-    if (lusphave(" ")) precond="lu"
+    precond="lu"
+    if (lserial) precond="ilut" ! for the reference results
   endif
   if (precond == "ilut" .and. soln_method /= "direct" .and. &
       gmres_tol > 1.d-8) then
@@ -1512,23 +1505,13 @@ subroutine ainsetva(kopt)
 
 !     LU solver for soln_method="direct" !SF[2026-12-27]
   if (lu_method /= "auto" .and. lu_method /= "grid" .and. &
-      lu_method /= "pardiso" .and. lu_method /= "umfpack" .and. &
       lu_method /= "lapack") then
-    if (lroot) write(*,*)'ainsetva: lu_method should be auto, grid, '// &
-              'pardiso, umfpack, lapack'
+    if (lroot) write(*,*)'ainsetva: lu_method should be auto, grid or lapack'
     STOP 'ainsetva: wrong lu_method'
   endif
-  if (lu_method /= "auto" .and. lu_method /= "lapack" .and. &
-      .not.lusphave(lu_method)) then
-    if (lroot) write(*,*)'WARNING: compiled without lu_method=',lu_method, &
-              ' Resetting to auto.'
-    lu_method="auto"
-  endif
   if (lu_method == "auto") then
-    lu_method="lapack"
-    if (lusphave("umfpack")) lu_method="umfpack"
-    if (lusphave("pardiso")) lu_method="pardiso"
-    if (lusphave("grid")) lu_method="grid"
+    lu_method="grid"
+    if (lserial) lu_method="lapack" ! for the reference results
   endif
 
 !     Necessary for some code logic:

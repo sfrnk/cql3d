@@ -39,7 +39,7 @@ RUNS = {
     'it3dvlu': ('2', ['--add', 'setup:soln_method="it3dv",precond="lu"']),
     '7ilut': ('7', ['--add', 'setup:soln_method="it3drv",precond="ilut"']),
     'lapack': ('3', ['--add', 'setup:lu_method="lapack"']),
-    'pardiso': ('3', ['--add', 'setup:lu_method="pardiso"']), 'umfpack': ('3', ['--add', 'setup:lu_method="umfpack"']),
+    'grid': ('3', ['--add', 'setup:lu_method="grid"']),
     'notrap': ('3', ['--add', 'setup:symtrap="disabled"']),
     'ncoef': ('1.0', ['--set', 'ncoef=3']),
     'split': ('2', ['--set', "implct='disabled'"]),

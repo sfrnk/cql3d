@@ -16,7 +16,7 @@ wsl --install -d Ubuntu-24.04
 sudo apt update
 sudo apt install build-essential gfortran git python3 python3-numpy python3-scipy \
     libopenmpi-dev openmpi-bin libnetcdf-dev libnetcdff-dev libx11-dev \
-    libopenblas-dev libsuitesparse-dev pgplot5
+    libopenblas-dev pgplot5
 ```
 
 | Packages | Needed for |
@@ -24,33 +24,18 @@ sudo apt install build-essential gfortran git python3 python3-numpy python3-scip
 | `build-essential`, `gfortran`, `git`, `python3` | all builds (`make` calls a Python script) |
 | `libnetcdf-dev`, `libnetcdff-dev`, `libx11-dev`, `pgplot5` | all builds: output files and plots |
 | `libopenmpi-dev`, `openmpi-bin`, `libopenblas-dev` | MPI version |
-| `libsuitesparse-dev` | UMFPACK, a sparse solver for the MPI version; optional, for comparison and as a fallback |
 | `python3-numpy`, `python3-scipy` | checking the test results |
 
 If `pgplot5` is not found, run `sudo add-apt-repository multiverse` and `sudo apt update`.
 
-**2. Intel MKL (optional).** It has PARDISO, a sparse solver. The code uses its own solver (`lu_method="grid"`) by default, which is faster, so MKL only serves for comparison and as a fallback. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
-
-```bash
-sudo apt install wget gpg
-wget -O- https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
-  | gpg --dearmor | sudo tee /usr/share/keyrings/oneapi-archive-keyring.gpg > /dev/null
-echo "deb [signed-by=/usr/share/keyrings/oneapi-archive-keyring.gpg] https://apt.repos.intel.com/oneapi all main" \
-  | sudo tee /etc/apt/sources.list.d/oneAPI.list
-sudo apt update
-sudo apt install intel-oneapi-mkl-classic-devel
-```
-
-The makefile finds MKL and UMFPACK by itself. If you install one of them after building, run `make -f makefile_mpi.wsl_gfortran clean` and build again.
-
-**3. PGPLOT directory.** `PGPLOT_DIR` must be the directory containing `libpgplot.so`, which is `/usr/lib` for the Ubuntu package:
+**2. PGPLOT directory.** `PGPLOT_DIR` must be the directory containing `libpgplot.so`, which is `/usr/lib` for the Ubuntu package:
 
 ```bash
 echo 'export PGPLOT_DIR=/usr/lib' >> ~/.bashrc
 source ~/.bashrc
 ```
 
-**4. Get the code and build it.** On WSL, keep it in the Linux file system (your home directory), not under `/mnt/c`, which is slow.
+**3. Get the code and build it.** On WSL, keep it in the Linux file system (your home directory), not under `/mnt/c`, which is slow.
 
 ```bash
 git clone https://github.com/sfrnk/cql3d.git
@@ -73,7 +58,7 @@ Run `make -j8 -f` with one of these. Packages and modules are listed at the top 
 | `makefile_mpi.wsl_intel` | MPI, WSL2/Ubuntu, Intel ifx and Intel MPI |
 | `makefile_mpi_gnu.perl`, `makefile_mpi_intel.perl` | MPI, Perlmutter (NERSC); batch scripts in `perlmutter/` |
 
-All of them include `makefile_common`, which has the source list, the rules and the options (`DEBUG=1`, `BLAS=`, `SPARSELU=`, `OPENMP=`). Add a new source file there.
+All of them include `makefile_common`, which has the source list, the rules and the options (`DEBUG=1`, `BLAS=`, `OPENMP=`). Add a new source file there.
 
 The Intel and Perlmutter makefiles have not been tried since the conversion to Fortran 90 modules and threads (2026-12-28).
 

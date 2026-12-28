@@ -8,12 +8,12 @@
 # Options on the command line, for any of them:
 #   DEBUG=1            bounds checks and no optimization; separate objects and
 #                      executable (name ending in _debug)
-#   BLAS=, SPARSELU=   see below
+#   BLAS=              see below
 #   OPENMP=0           without threads (default 1 with MPI, 0 for the serial version)
 #   clean              remove the objects and the executable
 #
 # The including makefile sets NAME, OBJDIR, MPI (yes or no), COMPILER, CSPECIAL,
-# OPTIMIZE, DEBUGFLAGS and, if needed, BLAS, SPARSELU, INCLUDE, NETCDF, X11,
+# OPTIMIZE, DEBUGFLAGS and, if needed, BLAS, INCLUDE, NETCDF, X11,
 # LDSPECIAL and EXTRALIBS.
 #
 # MPI=yes takes mpi_m.f90, and MPI=no the serial version of this module,
@@ -47,17 +47,21 @@ endif
 
 # BLAS and LAPACK. Run "make clean" when changing it.
 #   openblas    tuned; sudo apt install libopenblas-dev
-#   mkl         Intel MKL, in MKLROOT (see SPARSELU)
+#   mkl         Intel MKL, in MKLROOT
 #   system      whatever the compiler links by itself, such as LibSci with ftn
 #   reference   r8blas.f, included here; no library needed, but 5-50 times
 #               slower for matrix products
 BLAS     ?= openblas
+MKLROOT  ?= /opt/intel/oneapi/mkl/latest
 ifeq ($(BLAS),openblas)
 BLASSRC   = blas_openblas.f90
 BLASLIB   = -lopenblas
 else ifeq ($(BLAS),mkl)
 BLASSRC   = blas_system.f90
-BLASLIB   = $(MKLLIB)
+# ifx has another convention for some arguments than gfortran
+BLASLIB   = -L$(MKLROOT)/lib -Wl,-rpath,$(MKLROOT)/lib \
+	-lmkl_$(if $(findstring real-size,$(CSPECIAL)),intel,gf)_lp64 \
+	-lmkl_sequential -lmkl_core -lpthread -lm -ldl
 else ifeq ($(BLAS),system)
 BLASSRC   = blas_system.f90
 BLASLIB   =
@@ -67,29 +71,6 @@ BLASLIB   =
 else
 $(error BLAS must be openblas, mkl, system or reference)
 endif
-
-# Sparse LU for the velocity-space equations (lu_method in cqlinput): one or more
-# of "grid pardiso umfpack", or "none". Default: grid, and those installed.
-#   grid      lu_grid.f90, needs no library; the fastest.
-#   pardiso   Intel MKL, in MKLROOT.
-#             sudo apt install intel-oneapi-mkl-classic-devel
-#   umfpack   sudo apt install libsuitesparse-dev
-MKLROOT  ?= /opt/intel/oneapi/mkl/latest
-SPARSELU ?= $(strip grid $(if $(wildcard $(MKLROOT)/lib/libmkl_core.so),pardiso) \
-	$(if $(wildcard /usr/include/suitesparse/umfpack.h),umfpack))
-ifneq ($(filter-out grid pardiso umfpack none,$(SPARSELU)),)
-$(error SPARSELU must be none, or one or more of grid, pardiso, umfpack)
-endif
-LUSRC     = lusp.f90  lu_pattern.f90 \
-	$(if $(filter grid,$(SPARSELU)),lu_grid.f90,lu_grid_none.f90) \
-	$(if $(filter pardiso,$(SPARSELU)),lu_pardiso.f90,lu_pardiso_none.f90) \
-	$(if $(filter umfpack,$(SPARSELU)),lu_umfpack.f90,lu_umfpack_none.f90)
-LULIB     = $(if $(filter umfpack,$(SPARSELU)),-lumfpack) \
-	$(if $(filter pardiso,$(SPARSELU)),$(MKLLIB))
-# ifx has another convention for some arguments than gfortran
-MKLLIB    = -L$(MKLROOT)/lib -Wl,-rpath,$(MKLROOT)/lib \
-	-lmkl_$(if $(findstring real-size,$(CSPECIAL)),intel,gf)_lp64 \
-	-lmkl_sequential -lmkl_core -lpthread -lm -ldl
 
 # A new file must be added here. The .f files are libraries by others, left in
 # fixed form; the code itself is free-form .f90. The *_m.f90 files are modules
@@ -139,7 +120,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	pltrstv.f90  pltrun.f90 pltstrml.f90  pltvec.f90  pltvectr.f90  \
 	pltvflux.f90  profaxis.f90  profiles.f90 prppr.f90   \
 	psif.f90  psifp.f90  \
-	r8lsode.f  r8subs.f $(BLASSRC) $(LUSRC)  rdc_multi.f90 rdc_read.f90 rdc_bplt.f90 restcon.f90 resthks.f90  \
+	r8lsode.f  r8subs.f $(BLASSRC) lusp.f90  lu_grid.f90  rdc_multi.f90 rdc_read.f90 rdc_bplt.f90 restcon.f90 resthks.f90  \
 	restvty.f90  sigalloc.f90  sigmax.f90  sigsetup.f90  \
 	sigv5d.f90 sigfn.f90      sigv.f90  \
 	soucrit.f90 sounorm.f90  soup.f90  soup0.f90  souplt.f90   \
@@ -182,7 +163,7 @@ INCLUDE  ?= -I. -I/usr/include
 NETCDF   ?= -lnetcdff -lnetcdf
 X11      ?= -lX11
 LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
-LIBS      = $(NETCDF) -lpgplot $(X11) $(BLASLIB) $(LULIB) $(EXTRALIBS)
+LIBS      = $(NETCDF) -lpgplot $(X11) $(BLASLIB) $(EXTRALIBS)
 # Module files go with the objects, so that builds do not mix them up.
 MODDIR    = $(if $(findstring real-size,$(CSPECIAL)),-module ,-J)$(OBJDIR)
 COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OMPFLAG) $(OPTIMIZE) $(INCLUDE) $(MODDIR)

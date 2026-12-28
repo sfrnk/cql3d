@@ -211,8 +211,8 @@ from the input files above (--cases 7i,3i,5i):
 7i: soln_method="it3drv", radial transport not split from velocity space
 3i: same, and transp="enabled": diffusion together with RF, colmodl=3
 5i: soln_method="itsol", beam, RF and two species
-All with gmres_tol=1.d-10. The reference is from the serial build, which has 
-no UMFPACK and so uses precond="ilut"; the MPI builds use "lu".
+All with gmres_tol=1.d-10. The reference is from the serial build, which 
+uses precond="ilut" by default; the MPI builds use "lu".
 The current of 7i differs from test 7 by about 30%: splitting error of
 test 7 at this time step, see audit/coverage.md.
 

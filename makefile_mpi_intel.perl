@@ -32,7 +32,6 @@ INCLUDE    = -I.
 NETCDF     =
 X11        = -L/usr/lib64 -lX11
 BLAS      ?= system
-SPARSELU  ?= none
 PGPLOT_DIR ?= /global/cfs/cdirs/m77/pgplot.perl.intel
 
 include makefile_common

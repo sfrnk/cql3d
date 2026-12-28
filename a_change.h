@@ -131,6 +131,15 @@ c[409] Faster fusion rates (sigv5d): Legendre coefficients once for
   threads: 0.06 s instead of 0.46 s, 4.0-4.4 s and 3.9 GB for the whole
   run. Fusion rates change by 2.e-15, nothing else does.
   [SF, 2026-12-28]
+c[410] The sparse solvers PARDISO (Intel MKL) and UMFPACK are removed,
+  and the makefile option SPARSELU. lu_method is "grid" (lu_grid.f90)
+  or "lapack" (banded LU, as before 2026-12-27). Both are in every
+  build and need only BLAS and LAPACK. "auto" is "grid" in the MPI
+  version, and "lapack" in the serial version, for the reference
+  results. A matrix for which "grid" finds very small pivots is now
+  solved with LAPACK. precond="lu" now works in the serial version,
+  where it was changed to "ilut"; "auto" is still "ilut" there.
+  Other results do not change. [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

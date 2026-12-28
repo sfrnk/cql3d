@@ -30,7 +30,7 @@ EACH = 'each thread has another surface or key'
 ACCEPT = {
     ('impavnc0', 'solver_m%*'): ONE, ('it3dalloc', 'solver_m%*'): ONE, ('it3dslv', 'solver_m%*'): ONE,
     ('impavnc0', 'f'): EACH, ('impvec', 'f'): EACH, ('bsl', 'bsl_s'): EACH, ('bsu', 'bsu_s'): EACH,
-    ('umffac', 'lu_umfpack_mod%*'): EACH, ('luspfac', 'methnum'): EACH, ('setplane', 'urf_m%*'): EACH, ('sounorm', 'isounor'): FIRST,
+    ('luspfac', 'band'): EACH, ('setplane', 'urf_m%*'): EACH, ('sounorm', 'isounor'): FIRST,
     ('tmr_init', 'ktmr_rate'): 'constant', ('diagescl', 'vnorm2'): 'constant',
     ('tdtrvsou', 'velsou'): ADI, ('tdtrvtor3', 'f_vtor'): ADI,
     ('it3dput', 'it3dlu_m%*'): 'per surface; allocated in a critical section',
@@ -64,8 +64,6 @@ CHANGES = {
     'date_and_time': [1, 2, 3, 4], 'get_environment_variable': [2, 3, 4],
     'ilut': [7, 8, 9, 11, 12, 13], 'pgmres': [3, 4, 5], 'bndcsr': [6, 7, 8, 11, 12], 'exit': [], 'pgend': [],
     'zcunix': [], 'dvode': None, 'aplb': [7, 8, 9, 11, 12], 'terp1': [], 'size': [], 'dble': [],
-    'pardiso': [1, 10, 12, 15, 16, 17],
-    'umfpack_di_free_numeric': [1], 'umfpack_di_free_symbolic': [1],
     'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
 }
 NAME = re.compile(r'[a-z_]\w*')
@@ -311,7 +309,7 @@ def main():
     p.add_argument('--tree', action='store_true', help='only the routines reached')
     a = p.parse_args()
     os.chdir(REPO)
-    skip = {'mpi_none.f90', 'lu_pardiso_none.f90', 'lu_umfpack_none.f90', 'blas_system.f90'}
+    skip = {'mpi_none.f90', 'blas_system.f90'}
     tops = [u for f in sorted(glob.glob('*.f90')) if f not in skip for u in parse(f)]
     modules = {u.name: u for u in tops if u.kind == 'module'}
     routines = {}

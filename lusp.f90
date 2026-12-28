@@ -1,90 +1,87 @@
-!     Sparse LU for the velocity-space equations: lu_method="grid",
-!     "pardiso" or "umfpack" in impavnc0, and precond="lu" (it3dlu).
-!     !SF[2026-12-28]
-!     Each has a file, lu_grid.f90, lu_pardiso.f90 and lu_umfpack.f90, with
-!     a replacement (*_none.f90) for when it is not used. The last two need
-!     a library.
+!     LU for lu_method="grid" in impavnc0, and for precond="lu" (it3dlu):
+!     the sparse LU of lu_grid.f90. If that finds only very small pivots, the
+!     banded LU of LAPACK is used for this matrix. It is slow and needs much
+!     memory, but can exchange any rows. !SF[2026-12-28]
 !
 module lusp_mod
+  use lu_grid_mod, only: lgrfac, lgrini, lgrsol
   use param_m, only: dp
-  use lu_grid_mod, only: lgrid, lgrfac, lgrini, lgrsol
-  use lu_pardiso_mod, only: lpardiso, pdsfac, pdsini, pdssol
-  use lu_umfpack_mod, only: lumfpack, umffac, umfini, umfsol
   implicit none
   private
-  public :: luspfac, lusphave, luspini, luspsol
-  character(8) :: methlu=" "              ! the solver in use
-  character(8), allocatable :: methnum(:) ! and for each factorization
+  public :: luspfac, luspini, luspsol
+  type banded
+    integer :: ml=0, mu=0                ! rows below and above the diagonal
+    integer, allocatable :: ipiv(:)
+    real(dp), allocatable :: ab(:,:)     ! allocated if LAPACK was used
+  end type
+  type(banded), allocatable :: band(:)   ! for each factorization
 
 contains
 
-logical function lusphave(method)
-!     Is this solver available? method=" ": any of them.
-  character(*) :: method
-  lusphave=((method == "grid" .or. method == " ") .and. lgrid) .or. &
-           ((method == "pardiso" .or. method == " ") .and. lpardiso) .or. &
-           ((method == "umfpack" .or. method == " ") .and. lumfpack)
-end function lusphave
-
-subroutine luspini(method,nkeys,nnum)
+subroutine luspini(nnum)
 !     Called once, before the first luspfac.
-!     nkeys: number of flux surfaces.
 !     nnum: how many factorizations can be in use at a time.
-  character(*) :: method
-  integer :: nkeys, nnum
-  if (.not.lusphave(" ")) return
-  if (lumfpack) methlu="umfpack"
-  if (lpardiso) methlu="pardiso"
-  if (lgrid) methlu="grid"
-  if (lusphave(method) .and. method /= " ") methlu=method
-  if (.not.allocated(methnum)) allocate(methnum(nnum))
-  methnum=methlu
-  if (methlu == "grid") call lgrini(nnum)
-!     With "grid" the others are for matrices with very small pivots
-  if (lpardiso .and. methlu /= "umfpack") call pdsini(nkeys,nnum)
-  if (methlu == "umfpack" .or. (methlu == "grid" .and. .not.lpardiso)) &
-    call umfini(nkeys,nnum)
+  integer :: nnum
+  if (.not.allocated(band)) allocate(band(nnum))
+  call lgrini(nnum)
 end subroutine luspini
 
 subroutine luspfac(key,knum,n,iap,ja,aa,flop,info,rhs)
 !     Factor the matrix with rows i=1,n: columns ja(k), values aa(k),
 !     k=iap(i)+1,iap(i+1). ja counts from 0, and increases in a row.
-!     key is the flux surface: work that is the same at each time step is
-!     saved for it. The factorization is kept with the number knum, until
-!     the next call with the same knum. Threads can call this at the same
-!     time, with different key and knum.
+!     key is the flux surface. The factorization is kept with the number
+!     knum, until the next call with the same knum. Threads can call this
+!     at the same time, with different key and knum.
 !     flop= number of operations. info.ne.0: failed or singular.
 !     rhs, if present: the factorization is for one call of luspsol only,
-!     with this right-hand side. This saves time and memory for "grid".
+!     with this right-hand side. This saves time and memory.
   integer :: key, knum, n, iap(n+1), ja(*), info
   real(dp) :: aa(*), flop
   real(dp), optional :: rhs(n)
-  methnum(knum)=methlu
-  if (methlu == "grid") then
-    call lgrfac(key,knum,n,iap,ja,aa,flop,info,rhs)
-    if (info == 0 .or. .not.(lpardiso .or. lumfpack)) return
-    methnum(knum)="umfpack"
-    if (lpardiso) methnum(knum)="pardiso"
-    write(*,*)'luspfac: small pivots, now with ',methnum(knum),' l_=',key
-  endif
-  if (methnum(knum) == "pardiso") then
-    call pdsfac(key,knum,n,iap,ja,aa,flop,info)
-  else
-    call umffac(key,knum,n,iap,ja,aa,flop,info)
-  endif
+  if (allocated(band(knum)%ab)) deallocate(band(knum)%ab,band(knum)%ipiv)
+  call lgrfac(key,knum,n,iap,ja,aa,flop,info,rhs)
+  if (info == 0) return
+  write(*,*)'luspfac: small pivots, now with LAPACK. l_=',key
+  call bandfac(band(knum),n,iap,ja,aa,flop,info)
 end subroutine luspfac
 
-subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
+subroutine luspsol(knum,n,rhs,flop,info)
 !     Solve with factorization knum. rhs is replaced by the solution.
-  integer :: knum, n, iap(n+1), ja(*), info
-  real(dp) :: aa(*), rhs(n), flop
-  if (methnum(knum) == "grid") then
-    call lgrsol(knum,n,rhs,flop,info)
-  elseif (methnum(knum) == "pardiso") then
-    call pdssol(knum,n,iap,ja,aa,rhs,flop,info)
+  integer :: knum, n, info
+  real(dp) :: rhs(n), flop
+  if (allocated(band(knum)%ab)) then
+    associate(b => band(knum))
+      call dgbtrs('n',n,b%ml,b%mu,1,b%ab,size(b%ab,1),b%ipiv,rhs,n,info)
+      flop=2.d0*n*(2*b%ml+b%mu)
+    end associate
   else
-    call umfsol(knum,n,iap,ja,aa,rhs,flop,info)
+    call lgrsol(knum,n,rhs,flop,info)
   endif
 end subroutine luspsol
+
+subroutine bandfac(b,n,iap,ja,aa,flop,info)
+!     Banded LU, arguments as for luspfac
+  type(banded) :: b
+  integer :: n, iap(n+1), ja(*), info
+  real(dp) :: aa(*), flop
+  integer :: i, k, md
+  b%ml=0
+  b%mu=0
+  do i=1,n
+    if (iap(i+1) == iap(i)) cycle
+    b%ml=max(b%ml,i-1-ja(iap(i)+1))
+    b%mu=max(b%mu,ja(iap(i+1))+1-i)
+  enddo
+  md=b%ml+b%mu+1
+  allocate(b%ab(md+b%ml,n),b%ipiv(n))
+  b%ab=0.d0
+  do i=1,n
+    do k=iap(i)+1,iap(i+1)
+      b%ab(md+i-ja(k)-1,ja(k)+1)=aa(k)
+    enddo
+  enddo
+  call dgbtrf(n,n,b%ml,b%mu,b%ab,size(b%ab,1),b%ipiv,info)
+  flop=2.d0*n*b%ml*(b%ml+b%mu)
+end subroutine bandfac
 
 end module lusp_mod

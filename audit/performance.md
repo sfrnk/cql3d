@@ -1,6 +1,6 @@
 # Performance: present state
 
-Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), gfortran 11.4 at `-O3`. Case: ITER, 300 x 600 x 60 surfaces, 2 general species, 1 step, `noplots`, `lu_method="grid"`, binary RF coefficient files. History of the changes: c[378]-c[409] in `a_change.h`.
+Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), gfortran 11.4 at `-O3`. Case: ITER, 300 x 600 x 60 surfaces, 2 general species, 1 step, `noplots`, `lu_method="grid"`, binary RF coefficient files. History of the changes: c[378]-c[410] in `a_change.h`.
 
 | Ranks x threads | Time | Memory, all ranks |
 |---|---|---|
@@ -38,8 +38,7 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 - **Memory:** coefficients are stored for one surface per thread, unless an option needs them later (`ownalloc`). About 0.35 GB per rank are `f` and `f_`, which every rank needs complete.
 
 ## Sparse solvers
-
-`bench/lu_solvers.c`, four matrices of test 3 at 300 x 600 (154,800 unknowns). All reach the same error against CQL3D's own solution. `lu_method` selects between the LU of this code (`grid`, the default of the MPI build), PARDISO, UMFPACK and LAPACK. `grid` is not in this table, which is older: on the ITER matrices, with ordering and solution, it takes 1.8 s where PARDISO takes 3.9 s (1 x 10).
+The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of the MPI build) and `"lapack"` (banded, the original one). PARDISO and UMFPACK were used before `grid`, and were removed on 2026-12-28 (c[410]), since `grid` is faster and needs no library. On the ITER matrices, with ordering and solution, `grid` took 1.8 s and PARDISO 3.9 s (1 x 10). The last commit that has them is caf3c81, with the benchmark `bench/lu_solvers.c` for this table (test 3 at 300 x 600, 154,800 unknowns):
 
 | Solver | Analysis, 1 core | Factor, 1 core | Systems/s, 10 processes | Systems/s, 10 threads |
 |---|---|---|---|---|
@@ -56,11 +55,12 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 - **Judge a solver by `f` point by point** (`bench/lu_accuracy.f90`). In test 5, below 1e-20 of the maximum, `f` from PARDISO had errors of up to 100% and more; `grid` agrees with LAPACK to 2e-6. A largest-element norm does not show this.
 - **The CQLP trial run is ill-conditioned:** PARDISO and LAPACK already differ by 0.7% in `f` and 8% in currents.
 - **OpenBLAS takes a global lock in every call.** With 10 threads an 8 x 8 `dgemm` runs at 0.25 GF/s, against 7.3 with 10 processes. From 64 x 64 on there is no difference.
-- **PARDISO keeps about 110 MB of analysis per surface.** So there is one solver per thread, and only the ordering is stored for each surface.
-- PETSc was not tested, since it calls these same solvers. For PARDISO on AMD see the next section.
+- PETSc was not tested, since it calls these same solvers.
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
+**Measured with PARDISO and UMFPACK, which are no longer in the code. `grid` has not been measured on AMD.**
+
 
 Measured on 2026-12-28 on a Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, MKL 2026.3, OpenBLAS 0.3.26. One core ran at 5.24 GHz, above the standard boost, so overclocking (PBO) was probably on. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 2 steps. **Not comparable with the ITER times above.**
 

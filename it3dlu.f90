@@ -393,8 +393,7 @@ subroutine it3dpre(p,q,la,lb,lall)
         q(ie1:ie2)=p(ie1:ie2)
         knum=ithread()
         if (lall) knum=ll
-        call luspsol(knum,blk(ll)%n,blk(ll)%ia,blk(ll)%ja, &
-          blk(ll)%aa,q(ie1),flop,info)
+        call luspsol(knum,blk(ll)%n,q(ie1),flop,info)
         if (info /= 0) STOP 'it3dpre: solve failed'
       endif
     enddo

@@ -539,26 +539,20 @@
 **      default: manymat="disabled".   Only implemented for
 **      soln_method="direct"
 **
-**  lu_method="auto"[default], solver for soln_method="direct": the
-**               first of the following that the code was compiled with.
-**           ="grid", sparse LU made for the velocity grid 
-**               (lu_grid.f90). Needs no library.
-**           ="pardiso", sparse LU from the Intel MKL library.
-**           ="umfpack", sparse LU from the UMFPACK library. 
-**               These three have the same equations and solution (to
-**               roundoff) as "lapack", but the unknowns are eliminated
-**               in a better order, and only nonzero coefficients are 
-**               stored. Much faster and much less memory for large 
-**               iy,jx. LU with iy=300, jx=600 on one core of an Intel
-**               i9-13900H: "grid" 0.08 s, "pardiso" 0.13 s (and 0.06 s
-**               for the order in the first step), "umfpack" 0.24 s.
-**               "grid" is also accurate in the far tail of f. With 
-**               "pardiso", f below 1.e-20 of its maximum can be wrong
-**               in all digits. If "grid" finds very small pivots, it
-**               uses one of the other two for this matrix and prints a
+**  lu_method="auto"[default], solver for soln_method="direct": "grid"
+**               in the MPI version, "lapack" in the serial version, for
+**               the reference results.
+**           ="grid", sparse LU made for the velocity grid
+**               (lu_grid.f90). It has the same equations and solution
+**               (to roundoff) as "lapack", but the unknowns are
+**               eliminated in a better order, and only nonzero
+**               coefficients are stored. Much faster and much less
+**               memory for large iy,jx: 0.08 s for one LU with iy=300,
+**               jx=600 on one core of an Intel i9-13900H. It is also
+**               accurate in the far tail of f. If it finds very small
+**               pivots, it uses "lapack" for this matrix and prints a
 **               message.
-**           ="lapack", banded LU, dgbtrf/dgbtrs. "auto" chooses it for 
-**               the serial version, for the reference results.
+**           ="lapack", banded LU, dgbtrf/dgbtrs.
 **
 **  soln_method="direct"[default],  use lapack dgbtrf/dgbtrs direct
 **               LU factorization and solve of the velocity-space
@@ -592,10 +586,10 @@
 **               
 **  precond="auto"[default], preconditioner for the iterative solvers,
 **               soln_method="itsol", "itsol1", "it3dv", "it3drv":
-**               "lu" if the code was compiled with one of the sparse
-**               solvers of lu_method, else "ilut".
-**         ="lu", LU factorization (as in lu_method) of the equations of
-**               each flux surface. The radial transport terms are left to 
+**               "lu" in the MPI version, "ilut" in the serial version,
+**               for the reference results.
+**         ="lu", LU factorization (as lu_method="grid") of the equations
+**               of each flux surface. The radial transport terms are left to 
 **               the iterations, about 10 for each time step. The MPI
 **               ranks share the surfaces. The factors are kept in 
 **               memory, and used again in the next time steps as long 
