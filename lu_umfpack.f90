@@ -12,10 +12,11 @@
 !     surface, and redone only if the pattern changes.
 !
 module lusp_umf
+  use param_m, only: i8
   use iso_c_binding
   implicit none
   type(c_ptr), allocatable, save :: psymb(:)  !for each surface
-  integer*8, allocatable, save :: kpat(:)     !checksum of pattern
+  integer(i8), allocatable, save :: kpat(:)     !checksum of pattern
   type(c_ptr), allocatable, save :: pnum(:)   !factorizations
   integer, save :: nkey=0
   real(c_double), save :: cntl(20), uinfo(90)
@@ -75,13 +76,14 @@ subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
 !     key=1,nkeys is the flux surface. The factorization is kept with
 !     number knum=1,nkeys, until the next call with the same knum.
 !     flop= number of operations. info.ne.0: failed or singular.
+  use timers_m
+  use param_m, only: dp, i8
   use lusp_umf
   implicit none
-  include 'timers.h'
-  integer key,nkeys,knum,n,iap(n+1),ja(*),info
-  real*8 aa(*),flop
-  integer*8 ksum
-  integer k
+  integer :: key,nkeys,knum,n,iap(n+1),ja(*),info
+  real(dp) :: aa(*),flop
+  integer(i8) :: ksum
+  integer :: k
   flop=0.d0
   if (nkey == 0) then
     nkey=nkeys
@@ -124,11 +126,12 @@ end
 subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
 !     Solve with factorization knum. rhs is replaced by the solution.
 !     The matrix itself is not used, as there is no refinement.
+  use param_m, only: dp
   use lusp_umf
   implicit none
-  integer knum,n,iap(n+1),ja(*),info
-  real*8 aa(*),rhs(n),flop
-  real*8, allocatable :: x(:)
+  integer :: knum,n,iap(n+1),ja(*),info
+  real(dp) :: aa(*),rhs(n),flop
+  real(dp), allocatable :: x(:)
   info=-1
   if (.not.c_associated(pnum(knum))) return
   allocate(x(n))

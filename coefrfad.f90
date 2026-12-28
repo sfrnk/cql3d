@@ -1,7 +1,19 @@
 !
 !
 subroutine coefrfad(k,xrf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use urf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  real(dp) :: xrf
+  integer :: i, j, kk, krf, l
+  real(dp) :: delb0, delc0, dele0, delf0
 
 !...............................................................
 !     This routine adds the RF contributions to the Fokker-Planck
@@ -9,13 +21,10 @@ subroutine coefrfad(k,xrf)
 !...............................................................
 
   save
-  include 'param.h'
 
 !..................................................................
 !     rf module contributions first.
 !..................................................................
-
-  include 'comm.h'
 
   call bcast(dbb(1,0),zero,iyjxp1)
   call bcast(dff(0,1),zero,iyp1jx)

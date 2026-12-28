@@ -3,15 +3,20 @@
 !
 !
 subroutine coefegad(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use source_m
+  use work_m
+  implicit none
+  integer :: k
+  integer :: i, j
   save
 
 !..................................................................
 !     Adds in coefficient of energy loss term to fp coefficients.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if(k > ngen)  return
   if (tauegy(k,lr_) <= 0. .and. &

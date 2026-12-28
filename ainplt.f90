@@ -1,16 +1,23 @@
 !
 !
 subroutine ainplt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: i, iend, ilen, ilength, ilnperpag, istat, iunit, lenmac, lenpwd, n_count
   save
 
-  REAL*4 RILIN
+  real(sp) :: RILIN
 
 !BH190727
 !....................................................
 !     Adding explicit REAL*4 constants for PGPLOT
 !....................................................
-  REAL*4 :: R40=0.   !Will write several PGPLOT
+  real(sp) :: R40=0.   !Will write several PGPLOT
                !constants in this manner (R4xxxx).
                !Facilitates use of compiler option to
                !advance r4 constants and variables to r8,
@@ -20,14 +27,10 @@ subroutine ainplt
 !     This routine plots out  data read in by code.
 !....................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*300 line, line_
-  character*24 text24
-  character*300 text256,text256_
-  integer stime
+  character(300) :: line, line_
+  character(24) :: text24
+  character(300) :: text256,text256_
+  integer :: stime
 !     text(1:4) is character*8, from comm.h
 
 
@@ -234,11 +237,11 @@ subroutine GET_DATE_TIME (result)
 
 !BH111102:  Replacing with f90 intrinsic subroutine
 
-  character*8 date
-  character*10 time
-  character*5 zone
-  character*24 result
-  integer values(8)
+  character(8) :: date
+  character(10) :: time
+  character(5) :: zone
+  character(24) :: result
+  integer :: values(8)
 
   call date_and_time(date,time,zone,values)
 

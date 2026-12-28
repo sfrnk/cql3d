@@ -2,21 +2,27 @@
 !
 subroutine souplt
 !called pltmain-->souplt, for each ll=1:lrors
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use plot_m
+  use source_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: icend, itype, jc, jcs, k
+  real(dp) :: crnt
 
 !..................................................................
 !     contour plots the ion source.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  parameter(nconta=100)
-  common/contours/cont(nconta),tempcntr(nconta)
-
-  REAL*4 RILIN
-  REAL*4 RTAM1(jx),RTAM2(jx)
-  REAL*4 REMAX,REMIN
-  REAL*4 :: R4MP2=-.2,R40=0.,R41=1.
+  real(sp) :: RILIN
+  real(sp) :: RTAM1(jx),RTAM2(jx)
+  real(sp) :: REMAX,REMIN
+  real(sp) :: R4MP2=-.2,R40=0.,R41=1.
 
   if (pltso == "disabled") return
 
@@ -77,23 +83,32 @@ end
 !
 !=======================================================================
 subroutine pltsofvv
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use source_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: j, jj, jxq, k, kmax, kmin, luf
+  real(dp) :: fmax, fmin, pltlimmm, rr, xmaxq
 !
 !     Calculates the pitch angle integrated source
 !**********************
 !
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RILIN, RXMAXQ
-  REAL*4 RTAM1(jx),RTAM2(jx), wk_tam(jx)
-  REAL*4 REMAX,REMIN
-  REAL*4 :: R4MP2=-.2,R40=0.,R4P2=.2,R4P8=.8,R4P45=.45,R4P9=.9
-  REAL*4 :: R41P44=1.44,R41=1.
-  real*8 wkd(jx)
+  real(sp) :: RILIN, RXMAXQ
+  real(sp) :: RTAM1(jx),RTAM2(jx), wk_tam(jx)
+  real(sp) :: REMAX,REMIN
+  real(sp) :: R4MP2=-.2,R40=0.,R4P2=.2,R4P8=.8,R4P45=.45,R4P9=.9
+  real(sp) :: R41P44=1.44,R41=1.
+  real(dp) :: wkd(jx)
 
-  character*8 target
-  character*8 tx_
+  character(8) :: target
+  character(8) :: tx_
 
 
   do k=1,ngen

@@ -1,9 +1,15 @@
 !
 !
 subroutine pltdf
-  implicit integer (i-n), real*8 (a-h,o-z)
-  parameter(nconta=100)
-  common/contours/cont(nconta),tempcntr(nconta)
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use plot_m
+  use work_m
+  use param_m, only: sp
+  implicit none
+  integer :: i, icend, itype, j, jc, jcs, k
 
 !..................................................................
 !     if (pltd.eq."enabled" or pltd.eq."color") then
@@ -14,11 +20,8 @@ subroutine pltdf
 !     step.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  REAL*4 RILIN
-  REAL*4 :: R40=0.,R4MP2=-0.2
+  real(sp) :: RILIN
+  real(sp) :: R40=0.,R4MP2=-0.2
 
 
   if (noplots == "enabled1") return

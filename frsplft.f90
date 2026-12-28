@@ -1,7 +1,10 @@
 !
 !
 subroutine frsplft(lrz,oldx,oldf,npts,ynewx,ynewf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  implicit none
+  integer :: lrz, npts
+  integer :: l
 
 !..................................................................
 !     Interpolates with splines between cql3d radial mesh and the
@@ -9,10 +12,9 @@ subroutine frsplft(lrz,oldx,oldf,npts,ynewx,ynewf)
 !..................................................................
 
 
-  include 'param.h'
-  parameter (nwka=3*lrza+1)
-  dimension work(nwka),oldx(*),oldf(*),ynewx(*),ynewf(*),i1p(2), &
-    secondd(lrza),itab(3),tab(3)
+  integer, parameter :: nwka = 3*lrza+1
+  real(dp) :: work(nwka), oldx(*), oldf(*), ynewx(*), ynewf(*), secondd(lrza), tab(3)
+  integer :: i1p(2), itab(3)
 
   i1p(1)=4 !=4 means cubic spline; requires at least 4 points
   i1p(2)=4

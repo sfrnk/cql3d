@@ -39,17 +39,16 @@ SUBROUTINE ADCFNM
 !
 !********************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
-!
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  integer :: ibound, iijm, index, ivalnc, j, jm, jn, jq
+  real(dp) :: zchg, zehydr, zm, zn, znchg, znuc, zratio, zynpn
 !
 !
-  COMMON / FNMDAT / ZANN(60), ZBNN(60), ZEPSNN(60), ZALPNN(60), &
-            ZY0(10), ZY1(10), ZY2(10)
+!
+  real(dp), save :: ZANN(60), ZBNN(60), ZEPSNN(60), ZALPNN(60), ZY0(10), ZY1(10), &
+    ZY2(10)
 !
 !
   DATA (ZANN(J),J=1,60) / 0., 0., &

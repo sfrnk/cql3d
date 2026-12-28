@@ -1,9 +1,12 @@
 !
 !
 subroutine tdtrsym
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use input_m
+  use mesh_m
+  use surf_m
+  use trans_m
+  implicit none
+  integer :: i, i_, j, k, l
 
   do k=1,ngen
     do l=1,lrors-1

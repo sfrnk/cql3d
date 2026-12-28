@@ -1,15 +1,25 @@
 !
 !
 subroutine lossorbm(ephi,ksp)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ksp
+  real(dp) :: ephi
+  integer :: i, j, jsink
+  real(dp) :: v02, vd2, vp02, vp2
 
 !..................................................................
 !     Mirror loss cone calculation.
 !..................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 
   vp2=2.*ephi*ergtkev/fmass(ksp)
   do i=1,iy

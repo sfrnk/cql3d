@@ -1,9 +1,17 @@
 !
 !
 subroutine urfwrite_(krf,i_)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: krf, i_
+  integer :: iray, is
+  real(dp) :: sbsign
 !..................................................................
 !     Write total number of rays.
 !     Write first harmonic number (used in damping).

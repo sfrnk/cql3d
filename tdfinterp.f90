@@ -1,7 +1,20 @@
 !
 !
 subroutine tdfinterp(u,pitch,rho,polang,fdist)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: u, pitch, rho, polang, fdist
+  integer :: icount, ifirst, istat, iyy, iyym, jxx, k, ll, lr, lrm, lt1, lt2
+  real(dp) :: bdb0, bdb01, bdb02, f000, f00m, f0m0, f0mm, fm00, fm0m, fmin, fmm0, &
+    fmmm, pitch0, pweightl, pweightl1, pweightl2, pweightlm, pweightu, pweightu1, &
+    pweightu2, pweightum, rweightl, rweightl_, rweightu, rweightu_, sin_pitch0, xvel, &
+    xweightl, xweightu
   save
 
 !..................................................................
@@ -23,9 +36,7 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
 !
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  real*8, dimension(:), allocatable ::  rovera_
+  real(dp), dimension(:), allocatable :: rovera_
   data ifirst/1/, icount/0/
 
 

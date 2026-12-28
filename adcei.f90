@@ -7,20 +7,14 @@ SUBROUTINE ADCECI(PTE, PNE)
 !     LECI IF LECI WAS SET INAPPROPRIATELY FOR THE GIVEN ELEMENT.
 !*********************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: pte, pne
+  integer :: iflag, ilmax
 
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  COMMON / ADELEC / RCLION(100), RRAREC(100), RDIREC(100), &
-                    CIZLOS(100), RADRRC(100), RADDRC(100), &
-                    RADCLX(100), RADBRM(100), TOTREC(100), &
-                    TOTRAD(100)
 !
-  COMMON / ADPARM / LADEN, LADTIP, LTIPOK, LECI, LECIOK
 !
   EXTERNAL ADCXECI,ADCBFI,ADCYGR
 !
@@ -97,19 +91,16 @@ SUBROUTINE ADCXECI(PTE, PNE)
 !*************************************************************************
 !
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
-!MPIINSERT_INCLUDE
+  use adc_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: pte, pne
+  integer :: ivalnc, jn, jq
+  real(dp) :: adceund, zchg, zesum, zfy, zgaunt, zisum, zitemp, zjlkev, zjn, zte, zxn, &
+    zy
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  COMMON / ADELEC / RCLION(100), RRAREC(100), RDIREC(100), &
-                    CIZLOS(100), RADRRC(100), RADDRC(100), &
-                    RADCLX(100), RADBRM(100), TOTREC(100), &
-                    TOTRAD(100)
 !
   EXTERNAL ADCEUND
 !
@@ -200,20 +191,19 @@ SUBROUTINE ADCBFI(KNUCZ, PTE, PNE, PBFI, PBFIL, KFLAG)
 !
 !**********************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: knucz, kflag
+  real(dp) :: pte, pne
+  integer :: inspc, jspc
 !
-  COMMON / COMBFI / EH(1),  AH(6,1),  AAH(1),  BTH(3,1), &
-                    EHE(2), AHE(6,2), AAHE(2), BTHE(3,2), &
-                    ELI(3), ALI(6,3), AALI(3), BTLI(3,3), &
-                    EBE(4), ABE(6,4), AABE(4), BTBE(3,4), &
-                    EB(5),  AB(6,5),  AAB(5),  BTB(3,5), &
-                    EC(6),  AC(6,6),  AAC(6),  BTC(3,6), &
-                    EN(7),  AN(6,7),  AAN(7),  BTN(3,7), &
-                    EO(8),  AO(6,8),  AAO(8),  BTO(3,8)
+  real(dp), save :: EH(1), AH(6,1), AAH(1), BTH(3,1), EHE(2), AHE(6,2), AAHE(2), &
+    BTHE(3,2), ELI(3), ALI(6,3), AALI(3), BTLI(3,3), EBE(4), ABE(6,4), AABE(4), &
+    BTBE(3,4), EB(5), AB(6,5), AAB(5), BTB(3,5), EC(6), AC(6,6), AAC(6), BTC(3,6), &
+    EN(7), AN(6,7), AAN(7), BTN(3,7), EO(8), AO(6,8), AAO(8), BTO(3,8)
 !
 !
-  DIMENSION PBFI(*), PBFIL(*)
+  real(dp) :: PBFI(*), PBFIL(*)
 !
 !
 !     HYDROGEN
@@ -421,11 +411,15 @@ SUBROUTINE ADCBFIT(KNUCZ, PTE, PNE, PE, PA, PAA, &
 !     NOTE THAT 0 IS RETURNED FOR TE < (IONIZATION POTENTIAL / 10).
 !*******************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: knucz
+  real(dp) :: pte, pne
+  integer :: inspc, j, jspc
+  real(dp) :: zirc, zjlev, zlog, zsum, zte, zx
 !
-  DIMENSION PE(KNUCZ), PA(6,KNUCZ), PAA(KNUCZ), PBT(3,KNUCZ)
-  DIMENSION PBFI(1), PBFIL(1)
+  real(dp) :: PE(KNUCZ), PA(6,KNUCZ), PAA(KNUCZ), PBT(3,KNUCZ)
+  real(dp) :: PBFI(1), PBFIL(1)
 !
   ZJLEV = 1.6021E-19
 !
@@ -504,14 +498,18 @@ SUBROUTINE ADCYGR(KNUCZ, PTE, PNE, PYGRI, PYGRL, KFLAG)
 !           = 1 FOR INVALID ELEMENT (NO VALUES ARE RETURNED)
 !******************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: knucz, kflag
+  real(dp) :: pte, pne
+  integer :: ics, j, jbe, jss
+  real(dp) :: a, adcfchi, b, c, chi, d, tev
 !
-  COMMON / COMYGR / EION(10,3), EIONFE(10,3), EIONSC(10,3), &
-            NSS(10,3), RATE(10,3), &
-            CA(3), CB(3), CC(3), CD(3)
+  real(dp), save :: EION(10,3), EIONFE(10,3), EIONSC(10,3), RATE(10,3), CA(3), CB(3), &
+    CC(3), CD(3)
+  integer, save :: NSS(10,3)
 !
-  DIMENSION PYGRI(1), PYGRL(1)
+  real(dp) :: PYGRI(1), PYGRL(1)
 !
   EXTERNAL ADCFCHI
 !

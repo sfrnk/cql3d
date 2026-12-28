@@ -1,11 +1,16 @@
 !
 !
 subroutine eqrhs(neq,t,yv,ydot)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use param_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  implicit none
+  integer :: neq
+  real(dp) :: t
+  real(dp) :: dpsidr, dpsidz, rbval, terp2
 
-  dimension yv(2), ydot(2)
+  real(dp) :: yv(2), ydot(2)
 !..................................................................
 !     This routine is used with O.D.E. solver LSODE. It provides
 !     the r.h.s. of the set of coupled O.D.E.'s .

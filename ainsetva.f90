@@ -1,7 +1,21 @@
 !
 subroutine ainsetva(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  integer kopt !IN
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use freya_m
+  use mpi_m
+  use plot_m
+  use solver_m
+  use trans_m
+  implicit none
+  integer :: i, ib, ii, ikrf, ipresent, it, j, jtm, k, kbsp, kk, krf, ks, kss, l, ll, &
+    lu, lusphave, n_files, ndif_bnumb, ny
+  real(dp) :: t_data
+  integer :: kopt !IN
   !YuP[2024-02-27] added kopt, so that ainsetva is called twice:
   !kopt=1 - verify all vars NOT related to FREYA,
   !kopt=2 - verify vars ONLY related to FREYA.
@@ -10,7 +24,7 @@ subroutine ainsetva(kopt)
   !where the values of frmodp, etc., are defined.
   !This could result in wrong outcome.
   !Now it is called again, after frnfreya, with kopt=2.
-  character*8 eqmirror
+  character(8) :: eqmirror
 
   save
 
@@ -23,12 +37,9 @@ subroutine ainsetva(kopt)
 !       and resets some if necessary.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 !
-  character*6 cdum !local
-  real*8:: nbeams1p(kb),kblspecp(kb)
+  character(6) :: cdum !local
+  real(dp) :: nbeams1p(kb),kblspecp(kb)
 
 !.......................................................................
 !     0. Check for consistency of some parameter settings

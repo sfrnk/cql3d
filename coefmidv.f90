@@ -1,10 +1,17 @@
 !
 !
 subroutine coefmidv(c,nn)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use solver_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: nn
+  integer :: i, j
   save
-  include 'param.h'
-  include 'comm.h'
 
 !..................................................................
 !     This routine redefines the velocity mesh points at the
@@ -13,7 +20,7 @@ subroutine coefmidv(c,nn)
 !     nn=3 means dc)
 !..................................................................
 
-  dimension c(iymax,0:jx) !YuP[2021-03-11] iy-->iymax
+  real(dp) :: c(iymax,0:jx)  !YuP[2021-03-11] iy-->iymax
 
 !..................................................................
 !     special averaging for da and db; accounts for the

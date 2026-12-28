@@ -1,7 +1,17 @@
 !
 !
 subroutine coefmidt(c,nn)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use solver_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: nn
+  integer :: i, j
+  real(dp) :: xx
 
 !..................................................................
 !     This routine redefines the theta coefficients at the half
@@ -9,10 +19,7 @@ subroutine coefmidt(c,nn)
 !     nn=3 means df.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  dimension c(0:iymax,jx) !YuP[2021-03-12] iy-->iymax
+  real(dp) :: c(0:iymax,jx)  !YuP[2021-03-12] iy-->iymax
 
 !.......................................................................
 

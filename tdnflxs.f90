@@ -2,14 +2,17 @@
 !
 !
 subroutine tdnflxs(ll)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  implicit none
+  integer :: ll
+  integer :: iyy
   save
 !.......................................................................
 !     This routine is used when the code jumps from calculations on
 !     one flux surface to another. It sets a few mesh and time variables
 !.......................................................................
-  include 'param.h'
-  include 'comm.h'
 !
 
 !..................................................................

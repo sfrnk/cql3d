@@ -8,21 +8,16 @@
 !     diagnostic routines.
 !..................................................................
 
-parameter(idima=2000)
-!
-common/sge/ &
-  nelt
-
-common/v2ge/ &
-  avar(idima), &
-  ia(idima), &
-  ja(idima)
-
-
 !..................................................................
 !     Define some integration coefficients.
 !..................................................................
 
+
+real(dp), external :: cvmgt, bsu, bsl
+real(dp) :: qz, ry, cl, r2y, dithta, f1j, f2j, f1i, f2i, alpx, betx, gamx, cdf, delx, &
+  alpy, bety, gamy, dely, hfu, xmm, x0m, xpm, xm0, x00, xp0, xmp, x0p, xpp, tmm, tm0, &
+  tmp, t0m, t00, t0p, tpm, tp0, tpp, tum, tu0, tup, fpj, fpjp, fpj0, fpip, fpi0, fpi, &
+  hfi
 
 qz(j)=1./cint2(j)
 ry(i,j)=dx(j)*twopi/(cynt2(i,l_)*cint2(j))

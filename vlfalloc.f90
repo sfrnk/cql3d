@@ -1,10 +1,15 @@
 !
 !
 subroutine vlfalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  complex*16 czero
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: istat, lni, lniylz, lnj, lnjj, lnurfdum
+  complex(dp) :: czero
 !dir$ nobounds
 
 !..................................................................

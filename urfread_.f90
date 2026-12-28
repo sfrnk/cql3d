@@ -1,9 +1,17 @@
 !
 !
 subroutine urfread_(krf,i_)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: krf, i_
+  integer :: iformat1, iformat2, io1, io2, iray, is, nr
+  real(dp) :: sbsign
 
 
 !..................................................................
@@ -382,12 +390,16 @@ end
 !=======================================================================
 !=======================================================================
 subroutine urfread_i(krf,i_)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use mesh_m
+  use surf_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: krf, i_
+  integer :: iformat1, iformat2, io1, io2, iray, is, istat, nrayelti
 
   ! working array for dummy read
-  real*8, allocatable, dimension(:) :: urfwk
+  real(dp), allocatable, dimension(:) :: urfwk
 
 !===> YuP 101122: A simplified version of urfread_ above.
 !     Called by urfsetup

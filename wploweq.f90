@@ -1,16 +1,23 @@
 !
 !
 subroutine wploweq
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, l
+  real(dp) :: zmaxtot
 
 !.......................................................................
 !     Determine equilibrium quatities in the lower half cross-section
 !     assuming an up/down symmetric flux surface. The total mesh
 !     points is lsmax, thus the mesh point at theta_pol=pi is lsmax/2+1
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !l    1. Copy values of top half flux-surface onto lower half

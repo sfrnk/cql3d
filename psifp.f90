@@ -1,6 +1,14 @@
 
-real*8 function psifp(xz)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function psifp(xz)
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: xz
+  real(dp) :: gsexm, gsexp, gszxm, gszxp, psif, psifpy
   save
 !-------------------------------------------------------------------
 !
@@ -14,8 +22,6 @@ real*8 function psifp(xz)
 !       will be negative for xz>es_bmax(lr_).
 !
 !-------------------------------------------------------------------
-  include 'param.h'
-  include 'comm.h'
 
   itab(1)=0
   itab(2)=1

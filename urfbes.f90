@@ -2,7 +2,15 @@
 !
 !
 subroutine urfbes
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iray, is, istat, k, kmax, kmin, krf, ncalc, nhabs, nharmx
+  real(dp) :: arg, bvalmin, em, emax, emin, wcemin, xkp
   save
 
 !..................................................................
@@ -12,11 +20,8 @@ subroutine urfbes
 !     table limits. If so, table is augmented.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  pointer besl
-  dimension besl(:) ! Now it's a local working array
+  real(dp), pointer :: besl(:)
+  ! Now it's a local working array
 
   nharmx = 1
   do krf=1,mrfn

@@ -1,7 +1,20 @@
 !
 !
 subroutine micxinil
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use fpcoef_m
+  use solver_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, iif, iii, iitl, iitu, iiy, iiyh, ilcqlp, ill, ilundsc, ilzhfs, iq, &
+    iupdown, j, k, l, lll, lss, m
+  real(dp) :: fac, one6, psiinv, su, zt
   save
 !..................................................................
 !     This routine computes various constants and constant arrays.
@@ -10,9 +23,6 @@ subroutine micxinil
 !     orbits. Many are used in the routines used to compute the
 !     collisional coefficients, cfp*****
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !..................................................................
 !     Define the relativistic correction gamma and related functions

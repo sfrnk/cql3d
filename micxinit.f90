@@ -1,7 +1,24 @@
 !
 !
 subroutine micxinit
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  use solver_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, ilower, ilzhfs, inew, iotalim, itx, iupper, iy1, iyh1, j, &
+    j_thermal, jflh, jflwr, jj, jmdl1, k, ksingul, l, ll, ntot
+  real(dp) :: dypi, dyy, hm, htfg, hu, hx, hxfg, pctg, ram, sa, sb, taper, vth_l, xpi, &
+    zdy, zt
   save
 
 !..................................................................
@@ -16,9 +33,6 @@ subroutine micxinit
 !     It also defines related mesh quantities such as sinn, coss, dy,..
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 !.......................................................................
 
 

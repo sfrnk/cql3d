@@ -2,7 +2,18 @@
 !
 !
 subroutine tdtscinp
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  implicit none
+  integer :: i, imaxx, iminn, iplim, is, ismax, isym, it, j, jmax, jmin, kcycle, kr1, &
+    kr2, kz1, kz2, l, nn
+  real(dp) :: drr, dss, dthetap, dzz, f1, f2, psep, psep1, raxis, rval, s, thetap, &
+    times, val, xsep, xsep1, zaxis, zsep, zsep1, zval
 
 !..................................................................
 !     This routine reads in input from the TSC code output file
@@ -13,12 +24,8 @@ subroutine tdtscinp
 !     files - the code will CREATE an eqdsk file later.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  common /tsc1/ psimago,psilimo
-  parameter (nra=33,nza=65)
-  dimension epsinew(nra,nza),ernew(nra),eznew(nza)
+  integer, parameter :: nra = 33, nza = 65
+  real(dp) :: epsinew(nra,nza),ernew(nra),eznew(nza)
 
 !..................................................................
 !     Open the TSC output file

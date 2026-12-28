@@ -1,7 +1,17 @@
 !
 !
 subroutine urffflx
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: i, icount_outside_er, icount_outside_ez, icount_outside_lim, iray, is, &
+    krf, l, luf
+  real(dp) :: apsi, rray, terp2, zray
   save
 !
 !..................................................................
@@ -19,10 +29,6 @@ subroutine urffflx
 !     NOTE: psivalm(l) demarks the outer edge of the flux volume associated
 !      with flux surface l (vol(l)).
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-
 
   do l=1,lrzmax
     tr2(l)=psimag-psivalm(l)

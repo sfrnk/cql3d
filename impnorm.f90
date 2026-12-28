@@ -1,13 +1,17 @@
 !
 !
 subroutine impnorm(xnorm,a,rhs,nn)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: nn
+  real(dp) :: xnorm, rhs
+  integer :: i
 
 !..................................................................
 !     This routine normalizes the matrix a so that the maximum
 !     coefficient for each equation is of order 1.
 !..................................................................
-  dimension a(nn)
+  real(dp) :: a(nn)
 
   xnorm=0.d0
   do i=1,nn

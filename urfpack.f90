@@ -1,5 +1,19 @@
 subroutine urfpack
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use urf_m
+  implicit none
+  integer :: icount_outside_er, icount_outside_ez, ii1, ilwjx, iray, is, iupjx, j, &
+    jmax, jmin, k, krf, l, ll, locatn, luf, nray0
+  real(dp) :: bcnst, omn, omn2, omomn, r1mn12, r1mn22, rad1, rad2, rnpar1, rnpar2, &
+    rray, signn, signom, thetapol, upar01, upar02, upar11, upar12, upar21, upar22, &
+    uperpstr, uu01, uu02, vl, vparu, vres1, vres2, vu, wx, zray
   save
 
 !.......................................................................
@@ -9,8 +23,6 @@ subroutine urfpack
 !     and stored in this routine.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
   data nray0 /1/
 
 !.......................................................................

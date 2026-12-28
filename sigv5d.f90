@@ -1,7 +1,19 @@
 !
 !
 subroutine sigv5d
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use sigma_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iq, j, jv1, jv2, k, kk, knumb, l, l1, mmx1
+  real(dp) :: bn1, bn2, flklk, sum
 !
 !.......................................................................
 !     Called for each flux surface.
@@ -21,11 +33,8 @@ subroutine sigv5d
 !BH110330:  Legendre poly expansion different from mx, similar
 !BH110330:  to SXR case.
 
-  include 'param.h'
-  include 'comm.h'
-  real*8, allocatable :: fla(:,:),flb(:,:),cfb(:,:),cfull(:,:), &
+  real(dp), allocatable :: fla(:,:),flb(:,:),cfb(:,:),cfull(:,:), &
     suml(:)
-!MPIINSERT_INCLUDE
 
   !YuP[06-2016] Moved outside of if[] below.
   !Both arrays should be initialized to 0.

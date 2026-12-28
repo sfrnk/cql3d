@@ -1,7 +1,16 @@
 !
 !
 subroutine tdtoarad
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, m, numsrce
+  real(dp) :: phot
 
 !     Storing values on whole mesh lrzmax and equilibrium quantities
 !     recall:
@@ -9,8 +18,6 @@ subroutine tdtoarad
 !     l_      : spatial variable index
 !     lmdpln_ : midplane at l_=lmdpln_
 !
-  include 'param.h'
-  include 'comm.h'
 
 
 !..................................................................

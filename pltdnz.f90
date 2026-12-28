@@ -1,19 +1,27 @@
 !
 !
 subroutine pltdnz
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: k, kmax, kmin, l, ny
+  real(dp) :: fmax, fmin, fu, xu, xv
 !
 !     plot the density as a function of poloidal angle for a given
 !     set of energy ranges.
 !
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RTAM1(lz),RTAM2(lz) !YuP[2021-04] lza-->lz
-  REAL*4 RPGMIN,RPGMAX
-  REAL*4 RILIN,PGCOORD
+  real(sp) :: RTAM1(lz),RTAM2(lz) !YuP[2021-04] lza-->lz
+  real(sp) :: RPGMIN,RPGMAX
+  real(sp) :: RILIN,PGCOORD
 
-  REAL*4 :: R40=0.,R4P2=.2,R4P8=.8,R4P45=.45,R4P95=.95
+  real(sp) :: R40=0.,R4P2=.2,R4P8=.8,R4P45=.45,R4P95=.95
 
   CALL PGSAVE
 

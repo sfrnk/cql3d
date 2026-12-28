@@ -1,7 +1,19 @@
 !
 !
 subroutine tdtrchk
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use source_m
+  use trans_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, i_, i_d, i_e, id, ie, ilr, ilrm1, j, k, l
+  real(dp) :: error, sumleft, sumright
 
 !..............................................................
 !     This routine checks the accuracy of the radial time advancement
@@ -10,11 +22,6 @@ subroutine tdtrchk
 !     sumright) are also computed. Errors should be near round-off.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  character*8 nobind
-  common/nob/ nobind
   include 'trans.h'
   if (iactst == "disabled") return
   call bcast(fxsp,zero,iyjx2*ngen*lrors)

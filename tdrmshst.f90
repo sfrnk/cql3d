@@ -2,7 +2,21 @@
 !
 !
 subroutine tdrmshst
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: ilr, l, ll, lm
+  real(dp) :: beamengy, btor_l, btor_lm, btor_r, curr_edge_roa, currxjtot, drfac_l, &
+    drfac_lm, epsicon_, fmu, gamaset1, rbpol0, rmn, rrr, rstart, terp2, tpisr0, vx, &
+    zstart
 !..................................................................
 !     This routine initializes the radial meshes and integration
 !     coefficients, based on rya() values.
@@ -15,17 +29,13 @@ subroutine tdrmshst
 !
 !..................................................................
   save
-  include 'param.h'
-  integer itlrza
-  parameter(itlrza=3*lrza+1)
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  integer, parameter :: itlrza = 3*lrza+1
 
-  dimension d2equ(lrza),d2areamd(lrza),d2volmid(lrza),worka(lrza)
-  dimension d2volcon(lrza)
-  dimension workk(itlrza), wk(lrzmax)
+  real(dp) :: d2equ(lrza),d2areamd(lrza),d2volmid(lrza),worka(lrza)
+  real(dp) :: d2volcon(lrza)
+  real(dp) :: workk(itlrza), wk(lrzmax)
 
-  character*8 ifirst
+  character(8) :: ifirst
   data ifirst /"first"/
 
 

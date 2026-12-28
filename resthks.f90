@@ -2,7 +2,15 @@
 !
 subroutine resthks(kl_,klr_,klmdpln,preshin,preskim,pressau1, &
   pressau2)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: kl_, klr_, klmdpln
+  real(dp) :: preshin, preskim, pressau1, pressau2
+  real(dp) :: za33, zb33, zc33, zfcol, zftraph, zftrapk, zg, zk033, znzeff, zzef
 !     ------------------------------------------------------------------
 !
 !     Compute resistivity ratios (to Spitzer Z=1 value), xxxBH,010807
@@ -34,8 +42,6 @@ subroutine resthks(kl_,klr_,klmdpln,preshin,preskim,pressau1, &
 !     Assume restcon called just before, i.e. xconn corresponds to kl_
 !
   save
-  include 'param.h'
-  include 'comm.h'
 !.......................................................................
 !     N(Zeff) from Spitzer such that N(1,2,4,16,inf)=
 !                                               1.,0.85,0.74,0.63,0.58

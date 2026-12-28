@@ -1,9 +1,14 @@
 !
 !
 subroutine urfwr0c(x,nrayelt,nray,nrayelts)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  complex*16 x,c16i
-  dimension x(nrayelts,*),nrayelt(*)
+  use param_m, only: dp
+  implicit none
+  integer :: nray, nrayelts
+  integer :: iray, is
+  real(dp) :: deps, z16i, z16r, zero
+  complex(dp) :: c16i
+  complex(dp) :: x(nrayelts,*)
+  integer :: nrayelt(*)
 !....................................................................
 !     For formatted o/p purposes, values of abs(x) .lt. 1.e-300
 !     are set equal to 0. (Actually, .gt.1.e-999 OK for format,

@@ -1,7 +1,25 @@
 !
 !
 subroutine diagimpd(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use solver_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j, j0, jj, jmax, jmin, jmin_nosource, lefct, lfct
+  real(dp) :: eline, eline0, eline1, f011, fadd, ffac, ffmax, ffmin, fmax, fmin, gfi, &
+    s, sden, source_j, xline, xline0, xline1, xmidp, xmidp0, xmidp1
 !..................................................................
 
 !     This routine computes the density gain (loss) due to particle
@@ -37,12 +55,9 @@ subroutine diagimpd(k)
 !..................................................................
 
 
-  include 'param.h'
-  include 'comm.h'
-
   include 'advnce.h'
 
-  dimension lefcti(12) ! local working array-index
+  integer :: lefcti(12)  ! local working array-index
 !..................................................................
 !     Call routine to scale distribution if desired.
 !..................................................................

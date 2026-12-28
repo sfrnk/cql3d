@@ -1,7 +1,17 @@
 !
 !
 subroutine micgmbnd(xlbmd2)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: xlbmd2
+  integer :: l
+  real(dp) :: ab, alph, delmu, hh, psi1, psi2, psif, ul, umns, umx2, upls, ustar, &
+    ustar2, uumns, uupls, uz
 
 !......................................................................
 !     This routine computes the pass/trapped boundary volume element.
@@ -11,8 +21,6 @@ subroutine micgmbnd(xlbmd2)
 !......................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 
   uupls=((y(itl-1,l_)+y(itl,l_))*.5)
   uumns=((y(itl,l_)+y(itl+1,l_))*.5)

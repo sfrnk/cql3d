@@ -1,7 +1,12 @@
 !
 !
-real*8 function sigfn(ec,kn)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function sigfn(ec,kn)
+  use param_m, only: dp
+  implicit none
+  integer :: kn
+  real(dp) :: ec
+  real(dp) :: a0, a1, a2, a3, a4, a5, a6, denom, elog, enum, eqs, one, s, siglog, &
+    small, zero
   save
 !---------------------------------------------------------------------
 !    This routine computes  reaction cross sections.
@@ -14,7 +19,7 @@ real*8 function sigfn(ec,kn)
 !---------------------------------------------------------------------
 
 
-  dimension a(5,4),b(4,4),erange(2,4),bg(4)
+  real(dp) :: a(5,4),b(4,4),erange(2,4),bg(4)
   data    a/6.927e4,7.454e8,2.050e6,5.2002e4,0.0, &
           5.7501e6,2.5226e3,4.5566e1,0.,0., &
           5.5576e4, 2.1054e2,-3.2638e-2,1.4987e-6,1.8181e-10, &

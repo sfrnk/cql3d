@@ -1,7 +1,21 @@
 !
 !
 subroutine diagscal(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j, jj
+  real(dp) :: fmin, gn, ratio1, runden, sden, sden1, sden_new, swwtemp, temp_ad, thta
 
 !..................................................................
 !     This routine scales the distribution function to maintain
@@ -10,9 +24,6 @@ subroutine diagscal(k)
 !     conservative differencing at v=0 and scaling of density).
 !yup140806: Prior, it was only enabled for lbdry(k)="scale".
 !..................................................................
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
   ratio(k,lr_)=1.
 !yup+bh140806: Enable new "consscal" option

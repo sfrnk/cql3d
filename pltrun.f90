@@ -2,23 +2,33 @@
 !  and to avoid plots with near-zero values.
 !
 subroutine pltrun
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  dimension yg(nonch),xg(nonch)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: iounit, iskip, j, kmax, kmin, ll, nframep, ns, nt, ntm
+  real(dp) :: dgts, g1, rr, yg2, ymax, ymin
+  real(dp) :: yg(nonch),xg(nonch)
 
 !     PGPLOT REAL Variables:
-  REAL*4 RPG1,RPG2
-  REAL*4 RNONCHA1(nonch),RNONCHA2(nonch)
-  REAL*4 RBOUND
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P5=.5,R4MP1=-.1,R40=0.
-  REAL*4 :: R4P6=.6,R4P9=.9,R46=6.,R47=7.,R4P65=.65
+  real(sp) :: RPG1,RPG2
+  real(sp) :: RNONCHA1(nonch),RNONCHA2(nonch)
+  real(sp) :: RBOUND
+  real(sp) :: R4P2=.2,R4P8=.8,R4P5=.5,R4MP1=-.1,R40=0.
+  real(sp) :: R4P6=.6,R4P9=.9,R46=6.,R47=7.,R4P65=.65
 
 !-----------------
 !   This subroutine writes and plots runaway population and current
 !------------------
-
-!MPIINSERT_INCLUDE
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 ! make plots on mpirank.eq.0 only

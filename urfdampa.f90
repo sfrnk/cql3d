@@ -1,7 +1,15 @@
 !
 !
 subroutine urfdampa(krf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: krf
+  integer :: iray, is, nray0
+  real(dp) :: slngth
 
 !..................................................................
 !     This routine computes the collisional or additional linear
@@ -10,10 +18,7 @@ subroutine urfdampa(krf)
 !     It only needs to be done once.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  character*8 ifirst
+  character(8) :: ifirst
   save ifirst,nray0
   data ifirst/"first"/
   data nray0 /1/

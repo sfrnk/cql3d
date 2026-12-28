@@ -6,6 +6,7 @@
 !     !SF[2026-12-27]
 !
 subroutine blasinit
+  implicit none
 !     Called once, at the start. Nothing to set. Use a library without
 !     threads: the work is distributed with MPI.
   return

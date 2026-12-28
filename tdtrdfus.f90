@@ -1,7 +1,22 @@
 !
 !
 subroutine tdtrdfus ! CQL3D only (not CQLP)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, icnst, ii, ilr, j, jkev, k, l, luf
+  real(dp) :: difusr1, eighty, rdefr, rooteps, rshape, rshape1, rsum, tdtrrshape, &
+    tdtrrshape1, vth_cnst
 
 !..............................................................
 !     This routine computes the radial diffusion coefficients as
@@ -21,10 +36,7 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
 !    (Also, d_r advection is subsequently added.)
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  dimension drshape(0:lrz), rhotr(0:lrz)
+  real(dp) :: drshape(0:lrz), rhotr(0:lrz)
 
   if (transp == "disabled") return
 
@@ -190,8 +202,16 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
 end subroutine tdtrdfus
 !
 !
-real*8 function tdtrrshape(lr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function tdtrrshape(lr)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: lr
+  integer :: kk
 
 !.......................................................................
 !     This routine computes additional radial shape function for
@@ -200,8 +220,6 @@ real*8 function tdtrrshape(lr)
 !     throught the namelist variable difus_rshape(1:7).
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
 !
   if (lr == 0) then
 
@@ -242,8 +260,15 @@ real*8 function tdtrrshape(lr)
 end function tdtrrshape
 !
 !
-real*8 function tdtrrshape1(lr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function tdtrrshape1(lr)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: lr
+  real(dp) :: ravg
 
 !.......................................................................
 !     This routine computes a radial shape function for
@@ -252,8 +277,6 @@ real*8 function tdtrrshape1(lr)
 !     throught the namelist variable difus_rshape(1:7).
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
 !
   if (lr == 0) then
 
@@ -292,7 +315,19 @@ end function tdtrrshape1
 !
 !
 subroutine tdtrvshape(k,l)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, l
+  integer :: i, j, lr
+  real(dp) :: coll, coll_cutoff, coll_freq, gamm, vel, vpar, vprp
 
 !.......................................................................
 !     This routine computes a velocity-space shape function
@@ -307,10 +342,7 @@ subroutine tdtrvshape(k,l)
 !     velocity vth(k,1), with value 1.0 at the thermal vel.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  real*8 l_autocorr,lambda_mfp
+  real(dp) :: l_autocorr,lambda_mfp
 
   lr=lrindx(l)
   l_autocorr=pi*qsafety(lr)*radmaj
@@ -342,8 +374,17 @@ end subroutine tdtrvshape
 
 !
 !
-real*8 function coll_freq(vel,k,lr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function coll_freq(vel,k,lr)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, lr
+  real(dp) :: vel
+  real(dp) :: coll_freq1, coll_freq2, energyev, fmu, fnu_perp1, fnu_perp2, tempev
 
 !.......................................................................
 !     This routine computes
@@ -355,10 +396,7 @@ real*8 function coll_freq(vel,k,lr)
 !     generally for velocites much less that vth.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  real*8 lnlambda
+  real(dp) :: lnlambda
 
 !     Approx. electron or ion collision freq from NRL
 !     perp. deflection time
@@ -409,7 +447,10 @@ real*8 function coll_freq(vel,k,lr)
 end function coll_freq
 
 subroutine ryaintorz(npts_in,oldx,oldf,npts,ynewx,ynewf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  implicit none
+  integer :: npts_in, npts
+  integer :: jj, ll
 
 !.......................................................................
 !     This routine interpolates difin vector in oldx, given in ryain
@@ -421,10 +462,9 @@ subroutine ryaintorz(npts_in,oldx,oldf,npts,ynewx,ynewf)
 !     At this stage uses linear interpolation
 !.......................................................................
 
-  include 'param.h'
-  parameter (nwka=3*lrza+1)
-  dimension work(nwka),oldx(1),oldf(1),ynewx(1),ynewf(1),i1p(2), &
-    secondd(lrza),itab(3),tab(3)
+  integer, parameter :: nwka = 3*lrza+1
+  real(dp) :: work(nwka), oldx(1), oldf(1), ynewx(1), ynewf(1), secondd(lrza), tab(3)
+  integer :: i1p(2), itab(3)
 
   do jj = 1,npts_in-1
     do ll = 0,npts
@@ -441,7 +481,20 @@ end subroutine ryaintorz
 
 
 subroutine diffus_io(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: kopt
+  integer :: i, istat, iy_file, iymx, j, jx_file, k, l, length_char, ll, lrz_file, &
+    n_d_rr_file, ncvdef2, nwkpack
   save
 
 !.......................................................................
@@ -454,22 +507,19 @@ subroutine diffus_io(kopt)
 !     kopt=4:  read d_rr,d_r
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
   include 'netcdf.inc'
-!MPIINSERT_INCLUDE
 
 ! --- some stuff for netCDF file ---
-  integer ncid,vid,istatus
-  integer xdim,ydim,rdim,r0dim,gdim
-  integer char64dim
-  character*128 name,ltitle
+  integer :: ncid,vid,istatus
+  integer :: xdim,ydim,rdim,r0dim,gdim
+  integer :: char64dim
+  character(128) :: name,ltitle
 
-  integer dims(3),count1(3),start1(3)  !for ngen=1 case
-  integer dimsg(4),countg(4),startg(4)  !for ngen.gt.1 case
-  integer y_dims(2),y_count(2)
+  integer :: dims(3),count1(3),start1(3)  !for ngen=1 case
+  integer :: dimsg(4),countg(4),startg(4)  !for ngen.gt.1 case
+  integer :: y_dims(2),y_count(2)
 
-  real*8, allocatable :: wkpack(:) ! local working array for pack21
+  real(dp), allocatable :: wkpack(:) ! local working array for pack21
 
   data start1/1,1,1/
   data startg/1,1,1,1/
@@ -972,10 +1022,15 @@ subroutine diffus_io(kopt)
 end subroutine diffus_io
 !
 !
-real*8 function difus_io_scale(k,iopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+real(dp) function difus_io_scale(k,iopt)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, iopt
+  integer :: itme, itme1, jtm
 
 !......................................................................
 !     Returns t-dependent scale factor for radial diffusion drr

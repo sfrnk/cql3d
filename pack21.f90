@@ -1,7 +1,10 @@
 !
 !
 subroutine pack21(a,ibot,itop,jbot,jtop,b,iy,jx)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ibot, itop, jbot, jtop, iy, jx
+  integer :: i1, j
 
 !.......................................................................
 !     It sometimes becomes necessary to take a
@@ -13,8 +16,8 @@ subroutine pack21(a,ibot,itop,jbot,jtop,b,iy,jx)
 !.......................................................................
 
   save
-  dimension a(ibot:itop,jbot:jtop)
-  dimension b(iy*jx)
+  real(dp) :: a(ibot:itop,jbot:jtop)
+  real(dp) :: b(iy*jx)
   b=0.d0
   do j=1,jx
     i1=(j-1)*iy+1
@@ -25,7 +28,10 @@ end
 !
 !
 subroutine unpack21(a,ibot,itop,jbot,jtop,b,iy,jx)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ibot, itop, jbot, jtop, iy, jx
+  integer :: i1, j
 
 !.......................................................................
 !     This is the inverse of subroutine pack21.
@@ -38,8 +44,8 @@ subroutine unpack21(a,ibot,itop,jbot,jtop,b,iy,jx)
 !.......................................................................
 
   save
-  dimension a(ibot:itop,jbot:jtop)
-  dimension b(iy*jx)
+  real(dp) :: a(ibot:itop,jbot:jtop)
+  real(dp) :: b(iy*jx)
   a=0.d0 !YuP[2019-06-08]was call bcast(a,zero,(itop-ibot+1)*(jtop-jbot+1))
   do j=1,jx
     i1=(j-1)*iy+1
@@ -50,7 +56,9 @@ end
 !
 !
 subroutine ipack21(ia,ibot,itop,jbot,jtop,ib,iy,jx)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  implicit none
+  integer :: ibot, itop, jbot, jtop, iy, jx
+  integer :: i, i1, j
 
 !.......................................................................
 !     It sometimes becomes necessary to take a
@@ -64,8 +72,8 @@ subroutine ipack21(ia,ibot,itop,jbot,jtop,ib,iy,jx)
 !.......................................................................
 
   save
-  dimension ia(ibot:itop,jbot:jtop)
-  dimension ib(iy*jx)
+  integer :: ia(ibot:itop,jbot:jtop)
+  integer :: ib(iy*jx)
   do j=1,jx
     i1=(j-1)*iy+1
     do i=0,iy-1

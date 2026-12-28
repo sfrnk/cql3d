@@ -12,12 +12,13 @@ subroutine bscs(eng,ne,te,zeff,stopcs)
 ! Version 1.0, NPA mod
 ! BH100423:  Problem a low temperature.  NEED TO REPLACE.
 !......................................................
-  IMPLICIT NONE
-  REAL*8,INTENT(IN)::eng,ne,te,zeff
-  REAL*8,INTENT(OUT)::stopcs
-  REAL*8,DIMENSION(3,3,3)::a,b
-  REAL*8::si,sz,i1,j1,k1,ne2,no
-  INTEGER::i,j,k
+  use param_m, only: dp
+  implicit none
+  real(dp),INTENT(IN) :: eng,ne,te,zeff
+  real(dp),INTENT(OUT) :: stopcs
+  real(dp),DIMENSION(3,3,3) :: a,b
+  real(dp) :: si,sz,i1,j1,k1,ne2,no
+  integer :: i,j,k
   no=1.0e13  !constant in fit
   ne2=ne/no !divide by no
 

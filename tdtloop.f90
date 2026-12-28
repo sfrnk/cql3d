@@ -1,21 +1,22 @@
 !
 !
 subroutine tdtloop
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, itloop
   save
 
 !..................................................................
 !     Determines whether or not it is time to halt execution.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'name.h'
-!MPIINSERT_INCLUDE
-
-  character cptline*80
-  integer getpid
-  real :: cputime
+  character(80) :: cptline
+  integer :: getpid
+  real(dp) :: cputime
 
   if (n >= nstop) go to 20 ! Finished; Finalize and Stop program.
   go to 30 ! Not finished yet; Proceed to return/end, next time step

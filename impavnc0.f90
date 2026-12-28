@@ -1,7 +1,30 @@
 !
 !
 subroutine impavnc0(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use mpi_m
+  use solver_m
+  use timers_m
+  use trans_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: kopt
+  integer :: i, i1, i2, ibandpieq, ibandto, icntsww, icoeff, icoeff_est, &
+    icoeff_est_tot, icon, icount, icount_ampf, idist_itl, idist_itu, idistl, idistr, &
+    ieq, ieq_tot, ieqp, ierr, ierr_csr, ifirst_lr, ihalf, iii, ilast_lr, inbrhs, &
+    indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, inr, iout, ipassbnd, &
+    istat, iunit, j, jcont, k, kku, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
+    maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
+    neq, nvar
+  real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, xnorm, &
+    z00, zrhsj1
 
 !.................................................................
 !     Impose unicity point at u=0 as boundary condition
@@ -17,41 +40,38 @@ subroutine impavnc0(kopt)
 !     Calc h and g functions for iterative Amp-Far eqn solve
 !.................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
   include 'advnce.h'
 
-!MPIINSERT_INCLUDE
-
 !BH080303    Using f95 intrinsic subroutine, cpu_time
-  real*4 tm1,tm(2)    !Dclrtns for lf95 ETIME(). See man etime.
+  real(sp) :: tm1,tm(2)    !Dclrtns for lf95 ETIME(). See man etime.
 
-  character*8 alloc, factor, dalloc
-  dimension zavarj1(iymax+4),ijaj1(iymax+4)
+  character(8) :: alloc, factor, dalloc
+  real(dp) :: zavarj1(iymax+4)
+  integer :: ijaj1(iymax+4)
   !YuP[2021-03-11] Changed iy-->iymax in declarations
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
-  dimension  zmatcont(12), janelt(12)
-  character*1 transpose
+  real(dp) :: zmatcont(12)
+  integer :: janelt(12)
+  character(1) :: transpose
 
 !     Sparse matrix by rows, for lu_method="umfpack" !SF[2026-12-27]
   integer, allocatable, save :: ialu(:),jalu(:)
-  real*8, allocatable, save :: aalu(:)
+  real(dp), allocatable, save :: aalu(:)
 !     smeth: soln_method, but "direct" with precond="lu", which sets up
 !     the matrix as for the direct solver. lprlu: precond="lu" is used.
 !     lall3d: same, for all surfaces together. !SF[2026-12-27]
-  logical lsparse,lprlu,lall3d
-  character*8 smeth
+  logical :: lsparse,lprlu,lall3d
+  character(8) :: smeth
 
 !.................................................................
 !     matrix declared as pointer
 !     need inewjmax in common to use with pointer
 !.................................................................
-  integer ipivot(iymax*jx) ! output of subr.dgbtrf(). No need to save.
-  real*8,dimension(:,:),allocatable :: abd !(md1abd,inewjx) md1abd=3*(iymax+3)+1
-  real*8 ampfda(0:iymax,jx),ampfdd(0:iymax,jx)
+  integer :: ipivot(iymax*jx) ! output of subr.dgbtrf(). No need to save.
+  real(dp),dimension(:,:),allocatable :: abd !(md1abd,inewjx) md1abd=3*(iymax+3)+1
+  real(dp) :: ampfda(0:iymax,jx),ampfdd(0:iymax,jx)
 
-  integer icount_imp   !Counter for calls to impavnc0
+  integer :: icount_imp   !Counter for calls to impavnc0
   data icount_imp/0/
   save inewmax, mlmax, mumax, icount_imp, icoeff, ieq, &
        ieq_tot, icoeff_est, icoeff_est_tot
@@ -252,7 +272,7 @@ subroutine impavnc0(kopt)
 !     Allocate it3d related storage [No-op for soln_method='direct']
 
   if(smeth /= 'direct') then
-    if(ASSOCIATED(rhs0)) then  !-YuP  New logic for allocation
+    if(allocated(rhs0)) then  !-YuP  New logic for allocation
       ! rhs0 and other arrays are already allocated => do nothing
     else ! Not allocated yet
       call it3dalloc
@@ -2190,16 +2210,21 @@ end subroutine impavnc0
 
 
 subroutine impvec(iway,k,ll,vec)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use param_m, only: dp
+  implicit none
+  integer :: iway, k, ll
+  integer :: i, i1, icntsww, ihalf, ii, ipassbnd, j, jstart
 !     Copy between f(,,k,ll) and the vector of unknowns for surface ll,
 !     vec(1:inewjx_(ll)), in the order used in impavnc0.
 !     iway=1: f to vec
 !     iway=2: vec to f, also for the mirror points of trapped particles
 !             (not at j=1 for lbdry="fixed", where f does not change)
 !     !SF[2026-12-27] Was in impavnc0.
-  include 'param.h'
-  include 'comm.h'
-  real*8 vec(*)
+  real(dp) :: vec(*)
 
   jstart=1
   if (iway == 2 .and. lbdry(k) == "fixed") jstart=2
@@ -2252,14 +2277,15 @@ end
 
 
 subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)
+  use param_m, only: dp
   implicit none
 !     Append row ieq, with nvar coefficients coef in columns jcol, to
 !     the sparse matrix. Rows come in order. The columns are sorted.
 !     If a column is given twice, the last coefficient is used, as in
 !     the band storage. Columns are counted from 0 in jalu.
 !     !SF[2026-12-27]
-  integer ieq,nvar,jcol(nvar),ialu(*),jalu(*),jv,k,k0,k1
-  real*8 coef(nvar),aalu(*)
+  integer :: ieq,nvar,jcol(nvar),ialu(*),jalu(*),jv,k,k0,k1
+  real(dp) :: coef(nvar),aalu(*)
   k0=ialu(ieq)
   k1=k0
   do jv=1,nvar
@@ -2287,10 +2313,22 @@ end
 
 !=======================================================================
 !=======================================================================
-real*8 function z00(i,j,k)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+real(dp) function z00(i,j,k)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, k
+  integer :: iboot
+  real(dp) :: t00l_, t00u_, t0ml_, t0mu_, t0pl_, t0pu_, z00f, z00itl, z00itl1, &
+    z00itu1, z00t
   include 'advnce.h'
 
 !      CONTAINS     PG90 at GA couldn't accept this construct,

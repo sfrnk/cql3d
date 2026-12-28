@@ -2,18 +2,26 @@
 !
 !
 subroutine pltelec
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use source_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: kmax, kmin, l
+  real(dp) :: b, fmax, fmin
   save
 !
 !mnt  this routine plots electron density as a function of poloidal angl
 !
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RTAM1(lz),RTAM2(lz) !YuP[2021-04] lza-->lz
-  REAL*4 RPGMIN,RPGMAX
-  REAL*4 RILIN
-  REAL*4 :: R40=0.,R4P2=.2,R4P8=.8,R4P45=.45,R4P95=.95
+  real(sp) :: RTAM1(lz),RTAM2(lz) !YuP[2021-04] lza-->lz
+  real(sp) :: RPGMIN,RPGMAX
+  real(sp) :: RILIN
+  real(sp) :: R40=0.,R4P2=.2,R4P8=.8,R4P45=.45,R4P95=.95
 
   if (noplots == "enabled1") return
   call aminmx(densz(1,ngen+1,negyrg,lr_),1,lz,1,fmin,fmax,kmin,kmax)

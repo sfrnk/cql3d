@@ -1,35 +1,52 @@
 !
 !
 subroutine tdpltmne
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use sigma_m
+  use solver_m
+  use source_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: i, ilr, ilsmx, j, k, kke, kki, kmax, kmin, l, ll, lrzevn, lsig, n1, n2, &
+    n3, n4
+  real(dp) :: dens0, dfrange, dgts, em33, emax, emin, fmax, fmax1, fmin, fmin1, t1, &
+    t2, t3, t4
   save
 !
 !     This routine plots out data as a function of r/a.
 !     (Also a time-dependent plot of fusion rate.)
 !
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  dimension trilr(lrza),tr1s(lrorsa),tr2s(lrorsa)
+  real(dp) :: trilr(lrza),tr1s(lrorsa),tr2s(lrorsa)
 !     real*4 variables (and function rbound) for pgplot:
-  REAL*4 RPG1,RPG2, RPGmin, RPGmax
-  REAL*4 RLRZAP1(0:LRZA),RLRZAP11(0:LRZA),RLRZAP12(0:LRZA), &
+  real(sp) :: RPG1,RPG2, RPGmin, RPGmax
+  real(sp) :: RLRZAP1(0:LRZA),RLRZAP11(0:LRZA),RLRZAP12(0:LRZA), &
        RLRZAP13(0:LRZA), RLRZAP14(0:LRZA)
-  REAL*4 RLRZAP(0:LRZA)
-  REAL*4 RLRORSA(LRORSA),RLRORSA1(LRORSA),RLRORSA2(LRORSA)
-  REAL*4 RNONCHA1(nonch),RNONCHA2(nonch)
-  REAL*4 RBOUND
+  real(sp) :: RLRZAP(0:LRZA)
+  real(sp) :: RLRORSA(LRORSA),RLRORSA1(LRORSA),RLRORSA2(LRORSA)
+  real(sp) :: RNONCHA1(nonch),RNONCHA2(nonch)
+  real(sp) :: RBOUND
 
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P6=.6,R41P3=1.3,R41P44=1.44,R4P5=.5
-  REAL*4 :: R40=0.,R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.
-  REAL*4 :: R47=7.,R48=8.,R45P2=5.2,R41P2=1.2
-  REAL*4 :: R4P9=.9,R41P8=1.8
+  real(sp) :: R4P2=.2,R4P8=.8,R4P6=.6,R41P3=1.3,R41P44=1.44,R4P5=.5
+  real(sp) :: R40=0.,R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.
+  real(sp) :: R47=7.,R48=8.,R45P2=5.2,R41P2=1.2
+  real(sp) :: R4P9=.9,R41P8=1.8
 
 
-  character*16 t_horiz
+  character(16) :: t_horiz
 
-  real*8 tr1i(0:lrza),tr2i(0:lrza),tr3i(0:lrza),tr4i(0:lrza) !YuP[2019]
-  real*8 tr5i(0:lrza),tr6i(0:lrza),tr7i(0:lrza) !YuP[2019-12-20]
+  real(dp) :: tr1i(0:lrza),tr2i(0:lrza),tr3i(0:lrza),tr4i(0:lrza) !YuP[2019]
+  real(dp) :: tr5i(0:lrza),tr6i(0:lrza),tr7i(0:lrza) !YuP[2019-12-20]
   !local arrays, to keep partially integrated (in rho) values
 
   data em33/1.d-33/

@@ -1,7 +1,20 @@
 !
 !
 subroutine cfpgamma
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use mpi_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, k, k_b, kk, km
+  real(dp) :: aw_k, aw_kk, deby, dens_k, dens_kk, dense, densi, energ, flam, flamcql, &
+    flamrp1, fmemi, fmimp, gam3, gama_ee, gama_ei, gamefac1, omegape, p_dep, p_n, &
+    p_te, p_te2, sf, si, sk, t_k_ev, t_kk_ev, te_ev, temp_kelecg, ti_ev, vikf, zi, &
+    zi2, zik, zik2, zikk, zikk2, zztt
   save
 
 !.......................................................................
@@ -10,10 +23,6 @@ subroutine cfpgamma
 !     or 17.) is used.  Should re-investigate ln(Lambda) expressions.
 !     Compare/code NRL formulary expressions.
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !..................................................................
 !     If log is set by fiat,  set it and move to gamefac

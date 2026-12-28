@@ -1,7 +1,18 @@
 !
 !
 subroutine baviorbt !for taunew.eq."enabled"
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iguess, ii, il, ilzhfs, l, ll, lug, nii, nsteps
+  real(dp) :: costh, duu, duum, psif, pt, sinyy2, step2, uu, uum, uup, wp, xs, yym, &
+    yyp, z2, z3
   save
 
 !  *** NOTE: Bunch of write(*,*) statements related to checking
@@ -41,9 +52,6 @@ subroutine baviorbt !for taunew.eq."enabled"
 !                 fill in dtau for i=itl pitch angle (tp-bndry).
 !                 Need to check this. (start with mnemonic.nc op).
 !...................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !...................................................................
 !     ERROR CONTROL - change nstps if bigger than iy*jx, because
@@ -442,7 +450,18 @@ end subroutine baviorbt
 !
 !
 subroutine baviorbto ! for taunew='disabled'
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, il, ilzhfs, l, l1, ll
+  real(dp) :: psif, pt, step2, step2sww, swwtemp2, swwtemp3, wm, wp, x2, x3, xs, z2, &
+    z3
   save
 !...................................................................
 !     This routine computes the quantity equal to the product of the
@@ -465,10 +484,7 @@ subroutine baviorbto ! for taunew='disabled'
 !     Refer to p. 96-7, Killeen, Kerbel, Mccoy, Mirin book.
 !...................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  character*8 bnc
+  character(8) :: bnc
 
   if(eqsym == "none") STOP 'baviorbto not revised for eqsym.eq.none'
 
@@ -675,11 +691,19 @@ end subroutine baviorbto
 !
 !
 subroutine deltar
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use work_m
+  implicit none
+  integer :: i, ii, ione, ir, isgn_deltarho, iyy, iz, j, k, l, ll, lll, lr, luf
+  real(dp) :: apsi, area1, area2, area3, area4, areatot, dr_delta, drhodpsi, dt_delta, &
+    dz_delta, psival, rpos, sin_theta02, terp2, theta0, thetpol, weightl, weightu, &
+    wtl, wtu, zpos
   save
-
-  include 'param.h'
-  include 'comm.h'
 
 !     Calculate the first order orbit-width shift, deltarho, of
 !     guiding center orbits from their associated zero-orbit-width,

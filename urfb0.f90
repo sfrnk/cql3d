@@ -1,7 +1,24 @@
 !
 !
 subroutine urfb0
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: i, i1, i2, ii, ij, im1, indx, ip1, iray, is, j, jm1, jmax, jmin, jp1, k, &
+    krf, ll, locatn, lrloc, mpikrf, mpisz, mpisz3, mpitag
+  real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
+    arg_bssl, b_loc, bray, coss0, del_pwr, delb, delbw, delcc, dele0, delf0, div, &
+    dnpar, fact_c, fact_e, fact_f, fm, o65535, qmc, qmca, r_loc, rray, rrr, scal_urf, &
+    signe, signi, sinn0, slngth, sum_test, tem, thtf1i, trapfac, uloc, uloc3, ulocg, &
+    vnorm2i, vnorm4i, vpar_res, wc_w, wcn_w, z_loc, zray
 
 !..................................................................
 !
@@ -14,13 +31,9 @@ subroutine urfb0
 !                 Modification, to facilitate MPI parallelization.
 !c..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  real(dp), allocatable :: urfbwk(:)  ! local working array, for MPI
 
-  allocatable :: urfbwk(:) ! local working array, for MPI
-
-  complex*16 cwz,cwxyp,cwxym,cei
+  complex(dp) :: cwz,cwxyp,cwxym,cei
   cei=(0.,1.)
 
   if (.NOT. ALLOCATED(urfbwk)) then
@@ -379,7 +392,11 @@ end
 
 
 integer function luf_bin(px,parray,kn)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: kn
+  real(dp) :: px
+  integer :: k1, k2, k3
 ! YuP-2011
 !     LUF_BIN() is similar to LUF(), but with a BINARY SEARCH (faster).
 !     luf_bin(px,table,kn)  is a function returning the index
@@ -387,7 +404,7 @@ integer function luf_bin(px,parray,kn)
 !
 !     Elements in parray must be strictly increasing !!!
 !
-  dimension parray(kn)
+  real(dp) :: parray(kn)
 !
   if(px < parray(1)) then
     luf_bin=1

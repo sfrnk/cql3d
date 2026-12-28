@@ -1,16 +1,21 @@
 !
 !
 subroutine coefload(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use source_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: k
+  integer :: i, j
 
 !..................................................................
 !     This routine adds in the krook operator contribution to the
 !     coefficients employed in time advancement..
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-
 
 !..................................................................
 !     toroidal loss term

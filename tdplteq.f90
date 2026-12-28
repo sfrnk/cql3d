@@ -1,25 +1,33 @@
 !
 !
 subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (was: each mode)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  use urf_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: krf
+  integer :: ilim, iray, is, j, l, ncontr_, nline, nray_krf, nrayelt00
+  real(dp) :: solz_max, solz_min
 
-  character*8 textt
-  common /plttextt/ textt(200)
-  character*8 pltrays
-  character*8 plteq
+  character(8) :: pltrays
+  character(8) :: plteq
 
-  REAL*4 rbot,zbot,rtop,ztop
-  REAL*4 RTAB1(LFIELD),RTAB2(LFIELD) !local
+  real(sp) :: rbot,zbot,rtop,ztop
+  real(sp) :: RTAB1(LFIELD),RTAB2(LFIELD) !local
         !YuP[2021-04] Changed to lfield
 
-  REAL*4 PGER1,PGERNNR,PGZERO,PGZMIN,PGZMAX,PGEZNNZ
-  REAL*4 wk_ray_r(nrayelts), wk_ray_z(nrayelts)
+  real(sp) :: PGER1,PGERNNR,PGZERO,PGZMIN,PGZMAX,PGEZNNZ
+  real(sp) :: wk_ray_r(nrayelts), wk_ray_z(nrayelts)
 
-  REAL*4 :: R40=0.
-  REAL*4 :: R4P15=.15,R4P85=.85,R4P9=.9
+  real(sp) :: R40=0.
+  real(sp) :: R4P15=.15,R4P85=.85,R4P9=.9
 
 !..................................................................
 !     This routine plots out the contours (flux surfaces) on

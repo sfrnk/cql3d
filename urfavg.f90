@@ -1,9 +1,15 @@
 !
 !
 subroutine urfavg
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, k, l
+  real(dp) :: alpha, alpha3
 
   alpha=1.
   if (n > 2) then

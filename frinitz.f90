@@ -2,11 +2,20 @@
 !
 subroutine frinitz( &
         nprim,nimp,nion,ibion,namep,namei,atw,fd,smth,nbeams)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use mpi_m
+  implicit none
+  integer :: nprim, nimp, nion, nbeams
+  real(dp) :: fd, smth
+  integer :: i, ib, k, kk, ksave
 !
-  include 'param.h'
-  include 'comm.h'    ! <<<<<==========
-!MPIINSERT_INCLUDE
+  ! <<<<<==========
 
 !     nprim,nimp,fd,smth,nbeams are in variables.
 !     nion,ibion,namep,namei,atw are out variables.
@@ -27,8 +36,9 @@ subroutine frinitz( &
 !
 !..................................................................
 
-  character*8 namep,namei
-  dimension namep(*),namei(*),atw(*),ibion(*)
+  character(8) :: namep(*), namei(*)
+  real(dp) :: atw(*)
+  integer :: ibion(*)
 
   smooth_=smth
 

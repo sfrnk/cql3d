@@ -1,15 +1,21 @@
 !
 !
 subroutine bavgmax
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iii, iiy, k, l, lrange
+  real(dp) :: dtau_tau, psif, sincost, swwswwsw, vddert, ztt
 !.................................................................
 !     This routine computes the bounce average of several bbpsi
 !     related quantities.
 !.................................................................
   save
-
-  include 'param.h'
-  include 'comm.h'
 
   if (n >= 2) return
   call bcast(psiiv(1,lr_),zero,iymax) !YuP[2021-03-11] iy-->iymax

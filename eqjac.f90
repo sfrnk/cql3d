@@ -1,11 +1,17 @@
 !
 !
 subroutine eqjac(neq,t,yv,ml,mu,pd,nrowpd)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use param_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  implicit none
+  integer :: neq, ml, mu, nrowpd
+  real(dp) :: t
+  real(dp) :: alpha, d2psidrr, d2psidrz, d2psidzz, dalphadr, dalphadz, dpsidr, dpsidz, &
+    sqrtalp, terp2
 
-  dimension yv(neq),pd(nrowpd,neq)
+  real(dp) :: yv(neq),pd(nrowpd,neq)
 !..................................................................
 !     This routine is used with the O.D.E. solver LSODE. It
 !     provides the Jacobian of the system of equations.

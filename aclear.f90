@@ -1,7 +1,20 @@
 !
 !
 subroutine aclear
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use plot_m
+  use solver_m
+  use source_m
+  use urf_m
+  implicit none
+  integer :: i, k, kk, l
   save
 
 !..................................................................
@@ -9,8 +22,6 @@ subroutine aclear
 !     starting the calculus
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
 !.......................................................................
 
 !     Scalars

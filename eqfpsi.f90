@@ -1,10 +1,15 @@
 !
 !
 subroutine eqfpsi(psval,fpsi__,fppsi__)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  character*8 eqmirror
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: psval, fpsi__, fppsi__
+  character(8) :: eqmirror
 
 !..................................................................
 !     This routine provides f(psi) to model the toroidal
@@ -48,10 +53,15 @@ end
 !
 !
 subroutine eqppsi(psval,ppsi__,pppsi__)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  character*8 eqmirror
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: psval, ppsi__, pppsi__
+  character(8) :: eqmirror
 
 !..................................................................
 !     This routine provides p(psi) to model the plasma

@@ -7,8 +7,11 @@ SUBROUTINE ADCALC(INUCZ,TE,DENSE,TA,DENSA)
 !**********************************************
 !
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: inucz
+  real(dp) :: te, dense, ta, densa
+  real(dp) :: zna, zne, zta, zte
 !
 !----sequre the input
 !
@@ -49,10 +52,12 @@ SUBROUTINE ADCDO(INUCZ,TE,DENSE,TA,DENSA, &
 !    CALCULATES AND PUT OURPUT DATA INTO USER ARRAYS
 !*******************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: inucz
+  real(dp) :: te, dense, ta, densa, zs, z2s, ezrad, ezloss
 !
-  DIMENSION ZDISTR(*)
+  real(dp) :: ZDISTR(*)
 !
 !-----DO THE CALCULATIONS
 !

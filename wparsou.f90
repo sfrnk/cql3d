@@ -1,7 +1,20 @@
 !
 !
 subroutine wparsou
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use solver_m
+  use source_m
+  use trans_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ief, ii, iief, iieff, il1, il12, il2, im1t1m2, imend, imshft1, &
+    imshft2, imstrt, ip1t1m2, ipend, ipshft1, ipshft2, ipstrt, j, k, l, l1, l12, l2, &
+    ll
+  real(dp) :: zp1to, zspa2to, zspato, ztrders, zvel2to, zvelto
 
 !.......................................................................
 !     This routine computes the spatial source term, due to the parallel
@@ -9,13 +22,11 @@ subroutine wparsou
 !     with the ADI (Alternating Direction Implicit) method.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  dimension zdns(lrors) !local, changed to lrors (YuP)
-  dimension zdnspa(lrors),zdnvel(lrors),zdnp1(lrors) !local, changed to lrors (YuP)
-  dimension zdnspa2(iymax),zdnvel2(iymax)
-  dimension zspa2i(iymax/2),zvel2i(iymax/2)
-  dimension zdnuspa(jx),zdnuvel(jx)
+  real(dp) :: zdns(lrors)  !local, changed to lrors (YuP)
+  real(dp) :: zdnspa(lrors),zdnvel(lrors),zdnp1(lrors)  !local, changed to lrors (YuP)
+  real(dp) :: zdnspa2(iymax),zdnvel2(iymax)
+  real(dp) :: zspa2i(iymax/2),zvel2i(iymax/2)
+  real(dp) :: zdnuspa(jx),zdnuvel(jx)
 
   include 'wpadvnc.h'
 !.......................................................................

@@ -2,27 +2,37 @@
 !
 !
 subroutine tdpltjop
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use source_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: i, k, kk, kke, kki, kmax, kmin, krf, l
+  real(dp) :: fmax, fmin, gmax, gmin
 
-  REAL*4 RILIN
-  REAL*4 RPG1,RPG2, RPGmin, RPGmax
-  REAL*4 RLRZAP1(0:LRZA),RLRZAP11(0:LRZA),RLRZAP12(0:LRZA), &
+  real(sp) :: RILIN
+  real(sp) :: RPG1,RPG2, RPGmin, RPGmax
+  real(sp) :: RLRZAP1(0:LRZA),RLRZAP11(0:LRZA),RLRZAP12(0:LRZA), &
        RLRZAP13(0:LRZA),RLRZAP14(0:LRZA)
-  REAL*4 RLRZAP(0:LRZA)
+  real(sp) :: RLRZAP(0:LRZA)
 
-  REAL*4 :: R40=0.,R41P44=1.44,R42P5=2.5,R4P5=.5,R41P5=1.5,R41P2=1.2
-  REAL*4 :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
-  REAL*4 :: R47=7.,R48=8.,R45P5=5.5
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9
-  REAL*4 :: R4P05=.05,R4P95=.95,R41P3=1.3
-  REAL*4 :: R4MP2=-0.2
+  real(sp) :: R40=0.,R41P44=1.44,R42P5=2.5,R4P5=.5,R41P5=1.5,R41P2=1.2
+  real(sp) :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
+  real(sp) :: R47=7.,R48=8.,R45P5=5.5
+  real(sp) :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9
+  real(sp) :: R4P05=.05,R4P95=.95,R41P3=1.3
+  real(sp) :: R4MP2=-0.2
 
-  character*16 t_horiz
+  character(16) :: t_horiz
 
-  real*8 wk_lrz(lrza), &
+  real(dp) :: wk_lrz(lrza), &
          sorpw_nbi_all(lrza), sorpw_nbii_all(lrza) ! local
 
 !..................................................................

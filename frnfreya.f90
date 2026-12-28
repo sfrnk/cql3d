@@ -2,24 +2,28 @@
 !
 subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
      nbeams_,hibrz_,mfm1_,noplots,kfrsou,src_nbi_e_)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use fr_input_m
+  use fr_m
+  use mpi_m
+  use timers_m
+  implicit none
+  real(dp) :: beampon_, beampoff_
+  integer :: i, ib, ibstart, ie, ipts, k, kbs, kbsp, kk, mi, mj
+  real(dp) :: curdep, elong, rin, rmax, zax, zmax, zmin, zshift
 
 !BH171014: kfrsou added.  In comm.h it is an array indicating the
 !BH171014: species for each beamline.
 
 !.................................................................
-  include 'param.h'
-  include 'frcomm.h'
-  include 'timers.h'
-!MPIINSERT_INCLUDE
 
 !     ONETWO DIVERGENCE: SEE COMMENTS AT BEGINNING OF FREYA
-  character*8 frmod_,fr_gyro_,beamplse_,noplots,codeid,src_nbi_e_
-  real*8, intent(out) :: hibrz_(kz,ke,kb)
+  character(8) :: frmod_,fr_gyro_,beamplse_,noplots,codeid,src_nbi_e_
+  real(dp), intent(out) :: hibrz_(kz,ke,kb)
   integer, intent(out) :: mfm1_,nbeams_
   integer, intent(in) :: kfrsou(*)
 
-  character*8 ifirst
+  character(8) :: ifirst
   save ifirst
   data ifirst/"first"/
 

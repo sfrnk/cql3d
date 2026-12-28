@@ -1,7 +1,17 @@
 !
 !
 subroutine ainvnorm
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use mpi_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, icase, k
+  real(dp) :: alp, gacon2, gam1, r0
 !.....................................................................
 !     Determine mesh normalization constant vnorm.
 !     vnorm is the maximum velocity for a non-
@@ -11,11 +21,6 @@ subroutine ainvnorm
 !     Running electrons and ions in tandem as general species
 !     requires special treatment.
 !.....................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
 
   if (tandem == "enabled") then
     xfac=-1.

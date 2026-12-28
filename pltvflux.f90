@@ -1,7 +1,19 @@
 !
 !
 subroutine pltvflux
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use solver_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: j, jxq, k, kmax, kmin, luf
+  real(dp) :: emax, emin, pltlimmm, test, vth_l, xmaxq
 !
 !     Plot the fraction of the total particle density that is fluxing
 !     up in velocity vs. v.  Mark the v=vth(k,lr_) position.
@@ -10,16 +22,14 @@ subroutine pltvflux
 !     But, T==temp(k,lr) can be changed in profiles.f,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t"
 !..................................................................
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RTAM1(jx),RTAM2(jx), vth_mark
-  REAL*4 REMAX,REMIN,RILIN, RXMAXQ
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P5=.5,R4P9=.9
-  REAL*4 :: R40=0.,R41=1.,R41P44=1.44,R4MP2=-.2
+  real(sp) :: RTAM1(jx),RTAM2(jx), vth_mark
+  real(sp) :: REMAX,REMIN,RILIN, RXMAXQ
+  real(sp) :: R4P2=.2,R4P8=.8,R4P5=.5,R4P9=.9
+  real(sp) :: R40=0.,R41=1.,R41P44=1.44,R4MP2=-.2
 
-  real*8 wkd(jx)
-  character*64 tx_
+  real(dp) :: wkd(jx)
+  character(64) :: tx_
 !
   if (noplots == "enabled1") return
 

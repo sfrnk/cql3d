@@ -1,10 +1,20 @@
 !
 !
 subroutine sourcef
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use solver_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, iiy, j, k, l, l_end, l_start, m
+  real(dp) :: ax, q1, s1, temp2frac, temp2max
   save
-  include 'param.h'
-  include 'comm.h'
 
 
 !..................................................................

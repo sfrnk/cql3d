@@ -7,6 +7,9 @@
 !     transport implicit time advancement routines and its diagnostics
 !..................................................................
 
+real(dp), external :: cvmgt
+real(dp) :: wpweigt, wpweigp, fsmid, wpa, wpap, wpacen, wprhsmd, wprhs
+
 !     coefficient u_parallel/ds
 wpweigt(i,j,l)=-vnorm*x(j)*coss(i,l)/dsz(l)
 wpweigp(i,j,l)=-vnorm*x(j)*eszp5(l)*coss(i,l)

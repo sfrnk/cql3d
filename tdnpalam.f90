@@ -10,13 +10,17 @@ subroutine lam(en_m,ene,stoplamda)
 ! Version 1.0
 ! Outputs checked and looks reasonable.
 !..............V.Tang 9-25-05...............................................
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  real*8,dimension(lrzmax,nen_npa)::stoplamda
-  real*8,dimension(nen_npa)::en_m
-  real*8::stopcs
-  real*8,dimension(lrzmax)::ene
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: mm, nn
+  real(dp),dimension(lrzmax,nen_npa) :: stoplamda
+  real(dp),dimension(nen_npa) :: en_m
+  real(dp) :: stopcs
+  real(dp),dimension(lrzmax) :: ene
 
   print*,lrzmax, nen_npa
   do nn=1,lrzmax !flux surface

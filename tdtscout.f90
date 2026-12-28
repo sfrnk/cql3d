@@ -1,7 +1,18 @@
 !
 !
 subroutine tdtscout
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use mpi_m
+  use solver_m
+  use source_m
+  use work_m
+  implicit none
+  integer :: l
 
 !..................................................................
 !     This routine creates a file 'tscout'; data
@@ -10,11 +21,7 @@ subroutine tdtscout
 !     rho_, the radial coordinate given by TSC.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  dimension powtsc(nrada),currtsc(nrada)
+  real(dp) :: powtsc(nrada),currtsc(nrada)
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 

@@ -1,7 +1,20 @@
 !
 !
 subroutine diagdenz
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ileff, iorbend, iorbstr, j, k, ku, l, nw, ny
+  real(dp) :: denn
   save
 
 !..................................................................
@@ -18,9 +31,6 @@ subroutine diagdenz
 !     jegy(ny,2,k,lr_) (upper). Note that the
 !     final energy bin or range is forced to be the entire energy range.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (negyrg < 1) return
   do k=1,ngen

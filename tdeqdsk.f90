@@ -1,25 +1,38 @@
 !
 !
 subroutine tdeqdsk
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use solver_m
+  use work_m
+  implicit none
+  integer :: i, ilr, ipestg, j, k, ku, l, ll, mode, ne, nfp_, nimp, nion, nit, nn, &
+    nprim, nti
+  real(dp) :: dpsi_, factr, raxis, ymideqd, zaxis
   save
-  include 'param.h'
-  parameter (niterate=20)
-  parameter (ncoila=5,nccoila=50)
-  include 'comm.h'
+  integer, parameter :: niterate = 20
+  integer, parameter :: ncoila = 5, nccoila = 50
 
-  dimension fpsiareq(nnra),ffpareq(nnra),prareq(nnra), &
+  real(dp) :: fpsiareq(nnra),ffpareq(nnra),prareq(nnra), &
     ppareq(nnra),q(nnra),eqpsi_(nconteqa),d2q_(nconteqa)
-  parameter(itlrza=3*lrza+1+3*nrada+3*nconteqa)
-  common/coils/ cvac(0:9), ccoil(nccoila,ncoila),ncoil(ncoila)
-  dimension workk(itlrza),atw(ntotala),dpsiar(nrada),d2gpary(nrada), &
+  integer, parameter :: itlrza = 3*lrza+1+3*nrada+3*nconteqa
+  real(dp) :: cvac(0:9), ccoil(nccoila,ncoila)
+  integer :: ncoil(ncoila)
+  save cvac,ccoil,ncoil
+  data cvac/10*0.d0/,ccoil/250*0.d0/,ncoil/5*0/  ! no coils
+  real(dp) :: workk(itlrza),atw(ntotala),dpsiar(nrada),d2gpary(nrada), &
     d2pary(nrada),d2ppary(nrada),ene(lrza),te(lrza), &
     ti(lrza,ntotala),enp(lrza,ntotala),eni(lrza,ntotala), &
     z1(lrza,ntotala),dumm(400),xcontr(50),ycontr(50), &
     psiart(nrada),xlimiter(50),ylimiter(50)
-  dimension zeqpsir(lrza)
-  common /tsc1/ psimago,psilimo
-  character*5 blanks
+  real(dp) :: zeqpsir(lrza)
+  character(5) :: blanks
   data mode /0/
   data blanks/"     "/
 

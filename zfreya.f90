@@ -1,6 +1,9 @@
 
 subroutine chek(x,xmin,xmax,imin,imax,ick)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: imin, imax, ick
+  real(dp) :: x, xmin, xmax
   ick = 0
   if(imin == 0) go to 10
   if(x >= xmin) go to 10
@@ -23,18 +26,23 @@ subroutine crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam,zne, &
 !     electron ionization cross sections from the fitted results of
 !     freeman and jones, clm-r137, culham (1974).
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
+  use param_m
+  use mpi_m
+  implicit none
+  integer :: iexcit, mfm1, ibstart
+  real(dp) :: dtemax, dnemax, dzemax
+  integer :: i, ib, if7, ii, index, ion, j
+  real(dp) :: aloge, alogt, e, ebi, expo, rpath, sgxncx, sgxni, sgxnm, sigcx, sigeff, &
+    sigeff1, sigeff2, sigeff3, sigi, teev, tem, tem1, veli
 !      include 'params.inc'   BH: The file is in Kinsey's cql3d update.
 !                                 Not needed except in standalone freya.
-  include 'param.h'
-!MPIINSERT_INCLUDE
 !
-  integer mb, nion, ibion
-  real*8 atw(kion), ebkev(kb), vbeam(ke,kb), zne(kz), zni(kz,kion), &
+  integer :: mb, nion, ibion
+  real(dp) :: atw(kion), ebkev(kb), vbeam(ke,kb), zne(kz), zni(kz,kion), &
       zte(kz), zzi(kz,kion), sgvxne(kz)
-  real*8 sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb)  ! stand alone code
+  real(dp) :: sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb)  ! stand alone code
 !
-  real*8  cfione(7), cfionp(7)
+  real(dp) :: cfione(7), cfionp(7)
 !
   data cfione / -3.173850D+01, 1.143818D+01, -3.833998D0, &
       7.046692D-01, -7.431486D-02, 4.153749D-03, -9.486967D-05/
@@ -201,7 +209,14 @@ subroutine freyorb(atw, codeid, drutpi, drini, droti, &
   ic, iskip, izi, mfm1, norb, pinsid, potsid, pzone, &
   rinsid, rotsid, rzone, ri, zetai, v, zi, &
   ipass, iaxis, ier, izp, wid, wt, zeta,angmtp)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ic, iskip, izi, mfm1, norb, ipass, iaxis, ier, izp
+  real(dp) :: atw, drutpi, drini, droti, pzone, rzone, ri, zetai, v, zi, wid
+  integer :: i, itm, itp, izm, nout
+  real(dp) :: c1, c2, c3, eoverc, one, onem3, onem5, onep5, pang, pangt, pangx, psiax, &
+    psii, psim, psip, psit, ra, rm, rmajor, rp, rt, wtm, wtp, wtx, xmass, xmassp, xzm, &
+    xzp, zdif, zero, zetam, zetap, zetax, zetax2
   save
 !
 !     This subroutine calculates the following orbit parameters for a
@@ -220,9 +235,9 @@ subroutine freyorb(atw, codeid, drutpi, drini, droti, &
 !     The fast ion is assumed to be initially traveling in the
 !     co-current direction.
 !
-  dimension pinsid(*), potsid(*), rinsid(*), rotsid(*)
-  dimension wt(*), zeta(*), angmtp(*)
-  character*8 codeid,flagm,flagp
+  real(dp) :: pinsid(*), potsid(*), rinsid(*), rotsid(*)
+  real(dp) :: wt(*), zeta(*), angmtp(*)
+  character(8) :: codeid,flagm,flagp
   data eoverc / 1.6e-20 /
   data xmassp / 1.673e-24 /
 !
@@ -415,7 +430,12 @@ end
 !
 !
 subroutine inter(dxi,iroot,nxm1,x0,ytab,x,y)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: iroot, nxm1
+  real(dp) :: dxi, x0, x, y
+  integer :: i
+  real(dp) :: wt, xtab, xx
 !
 !     this subroutine performs a fast linear interpolation (or extrapo-
 !     lation) for y vs. x for either of two cases:
@@ -424,7 +444,7 @@ subroutine inter(dxi,iroot,nxm1,x0,ytab,x,y)
 !     2.  if iroot.ne.0, then sqrt(x) is uniformly spaced with
 !     spacing 1/dxi.
 !
-  dimension ytab(*)
+  real(dp) :: ytab(*)
 
   xtab = abs(x-x0)
   if(iroot /= 0) xtab = sqrt(xtab)
@@ -438,8 +458,11 @@ end
 !
 !
 subroutine itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,r,fcap)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  dimension ptab(*)
+  use param_m, only: dp
+  implicit none
+  integer :: mfm1
+  real(dp) :: c1, c2, c3, drtabi, psival, rmajor, r, fcap
+  real(dp) :: ptab(*)
 !
   call inter(drtabi,0,mfm1,rmajor,ptab,r,psival)
   fcap = r**2 - c1*r - c2**2*psival**2 - 2.*c2*c3*psival - c3**2
@@ -449,12 +472,17 @@ end
 !
 !
 subroutine logint(x,y)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: x, y
+  integer :: i0, im, ip, mdat, mdatm
+  real(dp) :: d0, d0m, d0p, dm, dm0, dmp, dp0, dpm, dxp, fac0, facm, facp, ylog, &
+    ylog0, ylogm, ylogp
   save
 !cc
 !cc   interpolates y(x) quadratically and logarithmically
 !cc
-  dimension xdat(15),ydat(15)
+  real(dp) :: xdat(15),ydat(15)
 !cc
   data xdat/4.,6.,8.,10.,20.,30.,40.,60.,80.,100., &
     200.,300.,400.,600.,800./
@@ -475,15 +503,15 @@ subroutine logint(x,y)
   ylogm=log(ydat(im))
   dm=x-xdat(im)
   d0=x-xdat(i0)
-  dp=x-xdat(ip)
+  dxp=x-xdat(ip)
   d0m=xdat(i0)-xdat(im)
   dp0=xdat(ip)-xdat(i0)
   dpm=xdat(ip)-xdat(im)
   dm0=-d0m
   d0p=-dp0
   dmp=-dpm
-  facm=d0*dp/(dm0*dmp)
-  fac0=dm*dp/(d0m*d0p)
+  facm=d0*dxp/(dm0*dmp)
+  fac0=dm*dxp/(d0m*d0p)
   facp=dm*d0/(dpm*dp0)
   ylog=facm*ylogm+fac0*ylog0+facp*ylogp
   y=exp(ylog)
@@ -495,16 +523,17 @@ end
 subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
 !YuP[2021-01-12] Commented lines related to output dfdx,dfdy.
 ! All calls to this subroutine do not need such output.
-  implicit none ! integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
 !yup/was      dimension p(nx,*),x(*),y(*)
-  real*8 p(4,4),x(4),y(4) !YuP[2018-01-24] Only 4 points are used
-  integer nx
-  real*8 xv,yv
-  real*8 cx(4),cy(4),cxp(4),cyp(4)
-  real*8 c2xp(4),c2yp(4)
-  real*8 a1,a2,a3,a4, b1,b2,b3,b4
-  real*8 f, dfdx, dfdy, d2fdx2, d2fdy2
-  integer i,j
+  real(dp) :: p(4,4),x(4),y(4) !YuP[2018-01-24] Only 4 points are used
+  integer :: nx
+  real(dp) :: xv,yv
+  real(dp) :: cx(4),cy(4),cxp(4),cyp(4)
+  real(dp) :: c2xp(4),c2yp(4)
+  real(dp) :: a1,a2,a3,a4, b1,b2,b3,b4
+  real(dp) :: f, dfdx, dfdy, d2fdx2, d2fdy2
+  integer :: i,j
 !
 !-----------------------------------------------------------------------
 !
@@ -582,8 +611,12 @@ subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
 end subroutine pfit
 !
 !
-real*8 function ranorm(iseed)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function ranorm(iseed)
+  use param_m, only: dp
+  implicit none
+  integer :: iseed
+  integer :: i
+  real(dp) :: a, random_my, seed0, y
   save
 !     generate one normal (0,1) pseudo random number using a method
 !     based on central limit theorem and power residue method
@@ -597,7 +630,8 @@ real*8 function ranorm(iseed)
 !     iflag=0 gives next number in sequence.  See Absoft f77.
 !     For Cray f90: Use ranf
 !     Portable: (from GA portlib.f, 000114, bh) Use RANDOM_my(seed0)
-  parameter (k=12,rtkd12=1.0000000)
+  integer, parameter :: k = 12
+  real(dp), parameter :: rtkd12 = 1.0000000
 
   data       seed0 /0.0d0/  !I.E. Continue with intialized random_my
 
@@ -618,7 +652,12 @@ subroutine rotate(naptr, iatype, aheigh, awidth, alen, bhofset, &
   costp, sintp, costpp, sintpp, blenp, &
   nsourc, sangv, sangh, rpivot, zpivot, &
   mlost, x0, y0, z0, vx0, vy0, vz0)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: naptr, ib, isourc, nsourc, mlost
+  real(dp) :: x0, y0, z0, vx0, vy0, vz0
+  integer :: i, iap
+  real(dp) :: alen1, alen2, temp, tpvt, zcos, zero, zsin
 !cc
 !     this subroutine advances a particle from source to the pivot point,
 !     and transforms coordinates.
@@ -636,11 +675,11 @@ subroutine rotate(naptr, iatype, aheigh, awidth, alen, bhofset, &
 !     translation:     origin to torus center.
 !
 !     ONETWO DIVERGENCE
-  parameter(nap=10)
-  dimension iatype(nap,*), aheigh(nap,*), awidth(nap,*), &
-    alen(nap,*), bhofset(*), bvofset(*), blenp(*), cangv(*), &
-    cangh(*), sangv(*), sangh(*), rpivot(*), zpivot(*), &
-    costp(*), sintp(*), costpp(*),  sintpp(*)
+  integer, parameter :: nap = 10
+  integer :: iatype(nap,*)
+  real(dp) :: aheigh(nap,*), awidth(nap,*), alen(nap,*), bhofset(*), bvofset(*), &
+    blenp(*), cangv(*), cangh(*), sangv(*), sangh(*), rpivot(*), zpivot(*), costp(*), &
+    sintp(*), costpp(*), sintpp(*)
 !cc
   zero=0.d0
 
@@ -788,7 +827,13 @@ end
 subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
   ,pertf,trans,iprint &
   ,c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: imin, imax, ifail, maxit, iprint, mfm1
+  real(dp) :: xa, xb, xmin, xmax, toler, pertf, trans, c1, c2, c3, drtabi, psival, &
+    rmajor
+  integer :: icall, ick, iter
+  real(dp) :: deltax, dxa, dxb, dxmag, fc, slope, test, xbmag
   save
 !
 !
@@ -866,7 +911,7 @@ subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
 !
 !***********************************************************************
 !
-  dimension ptab(*)
+  real(dp) :: ptab(*)
   data icall/0/
   icall = icall + 1
   iter = 0
@@ -987,13 +1032,16 @@ end
 !
 !
 subroutine setrz(ndim,rmin,rmax,zmin,zmax,dr,dz,nr,nz)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: nr, nz
+  real(dp) :: rmin, rmax, zmin, zmax, dr, dz
 !-----------------------------------------------------------------------
 !     this subroutine sets up (r,z) grid parameters for freya when the
 !     optional two-dimensional deposition calculation is used.  default
 !     parameters correspond to original eqdisk grid
 !-----------------------------------------------------------------------
-  dimension ndim(2)
+  integer :: ndim(2)
   nr=ndim(1)
   nz=ndim(2)
   dr=(rmax-rmin)/(nr-1)
@@ -1013,13 +1061,17 @@ subroutine sorspt1(nbshape,bheigh,bwidth,bhfoc,bvfoc, &
 !    These coordinates are attached to the source center, with the
 !    x-direction perp to the source along the source centerline.
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
-  include 'param.h'
+  use param_m
+  implicit none
+  integer :: ib, ie, isourc
+  real(dp) :: x0, y0, z0, vx0, vy0, vz0
+  real(dp) :: pio180, random_my, ranorm, rt2, seed0, thy, thz, vdx, vdy, vdz, vsqrt, &
+    zsqu
 !
-  integer nsourc
-  real*8  bheigh(kb), bwidth(kb), bhfoc(kb), bvfoc(kb), &
+  integer :: nsourc
+  real(dp) :: bheigh(kb), bwidth(kb), bhfoc(kb), bvfoc(kb), &
           bhdiv(kb), bvdiv(kb), sfrac1(kb), vbeam(ke,kb)
-  character*8 nbshape(kb)
+  character(8) :: nbshape(kb)
 !
   data pio180 /0.017453293D0/
   data rt2 /1.414213562D0/
@@ -1087,17 +1139,18 @@ end subroutine sorspt1
 !
 subroutine timtor(rin, rmax, x0, y0, z0, vx0, vy0, vz0, &
   zmin, zmax, tenter, texit)
-  implicit none !integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
 !
 !     This subroutine calculates the times for a particle to enter and
 !     exit a toroidal box surrounding the plasma starting from the
 !     point (x0,y0,z0) and moving with velocity (vx0,vy0,vz0).
 !
-  real*8 rin,rmax,zmin,zmax, x0, y0, z0, vx0, vy0, vz0 !IN
-  real*8 tenter, texit !OUT
-  real*8 edge(4),timsol(6) !local
-  real*8 zero,aa,bb,cc,arg,sqr,xx,yy,zz,rr,tt !local
-  integer isol,i,iin !local
+  real(dp) :: rin,rmax,zmin,zmax, x0, y0, z0, vx0, vy0, vz0 !IN
+  real(dp) :: tenter, texit !OUT
+  real(dp) :: edge(4),timsol(6) !local
+  real(dp) :: zero,aa,bb,cc,arg,sqr,xx,yy,zz,rr,tt !local
+  integer :: isol,i,iin !local
 
 !
   zero=0.d0
@@ -1186,7 +1239,7 @@ subroutine timtor(rin, rmax, x0, y0, z0, vx0, vy0, vz0, &
   return
 end subroutine timtor
 
-real*8 function RANDOM_my(seed)
+real(dp) function RANDOM_my(seed)
 !
 ! --- basic uniform (0,1) pseudo-random number generator (portable) ----
 !     From GA portlib.f (Jan. 14, 2000, bh).
@@ -1196,10 +1249,11 @@ real*8 function RANDOM_my(seed)
 !     sequence with the given seed.  Subsequent calls with seed=0.0d0
 !     will get the ensuing RNs in a sequence.
 !
+  use param_m, only: dp
   implicit none
 !
   save         saved_seed
-  real*8 seed, saved_seed, &
+  real(dp) :: seed, saved_seed, &
          big,                  big_minus_1
   data   big /2147483648.0d0/, big_minus_1 /2147483647.0d0/
 !
@@ -1225,12 +1279,18 @@ subroutine inject_old (atw,codeid,drutpi,droti,dri,dzi,elongi, &
 !     into, through, or around the plasma. It is the older version
 !     of sub. inject to be used when crsecs (iexcit=0) is used.
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
-  include 'param.h'
-  real*8 psi(ki,kj), sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb), &
+  use param_m
+  implicit none
+  integer :: ib, ie, mfm1, mim1, mjm1, newpar, izone
+  real(dp) :: drutpi, droti, dri, dzi, elongi, psiax, rmajor, x0, y0, z0, vx0, vy0, &
+    vz0, pzone, rzone, rpos, xpos, ypos, zpos
+  integer :: i, index, isol, izone_psi, j
+  real(dp) :: area1, area2, area3, area4, dfac, dum, psix, ptest, random_my, rzone2, &
+    seed0, tenter, texit, tstep, tt
+  real(dp) :: psi(ki,kj), sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb), &
        r(ki), z(kj), vbeam(ke,kb)
-  real*8 atw(kion), rin, rmax, zax, zmin, zmax
-  character*8 codeid
+  real(dp) :: atw(kion), rin, rmax, zax, zmin, zmax
+  character(8) :: codeid
   data  seed0  /0.0d0/
 !
   if (newpar /= 0.or.isol /= 0) then
@@ -1338,7 +1398,8 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
                    pzone,rzone,rpos,xpos,ypos,zpos,tenter, &
                    smax,texit)
 !
-  implicit none ! integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
 !
 ! ----------------------------------------------------------------------
 !  This subroutine follows the particle from the pivot point into,
@@ -1349,25 +1410,25 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
 !  appreciable increase in accuracy.
 ! ----------------------------------------------------------------------
 !
-  integer ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1,mjm1,newpar !IN
-  integer nebin !IN  nebin==ne_tk in cqlinput
-  integer nout !IN
-  integer izone !OUT
-  integer izone_psi !external func
-  real*8 x0,y0,z0,vx0,vy0,vz0 !IN/OUT
-  real*8 dzi,dri,psiax,droti !IN
-  real*8 debin !IN debin==de_tk in cqlinput
-  real*8 ds1 !IN  ds1==ds_tk in cqlinput
-  real*8 pzone,rzone,rpos,xpos,ypos,zpos !IN/OUT
-  real*8 atw,zax,zmin,zmax,elongi,rmajor,rin,rmax !IN
-  real*8 drutpi !IN
-  real*8 smax !OUT
-  real*8 texit,tenter !to be found in subr.timtor
-  real*8 x1,y1,z1,delt,dt1,area1,area2,area3,area4,p1,r1,tt !local
-  real*8 vrel1,ptest,smin_time,rzone2,eova,vrel2,dum,dfac,tstep !local
-  real*8 psix,smin_step,xnorm,vdotu,usq !local
-  integer i,j,n1,ktk,ir,iz,izone1,ne1,index !local
-  real*8 cvec(200) !local
+  integer :: ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1,mjm1,newpar !IN
+  integer :: nebin !IN  nebin==ne_tk in cqlinput
+  integer :: nout !IN
+  integer :: izone !OUT
+  integer :: izone_psi !external func
+  real(dp) :: x0,y0,z0,vx0,vy0,vz0 !IN/OUT
+  real(dp) :: dzi,dri,psiax,droti !IN
+  real(dp) :: debin !IN debin==de_tk in cqlinput
+  real(dp) :: ds1 !IN  ds1==ds_tk in cqlinput
+  real(dp) :: pzone,rzone,rpos,xpos,ypos,zpos !IN/OUT
+  real(dp) :: atw,zax,zmin,zmax,elongi,rmajor,rin,rmax !IN
+  real(dp) :: drutpi !IN
+  real(dp) :: smax !OUT
+  real(dp) :: texit,tenter !to be found in subr.timtor
+  real(dp) :: x1,y1,z1,delt,dt1,area1,area2,area3,area4,p1,r1,tt !local
+  real(dp) :: vrel1,ptest,smin_time,rzone2,eova,vrel2,dum,dfac,tstep !local
+  real(dp) :: psix,smin_step,xnorm,vdotu,usq !local
+  integer :: i, j, n1, ir, iz, izone1, ne1, index !local
+  real(dp) :: cvec(200) !local
   data      cvec &
        /  1.0,  2.0,  3.0,  4.0,  5.0,  6.0,  7.0,  8.0,  9.0, 10.0, &
          11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, &
@@ -1390,26 +1451,26 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
         181.0,182.0,183.0,184.0,185.0,186.0,187.0,188.0,189.0,190.0, &
         191.0,192.0,193.0,194.0,195.0,196.0,197.0,198.0,199.0,200.0/
 !
-  parameter (ktk = 100)
-  character*8  codeid
-  integer i1(ktk) !local
-  real*8 sgxn(4,kz,kbe,ksge)
-  real*8 sgxnmi(ke,kb), vbeam(ke,kb)
-  real*8 sgxnloc(4) !YuP[2022-12-15] Was (kbe)
-  real*8 r(*), z(*), psi(ki,*)
-  real*8 zangrot(kz) !INPUT
-  real*8 e1(ktk), sgxntab(ktk)
+  integer, parameter :: ktk = 100
+  character(8) :: codeid
+  integer :: i1(ktk) !local
+  real(dp) :: sgxn(4,kz,kbe,ksge)
+  real(dp) :: sgxnmi(ke,kb), vbeam(ke,kb)
+  real(dp) :: sgxnloc(4) !YuP[2022-12-15] Was (kbe)
+  real(dp) :: r(*), z(*), psi(ki,*)
+  real(dp) :: zangrot(kz) !INPUT
+  real(dp) :: e1(ktk), sgxntab(ktk)
 
-  real*8 seed0 !local
+  real(dp) :: seed0 !local
   data   seed0 /0.d0/
 
-  real*8 kevperg, xmassp
+  real(dp) :: kevperg, xmassp
   data xmassp / 1.67262310d-24 /    ! proton   mass   (g)
   data kevperg /6.2415064d+08/
 !
-  real*8 wk_r(4),wk_z(4), wk_p(4,4)
+  real(dp) :: wk_r(4),wk_z(4), wk_p(4,4)
 
-  real*8 amaxaf,random_my !external func
+  real(dp) :: amaxaf,random_my !external func
 
 !     the following assumes that data from previous
 !     particle is saved. this ok only if passed through
@@ -1738,26 +1799,31 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
 !                 - width of energy bins (keV/amu)
 ! ----------------------------------------------------------------------
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
+  use param_m
+  implicit none
+  integer :: iexcit, nebin, nimp, ibstart
+  real(dp) :: debin, dtemax, dnemax, dzemax
+  integer :: i, ib, ie, ihxerr, ind, istart, j, k, kk, ncrt, nout, nouthx
+  real(dp) :: bperp, ebin, ebmax, eova, fsgxncx, fsgxne, fsgxni, hexfrac, rmfp, teev, &
+    tiev, vbin
 !
-  include 'param.h'
 !
-  parameter (ksrc = 3)
-  character*8 namei(kimp), namep(kprim)   ! added for cql3d
-  integer mb, mfm1, nion, nprim
-  real*8  ebkev(kb), vbeam(ke,kb)
-  real*8  hxfrac(ke,kb),sgxnmi(ke,kb),sgxne(kbe) !YuP[2022-12]BUG? Was sgxne(kz)
-  real*8  sgvxne(kz), sgxn(kcmp1,kz,kbe,ksge)  ! stand alone code
+  integer, parameter :: ksrc = 3
+  character(8) :: namei(kimp), namep(kprim)   ! added for cql3d
+  integer :: mb, mfm1, nion, nprim
+  real(dp) :: ebkev(kb), vbeam(ke,kb)
+  real(dp) :: hxfrac(ke,kb),sgxnmi(ke,kb),sgxne(kbe) !YuP[2022-12]BUG? Was sgxne(kz)
+  real(dp) :: sgvxne(kz), sgxn(kcmp1,kz,kbe,ksge)  ! stand alone code
 ! here, atw(kion)=atw(5), atwpm(kprim)=atwpm(3), atwim(kimp)=atwim(2)
 ! and iz(kimp)=iz(2) in ONETWO
 ! nimpeqdsk, nprimedsk, and nioneqdsk are read in in prenub.f
 ! kcm = 3, kcmp1 = kcm + 1 in param.i in Onetwo
 !
-  integer ibion, iz(kion)
-  real*8 ebfac, atw_beam
-  real*8 atw(kion), atwpm(kion), atwim(kion)
-  real*8 znipm(kion), zniim(kion)
-  real*8 zne(kz), zni(kz,kion), zte(kz), zti(kz), zzi(kz,kion)
+  integer :: ibion, iz(kion)
+  real(dp) :: ebfac, atw_beam
+  real(dp) :: atw(kion), atwpm(kion), atwim(kion)
+  real(dp) :: znipm(kion), zniim(kion)
+  real(dp) :: zne(kz), zni(kz,kion), zte(kz), zti(kz), zzi(kz,kion)
 !
 ! ----------------------------------------------------------------------
 ! Original Freeman-Jones routine (iexcit.le.0)
@@ -2009,9 +2075,12 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
 end subroutine NBSGXN
 
 !=======================================================================
-real*8 function fsgxncx (atw, e, zni)
+real(dp) function fsgxncx (atw, e, zni)
 !
-  implicit integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: atw, e, zni
+  real(dp) :: aloge, sigcx
 !
 ! ----------------------------------------------------------------------
 ! this subprogram calculates inverse mean free path due to charge exchange
@@ -2035,9 +2104,12 @@ real*8 function fsgxncx (atw, e, zni)
   return
 end function fsgxncx
 
-real*8 function fsgxne (vb, te, zne)
+real(dp) function fsgxne (vb, te, zne)
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: vb, te, zne
+  real(dp) :: alogt, expo
 !
 ! ----------------------------------------------------------------------
 ! this subprogram evaluates local inverse mean free path for electron impact
@@ -2049,7 +2121,7 @@ real*8 function fsgxne (vb, te, zne)
 !             zne - target electron density (cm**-3)
 ! ----------------------------------------------------------------------
 !
-  dimension cfione(7)
+  real(dp) :: cfione(7)
   data      cfione /-3.173850D+01,  1.143818D+01, -3.833998    , &
                      7.046692D-01, -7.431486D-02,  4.153749D-03, &
                     -9.486967D-05/
@@ -2065,9 +2137,12 @@ real*8 function fsgxne (vb, te, zne)
 !
 end
 !
-real*8 function fsgxni (atw, eova, zni, zzi)
+real(dp) function fsgxni (atw, eova, zni, zzi)
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: atw, eova, zni, zzi
+  real(dp) :: aloge, ekev, expo, sigi
 !
 ! ----------------------------------------------------------------------
 !  this subprogram calculates inverse mean free path due to proton and
@@ -2083,7 +2158,7 @@ real*8 function fsgxni (atw, eova, zni, zzi)
 !             zzi  - average charge state of target ion
 ! ----------------------------------------------------------------------
 !
-  dimension cfionp(7)
+  real(dp) :: cfionp(7)
   data      cfionp /-4.203309D+01,  3.557321    , -1.045134, &
                      3.139238D-01, -7.454475D-02,  8.459113D-03, &
                     -3.495444D-04/
@@ -2115,7 +2190,12 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
                     debin, kbe, ksge, kz, nout, sgxnloc)
 !Only for nebin.ne.0 (Tor. rot. case)
 !
-  implicit integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ns, ktk, ib, ie, nbins, kbe, ksge, kz, nout
+  real(dp) :: debin
+  integer :: i, ibin, ind, maxaf, ncrt
+  real(dp) :: amaxaf, emax
 !
 ! ----------------------------------------------------------------------
 ! this subroutine locates n*sigma in the lookup table, sgxn
@@ -2168,11 +2248,11 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
 !
 ! ----------------------------------------------------------------------
 !
-  real*8 e(ns) !YuP[2019-06-17]: was e(ktk)   BUG?
-  real*8 sgxn(4,kz,kbe,ksge)
-  real*8 sgxnloc(4) !YuP[2022-12-15] Was (kbe)
-  integer iz(ns) !YuP[2019-06-17]: was iz(ktk)   BUG?
-  integer imaxa(200)
+  real(dp) :: e(ns) !YuP[2019-06-17]: was e(ktk)   BUG?
+  real(dp) :: sgxn(4,kz,kbe,ksge)
+  real(dp) :: sgxnloc(4) !YuP[2022-12-15] Was (kbe)
+  integer :: iz(ns) !YuP[2019-06-17]: was iz(ktk)   BUG?
+  integer :: imaxa(200)
   integer,save :: imax
 !
   ncrt = 6
@@ -2241,8 +2321,12 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
                      ebkev,ebfac,ibion,nebin,vbeam,zne,zni,zte, &
                      zti0,zzi,debin,sgxn,sgxnmi,atw_beam,ibstart)
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
-!MPIINSERT_INCLUDE
+  use param_m
+  use mpi_m
+  implicit none
+  integer :: nimp, ibion, nebin, ibstart
+  integer :: i, ib, ie, ierr, ind, init, izbm, j, jreff, k, ncrt, nout
+  real(dp) :: atwb, ebin, ebmax, ecol, sgold, sgxnscale, tiev
 !
 ! ----------------------------------------------------------------------
 !
@@ -2326,16 +2410,15 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
 !           Used only for rotatation case.
 ! ----------------------------------------------------------------------
 !
-  include 'param.h'
 !
-  character*8 namei(kimp), namep(kprim)   ! added for cql3d
-  integer mb, mfm1, nion, nprim
-  real*8 ebkev(kb),vbeam(ke,kb)
-  real*8 zne(kz),zni(kz,kion),zte(kz),zti0(kz),zzi(kz,kion)
-  real*8 sgxn(kcmp1,kz,kbe,ksge),sgxnmi(ke,kb)  ! stand alone code
+  character(8) :: namei(kimp), namep(kprim)   ! added for cql3d
+  integer :: mb, mfm1, nion, nprim
+  real(dp) :: ebkev(kb),vbeam(ke,kb)
+  real(dp) :: zne(kz),zni(kz,kion),zte(kz),zti0(kz),zzi(kz,kion)
+  real(dp) :: sgxn(kcmp1,kz,kbe,ksge),sgxnmi(ke,kb)  ! stand alone code
 !
-  real*8 ebfac, debin, atw_beam, atw(kion)
-  real*8 sgxeff(3), cnz(kz,20), zeffx(kz), izatom(kion)
+  real(dp) :: ebfac, debin, atw_beam, atw(kion)
+  real(dp) :: sgxeff(3), cnz(kz,20), zeffx(kz), izatom(kion)
   save init, izatom, atwb, izbm
   data init /0/
 !
@@ -2699,16 +2782,16 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
 !      USE io
 !      USE ext_prog_info, only : nchars_12,onetwo_xsct
 !
-  implicit none ! integer (i-n), real*8 (a-h, o-z)
-  include 'param.h'
-!MPIINSERT_INCLUDE
+  use mpi_m
+  use param_m, only: dp
+  implicit none
 
 !
 ! ipass : file read switch.  Reread files if beam species has changed
 !
-  integer    ipass, nchars_12
-  character*256 code_xsct
-  character  dsn(8,2)*35
+  integer :: ipass, nchars_12
+  character(256) :: code_xsct
+  character(35) :: dsn(8,2)
   data       ipass/0/
   data       dsn  / 'data/adas/h_h1.dat'  , &
                     'data/adas/h_he2.dat' , &
@@ -2729,46 +2812,45 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
 !
 ! Physics Constants
 !
-  real*8 amu, eV
-  parameter (amu = 1.6605D-24)
-  parameter (eV  = 1.6022D-12)
+  real(dp), parameter :: amu = 1.6605D-24
+  real(dp), parameter :: eV = 1.6022D-12
 !
 ! Local variables
 !
-  integer    bmz, iflag
+  integer :: bmz, iflag
   integer,save :: nebeam
-  real*8     ti, ecol, ne, qrat(3)
-  real*8 zeff  !IN
-  real*8 zeff8 !local
-  integer ncrt,nout,ierror,nunadas !local
-  integer LENGTH ! integer function
-  real*8     conche, concbe, concb, concc, concn, conco, concne
-  integer    nsp, maxe, maxn, maxt, ierr
-  parameter (nsp = 8) ! 8 different ion species available
+  real(dp) :: ti, ecol, ne, qrat(3)
+  real(dp) :: zeff  !IN
+  real(dp) :: zeff8 !local
+  integer :: ncrt,nout,ierror,nunadas !local
+  integer :: LENGTH ! integer function
+  real(dp) :: conche, concbe, concb, concc, concn, conco, concne
+  integer :: ierr
+  integer, parameter :: nsp = 8  ! 8 different ion species available
 !YuP/was      parameter (maxe=15, maxn=10, maxt=10) !Grids: energy,density,temperature
-  parameter(maxe=13, maxn=10, maxt=9) !Grids: energy,density,temperature
+  integer, parameter :: maxe = 13, maxn = 10, maxt = 9  !Grids: energy,density,temperature
   !From printout:
   ! ADASQH6: neb(isp)=            13
   ! ADASQH6: ndens(isp)=          10
   ! ADASQH6: ntemp(isp)=           9
-  integer    isp, z(nsp), neb(nsp), ndens(nsp), ntemp(nsp), i, j, k
-  real*8     eb(maxe,nsp), dens(maxn,nsp), temp(maxt,nsp)
-  real*8     tref(nsp), ebref(nsp), denref(nsp), svref(nsp)
-  real*8     sven(maxe,maxn,nsp), svt(maxt,nsp), seval
-  character  line*80
+  integer :: isp, z(nsp), neb(nsp), ndens(nsp), ntemp(nsp), i, j, k
+  real(dp) :: eb(maxe,nsp), dens(maxn,nsp), temp(maxt,nsp)
+  real(dp) :: tref(nsp), ebref(nsp), denref(nsp), svref(nsp)
+  real(dp) :: sven(maxe,maxn,nsp), svt(maxt,nsp), seval
+  character(80) :: line
   data       z /1, 2, 4, 5, 6, 7, 8, 10/
 !
-  real*8     ti8, ne8, qrat8(3)
-  real*8,    save  :: ecol8
-  real*8     conc(nsp)
+  real(dp) :: ti8, ne8, qrat8(3)
+  real(dp),    save :: ecol8
+  real(dp) :: conc(nsp)
 !
-  integer ifail !YuP: Not really used
-  real*8 be(maxe,maxn,nsp),ce(maxe,maxn,nsp),de(maxe,maxn,nsp)
-  real*8 bt(maxt,nsp),ct(maxt,nsp),dt(maxt,nsp)
-  real*8 bn(maxn,nsp,3),cn(maxn,nsp,3),dn(maxn,nsp,3)
-  real*8 svintn(maxn,nsp,3),svintt,svtot(nsp),svtcor(nsp)
+  integer :: ifail !YuP: Not really used
+  real(dp) :: be(maxe,maxn,nsp),ce(maxe,maxn,nsp),de(maxe,maxn,nsp)
+  real(dp) :: bt(maxt,nsp),ct(maxt,nsp),dt(maxt,nsp)
+  real(dp) :: bn(maxn,nsp,3),cn(maxn,nsp,3),dn(maxn,nsp,3)
+  real(dp) :: svintn(maxn,nsp,3),svintt,svtot(nsp),svtcor(nsp)
 !
-  real*8 zeffm1, vbeam
+  real(dp) :: zeffm1, vbeam
   save neb, ndens, ntemp !(nsp) Grids in ADAS tables
   save z, svref, tref, eb, dens, sven
   save ebref, denref, temp, svt
@@ -3133,14 +3215,18 @@ subroutine nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
 ! ----------------------------------------------------------------------
 !
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
-  include 'param.h'
+  use param_m
+  implicit none
+  integer :: ibstart
+  real(dp) :: atw_beam
+  integer :: i, ib, ie, ind, j, k
+  real(dp) :: ebin, ebmax, eova, fsgxncx, fsgxne, fsgxni, teev, vbin
 !
-  integer mb, mfm1, ibion, nebin, nprim, nimp, nion
-  real*8 ebfac,debin,atw(kion),ebkev(kb),vbeam(ke,kb)
-  real*8 zne(kz),zni(kz,kion),zte(kz),zzi(kz,kion)
-  real*8 sgxn(kcmp1,kz,kbe,ksge),sgxnmi(ke,kb)  ! stand alone code
-  real*8 sgxne(kbe)
+  integer :: mb, mfm1, ibion, nebin, nprim, nimp, nion
+  real(dp) :: ebfac,debin,atw(kion),ebkev(kb),vbeam(ke,kb)
+  real(dp) :: zne(kz),zni(kz,kion),zte(kz),zzi(kz,kion)
+  real(dp) :: sgxn(kcmp1,kz,kbe,ksge),sgxnmi(ke,kb)  ! stand alone code
+  real(dp) :: sgxne(kbe)
 !
   if (ibstart == 1) then
     do ib=1,kb   !YuP[07-2016] Bug: was 1,ke
@@ -3249,18 +3335,19 @@ subroutine nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
 end subroutine nbsgold
 !
 !
-real*8  function AMAXAF (array, first, last)
+real(dp) function AMAXAF (array, first, last)
 !
 ! --- replacement for this LIBMATH function in UNICOS ------------------
 !
+  use param_m, only: dp
   implicit none
 
-  character what_id*45
+  character(45) :: what_id
   save      what_id
   data      what_id/"@(#)portlib.f      17 Nov 98  General Atomics"/
 !
-  integer   first, last, index
-  real*8    array(last), maximum
+  integer :: first, last, index
+  real(dp) :: array(last), maximum
 !
   maximum = array(first)
 !
@@ -3280,8 +3367,8 @@ integer function MAXAF (array, first, last)
 !
   implicit none
 !
-  integer   first, last, index
-  integer   array(last), maximum
+  integer :: first, last, index
+  integer :: array(last), maximum
 !
   maximum = array(first)
 !
@@ -3301,7 +3388,8 @@ integer function LENGTH (string)
 !
   implicit none
 !
-  character  last*1, string*(*)
+  character(1) :: last
+  character(*) :: string
 !
   LENGTH = LEN (string)
   if (LENGTH /= 0) then
@@ -3320,9 +3408,10 @@ integer function LENGTH (string)
 end
 !
 subroutine giveupus_cql3d(unitno)
+  implicit none
 !YuP[2017] renamed to avoid conflicts with TRANSP
 ! dummy replacement for Basis's giveupus, which gives up io unit-no. unitno.
-  integer unitno
+  integer :: unitno
   return
 end
 !
@@ -3333,8 +3422,8 @@ subroutine STOP (message, status)
 !
   implicit none
 !
-  integer   status
-  character message*(*)
+  integer :: status
+  character(*) :: message
 !
   if (status == 0) then
     write (*, '(/ '' STOP in '', a /)') &
@@ -3348,26 +3437,24 @@ subroutine STOP (message, status)
 end
 !======================================================================
 
-real*8 function seval (n, u, x, y, b, c, d)
+real(dp) function seval (n, u, x, y, b, c, d)
 !YuP: Only used by subr. adasqh6().
 !Should be called after spline_12(),
 !to get the b, c, d coeffs.
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
 !.......................................................................
 !      BH: explicitly including:
 !-----Include file, FILEIOU.INC, 03/01/92
 !-----This file includes the unit numbers of the different I/O files
 !-----for the NFREYA project, as well as the title:
 
-  integer ntty, nin, nout, nmhd, ngrf
-  common/iou/ntty, nin, nout, nmhd, ngrf
-  character*80 title
-  common/titl/title
+  integer, parameter :: nout = 0  ! error messages
 !.......................................................................
 !
-  integer n
-  real*8 u, x(n), y(n), b(n), c(n), d(n)
+  integer :: n
+  real(dp) :: u, x(n), y(n), b(n), c(n), d(n)
 !
 ! this subroutine evaluates the cubic spline function
 !
@@ -3404,9 +3491,9 @@ real*8 function seval (n, u, x, y, b, c, d)
 !  if  u  is not in the same interval as the previous call, then a
 !  binary search is performed to determine the proper interval.
 !
-  integer i, j, k
-  real*8  dx
-  integer extend_seval
+  integer :: i, j, k
+  real(dp) :: dx
+  integer :: extend_seval
   data    i/1/, extend_seval/1/ ! YuP[07-2016] changed extend_seval from 0 to 1
   !YuP: Had problem with extend_seval=0 in mirror machine runs:
   ! Code quits with a message:
@@ -3479,10 +3566,11 @@ end function seval
 
 subroutine spline_12 (n, x, y, b, c, d)
 !
-  implicit  integer (i-n), real*8 (a-h, o-z)
+  use param_m, only: dp
+  implicit none
 !
-  integer n
-  real*8  x(n), y(n), b(n), c(n), d(n)
+  integer :: n
+  real(dp) :: x(n), y(n), b(n), c(n), d(n)
 !
 !  the coefficients b(i), c(i), and d(i), i = 1,2,...,n are computed
 !  for a cubic interpolating spline
@@ -3511,8 +3599,8 @@ subroutine spline_12 (n, x, y, b, c, d)
 !  the accompanying function subprogram  seval()  can be used
 !  to evaluate the spline.
 !
-  integer nm1, ib, i
-  real*8  t
+  integer :: nm1, ib, i
+  real(dp) :: t
 !
   nm1 = n - 1
   if (n < 2)  return

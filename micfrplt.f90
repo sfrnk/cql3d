@@ -2,11 +2,10 @@
 !
 !
 subroutine micfrplt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use plot_m
+  implicit none
   save
 
-  character*8 textt
-  common /plttextt/ textt(200)
 
   textt(1)="1$"
   textt(2)="2$"

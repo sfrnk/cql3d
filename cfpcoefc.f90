@@ -1,13 +1,14 @@
 !
 !
 subroutine cfpcoefc
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  implicit none
   save
 !..................................................................
 !     Subroutine to handle coefc subroutines
 !..................................................................
-  include 'param.h'
-  include 'comm.h'
 !
 !
   if(relativ == "fully") then

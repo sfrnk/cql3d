@@ -3,22 +3,23 @@
 subroutine tdsxrplt(en,eflux,nen,nenaa, &
                     efluxt,nv,inegsxr,softxry,npa_diag,lnwidth)
 !Can be called by NPA or SXR routines
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use mpi_m
+  implicit none
+  integer :: nen, nenaa, nv, lnwidth
+  integer :: in, j, kmax, kmin, nn
+  real(dp) :: decades, em100, ep100, fmax, fmax1, fmin, fmin1
   save
 
-  include 'param.h'
-
-!MPIINSERT_INCLUDE
-
-  REAL*4 RTAM1(nena),RTAM2(nena)
-  REAL*4 REMAX,REMIN
+  real(sp) :: RTAM1(nena),RTAM2(nena)
+  real(sp) :: REMAX,REMIN
 !BH092022:
-  REAL*4 RBOUND
+  real(sp) :: RBOUND
 
-  REAL*4 :: R40=0.,R41=1.
-  REAL*4 :: R4P1=.1,R4P2=.2,R4P8=.8,R4P45=.45,R4P9=.9
-  REAL*4 :: R41P44=1.44,R47=7.,R47P5=7.5,R4P5=.5
-  REAL*4 :: R4P15=.15,R4P85=.85
+  real(sp) :: R40=0.,R41=1.
+  real(sp) :: R4P1=.1,R4P2=.2,R4P8=.8,R4P45=.45,R4P9=.9
+  real(sp) :: R41P44=1.44,R47=7.,R47P5=7.5,R4P5=.5
+  real(sp) :: R4P15=.15,R4P85=.85
 
 !..................................................................
 !mnt  this routine plots SXR/NPA energy/particle flux spectra
@@ -26,9 +27,10 @@ subroutine tdsxrplt(en,eflux,nen,nenaa, &
 !mnt  It would be simpler to have a separate tdnpaplt [BH100815].
 !..................................................................
 
-  dimension en(nenaa),eflux(nenaa,*),efluxt(nv),inegsxr(nv)
-  character*1024 t_
-  character*8 softxry,npa_diag ! Both are input args here
+  real(dp) :: en(nenaa), eflux(nenaa,*), efluxt(nv)
+  integer :: inegsxr(nv)
+  character(1024) :: t_
+  character(8) :: softxry,npa_diag ! Both are input args here
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 ! make plots on mpirank.eq.0 only
@@ -135,24 +137,27 @@ end subroutine tdsxrplt
 !
 !
 subroutine tdsxrvw(tempp4,tempp5,tempp6)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use sxr_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: iistep, ilim, istat, j, l, ncontr_, nn
 
-  character*8  pltsxrvw
+  character(8) :: pltsxrvw
 
-  REAL*4 ZTOP
-  REAL*4 RTAB1(LFIELD),RTAB2(LFIELD) !local
+  real(sp) :: ZTOP
+  real(sp) :: RTAB1(LFIELD),RTAB2(LFIELD) !local
   !YuP[2021-04] Changed to lfield
 
-  REAL*4 PGER1,PGERNNR,PGEZNNZ
-  REAL*4 :: R4P15=.15,R4P85=.85,R4P9=.9,R40=0.
+  real(sp) :: PGER1,PGERNNR,PGEZNNZ
+  real(sp) :: R4P15=.15,R4P85=.85,R4P9=.9,R40=0.
 
-  REAL*4 RRTAB1,RRTAB2
-  dimension rrtab1(:), rrtab2(:)
-  dimension tempp4(*),tempp5(*),tempp6(*)
-  pointer rrtab1, rrtab2
+  real(sp), pointer :: rrtab1(:), rrtab2(:)
+  real(dp) :: tempp4(*),tempp5(*),tempp6(*)
   allocate(rrtab1(iyjx),STAT=istat)
   allocate(rrtab2(iyjx),STAT=istat)
 

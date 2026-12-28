@@ -1,15 +1,20 @@
 !
 !
 subroutine coefsyad(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use fpcoef_m
+  use work_m
+  implicit none
+  integer :: k
+  integer :: i, j
   save
 
 !..................................................................
 !     Adds in contribution of synchrotron radiation to coefficients..
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (k /= kelecg .or. syncrad == "disabled") return
 !     synca and syncd are for one surface, lsync, and do not change

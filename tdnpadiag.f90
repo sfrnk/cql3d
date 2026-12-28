@@ -1,16 +1,21 @@
 !
 !
 subroutine tdnpadiag(icall)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*8 icall
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use work_m
+  implicit none
+  integer :: l
+  character(8) :: icall
 
 !..................................................................
 !     sets up call to NPA diagnostic, Version 1.0
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  character*8 iplotnbi
+  character(8) :: iplotnbi
 
   write(*,*)
   write(*,*)'tdnpadiag, time step ',n

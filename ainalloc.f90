@@ -1,10 +1,33 @@
 !
 !
 subroutine ainalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use impur_m
+  use mpi_m
+  use plot_m
+  use source_m
+  use sxr_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: istat, istat1, istat_tot, iyjx2l, jfljx, l, ll, lndum, lnefnorz, lni, &
+    lni0lzlr, lnij, lnijp, lnincz, lninczp, lnip, lnipj, lnipjp, lnipjpxy, lniy, &
+    lniyjxlz, lniylzlr, lniylzlra, lniyp, lniyrmx, lniyrsp, lnj, lnj1, lnjf, lnjfp, &
+    lnjmpn, lnjmxp, lnjnsl, lnjp, lnjx, lnjxjf, lnjxmx5, lnjxng, lnjxngi, lnjxnglr, &
+    lnjxpng, lnlfield, lnlzgne, lnlzmx, lnlzmxp, lnmxpi, lnnonng, lnnonz, lnoncmx, &
+    lnoncrs, lnoncsx, lnrhs, lnrzt, lnxm, lnxngrs, lnxngrs5, lny2xp, lnylzm, lnylzm1, &
+    lnylzm2, lnyngmx, lnypx2, lnyxgrs, lnyxgrz, lnyxnrs, lnyxnrs2, lnyxrs, lnyxrz, &
+    lyxgsp2, ngone
 
 !dir$ nobounds
 

@@ -1,7 +1,17 @@
 !
 !
 subroutine cfpleg(m,l,jzval)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: m, l, jzval
+  integer :: i, ia, iend, iiy, j, jzmin
+  real(dp) :: sa
   save
 
 !.......................................................................
@@ -18,9 +28,6 @@ subroutine cfpleg(m,l,jzval)
 !     The method for integrating over theta to obtain the Leg. coeff.
 !     depends on the value of ngauss (and subsequently of analegco)
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   call bcast(tam1,zero,jx) !-> Reset all Legendre coefficients to zero
 
@@ -98,7 +105,18 @@ end
 !
 !
 subroutine cfplegm(fdist,mu1,mu2,mu3,l1,l2,vlg)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use timers_m
+  use param_m, only: dp
+  implicit none
+  integer :: mu1, mu2, mu3, l1, l2
+  integer :: i, iend, iiy, ilm, l, m, nlm
+  real(dp) :: sa
 
 !.......................................................................
 !     Legendre coefficients of fdist(0:iymax+1,0:jx+1), a distribution at
@@ -109,12 +127,8 @@ subroutine cfplegm(fdist,mu1,mu2,mu3,l1,l2,vlg)
 !     but done as one matrix product.  !SF[2026-12-27]
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-
-  real*8 fdist(0:iymax+1,0:jx+1),vlg(jx,*)
-  real*8, allocatable :: ww(:,:)
+  real(dp) :: fdist(0:iymax+1,0:jx+1),vlg(jx,*)
+  real(dp), allocatable :: ww(:,:)
 
   nlm=(l2-l1+1)*((mu2-mu1)/mu3+1)
   if (nlm <= 0 .or. mu2 < mu1) return

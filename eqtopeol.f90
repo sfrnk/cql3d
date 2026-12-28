@@ -1,15 +1,23 @@
 !
 !
 subroutine eqtopeol
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  integer tnrza
-  parameter(tnrza=3*(nnra+nnza)+1)
-  include 'comm.h'
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use work_m
+  implicit none
+  integer :: i, i1, ii, iin, ilen, imin, iout, j, j1, jj, jq, mstep, na
+  real(dp) :: amin, convert, dpsi_, drint, drint2, dzint, dzint2, fac, hundred, &
+    psilim_, psimag_, psivl, rval, rvalm, val, ymideqd, zval, zvalm
+  integer, parameter :: tnrza = 3*(nnra+nnza)+1
 
-  dimension br(nnra,nnza),bt(nnra,nnza),bz(nnra,nnza)
-  dimension workk(tnrza),temz(nnza),d2bz(nnza),d2br(nnra)
-  character*15 char
+  real(dp) :: br(nnra,nnza),bt(nnra,nnza),bz(nnra,nnza)
+  real(dp) :: workk(tnrza),temz(nnza),d2bz(nnza),d2br(nnra)
+  character(15) :: char
 
 !..................................................................
 !     This routine converts B data read in from CULHAM TOPEOL

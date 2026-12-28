@@ -3,8 +3,14 @@
 !
 !
 subroutine fofv(target,action)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) target,action
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use work_m
+  implicit none
+  integer :: ip, ip1, jp
+  character(*) :: target,action
   save
 
 !...............................................................
@@ -17,10 +23,7 @@ subroutine fofv(target,action)
 !      ytl,ytu:  "     "   "      "    "  y (theta0)
 !...............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  logical trnsfm
+  logical :: trnsfm
   trnsfm=(target == "velocity".and. relativ /= "disabled")
 
   do jp=1,jx

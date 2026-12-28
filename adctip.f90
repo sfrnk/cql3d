@@ -8,15 +8,14 @@ SUBROUTINE ADCTIP(KTIPOK)
 !     AN IMPROVEMENT FOR NEAR-NEUTRAL SPECIES.
 !*****************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  integer :: ktipok
+  integer :: ivalnc, jspc, jspcp1
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  DIMENSION ZTIP(100)
+  real(dp) :: ZTIP(100)
 !
   DO JSPC = 1, 100
     ZTIP(JSPC) = 0.0

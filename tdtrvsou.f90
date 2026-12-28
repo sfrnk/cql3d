@@ -1,7 +1,21 @@
 !
 !
 subroutine tdtrvsou(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use fpcoef_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, ii, j
+  real(dp) :: fpithta, gfi
 
 !..............................................................
 !     compute source term, due to velocity operator evaluated on
@@ -10,9 +24,6 @@ subroutine tdtrvsou(k)
 !     For up/down symmetry cases, also compute the value of f
 !     at l_=1 and ls (if sbdry.ne."periodic")
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   include 'advnce.h'
   fpithta(i,j)=f(i+1,j,k,l_)*(1.-dithta(i,j,l_)) + &

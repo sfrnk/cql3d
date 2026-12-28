@@ -1,5 +1,6 @@
-!MPIINSERT_INCLUDE
-include 'mpilib.h'
+!MPIINSERT_MPIF
+  include 'mpif.h'
+  integer :: mpistatus(MPI_STATUS_SIZE)
 !MPIINSERT_START
 call MPI_INIT(mpiierr)
 call MPI_COMM_SIZE(MPI_COMM_WORLD,mpisize,mpiierr)
@@ -386,13 +387,12 @@ if(mpirank == 0) then
   call tmr_off_recv
 !MPIINSERT_OWN_SWAP
   if (mpirank == 0) then
-    q=>p
-    allocate(b(size(p,1),size(p,2),size(p,3),1))
+    call move_alloc(p,q)
+    allocate(p(m1:n1,m2:n2,n3,l_:l_))
     call tmr_on_recv
-    call MPI_RECV(b,nb,MPI_DOUBLE_PRECISION,iowner(l_),l_, &
+    call MPI_RECV(p,nb,MPI_DOUBLE_PRECISION,iowner(l_),l_, &
          MPI_COMM_WORLD,mpistatus,mpiierr)
     call tmr_off_recv
-    p(m1:,m2:,1:,l_:)=>b
   else
     call tmr_on_send
     call MPI_SEND(p(m1,m2,1,l_),nb,MPI_DOUBLE_PRECISION,0,l_, &

@@ -1,6 +1,16 @@
 
 subroutine ampfarl(distn,ll, ampf_curr,ampf_energy,ampf_reden)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j
+  real(dp) :: cn, hn, sn
 
 !     Returns result of an integral of the distribution function
 !     distn, arising in the Ampere-Faraday eqns.
@@ -10,12 +20,10 @@ subroutine ampfarl(distn,ll, ampf_curr,ampf_energy,ampf_reden)
 !     O. Sauter, G. Staebler, and M.J. Schaffer,  Physics of Plasmas
 !     3,  3644 (1996).
 
-  include 'param.h'
-  include 'comm.h'
-  real*8 distn(0:iy+1,0:jx+1) ! INPUT
-  real*8 ampf_curr,ampf_energy,ampf_reden !OUTPUT Scalars; each ll
-  real*8 f_2pi_sincos_dtheta ! local
-  integer ll,ksp
+  real(dp) :: distn(0:iy+1,0:jx+1) ! INPUT
+  real(dp) :: ampf_curr,ampf_energy,ampf_reden !OUTPUT Scalars; each ll
+  real(dp) :: f_2pi_sincos_dtheta ! local
+  integer :: ll,ksp
 
 !     following diaggnde integration
   tam3=zero !call bcast(tam3,zero,jx)
@@ -79,27 +87,32 @@ end subroutine ampfarl
 
 
 subroutine ampfalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use ampf_m
+  use dist_m
+  use mpi_m
+  implicit none
+  integer :: istat
 
 !..............................................................
 !     Allocates arrays used in Ampere-Faraday routines.
 !     COULD move alloc of some other A-F specific arrays here.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 !.......................................................................
 
 
 !     fh and fg are the Kupfer functions. Only needed for electrons.
-  if(.NOT.ASSOCIATED(fh)) then
+  if(.NOT.allocated(fh)) then
     allocate(fh(0:iy+1,0:jx+1,1,1:lrz),STAT=istat)
     if(istat /= 0) STOP 'ampfalloc: fh alloc problem'
   endif
   call bcast(fh,zero,SIZE(fh))
 
-  if(.NOT.ASSOCIATED(fg)) then
+  if(.NOT.allocated(fg)) then
     allocate(fg(0:iy+1,0:jx+1,1,1:lrz),STAT=istat)
     if(istat /= 0) STOP 'ampfalloc: fg alloc problem'
   endif
@@ -137,15 +150,19 @@ end subroutine ampfalloc
 subroutine ampfinit
 ! n is not updated yet, n=0,1,...,nstop-1
 ! Called from tdchief when n+1.eq.nonampf
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use ampf_m
+  use mpi_m
+  implicit none
+  integer :: it, ll, nn
 
 !..............................................................
 !     Initialize arrays used in Ampere-Faraday routines.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 !.......................................................................
 !     Electric field elecfld(0:lrza) units are the mixed Volts/cm.
 !     (1 cgs statvolt=300 volts).  elecfld is used for FP eqn solutions.
@@ -217,7 +234,18 @@ subroutine ampfefldb(nn,timett)
 ! n is not updated yet, n=0,1,...,nstop-1
 ! Called from tdchief when n+1.eq.nonampf, as ampfefldb(n+1,time+dtr)
 ! So, nn= nonampf,nonampf+1,...,nstop
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use ampf_m
+  use mpi_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: nn
+  real(dp) :: timett
+  integer :: it_prev, itme, itme1, jtm, ll, niter
 
 !.......................................................................
 !     Get specified time-advanced boundary toroidal electric field.
@@ -231,10 +259,6 @@ subroutine ampfefldb(nn,timett)
 !     nn=time-advanced step
 !     timett=time-advanced time
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !BH131107: For starters, only use elec field specified by fixed parabola
 !BH131107: input, or prbola-t, with efswtch=method1, tmdmeth=method1.
@@ -322,10 +346,11 @@ end subroutine ampfefldb
 
 
 subroutine ampfdiff(iflag)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use mesh_m
+  use surf_m
+  use mpi_m
+  implicit none
+  integer :: iflag
 
 !     No real test here, to start with.
 !     Future: based on (elecfldn(ll,nn,it+1)-elecfldn(ll,nn,it+1))/
@@ -350,7 +375,23 @@ end subroutine ampfdiff
 subroutine ampfsoln(it,nn) ! Called from tdchief
                            ! here nn=nonampf,...,nstop
                            ! it=1,nampfmax
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: it, nn
+  integer :: info, ll, lll, llp
+  real(dp) :: ampftmp, dldl, elec_cgs, factor1, one_cr, rho12, rho22, starnue_save, &
+    zressau1, zressau2
 
 !.......................................................................
 !     Updates the toroidal electric field one iteration, using
@@ -360,22 +401,18 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
 !     nn=(advanced) time step, starting at 1
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  integer ipiv(lrz) ! no need to allocate or save YuP[2019-09]
-  real*8 ampf_energy_n(lrz),ampf_energy_h(lrz),ampf_energy_g(lrz) !YuP[2019-12-18]
-  real*8 ampf_reden_n(lrz), ampf_reden_h(lrz), ampf_reden_g(lrz)  !YuP[2019-12-18]
+  integer :: ipiv(lrz) ! no need to allocate or save YuP[2019-09]
+  real(dp) :: ampf_energy_n(lrz),ampf_energy_h(lrz),ampf_energy_g(lrz) !YuP[2019-12-18]
+  real(dp) :: ampf_reden_n(lrz), ampf_reden_h(lrz), ampf_reden_g(lrz)  !YuP[2019-12-18]
   !YuP[2019-12-18] Changed func.ampfarl to subroutine,
   !and added computation of energy and density quantities,
   !which are needed as input for call_tdboothi.
   !Example: ampf_energy_n() means - energy based on f_ distr.function.
   !Example: ampf_energy_h() means - energy based on fh distr.function.
   !Example: ampf_energy_g() means - energy based on fg distr.function.
-  real*8 dbscurm(lrz) !local  !YuP[2019-12-18] To form jbs[it]-jbs[n]
-  real*8 dcurr(lrz) !local, To form dsigma*E[it] - dsigma*E[n]
-  real*8 dsig(lrz) !local, to form dsigma
+  real(dp) :: dbscurm(lrz) !local  !YuP[2019-12-18] To form jbs[it]-jbs[n]
+  real(dp) :: dcurr(lrz) !local, To form dsigma*E[it] - dsigma*E[n]
+  real(dp) :: dsig(lrz) !local, to form dsigma
 
   do ll=1,lrz
     temp2(0:iy+1,0:jx+1)=f_(0:iy+1,0:jx+1,kelec,ll)

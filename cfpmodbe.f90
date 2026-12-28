@@ -1,7 +1,10 @@
 !
 !
 subroutine cfpmodbe(x,bk1,bk2)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: x, bk1, bk2
+  real(dp) :: algx, bi0, bi1, bk0, exp_x, exsx, t
 
 !..................................................................
 !     Evaluate Bessel functions for relativistic calculations

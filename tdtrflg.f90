@@ -1,15 +1,20 @@
 !
 !
 subroutine tdtrflg ! CQL3D only (not CQLP)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use plot_m
+  use trans_m
+  implicit none
+  integer :: i, ii, l
 
 !..............................................................
 !     This routine sets some mesh flag arrays to facilitate
 !     coding of the transport routine
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (transp == "disabled") return
 

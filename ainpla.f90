@@ -2,7 +2,16 @@
 !
 !
 subroutine ainpla
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, k1, l, l_max
+  real(dp) :: bk1, bk2, dens, rstmss, thta, xq, zeff1
   save
 
 !..........................................................
@@ -10,9 +19,6 @@ subroutine ainpla
 !     on the whole lrzmax radial mesh
 !     (some where defined in diaggnde before)
 !.............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !l    1. Energy, v-thermal
@@ -127,12 +133,16 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
 ! but it could be generalized in future.
 ! Below, excitation energies are from Stephan P.A. Sauer, Jens Oddershede, John R. Sabin
 ! Advances in Quantum Chemistry, Volume 71; http://dx.doi.org/10.1016/bs.aiq.2015.02.001
-  implicit integer (i-n), real*8 (a-h,o-z)
-!MPIINSERT_INCLUDE
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use impur_m
+  use mpi_m
+  implicit none
+  integer :: kstate
   !integer imp_type ! INPUT, from namelist
-  integer istat ! local
+  integer :: istat ! local
   !OUTPUT:
   !integer nstates ! save into comm.h, to be used by sub.cfpcoefn
   !real*8 fmass_imp ! scalar; save into comm.h, to be used by sub.cfpcoefn
@@ -349,15 +359,21 @@ subroutine set_gscreen_hesslow !(INPUT: imp_type is in namelist)
 ! but it could be generalized in future.
 ! Below, excitation energies are from Stephan P.A. Sauer, Jens Oddershede, John R. Sabin
 ! Advances in Quantum Chemistry, Volume 71; http://dx.doi.org/10.1016/bs.aiq.2015.02.001
-  implicit integer (i-n), real*8 (a-h,o-z)
-!MPIINSERT_INCLUDE
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use impur_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  integer :: j, kstate
+  real(dp) :: excit_en_n
   !INPUT: integer imp_type ! (from namelist)
   !INPUT: bnumb_imp(),excit_enrgy(),a_imp() [set in subr.set_impurity_data]
-  integer istat ! local
-  real*8 z_imp,z_state,zz_state,z_bound,zz_bound,p_n,pa32,two3rd !local
-  real*8 beta_v,beta2,hj !local
+  integer :: istat ! local
+  real(dp) :: z_imp,z_state,zz_state,z_bound,zz_bound,p_n,pa32,two3rd !local
+  real(dp) :: beta_v,beta2,hj !local
   !OUTPUT: gscreen(0:nstates,1:jx), hbethe(0:nstates,1:jx)
 
   !--- Now setup gscreen for the given case from above.
@@ -469,35 +485,36 @@ subroutine set_get_ADPAK(kopt,imp_type, &
 !        z2av= <Z^2> Average of Z^2 for given impurity
 ! The data tables are based on Coronal equilibrium.
 
+  use mpi_m
+  use param_m, only: dp
   implicit none
-!MPIINSERT_INCLUDE
-  integer kopt     ! input: 0 for setup, 1 for getting <Z> and <Z^2>
-  integer imp_type ! input: Impurity type
-  real*8 temp_Te,dens_nD0,dens_ne,tau_r !INPUT (when kopt=1) [keV,cm^3,sec]
-  real*8 z1av,z2av ! OUTPUT (when kopt=1)
-  character*64 fname ! local: file with data
-  integer atn, atw ! local (just for printout)
-  real*8 dlog10_Te, dlog10_nD0ne, dlog10_netau !local
-  real*8 wtl,wtu, wrl,wru, wnl,wnu ! local
-  real*8 fmmm,f0mm, fm0m,f00m, fmm0,f0m0, fm00,f000 ! local
-  integer nt, nr, nn ! local, obtained from data file
-  integer jt, jr, jn, jt1, jr1, jn1, jt2, jr2, jn2 ! local
-  integer ios,istat,nget ! local
-  real*8 accur ! local, accuracy
-  real*8 dens_tau != dens_ne*tau_r    ! local usage
-  real*8 r_nD0_ne != dens_nD0/dens_ne ! local usage
+  integer :: kopt     ! input: 0 for setup, 1 for getting <Z> and <Z^2>
+  integer :: imp_type ! input: Impurity type
+  real(dp) :: temp_Te,dens_nD0,dens_ne,tau_r !INPUT (when kopt=1) [keV,cm^3,sec]
+  real(dp) :: z1av,z2av ! OUTPUT (when kopt=1)
+  character(64) :: fname ! local: file with data
+  integer :: atn, atw ! local (just for printout)
+  real(dp) :: dlog10_Te, dlog10_nD0ne, dlog10_netau !local
+  real(dp) :: wtl,wtu, wrl,wru, wnl,wnu ! local
+  real(dp) :: fmmm,f0mm, fm0m,f00m, fmm0,f0m0, fm00,f000 ! local
+  integer :: nt, nr, nn ! local, obtained from data file
+  integer :: jt, jr, jn, jt1, jr1, jn1, jt2, jr2, jn2 ! local
+  integer :: ios,istat,nget ! local
+  real(dp) :: accur ! local, accuracy
+  real(dp) :: dens_tau != dens_ne*tau_r    ! local usage
+  real(dp) :: r_nD0_ne != dens_nD0/dens_ne ! local usage
   ! To be filled up with data from file and saved into memory:
-  real*8, dimension(:,:,:), allocatable ::  tdatm,  rdatm,  ndatm
-  real*8, dimension(:,:,:), allocatable ::  emdatm, z1datm, z2datm
+  real(dp), dimension(:,:,:), allocatable :: tdatm,  rdatm,  ndatm
+  real(dp), dimension(:,:,:), allocatable :: emdatm, z1datm, z2datm
   save tdatm,  rdatm,  ndatm
   save emdatm, z1datm, z2datm
   save nt, nr, nn
 
-  real*8 Te_min,Te_max, rn0ne_min,rn0ne_max, taun_min,taun_max
+  real(dp) :: Te_min,Te_max, rn0ne_min,rn0ne_max, taun_min,taun_max
   save   Te_min,Te_max, rn0ne_min,rn0ne_max, taun_min,taun_max
-  real*8 dlog10_Te_min,   dlog10_Te_max,   delta_log10_Te
-  real*8 dlog10_n0ne_min, dlog10_n0ne_max, delta_log10_n0ne
-  real*8 dlog10_ntau_min, dlog10_ntau_max, delta_log10_ntau
+  real(dp) :: dlog10_Te_min,   dlog10_Te_max,   delta_log10_Te
+  real(dp) :: dlog10_n0ne_min, dlog10_n0ne_max, delta_log10_n0ne
+  real(dp) :: dlog10_ntau_min, dlog10_ntau_max, delta_log10_ntau
   save   dlog10_Te_min,   dlog10_Te_max,   delta_log10_Te
   save   dlog10_n0ne_min, dlog10_n0ne_max, delta_log10_n0ne
   save   dlog10_ntau_min, dlog10_ntau_max, delta_log10_ntau
@@ -874,17 +891,18 @@ subroutine get_distr_charge_states(Zatom,z1av,z2av, fz)
 !          INPUT: Zatom,z1av,z2av   OUTPUT: fz(0:Zatom)
 !YuP[2019-08-15]-[2019-08-20]
 !To be used immediately after call to sub.set_get_ADPAK(kopt=1,...)
+  use mpi_m
+  use param_m, only: dp
   implicit none
-!MPIINSERT_INCLUDE
-  integer Zatom ! INPUT: Atomic charge number
-  real*8 z1av,z2av !INPUT: <Z>,<Z^2>  -- average charge and charge^2
-  real*8 fz(0:Zatom) !OUTPUT : Distribution over charge states
+  integer :: Zatom ! INPUT: Atomic charge number
+  real(dp) :: z1av,z2av !INPUT: <Z>,<Z^2>  -- average charge and charge^2
+  real(dp) :: fz(0:Zatom) !OUTPUT : Distribution over charge states
                      !with properties SUM(fz(z))=1,
                      ! and also SUM(fz(z)*z)=<Z> [with some accuracy]
-  integer iz ! local: index over charge states
-  real*8  cn ! local: normalization constant
-  real*8  wl,wu ! local: weight factors for lin.interpolation
-  real*8 sum_fz_Z1, sum_fz_Z2 ! local, for printout
+  integer :: iz ! local: index over charge states
+  real(dp) :: cn ! local: normalization constant
+  real(dp) :: wl,wu ! local: weight factors for lin.interpolation
+  real(dp) :: sum_fz_Z1, sum_fz_Z2 ! local, for printout
 
   ! Form fz(z,<z>) as a function of z (parametrically dep. on z1av==<z>)
   ! Loop over iz=0:Zatom   ! Array of charge states
@@ -957,14 +975,15 @@ subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
 ! and the results (<Z> values) are almost same at small
 ! values of nD0/ne. In other words, when nD0~0,
 ! we simply use the lowest values of nD0/ne that are available.
+  use mpi_m
+  use param_m, only: dp
   implicit none
-!MPIINSERT_INCLUDE
-  integer model_dens_nD0 ! Only one model so far for neutral D0.
-  real*8 dens_nD0_b ! 1/cm^3 ! Edge density of neutral D0
-  real*8 dens_nD0_l !cm! Scale length, in  dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
-  real*8 rho    ! normalized to [0;1] range
-  real*8 radmin ! cm
-  real*8 dens_nD0
+  integer :: model_dens_nD0 ! Only one model so far for neutral D0.
+  real(dp) :: dens_nD0_b ! 1/cm^3 ! Edge density of neutral D0
+  real(dp) :: dens_nD0_l !cm! Scale length, in  dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
+  real(dp) :: rho    ! normalized to [0;1] range
+  real(dp) :: radmin ! cm
+  real(dp) :: dens_nD0
 
   SELECT CASE (model_dens_nD0)
   CASE(1) !
@@ -989,57 +1008,58 @@ subroutine set_get_pellet(kopt, timet, &
            ipellet_iter_max, pellet_iter_accur, pellet_Cablation, &
                          Gablation,dMpellet_sum,dMdv_sum)
 !YuP[2019-09-15]
+  use mpi_m
+  use param_m, only: dp
   implicit none
-!MPIINSERT_INCLUDE
-  integer kopt !INPUT: kopt=0 for setup; kopt=1 for pellet propagation
-  real*8 timet ! sec ! INPUT: physical time since start of simulation
-  real*8 Raxis ! cm  ! INPUT
-  integer lrz  !INPUT: size of grids below
-  real*8 rpcon(lrz),rmcon(lrz),dvol(lrz),Te(lrz),ne(lrz) !cm,cm^3,keV !INPUT
+  integer :: kopt !INPUT: kopt=0 for setup; kopt=1 for pellet propagation
+  real(dp) :: timet ! sec ! INPUT: physical time since start of simulation
+  real(dp) :: Raxis ! cm  ! INPUT
+  integer :: lrz  !INPUT: size of grids below
+  real(dp) :: rpcon(lrz),rmcon(lrz),dvol(lrz),Te(lrz),ne(lrz) !cm,cm^3,keV !INPUT
 
-  integer ipellet_method, ipellet_iter_max !INPUT, set in namelist
+  integer :: ipellet_method, ipellet_iter_max !INPUT, set in namelist
   !INPUT scalars, set in namelist:
-  real*8     pellet_V, pellet_M0, pellet_Rstart, pellet_tstart, &
+  real(dp) :: pellet_V, pellet_M0, pellet_Rstart, pellet_tstart, &
              pellet_rcloud1, pellet_rcloud2, pellet_rp0, &
              pellet_pn, pellet_pt, pellet_pm, &
              pellet_fract_rem, &
              pellet_iter_accur, pellet_Cablation
   !(pellet_Cablation can also be OUTPUT, if ipellet_method=1)
 
-  integer irold,irnew ! local: range of radial indexes
-  real*8 Rold,Rnew !local: position of pellet at last and present step
-  real*8 dr ! local: distance in R travelled by pellet since last step
+  integer :: irold,irnew ! local: range of radial indexes
+  real(dp) :: Rold,Rnew !local: position of pellet at last and present step
+  real(dp) :: dr ! local: distance in R travelled by pellet since last step
 
   !OUTPUT (when kopt=1): array for storing dM/dvol mass density
   ! as a func. of flux surface index.
   ! It is recalculated each time when this subr. is called (with kopt=1)
-  real*8 dMdv_sum(lrz) !gram/cm^3! To be saved into dMpellet_dvol_sum()
+  real(dp) :: dMdv_sum(lrz) !gram/cm^3! To be saved into dMpellet_dvol_sum()
   !To calculate particle density, use  convert= Avogadro/atw
   ! where atw is the atomic weight (40 g/mol for Argon)
   !OUTPUT (when kopt=1):
-  real*8 dMpellet_sum ! accumulated from one call to another
+  real(dp) :: dMpellet_sum ! accumulated from one call to another
   ! dMpellet_sum ! Total ablated material [gram], scalar.
   ! The remaining mass of pellet is Mpellet_rem= pellet_M0-dMpellet_sum
-  real*8 Gablation !ablation rate along pellet trajectory (for plots)
+  real(dp) :: Gablation !ablation rate along pellet trajectory (for plots)
 
   !Setup at kopt=0 call,  These full radial grids:
-  real*8,dimension(:),allocatable :: rfull,drfull,dvol_full !(1:2*lrz)
-  real*8,dimension(:),allocatable :: drfull_p, drfull_m !(1:2*lrz)
+  real(dp),dimension(:),allocatable :: rfull,drfull,dvol_full !(1:2*lrz)
+  real(dp),dimension(:),allocatable :: drfull_p, drfull_m !(1:2*lrz)
   !and other arrays over rfull() grid:
-  real*8,dimension(:),allocatable :: wk !(1:2*lrz) local (weight factors)
-  real*8,dimension(:),allocatable :: dMpellet,dMpellet_distr !local
-  real*8 G_ref !local [could save and compare with Gablation]
+  real(dp),dimension(:),allocatable :: wk !(1:2*lrz) local (weight factors)
+  real(dp),dimension(:),allocatable :: dMpellet,dMpellet_distr !local
+  real(dp) :: G_ref !local [could save and compare with Gablation]
 
-  integer lrfull !local, lrfull= 2*lrz
-  integer istat !local
-  integer ir,ir0,ir1,ir2, irm,irp,irfull, irr ! local
-  integer lr,lr0,lr1,lr2, iter, icloud ! local
-  integer istop !local
-  real*8 drp_lph(lrz),drp_lmh(lrz),drm_lph(lrz),drm_lmh(lrz) !local
-  real*8 drp(lrz),drm(lrz) !local
-  real*8 Cablation0, pellet_rem_iter, sum_wk ! local
-  real*8 rloc,drii,dM0,rp,Mpellet_rem,dM_p,dM_m,Rpellet ! local
-  real*8 den_loc, tem_loc, wght0,wght1
+  integer :: lrfull !local, lrfull= 2*lrz
+  integer :: istat !local
+  integer :: ir,ir0,ir1,ir2, irm,irp,irfull, irr ! local
+  integer :: lr,lr0,lr1,lr2, iter, icloud ! local
+  integer :: istop !local
+  real(dp) :: drp_lph(lrz),drp_lmh(lrz),drm_lph(lrz),drm_lmh(lrz) !local
+  real(dp) :: drp(lrz),drm(lrz) !local
+  real(dp) :: Cablation0, pellet_rem_iter, sum_wk ! local
+  real(dp) :: rloc,drii,dM0,rp,Mpellet_rem,dM_p,dM_m,Rpellet ! local
+  real(dp) :: den_loc, tem_loc, wght0,wght1
 
   save lrfull, rfull, drfull, drfull_p, drfull_m, dvol_full !(2*lrz)
   save wk, dMpellet, G_ref
@@ -1836,12 +1856,22 @@ subroutine impurity_update
 !YuP[2020-07-02] Collected these lines that were in tdchief,
 !made them into this subroutine.
 ! ONLY VALID for cqlpmod.eq.'disabled'
-  implicit integer (i-n), real*8 (a-h,o-z)
-!MPIINSERT_INCLUDE
-  include 'param.h'
-  include 'comm.h'
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use impur_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: inucz, izatom, kion1, kopt, kstate, ll
+  real(dp) :: dens_nd0, dens_ne, dmpellet_sum, ezloss, ezrad, ppsi, rho, rho_loc, &
+    rloc, rpellet, tau_r, temp_te, terp2, z1av, z2av, zloc, zna, zne, zs, zs2, zta, &
+    zte
   save dMpellet_sum
-  real*8 ZDISTR(100) ! local, for subr. ADCDO()
+  real(dp) :: ZDISTR(100) ! local, for subr. ADCDO()
 
   if((imp_depos_method /= 'disabled') .and. (kelecg == 1))then
     !YuP[2020-06-24] Changed (gamafac.eq."hesslow") to (imp_depos_method.ne.'disabled')

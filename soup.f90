@@ -1,7 +1,17 @@
 !
 !
 subroutine soup(cosi,l,kk,m)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use source_m
+  use work_m
+  implicit none
+  integer :: l, kk, m
+  real(dp) :: cosi
+  integer :: j
+  real(dp) :: ctl, facc, faccr, facz, psif, q1, q2, sini, thtl, zl
   save
 
 !..................................................................
@@ -11,10 +21,7 @@ subroutine soup(cosi,l,kk,m)
 !     for source number m of species kk.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  dimension ifirst(lrza)
+  integer :: ifirst(lrza)
   data ifirst/lrza*0/
 
 !..................................................................

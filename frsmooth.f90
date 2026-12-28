@@ -1,9 +1,19 @@
 !
 !
 subroutine frsmooth(k,curnorm)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  real(dp) :: curnorm
+  integer :: l, ll
+  real(dp) :: smth
 
   if (smooth_ < .005) return
 

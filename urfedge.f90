@@ -1,15 +1,19 @@
 !
 !
 subroutine urfedge(i1,i2,c1,c2,lp,lrad,jval)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use mesh_m
+  use surf_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i1, i2, lp, lrad, jval
+  real(dp) :: c1, c2
+  real(dp) :: del1, del2, fact1, fact2, scal1, scal2
 
 !..........................................................
 !     Computes weights for diffusion coefficients if spectral
 !     width of ray element is small.
 !..........................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (c2 < -1.) c2=-1.
   if (c2 > 1.) c2=1.

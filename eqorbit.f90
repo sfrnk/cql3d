@@ -1,13 +1,26 @@
 !
 !
 subroutine eqorbit(kopt,epsicon_,rstart,zstart)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  real(dp) :: epsicon_
+  integer :: i, iless, imore, iopt, istat, istop, itask, iter, itol, ivalue, iwarn, l, &
+    lbad, liw, lpi2, lrw, mf, neq, nn
+  real(dp) :: a, az, bpoltst, bval, delz, des_new, dpsidr, dpsidz, drdsl, drdsu, &
+    drdsval, epsitst, err, es_min_, exlin, psi1, psi2, qsafty, rad, rcon, s, sl, sout, &
+    su, sval, terp2, xrat, zfrst, zmag_nn, zmaxd2, zmaxtst, zpcom_, zrat, zratio, &
+    zstep
   save
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
-  dimension slrz(2),rwork(80),iwork(30)
+  real(dp) :: slrz(2), rwork(80)
+  integer :: iwork(30)
 
   !YuP[2020-06-30] Added kopt=2, which allows tracing surface
   ! directly from point (rstart,zstart) when it is given in INPUT
@@ -15,14 +28,12 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   ! For the original design, use kopt=1,
   ! which means: find the starting point from knowledge of epsicon_
   ! and zmag coordinate, see below.
-  integer kopt
-  real*8 rstart,zstart
+  integer :: kopt
+  real(dp) :: rstart,zstart
 
 !     Temp storage
-  dimension d2bpsi_(:),d2solr_(:),d2solz_(:)
-  dimension es_new(:),bpsi_new(:),solr_new(:),solz_new(:)
-  pointer d2bpsi_,d2solr_,d2solz_
-  pointer es_new,bpsi_new,solr_new,solz_new
+  real(dp), pointer :: d2bpsi_(:), d2solr_(:), d2solz_(:)
+  real(dp), pointer :: es_new(:), bpsi_new(:), solr_new(:), solz_new(:)
 
   external eqrhs, eqjac
 

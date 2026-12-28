@@ -16,10 +16,14 @@
 !
 subroutine ownsurf
 !     Set iowner, l1own, l2own. Call after inewjx_ has been set.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  integer :: ll, myrank, nranks
+  real(dp) :: wmid, wsum, wtot
   nranks=1
   myrank=0
 !MPIINSERT_TIMER_RANK
@@ -59,10 +63,16 @@ end
 !
 subroutine ownalloc
 !     Allocate the arrays which a rank only needs for its own surfaces.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  if (associated(cal)) return
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use source_m
+  implicit none
+  integer :: istat, l1, l2, lr1, lr2
+  if (allocated(cal)) return
   call ownsurf
   l1=l1own
   l2=l2own
@@ -145,11 +155,14 @@ end
 !
 subroutine own_gthr(a,n1)
 !     Complete a(n1,lrors) on all ranks from the owners.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  real*8 a(n1,lrors)
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  integer :: n1
+  integer :: i, ll
+  real(dp) :: a(n1,lrors)
 !MPIINSERT_OWN_GATHER
   return
 end
@@ -159,10 +172,19 @@ subroutine own_diag(la,lb)
 !     Complete the small results of the time advance (sourcee, diagscal,
 !     diagimpd) on all ranks, for all surfaces (la,lb=1,lrors) or for
 !     one (la=lb).
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  real*8, allocatable, save :: pk(:,:)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use source_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: la, lb
+  integer :: i, ipass, j, k, ll, lr, m, npk
+  real(dp) :: xj
+  real(dp), allocatable, save :: pk(:,:)
   npk=ngen*(3*jx+33)+5
   if (.not.allocated(pk)) allocate(pk(npk,lrors))
   do ipass=1,2
@@ -207,7 +229,7 @@ subroutine own_diag(la,lb)
 
 contains
   subroutine pack1(v)
-    real*8 v
+    real(dp) :: v
     m=m+1
     if (ipass == 1) then
       pk(m,ll)=v
@@ -220,11 +242,13 @@ end
 !
 subroutine own_bcst(a,n1,ll)
 !     Send a(n1), for surface ll, from the owner to all ranks.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  real*8 a(n1)
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  integer :: n1, ll
+  real(dp) :: a(n1)
 !MPIINSERT_OWN_BCAST
   return
 end
@@ -236,11 +260,19 @@ subroutine own_swap(iway)
 !             All ranks call this.
 !     iway=2: rank 0 returns to the arrays for its own surfaces.
 !     iway=3 and 4: the same for rdcb, rdcc, rdce, rdcf.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  real*8, dimension(:,:,:,:), pointer, save :: &
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use mpi_m
+  use source_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: iway
+  integer :: myrank, nranks
+  real(dp), dimension(:,:,:,:), allocatable, save :: &
     q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,r1,r2,r3,r4
   myrank=0
 !MPIINSERT_TIMER_RANK
@@ -267,16 +299,19 @@ subroutine own_swap(iway)
 
 contains
   subroutine swap(p,q)
+    integer :: m1, m2, n1, n2, n3, nb
 !     p: the array, q: keeps the storage which rank 0 has itself
-    real*8, dimension(:,:,:,:), pointer :: p,q,b
+    real(dp), dimension(:,:,:,:), allocatable :: p,q
     if (mod(iway,2) == 0) then
-      deallocate(p)
-      p=>q
+      call move_alloc(q,p)
       return
     endif
     m1=lbound(p,1)
     m2=lbound(p,2)
-    nb=size(p,1)*size(p,2)*size(p,3)
+    n1=ubound(p,1)
+    n2=ubound(p,2)
+    n3=size(p,3)
+    nb=size(p,1)*size(p,2)*n3
 !MPIINSERT_OWN_SWAP
   end subroutine swap
 end

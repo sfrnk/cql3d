@@ -1,9 +1,13 @@
 !
 !
-real*8 function eqfn(e,scalfct)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+real(dp) function eqfn(e,scalfct)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: e, scalfct
 
 
 !..................................................................

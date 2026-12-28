@@ -1,21 +1,34 @@
 subroutine vlfbplt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use urf_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, itype, j, j1, j2, k, ks, l, l_save, luf
+  real(dp) :: bcnst, omn, omn2, omomn, r1mn12, r1mn22, r40, rad1, rad2, rnpar1, &
+    rnpar2, rr, signn, signom, upar01, upar02, upar11, upar12, upar21, upar22, uu01, &
+    uu02, vlfddnpa, vlfdnpar, vlfnpar, vlfnper, vpar11dv, vpar21dv, vparu, wce, wx
 
 !..................................................................
 !     plots rf cqlb coefficient as a contour plot.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*8 pltvlfb
-  character*8 pltovlp
-  real*4 RTAB1(iymax),RTAB2(iymax) ! local, for PGPLOT
+  character(8) :: pltvlfb
+  character(8) :: pltovlp
+  real(sp) :: RTAB1(iymax),RTAB2(iymax) ! local, for PGPLOT
   !YuP[2021-03-11] Changed iy-->iymax in declarations
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
 
-  REAL*4 :: R47=7.,R48=8.,R49=9.,R410=10.,R411=11.,R412=12.,R413=13.
+  real(sp) :: R47=7.,R48=8.,R49=9.,R410=10.,R411=11.,R412=12.,R413=13.
 
   save pltvlfb,pltovlp
   data pltvlfb /'enabled'/

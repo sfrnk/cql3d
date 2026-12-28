@@ -1,7 +1,15 @@
 !
 !
 subroutine diag
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use source_m
+  use param_m, only: dp
+  implicit none
+  integer :: iq, k
+  real(dp) :: dentot, pelec, pinput, psou, pwrf
   save
 
 !..................................................................
@@ -10,9 +18,6 @@ subroutine diag
 !     In particular, it determines density gain and loss due to
 !     various physical and numerical processes.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (n > 0) go to 20
 

@@ -1,19 +1,30 @@
 !
 !
 subroutine pltfvsv
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use plot_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, iu, j, jxq, k, kmax, kmin, luf
+  real(dp) :: emax, emin, fmax, fmin, pltlimmm, rr, xmaxq, xu
   save
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RTAM1(jx),RTAM2(jx)
-  REAL*4 REMAX,REMIN
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P35=.35,R4P9=.9
-  REAL*4 :: R40=0.,R41P44=1.44
-  REAL*4 :: R47=7.,R48=8.,R49=9.,R410=10.,R412=12.
+  real(sp) :: RTAM1(jx),RTAM2(jx)
+  real(sp) :: REMAX,REMIN
+  real(sp) :: R4P2=.2,R4P8=.8,R4P35=.35,R4P9=.9
+  real(sp) :: R40=0.,R41P44=1.44
+  real(sp) :: R47=7.,R48=8.,R49=9.,R410=10.,R412=12.
 
-  CHARACTER*64 TX_
-  real*8 wkd(jx)
+  character(64) :: TX_
+  real(dp) :: wkd(jx)
 
 !...
 !mnt  This routine plots f as a function of velocity or energy

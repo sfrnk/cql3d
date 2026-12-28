@@ -1,7 +1,9 @@
-REAL*8 FUNCTION ADCFCHI(PCHI, PA, PB, PC, PD)
+real(dp) FUNCTION ADCFCHI(PCHI, PA, PB, PC, PD)
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: pchi, pa, pb, pc, pd
+  real(dp) :: z1, z2, z3, zalpha, zbeta, zchicb, zchisq
 !
   Z1 = PA + PB * (1.d0 + 1.d0 / PCHI)
   Z2 = PC - (PA + 2.d0*PB + PB/PCHI)/PCHI
@@ -24,7 +26,7 @@ END FUNCTION ADCFCHI
 
 
 
-REAL*8 FUNCTION ADCEXPE1(PX)
+real(dp) FUNCTION ADCEXPE1(PX)
 !
 !****************************************************************
 !     CALCULATE EXP(PX) * E1(PX), WHERE THE EXPONENTIAL INTEGRAL
@@ -34,8 +36,9 @@ REAL*8 FUNCTION ADCEXPE1(PX)
 !     AND STEGUN, NATIONAL BUREAU OF STANDARDS
 !****************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: px
 
   IF(PX >= 1.d0) GO TO 2
   IF(PX > 1.d-4) GO TO 1
@@ -61,15 +64,16 @@ END FUNCTION ADCEXPE1
 
 
 
-REAL*8 FUNCTION ADCEUND(PX,PCHK)
+real(dp) FUNCTION ADCEUND(PX,PCHK)
 !
 !**********************************************************
 !     PREVENT UNDERFLOWS IN RATE CALCULATIONS BY RETURNING
 !     0. FOR EXP(PX) IF PX < PCHK.
 !**********************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: px, pchk
 
   IF( PX - PCHK ) 1 , 1 , 2
 1 ADCEUND = 0.d0

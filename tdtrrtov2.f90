@@ -1,7 +1,14 @@
 !
 !
 subroutine tdtrrtov2(f1,f2,vp,vp_,kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use trans_m
+  implicit none
+  integer :: kopt
+  integer :: i, ilr, j, k, l, leff
 
 !..............................................................
 !     This routine interpolates f1, defined on the transport velocity
@@ -14,13 +21,11 @@ subroutine tdtrrtov2(f1,f2,vp,vp_,kopt)
 !     Assumes that vp is vp(lrindx(l)) if kopt = 1 and vp(l) otherwise,
 !     where l=1,lrors
 !..............................................................
-  include 'param.h'
-  include 'comm.h'
 
-  dimension f1(0:iyp1,0:jxp1,ngen,*)
-  dimension f2(0:iyp1,0:jxp1,ngen,*)
-  dimension vp(iy,lrza), vp_(iy,lrza)
-  dimension vpeff(iy,lrza), vpeff_(iy,lrza)
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,*)
+  real(dp) :: f2(0:iyp1,0:jxp1,ngen,*)
+  real(dp) :: vp(iy,lrza), vp_(iy,lrza)
+  real(dp) :: vpeff(iy,lrza), vpeff_(iy,lrza)
 !.......................................................................
 !     copy weight according to option
 

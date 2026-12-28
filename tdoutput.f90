@@ -1,7 +1,31 @@
 !
 !
 subroutine tdoutput(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use source_m
+  use sxr_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: kopt
+  integer :: i, ien, ienmax, igen, ii, il, il_old, illeff, ilprin, ilr, ishift, ispec, &
+    it, iview, j, jj, jk, k, kk, kkk, ksp, ktot1, ktot2, l, length_char, ll, ll0, llm, &
+    llp, niter
+  real(dp) :: den_ll0, den_llm, den_llp, dndr, drpp, dtdr, fiter, fnu0, fnuc, qb_mc, &
+    res_bk, res_bk_ratio, sqrt_psinorm, temp_kelec, temp_ll0, temp_llm, temp_llp, &
+    zbfiob, zdensto, zelecr, zenrgto, zeps, zft, zg, zi33o95, zk033, zlsto, zokap11, &
+    zr0, zre12, zressau1, zressau2
 
 !..................................................................
 !     diagnostics on paper
@@ -11,14 +35,10 @@ subroutine tdoutput(kopt)
 !                including at least the last time step.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  dimension ztr(lrza)
-  dimension xj(lrza),xp(lrza),xe(lrza),xc(lrza)
-  dimension rban_vth(lrzmax),dn_scale(lrzmax),dt_scale(lrzmax) !print-out
-  character*8 ztext
+  real(dp) :: ztr(lrza)
+  real(dp) :: xj(lrza),xp(lrza),xe(lrza),xc(lrza)
+  real(dp) :: rban_vth(lrzmax),dn_scale(lrzmax),dt_scale(lrzmax)  !print-out
+  character(8) :: ztext
 
 
 !MPIINSERT_IF_RANK_NE_0_RETURN

@@ -1,15 +1,25 @@
 !
 subroutine bavdens(k) !CQL3D only
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use solver_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, iii, l, lrange
+  real(dp) :: ax, exlin, psif, qq, xx, y1, y2
   save
 
 !..........................................................
 !     This routine computes the bounce average of certain
 !     density related quantities.
 !.............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   do i=1,iymax !!YuP[2021-03-11] iy-->iymax
     bavdn(i,lr_)=reden(k,lr_)

@@ -1,7 +1,12 @@
 !
 !
 subroutine micgetr(jx,xmax,h,r,ksingul)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: jx, ksingul
+  real(dp) :: xmax, h, r
+  integer :: jxm1, jxm2, k
+  real(dp) :: delr, ehl, em14, em90, sign, sum, suml, toli, toll
   save
 
 !..................................................................

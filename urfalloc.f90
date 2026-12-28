@@ -1,12 +1,18 @@
 !
 !
 subroutine urfalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use urf_m
+  implicit none
+  integer :: ipack16, ipack16_, istat, istat_tot, lni, lniyjx, lniylz, lnj, lnjj, &
+    lnurfdum, lnyxp2, nrm, nrnr2, nrnrm
 
-  complex*16 czero
+  complex(dp) :: czero
 !dir$ nobounds
 
 !..................................................................

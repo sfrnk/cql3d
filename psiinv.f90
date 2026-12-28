@@ -1,7 +1,16 @@
 
 !
-real*8 function psiinv(yval,iupdown)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function psiinv(yval,iupdown)
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: iupdown
+  real(dp) :: yval
+  integer :: i, isign, nhalve, niter
+  real(dp) :: psif, psifp, relerr, sl, snew, sold, sr, toll, yo
   save
 !---------------------------------------------------------------------
 !
@@ -21,8 +30,6 @@ real*8 function psiinv(yval,iupdown)
 !     minimum |B|-pt, in either case.
 !
 !---------------------------------------------------------------------
-  include 'param.h'
-  include 'comm.h'
 
   data toll/1.e-8/,nhalve/10/
   niter=0

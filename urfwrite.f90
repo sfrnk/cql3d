@@ -1,17 +1,18 @@
 !
 !
 subroutine urfwrite
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  implicit none
+  integer :: krf
 
 !..................................................................
 !     This routine performs the converse operation on urfread:
 !     i.e., a disk file "rayop" in written or updated with ray tracing
 !     data.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 

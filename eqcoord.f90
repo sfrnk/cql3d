@@ -1,9 +1,15 @@
 
 subroutine eqcoord
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  character*8 generate
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, kmax, kmin
+  real(dp) :: areades, psides, volum, zmaxcon1, zmincon1
+  character(8) :: generate
 
 
 !..................................................................

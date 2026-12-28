@@ -1,17 +1,26 @@
 !
 !
 subroutine tdbootst
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use work_m
+  implicit none
+  integer :: isel, k, kk, l, ll
+  real(dp) :: bt1g2i, dene, epsqrt, rdrdrho, taue, taui, te, ti, twosqt, vthi, xloge, &
+    xlogi, xnue, xnui, yi13
   save
-  include 'param.h'
-  parameter(itlrza=3*lrza+1)
-  include 'comm.h'
+  integer, parameter :: itlrza = 3*lrza+1
 
-  real*8 nedrv,k13,k23
-  dimension workk(itlrza),d2ne(lrza),d2te(lrza),d2ti(lrza), &
-    nedrv(lrza),tedrv(lrza),tidrv(lrza),tidst(lrza),tedst(lrza), &
-    a(lrza,3),dndst(lrza),bpo(lrza),avms(lrza),pe(lrza),xi13(lrza) &
-    ,ynue(lrza),ynui(lrza),d2rg(lrza)
+  real(dp) :: k13, k23
+  real(dp) :: workk(itlrza), d2ne(lrza), d2te(lrza), d2ti(lrza), nedrv(lrza), &
+    tedrv(lrza), tidrv(lrza), tidst(lrza), tedst(lrza), a(lrza,3), dndst(lrza), &
+    bpo(lrza), avms(lrza), pe(lrza), xi13(lrza), ynue(lrza), ynui(lrza), d2rg(lrza)
   data isel /0/
 !..................................................................
 !     This routine computes the bootstrap current using Hinton and

@@ -1,7 +1,23 @@
 !
 !
 subroutine wpelecf(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use fpcoef_m
+  use source_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: kopt
+  integer :: i, ik, j, k, l
+  real(dp) :: ghelec, zdacofm, zdacofp, zdaij, zdaijm1, zddcof, zddij, zddim1j, &
+    zdepar, zel0cof, zsumrho, ztra1, ztra2
 
 !..............................................................
 !     Computes the parallel component of the poloidal electric field due
@@ -20,9 +36,7 @@ subroutine wpelecf(kopt)
 !     This routine assumes that f is the updated distribution function
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-  dimension z4pirho(lsa)
+  real(dp) :: z4pirho(lsa)
 
   include 'advnce.h'
   ghelec(i,j)=qz(j)*(zdaij*fpj(i,j)-zdaijm1*fpj(i,j-1)) + &

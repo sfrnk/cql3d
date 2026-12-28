@@ -1,14 +1,20 @@
 !
 !
 subroutine vlfsetup
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use urf_m
+  implicit none
+  integer :: i, istat, j, k, kk, krf, l, ncalc, nhabs, nharmx
+  real(dp) :: arg, bvalmin, deps, vlfpol_inrange, wcemin, xkp
 
 !..................................................................
 !     This routine sets up arrays for vlf urf modules
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !...................................................................
 !     mrf is the number of RF modes  being calculated.
@@ -18,8 +24,8 @@ subroutine vlfsetup
 !     storage scheme [BH, 060314].
 !...................................................................
 
-  pointer besl
-  dimension besl(:) ! Now it's a local working array
+  real(dp), pointer :: besl(:)
+  ! Now it's a local working array
 
   mrf=vlfmodes   !i.e., number of wave types
 

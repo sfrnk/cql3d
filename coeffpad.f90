@@ -1,7 +1,16 @@
 !
 !
 subroutine coeffpad(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use fpcoef_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j
+  real(dp) :: scatfrac_j
 
 !..................................................................
 !     This routine adds in the collisional contribution to the
@@ -9,9 +18,6 @@ subroutine coeffpad(k)
 !     scatfrac=0. disables pitch angle scattering (along with
 !       mx=0, see cqlinput_help. scatfrac=1. by default).
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   do j=1,jx
     scatfrac_j=scatfrac ! Or uncomment these lines:

@@ -1,7 +1,17 @@
 !
 !
-real*8 function vlhd(vll,vprp,thp,nmod)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function vlhd(vll,vprp,thp,nmod)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: nmod
+  real(dp) :: vll, vprp, thp
+  real(dp) :: clight2, delv, dene, difus, factor, rovr0, taucoll, te, ti, uu, vmax, &
+    vmin, vpmax, vpmin, vprmax, vprmin, xlog, xvpr
 
 !     Determine the local phenomenological lower hybrid
 !     diffusion coefficient as a function of local (in z)
@@ -9,8 +19,6 @@ real*8 function vlhd(vll,vprp,thp,nmod)
 !
 !
 !
-  include 'param.h'
-  include 'comm.h'
 
 
   if (vprprop == "enabled") then

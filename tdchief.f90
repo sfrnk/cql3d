@@ -1,7 +1,32 @@
 !
 !
 subroutine tdchief
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use diag_m
+  use dist_m
+  use fpcoef_m
+  use freya_m
+  use mpi_m
+  use plot_m
+  use sigma_m
+  use solver_m
+  use source_m
+  use timers_m
+  use trans_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: i, iflag, iflag1, ii, ilend, ilold, in, iperiod, is, it, j, k, kopt, krf, &
+    ll, n_sub_wp, nefiter_all, nefiter_in, nefiter_out, niter, nn
+  real(dp) :: difus_io_scale, s, sumdtr, t, t_after_diag1, t_after_diag2, &
+    t_after_soln, t_before_soln, t_end, t_n_start, t_urf1, t_urf2, t_urf3, tavg12, &
+    time1, timedf, timeon, timespn, timestrt
   save
 
 !..................................................................
@@ -10,13 +35,7 @@ subroutine tdchief
 !     main loops over radius of the toroidal device.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-  include 'name.h'
-!MPIINSERT_INCLUDE
-
-  character*8 icall,iplotsxr
+  character(8) :: icall,iplotsxr
   data iflag1/0/
 
 !.......................................................................

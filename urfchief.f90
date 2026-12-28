@@ -2,7 +2,17 @@
 !
 !
 subroutine urfchief
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use timers_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: initrf, iopt, iray, irfitr1, irfitr2, irfitr3, irfpwr, iurfncf, kk, krf, &
+    ll, nraypts1, nraypts2, nraypts3
+  real(dp) :: t_urf1, t_urf2
   save
 
 !..................................................................
@@ -60,11 +70,6 @@ subroutine urfchief
 !                            type is applied to (a nml variable)
 !
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-!MPIINSERT_INCLUDE
 
 !...................................................................
 !     Control logic

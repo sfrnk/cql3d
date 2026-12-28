@@ -1,10 +1,19 @@
 !
 !
 subroutine restcon
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ilzhfs, l
+  real(dp) :: cr, qqg, qx, qz, s, ssg, u, uu
   save
-  include 'param.h'
-  include 'comm.h'
 
 !..................................................................
 !     Connor formula for toroidal resitivity,

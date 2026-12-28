@@ -1,7 +1,13 @@
 !
 !
 subroutine tdtrsavf
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use trans_m
+  implicit none
+  integer :: i, j, k, l
 
 !..............................................................
 !     This routine saves various versions of the distribution
@@ -21,10 +27,6 @@ subroutine tdtrsavf
 !     frn====>frn_1
 !     Then we copy fvn====>fvn_1
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
-
 
   do k=1,ngen
     do j=1,jx

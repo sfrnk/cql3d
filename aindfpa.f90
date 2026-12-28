@@ -1,7 +1,10 @@
 !
 !
 subroutine aindfpa
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  implicit none
+  integer :: ll
 
 !..................................................................
 !     Set defaults for input of variables in first namelist, setup0.
@@ -9,8 +12,6 @@ subroutine aindfpa
 !     in setup0. This also shows which variables belong to setup0.
 !..................................................................
 
-  include 'param.h'
-  include 'name_decl.h'
 !.......................................................................
 
   ibox(1)="unset"
@@ -62,17 +63,18 @@ end
 !
 !
 subroutine ain_transcribe(filename)
-  implicit integer (i-n), real*8 (a-h,o-z)
-!MPIINSERT_INCLUDE
+  use mpi_m
+  implicit none
+  integer :: inumber, kiostat, len_line1, max_length
 
 !..................................................................
 !     Transcibe filename contents to the standard output unit.
 !..................................................................
 
-  character(len=*), intent(in) :: filename
-  parameter(long_enough=1000000)
-  character(len=long_enough) :: line1          !Automatic array
-  logical logic1
+  character(*), intent(in) :: filename
+  integer, parameter :: long_enough = 1000000
+  character(long_enough) :: line1          !Automatic array
+  logical :: logic1
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 

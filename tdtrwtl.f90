@@ -1,15 +1,18 @@
 !
 !
 subroutine tdtrwtl
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use solver_m
+  use trans_m
+  implicit none
+  integer :: i, j, k, l
 
 !..............................................................
 !     Computes the Chang-Cooper weights for the transport
 !     calculation.
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   do k=1,ngen
     do j=1,jx

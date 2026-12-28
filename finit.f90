@@ -1,7 +1,19 @@
 !
 !
 subroutine finit
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use solver_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ids1, iimax, iimin, iu, iunit, j, k
+  real(dp) :: fmc2, fpld11, fpld21, gmpeak, hn, hn0, hn1, htp, spl, stp, swwtemp, &
+    swwtmp, thta, thta1
   save
 
 !..................................................................
@@ -13,10 +25,7 @@ subroutine finit
 !       as specified through fpld).
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  integer ireturn
+  integer :: ireturn
   data ireturn/0/
 !.......................................................................
 
@@ -220,13 +229,13 @@ subroutine finit
 ! to the definitions of fpld(1,k) and fpld(2,k):
 
         if (fpld21 == zero) then
-          sp=0.
+          spl=0.
           htp=hn0
         elseif (fpld21 /= 1.) then
-          sp=fpld21*hn0/((1.-fpld21)*hn1)
+          spl=fpld21*hn0/((1.-fpld21)*hn1)
           htp=hn0/(1.-fpld21)
         else
-          sp=1.
+          spl=1.
           htp=hn1
         endif
 
@@ -239,13 +248,13 @@ subroutine finit
         if (fpld21 /= 1.) then
           do j=1,jx
             do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-              temp2(i,j)=stp*temp1(i,j)+stp*sp*temp2(i,j)
+              temp2(i,j)=stp*temp1(i,j)+stp*spl*temp2(i,j)
             end do
           end do
         else
           do j=1,jx
             do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-              temp2(i,j)=stp*sp*temp2(i,j)
+              temp2(i,j)=stp*spl*temp2(i,j)
             end do
           end do
         endif

@@ -1,14 +1,20 @@
 !
 !
 subroutine tdtrcon
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  integer :: ilr, k, l
+  real(dp) :: sgainr, total_reden, total_xlnd
   save
 !..............................................................
 !     Compute conservation constant.
 !..............................................................
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
   data sgainr /0.0/
 ! jakub urban 110708: commented out for g95 compiler
 ! the above blanket save statement should do the job

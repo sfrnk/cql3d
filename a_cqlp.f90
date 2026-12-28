@@ -1,5 +1,9 @@
 !***********************************************************************
 program a_cql3d
+  use mpi_m
+  use timers_m
+  use param_m, only: sp
+  implicit none
 !***********************************************************************
 
 
@@ -245,10 +249,7 @@ program a_cql3d
 !
 !..................................................................
 
-  include 'timers.h'
-  real*4 tarray(2)
-
-!MPIINSERT_INCLUDE
+  real(sp) :: tarray(2)
 
   mpirank=0 ! When MPI is used, mpirank is set in init_mpi below
 

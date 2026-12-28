@@ -43,18 +43,15 @@ SUBROUTINE ADCRREC(PTE, PNE)
 !********************************************************************************
 !
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: pte, pne
+  integer :: ivalnc, ivjqm1, jn, jq
+  real(dp) :: adcexpe1, zjlkev, zrsum, zrsumc, zrsuml, zrtemp, zrtmpc, zrtmpl, zte, &
+    zxn
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  COMMON / ADELEC / RCLION(100), RRAREC(100), RDIREC(100), &
-                    CIZLOS(100), RADRRC(100), RADDRC(100), &
-                    RADCLX(100), RADBRM(100), TOTREC(100), &
-                    TOTRAD(100)
 !
   EXTERNAL ADCEXPE1
 !

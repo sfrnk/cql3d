@@ -1,7 +1,14 @@
 !
 !
 subroutine dsk_gr
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  implicit none
+  integer :: i, ilen, j, k, l
   save
 
 !..................................................................
@@ -12,10 +19,6 @@ subroutine dsk_gr
 !..................................................................
 
 !BH000506:   De-activated by following goto.
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 

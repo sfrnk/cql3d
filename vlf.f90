@@ -1,8 +1,27 @@
 !
 !
 subroutine vlf(action)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) action
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use urf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, i1, i2, ii1, ii2, iimax, iimaxp, ilwjx, indx, istat, iupjx, j, jmax, &
+    jmin, krfmode, ks, l, luf
+  real(dp) :: ax, b0f0, bcnst, bf_ce, bf_ce_0, btot, c0e0, cqlb_size, dene, diffus, &
+    div, omn, omn2, omomn, r1mn12, r1mn22, rad1, rad2, rnfactor, rnpar, rnpar1, &
+    rnpar2, rr, rrr, signe, signi, signn, signom, tap1, taper, taucoll, te, tem, ti, &
+    trapfac, ull0, upar01, upar02, upar11, upar12, upar21, upar22, uperp0, uperpstr, &
+    uu01, uu02, vl, vlfddnpa, vlfdnpar, vlfnpar, vlfnper, vparu, vres1, vres2, vu, &
+    wce, wci, wx, xlog
+  character(*) :: action
   save
 
 !  *** NOTE: Bunch of write(*,*) statements related to checking
@@ -46,12 +65,10 @@ subroutine vlf(action)
 !              of finite-length effects on RFCD efficiency.
 !.................................................................
 !
-  include 'param.h'
-  include 'comm.h'
 !      common/temp_imax_old/ imax_old(lza)   ;for checking taunew.
 
 
-  complex*16 cwz,cwxyp,cwxym,cei
+  complex(dp) :: cwz,cwxyp,cwxym,cei
 
 
   if (action /= "setup") return
@@ -71,7 +88,7 @@ subroutine vlf(action)
     call bcast(wcqlf,zero,SIZE(wcqlf))
   endif
 
-  if(ASSOCIATED(cqlb)) then
+  if(allocated(cqlb)) then
     ! cqlb-cqlf are already allocated => do nothing
   else ! Not allocated yet
     allocate(cqlb(iy,jx,lrz,mrfn),STAT=istat)

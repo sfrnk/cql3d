@@ -1,8 +1,23 @@
 !
 !
 subroutine prppr(target,action,xll,xlu,xpl,xpu)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) target,action
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use plot_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: xll, xlu, xpl, xpu
+  integer :: i, i2, icase, imaxxm1, iminn, ip, ipxjpx, ipxym, j, j2, jmaxxm1, jminn, &
+    jp, jp0, jpxym, luf
+  real(dp) :: abit, cosse, cossll, cosslu, cossul, cossuu, dvll, dvlli, dxll, dxpp, &
+    fpnt, gam, onemabit, ripos, ripos1, rjpos, rjpos1, thet, thll, thlu, thmaxx, &
+    thminn, thul, thuu, w00, w01, w10, w11, xjac, xll2, xlu2, xmaxx, xmg, xmg2, xmgll, &
+    xmglu, xmgr, xmgrll, xmgrlu, xmgrul, xmgruu, xmgul, xmguu, xminn, xnm, xperp2, &
+    xpl2, xpu2
+  character(*) :: target,action
   save
 
 !...............................................................
@@ -11,10 +26,7 @@ subroutine prppr(target,action,xll,xlu,xpl,xpu)
 !mnt  coordinates.
 !...............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  logical trnsfm
+  logical :: trnsfm
   ipxjpx=jpxy*ipxy
   call bcast(fpn(1,1),zero,ipxjpx)
   trnsfm=(target == "velocity".and. relativ /= "disabled")

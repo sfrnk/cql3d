@@ -1,7 +1,17 @@
 !
 !
 subroutine tdtoaray
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, m, numsrce
+  real(dp) :: phot
 
 !     Storing values on limited lrz mesh and time-dependent quantities
 !     recall:
@@ -9,8 +19,6 @@ subroutine tdtoaray
 !     l_      : spatial variable index
 !     lmdpln_ : midplane at l_=lmdpln_
 !
-  include 'param.h'
-  include 'comm.h'
 
 
   if (kelecg > 0) vfluxz(l_)=vflux(jx-1,kelecg,l_) !YuP[2023-06-30] 1-->kelecg

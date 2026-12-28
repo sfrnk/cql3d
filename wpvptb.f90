@@ -1,14 +1,13 @@
 !
 !
 subroutine wpvptb
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use mesh_m
+  use surf_m
+  implicit none
 
 !..................................................................
 !     Reset some bounce average quantities for CQLP run
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !     1. Set lambda=vptb=cos(theta_0)*tau to 1.0

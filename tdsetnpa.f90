@@ -1,7 +1,16 @@
 !
 !
 subroutine tdsetnpa(sigmanpa)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use sxr_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ien, istride, kk, ncoefs
+  real(dp) :: e
 
 !.......................................................................
 !     This routine returns the Charge Exchange cross-section (cm**2)
@@ -13,18 +22,16 @@ subroutine tdsetnpa(sigmanpa)
 !     cross-section, assuming zero-velocity background neutrals.
 !.......................................................................
 
-  real*8,dimension(nen_npa,npaproc)::sigmanpa
-  real*8,dimension(11)::pcf
-  real*8,dimension(6)::en_b,cx_b,w
-  real*8,dimension(19):: wk  !Dimension 3*6+1
-  dimension iop(2)
+  real(dp),dimension(nen_npa,npaproc) :: sigmanpa
+  real(dp),dimension(11) :: pcf
+  real(dp),dimension(6) :: en_b,cx_b,w
+  real(dp),dimension(19) :: wk  !Dimension 3*6+1
+  integer :: iop(2)
 
 
-  character*30 kermsg
+  character(30) :: kermsg
 
 !
-  include 'param.h'
-  include 'comm.h'
 
 
   call bcast(sigmanpa,zero,nen_npa*npaproc)

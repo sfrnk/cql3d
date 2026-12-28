@@ -1,15 +1,15 @@
 !
 !
 subroutine urfindfl
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  implicit none
+  integer :: i, nrayelts, nrayn
+  real(dp) :: one
 
 !..................................................................
 !     This routine sets defaults for the "urf" module
 !..................................................................
-
-  include 'param.h'
-  include 'name_decl.h'
-
 
 !..................................................................
 !     Set defaults

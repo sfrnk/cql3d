@@ -4,42 +4,16 @@ SUBROUTINE ADCINIT
 !    Initializations for atomic data sets
 !**********************************************
 !
+  use adc_m
   implicit none
-  integer i,j,k ! local
+  integer :: i,j,k ! local
 !
-  real*8 APN,AQN,SIGMA,QN,EN,EIN,ENM,FNM,FNN,ENN
-  integer NUCZ, NSPC, NVALNC
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  real*8 RCLION,RRAREC,RDIREC,CIZLOS,RADRRC,RADDRC,RADCLX,RADBRM
-  COMMON / ADELEC / RCLION(100), RRAREC(100), RDIREC(100), &
-                    CIZLOS(100), RADRRC(100), RADDRC(100), &
-                    RADCLX(100), RADBRM(100)
 !
-  real*8 RCXREC,RADBCX
-  COMMON / ADNEUT / RCXREC(100), RADBCX(100)
 !
-  real*8 CEAVGZ,CEAVGZ2,CERAD,CELOS,CEFRAC,TOTREC,TOTION,TOTRAD
-  COMMON / ADCEQ / CEAVGZ, CEAVGZ2, CERAD, CELOS, &
-                   CEFRAC(100),TOTREC(100),TOTION(100), &
-                   TOTRAD(100)
 !
-  integer LADEN, LADTIP, LTIPOK, LECI, LECIOK
-  COMMON / ADPARM / LADEN, LADTIP, LTIPOK, LECI, LECIOK
 !
-  real*8 CDNN,CDNM,YHNNA,YHNNB,YHNNC,YHNMA,YHNMB,YHNMC
-  integer LDRMLT
-  COMMON / ADDIEL / CDNN(100), CDNM(100), &
-                    YHNNA, YHNNB, YHNNC, YHNMA, YHNMB, YHNMC, &
-                    LDRMLT
 !
-  real*8 ANNEUT, VNEUT
-  integer NCXB, NCXOPT, NCXERR, IVUNIT
-  COMMON / ADCXXC / ANNEUT(5), VNEUT(5), &
-                    NCXB, NCXOPT, NCXERR, IVUNIT
 !
 !---DIELECTRONIC MULTIPLIER (1=1.0, 2=HAHN 3=INPUT HAHN)
   LDRMLT = 2

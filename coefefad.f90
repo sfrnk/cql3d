@@ -1,15 +1,23 @@
 !
 !
 subroutine coefefad(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use fpcoef_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j
+  real(dp) :: ztrda, ztrdd
 
 !..................................................................
 !     This routine adds in the contribution of the D.C. electric
 !     field to the coefficients used for time advancement.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !l    Include electrostatic field

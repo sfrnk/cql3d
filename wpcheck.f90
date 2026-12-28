@@ -1,7 +1,24 @@
 !
 !
 subroutine wpcheck
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use solver_m
+  use source_m
+  use trans_m
+  implicit none
+  integer :: i, i2, ii, iief, iieff, iieffc, iieffd, iieffe, iieffm, il1, il12, il2, &
+    ila, ilb, im1t1m2, im2t1p1, imend, imshft1, imshft2, imstrt, int, ip1t1m2, &
+    ip2t1p1, ipend, ipshft1, ipshft2, ipstrt, itest1, itest2, j, k, l, l1, l12, l2, &
+    la, lb, ll
+  real(dp) :: sumleft, sumlftn, sumrigt, zerabs, zerror, zfcen, zsum2th, zsum2thb, &
+    zsumi3, zsumi4, zsumr1, zsumr1b, zsumr2, zsumr2b, zsums, ztra1, ztra2, ztra2l, &
+    ztrders, zvelmid
 
 !..............................................................
 !     This routine checks the accuracy of the parallel time advancement
@@ -10,16 +27,16 @@ subroutine wpcheck
 !     sumright) are also computed. Errors should be near round-off.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-  dimension zermx(51,lsa),imx(51,lsa),jmx(51,lsa),zsumj3(iymax,lsa)
-  dimension zermxii(51,lsa),imxii(51,lsa),jmxii(51,lsa)
-  dimension zdiffj(iymax,lsa),zdiffi(jx,lsa),zsumj4(iymax,lsa)
-  dimension zdns(lrors),zdns1(lrors)  !local, changed to lrors (YuP)
-  dimension zdnsr1(lrors),zdnsr2(lrors) !local, changed to lrors (YuP)
-  dimension zdnsb(lrors),zdnsr1b(lrors),zdnsr2b(lrors)
-  dimension zdn2th(iymax),zdn2thb(iymax)
-  dimension zdnsth(iymax),zdnsthb(iymax)
+  real(dp) :: zermx(51,lsa), zsumj3(iymax,lsa)
+  integer :: imx(51,lsa), jmx(51,lsa)
+  real(dp) :: zermxii(51,lsa)
+  integer :: imxii(51,lsa), jmxii(51,lsa)
+  real(dp) :: zdiffj(iymax,lsa),zdiffi(jx,lsa),zsumj4(iymax,lsa)
+  real(dp) :: zdns(lrors),zdns1(lrors)  !local, changed to lrors (YuP)
+  real(dp) :: zdnsr1(lrors),zdnsr2(lrors)  !local, changed to lrors (YuP)
+  real(dp) :: zdnsb(lrors),zdnsr1b(lrors),zdnsr2b(lrors)
+  real(dp) :: zdn2th(iymax),zdn2thb(iymax)
+  real(dp) :: zdnsth(iymax),zdnsthb(iymax)
   !YuP[2021-03-11] Changed iy-->iymax in declarations
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
 

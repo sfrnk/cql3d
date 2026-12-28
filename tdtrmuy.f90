@@ -1,9 +1,17 @@
 !
 !
 subroutine tdtrmuy
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use plot_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iyhtr, iyhtrp, ksingul
+  real(dp) :: hmu, hmufg, ram, top
 
 !..............................................................
 !     This routine sets up the template pitch angle mesh to be

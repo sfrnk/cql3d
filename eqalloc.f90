@@ -1,14 +1,18 @@
 !
 !
 subroutine eqalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  implicit none
+  integer :: istat, lndumeq, lnlfield
 
 !...................................................................
 !     Allocate allocatable arrays
 !...................................................................
 
-  include 'param.h'
-  include 'comm.h'
 !dir$ nobounds
 
 !..................................................................

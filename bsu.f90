@@ -1,12 +1,20 @@
 !
 !
-real*8 function bsu(jj,kk,ll)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function bsu(jj,kk,ll)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: jj, kk, ll
+  integer :: irrr, jjj
+  real(dp) :: bsu_, bsum, dfdr, f_irrr, p1, p2, p3, qb_mc, rban, rrr, weightl, weightu
   save
-  include 'param.h'
-  include 'comm.h'
 !      f_ is passed in common
-  allocatable :: bsu_s(:,:,:)
+  real(dp), allocatable :: bsu_s(:,:,:)
 
 !.........................................................................
 !     This routine is used to compute the skewing effect at the p/t bndry

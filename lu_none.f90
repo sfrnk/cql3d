@@ -13,16 +13,18 @@ end
 !
 !
 subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
+  use param_m, only: dp
   implicit none
-  integer key,nkeys,knum,n,iap(*),ja(*),info
-  real*8 aa(*),flop
+  integer :: key,nkeys,knum,n,iap(*),ja(*),info
+  real(dp) :: aa(*),flop
   STOP 'luspfac: compiled without sparse solver'
 end
 !
 !
 subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
+  use param_m, only: dp
   implicit none
-  integer knum,n,iap(*),ja(*),info
-  real*8 aa(*),rhs(*),flop
+  integer :: knum,n,iap(*),ja(*),info
+  real(dp) :: aa(*),rhs(*),flop
   STOP 'luspsol: compiled without sparse solver'
 end

@@ -1,7 +1,14 @@
 !
 !
 subroutine ainspec
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use mpi_m
+  implicit none
+  integer :: k, kg, km
 
 !.......................................................................
 !     Determine
@@ -37,10 +44,6 @@ subroutine ainspec
 !    beginning of the Maxwellian ion species.
 
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
   ntotal=ngen+nmax
 
@@ -206,7 +209,12 @@ end
 !=======================================================================
 !=======================================================================
 subroutine ainspec_same
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  implicit none
+  integer :: kg, km
 
 !..................................................................
 !     Identify same species in the general and the Maxwellian lists.
@@ -214,9 +222,6 @@ subroutine ainspec_same
 !     SF[2026-12-27] Separated from ainspec, to use it again after
 !     species are added to the Maxwellian list.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   km_same=0
   kg_same=0
@@ -239,7 +244,14 @@ end
 !=======================================================================
 !=======================================================================
 subroutine ainspec_addmaxw
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use mpi_m
+  implicit none
+  integer :: k, kg, km, knew, kpos
 
 !..................................................................
 !     SF[2026-12-27] For colmodl=3.
@@ -263,10 +275,7 @@ subroutine ainspec_addmaxw
 !     species k: it is then also set for the added species.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  integer kadd(ngena)
+  integer :: kadd(ngena)
 
   call ainspec_same !-> km_same(1:ngen), for species in namelist
 
@@ -344,16 +353,17 @@ end
 !=======================================================================
 !=======================================================================
 subroutine ainspec_cpnml(k1,k2)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  implicit none
+  integer :: k1, k2
 
 !..................................................................
 !     SF[2026-12-27] Copy namelist data of species k1 to species k2.
 !     Has to include every namelist array with dimension ntotala
 !     [see name_decl.h], except nkconro.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   bnumb(k2)=bnumb(k1)
   fmass(k2)=fmass(k1)
@@ -381,7 +391,15 @@ end
 !=======================================================================
 !=======================================================================
 subroutine ainspec_copy
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: kg, km, ll
+  real(dp) :: sumd, sumn
 
 !..................................................................
 !     SF[2026-12-27] Determine which Maxwellian species are only a copy
@@ -396,9 +414,7 @@ subroutine ainspec_copy
 !     diaggnde changes reden() of the general species.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  integer idone
+  integer :: idone
   save idone
   data idone /0/
 

@@ -1,13 +1,25 @@
+! For eq_miller_rr, which is called by the root finder zbrent
+module eq_miller_m
+  use param_m
+  implicit none
+  real(dp) :: rsin, a00, delta00, drr00, rmag00, r00
+end module eq_miller_m
 
 !
 !
 subroutine eqelpse
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: ir, iz, nn
+  real(dp) :: deriv, eqfn, fhm, fhp, rst, scalfct, zst
   save
 !
-  include 'param.h'
-  include 'comm.h'
-  character*8 ifirst
+  character(8) :: ifirst
 
 
 !..................................................................
@@ -88,17 +100,27 @@ subroutine eq_miller_set
 !     and epsi(ir,iz) array for pol.flux
 !     Store them in comm.h
 
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: i, ipestg, ipol, ir, irho, istat, iz, j, nn
+  real(dp) :: akappa, bphi, br, bz, delta_e, dpsidr, drr0, fpsieq, polang, psi, psi_m, &
+    psi_n, psimx1, psimx2, psisep, rlim, rminor, rr, rs, rst, xax1, xax2, xsep, &
+    ymideqd, ysep, zax1, zax2, zlim, zs, zsep, zst, zz
 !
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
-  parameter(nworka=3*nnra+1)
-  character*8 ntitle,dat   ! Added for g95 compiler, Urban 110708
-  dimension ntitle(5),workk(nworka)
+  integer, parameter :: nworka = 3*nnra+1
+  character(8) :: dat ! Added for g95 compiler, Urban 110708
+  character(8) :: ntitle(5)
+  real(dp) :: workk(nworka)
 
-  character*20 eq_miller_eqdskin ! generated data is saved to this file
+  character(20) :: eq_miller_eqdskin ! generated data is saved to this file
   eq_miller_eqdskin='eqdskin_miller_saved'
 
   !--- Define commonly used values through eq_miller_*** namelist:
@@ -332,8 +354,11 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
 ! Convert (R,Z)->(r,polang)
 !!! Only valid for delta_e=0 (triangularity=0),
 ! Instead, use subr. eq_miller_RZ_to_rpol_fnd()
-  implicit integer (i-n), real*8 (a-h,o-z)
-!MPIINSERT_INCLUDE
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: rmag, zmag, delta_e, akappa, drr0, r, z, rminor, polang
+  real(dp) :: ddd, drr2, rmr, zmz
 
   ! Assumptions:
   ! Major radius [cm] along magnetic surface:
@@ -391,38 +416,38 @@ subroutine eq_miller_RZ_to_rpol_fnd(rmag,zmag, a, &
 ! (see below). The value of r_fnd is readily evaluated
 ! from Zs(r,pol_fnd)=Z  equation
 ![basically, r_fnd= (Z-zmag)/(kappa*sin(pol_fnd)) ]
+  use mpi_m
+  use param_m, only: dp
+  use eq_miller_m
   implicit none
-!MPIINSERT_INCLUDE
 
   ! INPUT:
-  real*8 rmag, zmag ! Major R of magn.axis, Vertical Z of magn.axis
-  real*8 a ! minor radius at LCFS (rminor=a)
-  real*8 delta_e ! Triangularity at plasma edge (r=a).
+  real(dp) :: rmag, zmag ! Major R of magn.axis, Vertical Z of magn.axis
+  real(dp) :: a ! minor radius at LCFS (rminor=a)
+  real(dp) :: delta_e ! Triangularity at plasma edge (r=a).
                  ! At r, we assume delta(r)= delta_e*(r/a)
-  real*8 akappa  ! Vertical elongation. Const. in COGENT? Then s_kappa==0
-  real*8 drr0    ! dR0/dr !we assume Shafr.shift=-drr0*r
-  real*8 R,Z  ! (R,Z) coordinates of a given point [cm]
+  real(dp) :: akappa  ! Vertical elongation. Const. in COGENT? Then s_kappa==0
+  real(dp) :: drr0    ! dR0/dr !we assume Shafr.shift=-drr0*r
+  real(dp) :: R,Z  ! (R,Z) coordinates of a given point [cm]
 
   ! OUTPUT:
-  real*8 rminor,polang ! Minor radius [cm] and generalized pol.angle [rad]
+  real(dp) :: rminor,polang ! Minor radius [cm] and generalized pol.angle [rad]
 
 !     local variables:
-  real*8 sint,cost, tpbs, ra
-  real*8 pol_fnd,r_fnd,sint_fnd,delta_fnd,beta_fnd, Rs_fnd,Zs_fnd
-  real*8 pi, costpbs, sintpbs, det,det1
-  real*8 rr_target,zz_target
-  real*8 pol_mn, pol_mx, pol_eps
-  integer iter, itermx
-  real*8 err0, err
-  integer ier, nsig
+  real(dp) :: sint,cost, tpbs, ra
+  real(dp) :: pol_fnd,r_fnd,sint_fnd,delta_fnd,beta_fnd, Rs_fnd,Zs_fnd
+  real(dp) :: pi, costpbs, sintpbs, det,det1
+  real(dp) :: rr_target,zz_target
+  real(dp) :: pol_mn, pol_mx, pol_eps
+  integer :: iter, itermx
+  real(dp) :: err0, err
+  integer :: ier, nsig
 
   external eq_miller_rr ! external F(pol.angle),
                  ! for subr.zbrent(F,err,nsig,pol_mn,pol_mx,itermx,ier)
 
   !To transfer some parameters
   !between subr.eq_miller_RZ_to_rpol_fnd() and func.eq_miller_rr()
-  common/eq_miller_f/rsin,a00,delta00,drr00,rmag00,r00
-  real*8 rsin,a00,delta00,drr00,rmag00,r00
   ! For transfer through common :
   a00=a
   delta00=delta_e
@@ -520,19 +545,19 @@ end subroutine eq_miller_RZ_to_rpol_fnd
 
 !======================================================================
 !======================================================================
-real*8 function eq_miller_rr(pol)
+real(dp) function eq_miller_rr(pol)
 !YuP[2020-07-13] See comments in the beginning
 !of subr.eq_miller_RZ_to_rpol_fnd
+  use param_m, only: dp
+  use eq_miller_m
   implicit none
-  real*8 pol ! INPUT (to be iterated by subr.zbrent)
+  real(dp) :: pol ! INPUT (to be iterated by subr.zbrent)
   !
-  real*8 sint, r, delta, beta, costpbs, Rsint !local
-  real*8 a, delta_e, drr0, rmag, Rtarget
+  real(dp) :: sint, r, delta, beta, costpbs, Rsint !local
+  real(dp) :: a, delta_e, drr0, rmag, Rtarget
 
   !To transfer some parameters
   !between subr.eq_miller_RZ_to_rpol_fnd() and func.eq_miller_rr()
-  common/eq_miller_f/rsin,a00,delta00,drr00,rmag00,r00 !INPUT here
-  real*8 rsin,a00,delta00,drr00,rmag00,r00
 
   a=a00
   delta_e=delta00
@@ -583,23 +608,24 @@ subroutine eq_miller(r, polang, &
 !  and upward at the innermost point.
 !  Similarly, the sign of tor.field is defined by bsign.
 
-  implicit none !integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
 
 !     OUTPUT:
-  real*8 Rs,Zs   ! Coordinates along pol.flux surface
-  real*8 dpsidr  ! |d(psi)/dr| such that
+  real(dp) :: Rs,Zs   ! Coordinates along pol.flux surface
+  real(dp) :: dpsidr  ! |d(psi)/dr| such that
                  !            Bpol*R= -cursign*|d(psi)/dr|*|grad(r)|
-  real*8 PSI ! poloidal flux [maxwell] (includes factor 2*pi)
-  real*8 BR, BZ, BPHI   ! Components of magnetic field  [Gauss]
+  real(dp) :: PSI ! poloidal flux [maxwell] (includes factor 2*pi)
+  real(dp) :: BR, BZ, BPHI   ! Components of magnetic field  [Gauss]
          ! along major radius R, vertical coord. Z and tor.angle phi
 !     INPUT:
-  real*8 r,polang  ! Minor radius [cm] and Poloidal angle [rad].
-  real*8 delta_e ! Triangularity at plasma edge (r=a).
+  real(dp) :: r,polang  ! Minor radius [cm] and Poloidal angle [rad].
+  real(dp) :: delta_e ! Triangularity at plasma edge (r=a).
                  ! At r, we assume delta(r)= delta_e*(r/a)
-  real*8 akappa  ! Vertical elongation. Const. in COGENT? Then s_kappa==0
-  real*8 drr0    ! dR0/dr !we assume Shafr.shift=-drr0*r
-  real*8 fpsieq  ! Btor*R [Gauss*cm]
-  real*8 rmag, zmag, cursign, bsign, a, psimag,psilim, psi_n, psi_m
+  real(dp) :: akappa  ! Vertical elongation. Const. in COGENT? Then s_kappa==0
+  real(dp) :: drr0    ! dR0/dr !we assume Shafr.shift=-drr0*r
+  real(dp) :: fpsieq  ! Btor*R [Gauss*cm]
+  real(dp) :: rmag, zmag, cursign, bsign, a, psimag,psilim, psi_n, psi_m
 
 !     Other INPUT:
 !     rmag, zmag   (coords of magnetic axis [cm])
@@ -624,13 +650,13 @@ subroutine eq_miller(r, polang, &
 !     gksystem.magnetic_geometry_mapping.miller.Btor_scale= 25.65 (-> 25.65e6 cgs)
 
 !     local variables:
-  real*8 sint, cost, tpbs, ra,denom,one_ran,delta,beta,dr_dr,dr_dz
-  real*8 psi_2
+  real(dp) :: sint, cost, tpbs, ra,denom,one_ran,delta,beta,dr_dr,dr_dz
+  real(dp) :: psi_2
 
-  real*8 sk  ! = s_kappa= (r/kappa)*d(kappa)/dr
+  real(dp) :: sk  ! = s_kappa= (r/kappa)*d(kappa)/dr
              !Here, it's set to 0, since kappa=const
 
-  real*8 sd  ! = s_delta= (r/sqrt(1-delta^2))*d(delta)/dr  !const in COGENT?
+  real(dp) :: sd  ! = s_delta= (r/sqrt(1-delta^2))*d(delta)/dr  !const in COGENT?
              !Here, it is set as delta/sqrt(1-delta^2)
              !to be consistent with delta = delta_e*(r/a)
 

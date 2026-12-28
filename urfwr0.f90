@@ -1,8 +1,13 @@
 !
 !
 subroutine urfwr0(x,nrayelt,nray,nrayelts)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  dimension x(nrayelts,*),nrayelt(*)
+  use param_m, only: dp
+  implicit none
+  integer :: nray, nrayelts
+  integer :: iray, is
+  real(dp) :: em300
+  real(dp) :: x(nrayelts,*)
+  integer :: nrayelt(*)
   save em300
   data em300 /1.d-300/
 !....................................................................

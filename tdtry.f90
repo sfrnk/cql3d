@@ -1,9 +1,19 @@
 !
 !
 subroutine tdtry
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use plot_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iadd, ii, ilzhfs, it, iu, ix, iyy, mark
+  real(dp) :: deltay1, deltay2, diff1, diff2, sinsq, ytop, zsntrp2
 
 
 !.......................................................................

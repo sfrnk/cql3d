@@ -1,10 +1,16 @@
 !
 !
 subroutine urfmidv_db(jmin,jmax)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: jmin, jmax
+  integer :: i, j, jmax0, jminm
   save
-  include 'param.h'
-  include 'comm.h'
 !..................................................................
 !     This routine redefines the velocity mesh points at the
 !     half mesh points (j+1/2) so that the fluxes are defined
@@ -71,10 +77,16 @@ end
 !====================================================================
 !====================================================================
 subroutine urfmidv_dc(jmin,jmax)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: jmin, jmax
+  integer :: i, j, jmax0, jminm
   save
-  include 'param.h'
-  include 'comm.h'
 !..................................................................
 !     This routine redefines the velocity mesh points at the
 !     half mesh points (j+1/2) so that the fluxes are defined

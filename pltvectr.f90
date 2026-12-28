@@ -1,8 +1,13 @@
 !
 !
 subroutine pltvectr(xt,yt,xh,yh,jpxy,ipxy,veclen,noplots)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*8 noplots
+  use param_m, only: dp, sp
+  implicit none
+  integer :: jpxy, ipxy
+  real(dp) :: veclen
+  integer :: i, j, kmax, kmin
+  real(dp) :: dummy, ep90, rscale, rscalexx
+  character(8) :: noplots
   save
 !
 !     Plots vector field in x(horizontal),y(vertical) space.
@@ -11,14 +16,14 @@ subroutine pltvectr(xt,yt,xh,yh,jpxy,ipxy,veclen,noplots)
 !       for calculation of vector lengths (for each y).
 !       Vectors are scaled to length veclen.
 !
-  dimension tam1(2),tam2(2)
-  dimension xt(jpxy,ipxy),yt(jpxy,ipxy)
-  dimension xh(jpxy,ipxy),yh(jpxy,ipxy)
-  dimension rheads(jpxy) !YuP[2020-12-17] Why needed in arg list? Made it local
+  real(dp) :: tam1(2),tam2(2)
+  real(dp) :: xt(jpxy,ipxy),yt(jpxy,ipxy)
+  real(dp) :: xh(jpxy,ipxy),yh(jpxy,ipxy)
+  real(dp) :: rheads(jpxy)  !YuP[2020-12-17] Why needed in arg list? Made it local
 !
-  REAL*4 RPX1,RPY1,RPX2,RPY2
-  REAL*4 ANGLE,BARB,SIZE
-  REAL*4 RBOUND
+  real(sp) :: RPX1,RPY1,RPX2,RPY2
+  real(sp) :: ANGLE,BARB,SIZE
+  real(sp) :: RBOUND
 !BH011228 Modifications for plotting with PGPLOT,  011228.
 
   ep90=1.d+90

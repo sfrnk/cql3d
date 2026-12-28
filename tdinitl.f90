@@ -1,7 +1,23 @@
 !
 !
 subroutine tdinitl ! called only at n=0
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use freya_m
+  use impur_m
+  use mpi_m
+  use plot_m
+  use solver_m
+  use timers_m
+  use trans_m
+  implicit none
+  integer :: ieq_tot, ipresent, ir, jtm, jtmm, k, kopt, ll
+  real(dp) :: dens_nd0, dens_ne, difus_io_scale, dmpellet_sum, dtdelay, raxis, t_data, &
+    tau_r, temp_te, z1av, z2av
   save
 
 !..................................................................
@@ -10,16 +26,9 @@ subroutine tdinitl ! called only at n=0
 !     functions and quasilinear coefficients.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-
-  include 'name.h'
-!MPIINSERT_INCLUDE
-
-  character*8 icall,iplotsxr
-  character*128 filenm ! template for file name with data
-  real*8 ZDISTR(100) ! local, for subr. ADCDO()
+  character(8) :: icall,iplotsxr
+  character(128) :: filenm ! template for file name with data
+  real(dp) :: ZDISTR(100) ! local, for subr. ADCDO()
 
   if (n > 0) return
 

@@ -1,15 +1,22 @@
 !
 !
 subroutine wpavg
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: ilr, ksp, l
+  real(dp) :: b_l, dens_flxavg, z1oravg, zcuravg, zcuravg2, zelcof, zelcof2, zeleavg, &
+    zeleavg2, zflxavg, zflxavg2
 
 !..............................................................
 !     Compute flux surface average of various quantities for
 !     CQLP case
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !l    1. Surface average of parallel current and parallel electric field

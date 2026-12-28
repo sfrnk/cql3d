@@ -4,7 +4,17 @@
 !
 !
 subroutine sounorm
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iiy, j, k, l, m
+  real(dp) :: s
   save
 
 !..................................................................
@@ -12,11 +22,6 @@ subroutine sounorm
 !     which allows the code to force a particular poloidal source
 !     profile. It is called only at initialization.
 !..................................................................
-
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 
 !..................................................................

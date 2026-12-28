@@ -1,11 +1,23 @@
 !
 !
 subroutine netcdfrf(kopt,krf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: kopt, krf
+  integer :: i, ii, iray, is, j, len_ii, length_char, ll, ncvdef2, neltmax, nr, &
+    nray_krf, nrays, ntwo
+  real(dp) :: sbsign, wdnpar_new_max, wdnpar_new_min, wdnpar_old, wdnpar_old_max, &
+    wdnpar_old_min
   save
-
-  include 'param.h'
-  include 'comm.h'
 
 !     This subroutine uses netCDF-2 subroutines.
 !     http://www.unidata.ucar.edu/packages/netcdf/index.html
@@ -65,27 +77,26 @@ subroutine netcdfrf(kopt,krf)
 ! --- include file for netCDF declarations
 ! --- (obtained from NetCDF distribution)
   include 'netcdf.inc'
-!MPIINSERT_INCLUDE
 
-  integer numrec(nmodsa) !-YuP-> added: as a function of krf
-  common/netcdfrf_numrec/numrec ! counter for recording data
+  integer :: numrec(nmodsa) !-YuP-> added: as a function of krf
+  save numrec ! counter for recording data
 
 ! --- some stuff for netCDF file ---
-  character*128 name
-  character*3  krf_index               !-YuP-> to form file name
-  integer ncid,vid,istatus
-  integer xdim,ydim,rdim,r0dim,twodim,tdim
-  integer nraydim,neltdim
-  integer cdim
+  character(128) :: name
+  character(3) :: krf_index               !-YuP-> to form file name
+  integer :: ncid,vid,istatus
+  integer :: xdim,ydim,rdim,r0dim,twodim,tdim
+  integer :: nraydim,neltdim
+  integer :: cdim
 
-  integer dims(4),count(4),start(4)
-  integer count1(4),start1(4)
-  integer ray_dims(3),ray_count(3)
-  integer r0_dims(2),r0_count(2)
-  integer y_dims(2),y_count(2)
-  integer tau_dims(2),tau_count(2)
+  integer :: dims(4),count(4),start(4)
+  integer :: count1(4),start1(4)
+  integer :: ray_dims(3),ray_count(3)
+  integer :: r0_dims(2),r0_count(2)
+  integer :: y_dims(2),y_count(2)
+  integer :: tau_dims(2),tau_count(2)
 
-  complex*16 cei
+  complex(dp) :: cei
 
   data start/1,1,1,1/, start1/1,1,1,1/
 
@@ -1327,12 +1338,19 @@ end
 
 
 subroutine netcdf_rdcb(krf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: krf
+  integer :: ividc, ivide, ividf, length_char, ll, myrank, ncvdef2, nranks, &
+    numrec_rdcb
   save
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !     This subroutine uses netCDF-2 subroutines.
 !     http://www.unidata.ucar.edu/packages/netcdf/index.html
@@ -1348,13 +1366,13 @@ subroutine netcdf_rdcb(krf)
   include 'netcdf.inc'
 
 ! --- some stuff for netCDF file ---
-  character*128 name
-  integer ncid,vid,istatus
-  integer xdim,ydim,rdim,r0dim,tdim
-  integer dims(4),start(4),count(4)
-  integer start1(3),count1(3)
-  integer y_dims(2),y_count(2)
-  integer tau_dims(2),tau_count(2)
+  character(128) :: name
+  integer :: ncid,vid,istatus
+  integer :: xdim,ydim,rdim,r0dim,tdim
+  integer :: dims(4),start(4),count(4)
+  integer :: start1(3),count1(3)
+  integer :: y_dims(2),y_count(2)
+  integer :: tau_dims(2),tau_count(2)
 
   data start/1,1,1,1/, start1/1,1,1/
 

@@ -1,7 +1,14 @@
 !
 !
 subroutine tdtrfcop(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use trans_m
+  implicit none
+  integer :: kopt
 
 !..............................................................
 !     copy a distribution function to another dist. function
@@ -16,9 +23,6 @@ subroutine tdtrfcop(kopt)
 !     2: fvn -> f
 !     3: f_ -> f (=> 1 and 3 give same f)
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (cqlpmod /= "enabled") then
     if (kopt == 1) then

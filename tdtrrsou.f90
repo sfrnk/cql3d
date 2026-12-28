@@ -1,7 +1,18 @@
 !
 !
 subroutine tdtrrsou
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use source_m
+  use trans_m
+  implicit none
+  integer :: i, i_, i_d, i_e, id, ie, ilr, ilrm1, j, k, l
 
 !.......................................................................
 !     This routine computes the source term due to the radial transport
@@ -11,10 +22,6 @@ subroutine tdtrrsou
 !     that int(R(f_)*d3u0) is constant.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  character*8 nobind
-  common/nob/ nobind
   include 'trans.h'
 
 !.......................................................................

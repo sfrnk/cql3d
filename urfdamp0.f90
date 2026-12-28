@@ -1,7 +1,20 @@
 !
 !
 subroutine urfdamp0(irfpwr,kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use timers_m
+  use urf_m
+  implicit none
+  integer :: irfpwr, kopt
+  integer :: iray, is, ism, itme, itme1, jtm, kk, kkk, krf, krfmode, ktype, l, lk, &
+    lrl, maxmodes
+  real(dp) :: pwrfrac, pwrscalet, urfpwrt
 
 !..................................................................
 !     This routine calculates the power flowing along each ray
@@ -27,11 +40,6 @@ subroutine urfdamp0(irfpwr,kopt)
 !                      species, continuation of the identical files
 !                      applied to different species.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-!MPIINSERT_INCLUDE
 
   call bcast(powrft(1),zero,lrzmax)
   call bcast(powurf(0),zero,nmodsa+1)

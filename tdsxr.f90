@@ -1,7 +1,22 @@
 !
 !
 subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use sxr_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ien, ll
+  real(dp) :: chi, thpol, edotei, edotee
+  integer :: il, illcal, ilplus, ilrleft, ilrnear, ilrrigt, j, jzval, l, lll, lm1, m
+  real(dp) :: beta0, beta1, coschi, dz1, dz2, dzz, e1, e12, ff0, ff1, p1, p12, sax, &
+    zcoef, zthta, zz
 !..................................................................
 !     This routine computes the BREMSSTRAHLUNG contribution to the
 !     SXR spectrum from e-i and e-e collisions.
@@ -21,10 +36,8 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
 !     ll is the index of the flux surface (rz(ll))
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  character*8 ione
-  allocatable :: plegg(:) ! local array
+  character(8) :: ione
+  real(dp), allocatable :: plegg(:)  ! local array
 
   save  ! need to save plegg at least
 

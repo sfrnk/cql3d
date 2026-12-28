@@ -1,7 +1,19 @@
 !
 !
 subroutine achiefn(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use plot_m
+  use timers_m
+  use trans_m
+  implicit none
+  integer :: kopt
+  integer :: i
+  real(dp) :: zdttot
   save
 
 !..................................................................
@@ -20,14 +32,9 @@ subroutine achiefn(kopt)
 !
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-!MPIINSERT_INCLUDE
-
-  character cptline*80
-  integer getpid
-  real :: cputime
+  character(80) :: cptline
+  integer :: getpid
+  real(dp) :: cputime
 
 
   if (kopt == 0) then

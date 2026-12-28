@@ -1,7 +1,25 @@
 !
 !
 subroutine cfpcoefn
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use impur_m
+  use solver_m
+  use timers_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ileff, iorbend, iorbstr, iswwflag, j, jj, jm, jp, k, ka, kbm, kion1, &
+    kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, madd, mu1, mu2, mu3, naccel, &
+    nintg, nintg0, nlm
+  real(dp) :: anr1, anr2, bavpd_imp, coulomb_log_ei, ebk1, ebk2, expon, fff, fmass_e, &
+    fmmp1, fscal, gg, gg2, reltmp, rnorm, rstmss, sfac, temp_e_bound, temp_loc, ttta, &
+    tttb, tttf, xx, xx2, zion2
   save
 !..................................................................
 !     Subroutine to calculate bounce-averaged Fokker-Planck collision
@@ -10,12 +28,9 @@ subroutine cfpcoefn
 !     If (cqlpmod.eq."enabled") then compute only the coefficients
 !     at the orbit position l=l_ and do not perform the bounce-averages.
 !..................................................................
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
 
   !SF[2026-12-27] For cfpsumlm:
-  real*8, allocatable, save :: tlm(:,:,:),vlm(:,:)
+  real(dp), allocatable, save :: tlm(:,:,:),vlm(:,:)
   integer, allocatable, save :: llm(:),mlm(:)
 
 !
@@ -901,14 +916,26 @@ subroutine cfp_integrals_maxw
 ! This subr. is called from tdchief, just after call_profiles,
 ! before "do 600 k=1,ngen" loop.
 ! The speedup from using this subroutine is factor of 5x-9x !
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use fpcoef_m
+  use impur_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ibm, itemp, j, jb, jbm, jm, jp, kbm, kion1, kk, ll1, ll2, nintg, nintg0, &
+    ntemp1
+  real(dp) :: cnorm2ii, dnintg, dtemp, ebk1, ebk2, expon, fff, fmass_sp, gg, gg2, &
+    reltmp, rnorm, rstmss, sfac, temp_e_bound, temp_loc, temp_max_kbm, temp_min_kbm, &
+    x4g2f, xc2, xx, xx2
 
   ! INPUT through comm.h: temp(ntotala,0:lrza),fmass(ntotala),etc
 
   ! Local working arrays:
-  real*8 wk1(jx),wk2(jx),wk3(jx),wk4(jx),wk5(jx),wk6(jx)
+  real(dp) :: wk1(jx),wk2(jx),wk3(jx),wk4(jx),wk5(jx),wk6(jx)
 
   ! OUTPUT:
   ! temp_min(nmaxw_sp), temp_max(nmaxw_sp) ==
@@ -1132,13 +1159,17 @@ subroutine cfp_integrals_get(kk,temp_loc)
 !of some integrals related to Maxwellian species.
 !OUTPUT: tam10(jx),tam11(jx),tam12(jx) [through comm.h]
 !See explanation in subr.cfp_integrals_maxw
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  integer kk ! INPUT
-  real*8 temp_loc ! INPUT
-  integer itemp,itemp1,itemp2,j ! local
-  real*8 dtemp,ttdt,tdt !local
+  use input_m
+  use mesh_m
+  use surf_m
+  use fpcoef_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: kk ! INPUT
+  real(dp) :: temp_loc ! INPUT
+  integer :: itemp,itemp1,itemp2,j ! local
+  real(dp) :: dtemp,ttdt,tdt !local
 
   ! INPUT:
   !  kk=kbm-ngen ! Counter of Maxw. species, starting from 1.

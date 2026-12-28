@@ -1,7 +1,26 @@
 !
 !
 subroutine tdreadf(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use urf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: kopt
+  integer :: i, ist1, istat, iy_rstrt, j, j1, j2, jx_rstrt, k, length_char, ll, &
+    lrz_rstrt, ngen_rstrt, nwkpack
+  real(dp) :: enorm_rstrt, f1, f2, fj0, fof_fj0, foverf, hn, hnr, reden_code, &
+    reden_eps, reden_rat, redenr, renorm_f, senergy_code, senergy_eps, senergyr, sn, &
+    snr, vnorm_rstrt, vnorm_rstrt2
   save
 
 !.......................................................................
@@ -11,35 +30,30 @@ subroutine tdreadf(kopt)
 !          = 3: Read zeff, if nlrestrt=ncdfdist and iprozeff=curr_fit
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
 !
 ! --- include file for netCDF declarations
 ! --- (obtained from NetCDF distribution)
   include 'netcdf.inc'
 
-!MPIINSERT_INCLUDE
-
-  integer ncid,istatus
-  integer xdim,ydim,rdim,gen_species_dim,vid, dimid, dimlen
-  integer count(4),start(4)
-  integer startf(4),countf(4)
-  integer tdim,r00dim,tdim_rstrt,r00dim_rstrt
-  integer r00_count(2)
-  integer r0dim,r0dim_rstrt
-  integer r0_count(2)
-  character*128 name
+  integer :: ncid,istatus
+  integer :: xdim,ydim,rdim,gen_species_dim,vid, dimid, dimlen
+  integer :: count(4),start(4)
+  integer :: startf(4),countf(4)
+  integer :: tdim,r00dim,tdim_rstrt,r00dim_rstrt
+  integer :: r00_count(2)
+  integer :: r0dim,r0dim_rstrt
+  integer :: r0_count(2)
+  character(128) :: name
 
 !     Pointers for dynamic memory allocation, local usage:
-  real*8, dimension(:), pointer :: x_rstrt,v_rstrt,v_rstrt2,y_rstrt
-  real*8, dimension(:), pointer :: f_rstrt_ln,v,v2,aa,bb,d2fparr
-  real*8, dimension(:), pointer :: workk,tam2r,cint2r
-  real*8, dimension(:,:,:), pointer :: f_rstrt
+  real(dp), dimension(:), pointer :: x_rstrt,v_rstrt,v_rstrt2,y_rstrt
+  real(dp), dimension(:), pointer :: f_rstrt_ln,v,v2,aa,bb,d2fparr
+  real(dp), dimension(:), pointer :: workk,tam2r,cint2r
+  real(dp), dimension(:,:,:), pointer :: f_rstrt
   integer, dimension(:), pointer :: jf_rstrt
-  real*8, allocatable :: wkpack(:) !local working array for pack21 YuP[2019]
-  real*8, allocatable :: temp_rstrt(:,:) !(0:iy_rstrt+1,0:jx_rstrt+1)
-  common/tdreadf_com/x_rstrt,v_rstrt,v_rstrt2,y_rstrt, &
+  real(dp), allocatable :: wkpack(:) !local working array for pack21 YuP[2019]
+  real(dp), allocatable :: temp_rstrt(:,:) !(0:iy_rstrt+1,0:jx_rstrt+1)
+  save x_rstrt,v_rstrt,v_rstrt2,y_rstrt, &
        f_rstrt_ln,v,v2,aa,bb,d2fparr,workk,tam2r,cint2r, &
        f_rstrt,jf_rstrt
 

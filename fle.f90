@@ -20,11 +20,24 @@
 ! To prevent this, I replaced f() by f_(), which is
 ! the distr.func. at previous time step (i.e., the old f()).
 !
-subroutine fle_pol(setup,lp) !called by subr.pltprppr
+subroutine fle_pol(kinit,lp) !called by subr.pltprppr
           ! for each lp=l_ (in CQLP run), or for lp=1 (CQL3D)
           !See below: this subr. has loop in l=pol.angle.index
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) setup
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use plot_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: lp
+  integer :: i, ii, j, jbin, jf, jflh, jflwr, jj, jmdl1, ksingul, l, ll, luf
+  real(dp) :: flmax, flmin, hm, hu, hx, hxfg, ram, wt, wta, xll
+  character(*) :: kinit
 !
 !.......................................................................
 !  At each poloidal angle, specified by poloidal index lp:
@@ -42,10 +55,8 @@ subroutine fle_pol(setup,lp) !called by subr.pltprppr
 !  [2022-03-19] Now fl(0:jfl,1:lrors) is computed&saved for each l_
 !.......................................................................
   save
-  include 'param.h'
-  include 'comm.h'
 
-  character*8 ifirst
+  character(8) :: ifirst
   data ifirst/"first"/
 
   if (lrz > 1) stop 'in fle_pol: only set up for lrz=1.'
@@ -57,10 +68,10 @@ subroutine fle_pol(setup,lp) !called by subr.pltprppr
 !     At the first call, set up the mesh, binning and weighting factors.
 !     The mesh is the same for each poloidal angle, but the factors
 !     vary with poloidal angle.
-  if (setup == "setup") then
+  if (kinit == "setup") then
     if (ifirst == "first") then
       ifirst="notfirst"
-      if (.not.associated(wtfl0)) call flealloc
+      if (.not.allocated(wtfl0)) call flealloc
 
 !     initialize density diagnostic
       den_of_s2(:)=0.0 ! for all pol.angle points
@@ -268,9 +279,20 @@ end subroutine fle_pol
 
 !
 !
-subroutine fle_fsa(setup)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) setup
+subroutine fle_fsa(kinit)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use plot_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, j, jbin, jf, jflh, jflwr, jj, jmdl1, ksingul, ll, luf
+  real(dp) :: flmax, flmin, hm, hu, hx, hxfg, ram, wt, wta, xll
+  character(*) :: kinit
 !
 !.......................................................................
 !  Computes a flux-surface averaged reduced distribution function,
@@ -286,19 +308,17 @@ subroutine fle_fsa(setup)
 ![2022-03-19] Now fl(0:jfl,1:lrors) is computed&saved for each l_
 !.......................................................................
   save
-  include 'param.h'
-  include 'comm.h'
 
-  character*8 ifirst
+  character(8) :: ifirst
   data ifirst/"first"/
 
   if (lrz > lz) stop 'in fle_fsa:  Need to adjust lrz.le.lz'
 
-  if (setup == "setup") then
+  if (kinit == "setup") then
 !     At the first call, set up the mesh, binning and weighting factors.
     if (ifirst == "first") then
       ifirst="notfirst"
-      if (.not.associated(wtfl0)) call flealloc
+      if (.not.allocated(wtfl0)) call flealloc
 
 !     Set up the mesh:
       jflh=(jfl+1)/2
@@ -427,9 +447,22 @@ subroutine fle_fsa(setup)
 end subroutine fle_fsa
 !
 !
-subroutine fle(setup,lp) !called by sourceko, for each lr_
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) setup
+subroutine fle(kinit,lp) !called by sourceko, for each lr_
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use plot_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: lp
+  integer :: i, ii, iii, jf
+  real(dp) :: flmax, flmin
+  character(*) :: kinit
 !
 !.......................................................................
 !  At each poloidal angle, specified by poloidal index lp:
@@ -444,19 +477,17 @@ subroutine fle(setup,lp) !called by sourceko, for each lr_
 !  vnorm*f_cgs(v_parallel).
 !.......................................................................
   save
-  include 'param.h'
-  include 'comm.h'
 
-  character*8 ifirst
+  character(8) :: ifirst
   data ifirst/"first"/
 
   if (lrz > lz) stop 'in fle:  Need to adjust lrz.le.lz'
 
-  if (setup == "setup") then
+  if (kinit == "setup") then
 !     At the first call, set up the mesh.  This is independent of lp.
     if (ifirst == "first") then
       ifirst="notfirst"
-      if (.not.associated(wtfl0)) call flealloc
+      if (.not.allocated(wtfl0)) call flealloc
 
 !     Set up the mesh:
 
@@ -536,9 +567,13 @@ end subroutine fle
 !
 subroutine flealloc
 !     Weights and bins for fle, fle_pol and fle_fsa. !SF[2026-12-27]
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use plot_m
+  implicit none
+  integer :: istat
   allocate(wtfl0(iy,jx,lz),wtflm(iy,jx,lz),jflbin(iy,jx,lz), &
     STAT=istat)
   if (istat /= 0) stop 'flealloc: not enough memory'

@@ -1,7 +1,15 @@
 !
 !
 subroutine wpchgdy
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ilref
+  real(dp) :: zsum0, zsuml
 
 !.......................................................................
 !     Adapt dyp5(iyh) and dy(iyh) and related quantities, such that
@@ -11,8 +19,6 @@ subroutine wpchgdy
 !     meshy=fixed_mu option
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
 !.......................................................................
 !l    1. Re-define dyp5(iyh,l_)
 !.......................................................................

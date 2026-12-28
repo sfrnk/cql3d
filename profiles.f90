@@ -1,7 +1,26 @@
 !
 !
 subroutine profiles
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use diag_m
+  use equil_m
+  use impur_m
+  use mpi_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: i, il, it, itme, itme1, j, j_thermal, jk, jtm, k, k1, k2, kion1, kk, kkk, &
+    kstate, l, ll, ndif_bnumb, nsame_bnumb
+  real(dp) :: bk1, bk2, bscur, bscurr_tot, coll, coll_cutoff, coll_freq, curr_add, &
+    curra_tot, currxjtot, dee, djrel, drr_max, dsum, e0, e1, e_out, expt, fmaxx, &
+    fminn, fr1, gamm, qb_mc, renorm, renormz, rstmss, sign_dj, sum_ni_zi, &
+    sum_nimp_zstate, tdprof, thta, totcurrtt, vel, vpar
   save
 !
 !.......................................................................
@@ -9,16 +28,12 @@ subroutine profiles
 !     "parabolic" and "spline" profiles, for time-varying quantities.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  real(dp) :: tmpt(njene)  !Temporary array
+  real(dp) :: ztr(lrza)  !For tdoutput-like printout
+  real(dp) :: rban_vth(lrzmax)  ! for print-out
+  character(8) :: ztext
 
-  real*8:: tmpt(njene)  !Temporary array
-  dimension ztr(lrza)   !For tdoutput-like printout
-  dimension rban_vth(lrzmax) ! for print-out
-  character*8 ztext
-
-  real*8 l_autocorr,lambda_mfp !local, for Drr from NIMROD coupling
+  real(dp) :: l_autocorr,lambda_mfp !local, for Drr from NIMROD coupling
 
 
   if (nbctime > 0) then
@@ -1507,8 +1522,11 @@ subroutine profiles
 end
 !
 !
-real*8 function tdprof(timet,y,t)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function tdprof(timet,y,t)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: timet
+  real(dp) :: pi
   save
 !
 !     computes value of tdprof according to:
@@ -1517,7 +1535,7 @@ real*8 function tdprof(timet,y,t)
 !        timet in (t(1),t(2).
 !     tdprof=y(2), timet > t(2)
 !
-  dimension y(2),t(2)
+  real(dp) :: y(2),t(2)
   data pi/3.141592653589793/
 
   if (timet <= t(1)) then

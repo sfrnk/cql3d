@@ -2,7 +2,9 @@
 
 !-----------------------------------------------------------------
 subroutine tdwrng(kerr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use mpi_m
+  implicit none
+  integer :: kerr
   save
 
 !...
@@ -10,9 +12,6 @@ subroutine tdwrng(kerr)
 !mnt  diagnostic error messages
 !
 !...
-
-  include 'param.h'
-!MPIINSERT_INCLUDE
 
 ! print error messages - on mpirank.eq.0 only
 !MPIINSERT_IF_RANK_EQ_0

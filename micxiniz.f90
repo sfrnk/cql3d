@@ -1,7 +1,19 @@
 !
 !
 subroutine micxiniz
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use equil_m
+  use solver_m
+  use work_m
+  implicit none
+  integer :: iequiv, ik, il, ksingul, l, lu
+  real(dp) :: delz, dlz1, dlz2, htfg, psif, psifp, ram
   save
 
 !..................................................................
@@ -13,18 +25,15 @@ subroutine micxiniz
 !     Note: ls= FPE grid size; lsmax= profiles' grid size (along 's')
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
   !For CQLP only:
-  dimension zd2bpol(lfield),zd2solr(lfield),zd2solz(lfield) !local
+  real(dp) :: zd2bpol(lfield),zd2solr(lfield),zd2solz(lfield)  !local
   !YuP[2021-04] Changed to lfield
 
-  real*8 znormsh(0:lz) !YuP[2021-03] local working array
+  real(dp) :: znormsh(0:lz) !YuP[2021-03] local working array
                        !(could use 0:lsmax)
 
   !For CQL3D only:
-  dimension wk_z(lz),wk_r(lz),wk_b(lz) ! local work.arrays
+  real(dp) :: wk_z(lz),wk_r(lz),wk_b(lz)  ! local work.arrays
   !Meaning of lz: Grid size along poloidal field line
 
 !%OS  compute psi_prime as df/ds

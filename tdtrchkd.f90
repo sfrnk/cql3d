@@ -1,18 +1,23 @@
 !
 !
 subroutine tdtrchkd(f1,vp,densty)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use work_m
+  implicit none
+  integer :: i, j, k, l
 
 !.............................................................
 !     This routine computes the density of species f1, given
 !     that vpint=vp(lrindx). This will work for arrays defined on
 !     radial as well as the velocity mesh.
 !.............................................................
-  include 'param.h'
-  include 'comm.h'
 
-  dimension f1(0:iyp1,0:jxp1,ngen,0:*),vp(iy,lrza)
-  dimension densty(ngen,lrza)
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,0:*),vp(iy,lrza)
+  real(dp) :: densty(ngen,lrza)
   if (iactst == "disabled") return
 
   do k=1,ngen

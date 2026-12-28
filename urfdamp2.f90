@@ -1,7 +1,25 @@
 !
 !
 subroutine urfdamp2(krf)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use fpcoef_m
+  use mpi_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: krf
+  integer :: i, i1, i2, indx, iray, irayis, iraykrf, is, j, jmax, jmax0, jmaxp, jmin, &
+    jminm, k, l, ll, locatn, mpikrf, mpiray, mpisz, mpisz5, mpitag, nray0, nrayis
+  real(dp) :: alf, alfa_work, alfaj, arg_bssl, cl_itlm1, cl_itlp1, cl_itup1, dgfp, &
+    div, fppj, o65535, prf_rayel, qmc, qmca, rrr, signe, signi, sinn_, slngth, sum_i, &
+    tem, thtf1i, thtf2i, trapfac, urfp1, urfp2, urfp3, urfpt, vnorm4i, wce, &
+    wcen_omega, zfact
 
 !..................................................................
 !     This routine computes the damping for all
@@ -14,16 +32,12 @@ subroutine urfdamp2(krf)
 !     midplane values.  The algorithm follows that of urfb0.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  complex(dp) :: cwz,cwxyp,cwxym,cei
 
-  complex*16 cwz,cwxyp,cwxym,cei
-
-  integer*1 ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1)
+  integer(byte1) :: ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1)
                            ! that a ray element contributed any power
 
-  dimension gftp(0:jx) !, fppj(0:iy+1,0:jx+1) ! local working arrays
+  real(dp) :: gftp(0:jx)  !, fppj(0:iy+1,0:jx+1) ! local working arrays
 
   fppj(i,j)=g_(i,j+1,k,l_)  + &
            (g_(i,j,k,l_)-g_(i,j+1,k,l_))*dj(i,j,k,l_)

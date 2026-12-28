@@ -1,7 +1,18 @@
 !
 !
 subroutine pltprppr
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use equil_m
+  use plot_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: jj, jp, jpxyh, jpxyhm, k, kmax, kmin
+  real(dp) :: fmax, fmax1, fmax2, fmin, fmin1, fmin2, rr, xll, xlu, xpl, xpu
 !...
 !mnt  This routine plots the parallel distribution function.
 !...
@@ -12,15 +23,13 @@ subroutine pltprppr
 !     Need to re-work this a bit, for plot of pitch angle averaged
 !     reduced distributions (knockon=.ne."disabled" case).
 !
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RILIN !-> For PGPLOT (text output positioning)
-  REAL*4 :: R40=0.,R41=1.
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P25=.25,R4P95=.95 !.2,.8,.25,.95
+  real(sp) :: RILIN !-> For PGPLOT (text output positioning)
+  real(sp) :: R40=0.,R41=1.
+  real(sp) :: R4P2=.2,R4P8=.8,R4P25=.25,R4P95=.95 !.2,.8,.25,.95
   !YuP[2019-10-28]
 
-  character*8 target
+  character(8) :: target
   if (noplots == "enabled1") return
 
 !     Return, if using a theta average distribution

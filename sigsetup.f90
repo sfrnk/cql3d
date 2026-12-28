@@ -1,13 +1,22 @@
 !
 !
 subroutine sigsetup
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use mpi_m
+  use sigma_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iigenrl, iq, iym1, j, jfee, jsum, jv1, jv2, kk, knumb, ks, m, mtabm1, &
+    na
+  real(dp) :: div, els, engymax, fact, fi, hy2, sigfn, sigvh, vicp, vicp2
 !
-  include 'param.h'
-  include 'comm.h'
-  real*8 vsig(jx),usq(jx),sums(jx,0:mmsv)
-  integer inum(jx)
-!MPIINSERT_INCLUDE
+  real(dp) :: vsig(jx),usq(jx),sums(jx,0:mmsv)
+  integer :: inum(jx)
 
 !     Written by m.g. mccoy, revised for cql3d by bobH (dec94).
 !     Controls setting-up of fusion sigma-v-bar integration factors

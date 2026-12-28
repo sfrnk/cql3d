@@ -1,19 +1,21 @@
 !
 !
 subroutine pltinit
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: ier, length_char
 !................................................................
 !     Initiates PGPLOT
 !................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  integer :: pgopen
 
-  integer pgopen
-
-  INTEGER PG_I, PG_L, PG_C1, PG_C2, PG_NC !YuP
-  CHARACTER*256 PG_VAL ! YuP[2020-06-29] changed 16 to 256
+  integer :: PG_I, PG_L, PG_C1, PG_C2, PG_NC !YuP
+  character(256) :: PG_VAL ! YuP[2020-06-29] changed 16 to 256
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 ! make plots on mpirank.eq.0 only

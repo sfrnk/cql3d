@@ -1,7 +1,18 @@
 !
 !
 subroutine aingeom
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: niter, nn
+  real(dp) :: dum, flxfn, gsa1, gsa2, gsd, gsddzb, gsdnzb, gsn, gszbcorr, gszbn, &
+    relerr, rst, toll, zst
 
 !..................................................................
 !     This routine is called repeatedly from tdinitl, for the
@@ -14,10 +25,6 @@ subroutine aingeom
 !     A heuristic mirror scenario (supplied by Gary Smith, LLNL) is also
 !     available.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-
 
 !..................................................................
 !     Toroidal scenario first.

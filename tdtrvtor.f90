@@ -1,7 +1,15 @@
 !
 !
 subroutine tdtrvtor(f1,f2)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use plot_m
+  use trans_m
+  implicit none
+  integer :: i, i_, ilr, iyy, j, k, l
 
 !..............................................................
 !     This routine takes the distribution f1 defined on the full
@@ -10,12 +18,9 @@ subroutine tdtrvtor(f1,f2)
 !     and it has the same density as f1 (particle conserving).
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  dimension f1(0:iyp1,0:jxp1,ngen,0:*)
-  dimension f2(0:iyp1,0:jxp1,ngen,0:*)
-  dimension denrad(ngen,lrorsa),denvel(ngen,lrorsa)
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,0:*)
+  real(dp) :: f2(0:iyp1,0:jxp1,ngen,0:*)
+  real(dp) :: denrad(ngen,lrorsa),denvel(ngen,lrorsa)
 
   call dcopy (iyjx2*ngen*(lrors+1),f1,1,f2,1)
 

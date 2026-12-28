@@ -1,15 +1,25 @@
 !
 !
 subroutine eqfndpsi(psides,areades,volum)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: psides, areades, volum
+  integer :: ilam, iter, j, jval, kopt, l, l1
+  real(dp) :: areac, areanew, bmaxbmin, bpolsqa_, delp, dlam, dvolum, epsicon_, err, &
+    flxavgd_, fpsih, h2fsa, hlam, onoh, onok, onovrp1, onovrp2, pppsi_, ppsi_, psi1, &
+    psi2, psinew, psiovr_, rho1, rho2, rhodes, rhonew, rnew, rp1, rp2, rstart, rtlam, &
+    tem, val, xi0, zpsi2av, zpsiavg, zstart
 
 
 !     Set parameter for trapped particle frac calc (150 in ONETWO).
-  parameter (nlam=150)
-  dimension suml(nlam)
+  integer, parameter :: nlam = 150
+  real(dp) :: suml(nlam)
 
 
 !..................................................................

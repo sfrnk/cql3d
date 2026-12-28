@@ -1,7 +1,19 @@
 !
 !
 subroutine diagxswt(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j
+  real(dp) :: eline, s, xline, xmidp, yline, ymidd
   save
 
 !..................................................................
@@ -12,10 +24,6 @@ subroutine diagxswt(k)
 !     distribution function to 0 during theta sweep.
 !     3- particle source contribution.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-
 
 !..................................................................
 !     Add in the source contribution.

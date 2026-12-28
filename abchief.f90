@@ -1,11 +1,11 @@
 !
 !
 subroutine abchief
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use mesh_m
+  use surf_m
+  implicit none
   save
 
-  include 'param.h'
-  include 'comm.h'
 !
 !.......................................................................
 !     2d code controlled by achief1, called at beginning of tdchief

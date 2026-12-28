@@ -1,12 +1,15 @@
 !
 !
 subroutine it3dalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use solver_m
+  implicit none
+  integer :: i, i2, istat0
 
-  dimension istat(18)
+  integer :: istat(18)
 !dir$ nobounds
 
 !.................................................................
@@ -120,10 +123,12 @@ end
 !=======================================================================
 
 subroutine it3ddalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use solver_m
+  implicit none
 
 !MPIINSERT_IF_RANK_EQ_0
   WRITE(*,*)'it3ddalloc: deallocating...'
@@ -131,29 +136,29 @@ subroutine it3ddalloc
 
   if ( soln_method == 'itsol' .or. soln_method == 'it3dv' &
        .or. soln_method == 'it3drv') then
-    if(associated(a_csr)) deallocate(a_csr)
-    if(associated(ja_csr)) deallocate(ja_csr)
-    if(associated(ia_csr)) deallocate(ia_csr)
-    if(associated(alu)) deallocate(alu)
-    if(associated(jlu)) deallocate(jlu)
-    if(associated(ju)) deallocate(ju)
-    if(associated(jw_ilu)) deallocate(jw_ilu)
-    if(associated(w_ilu)) deallocate(w_ilu)
-    if(associated(rhs0)) deallocate(rhs0)
-    if(associated(sol)) deallocate(sol)
-    if(associated(vv)) deallocate(vv)
+    if(allocated(a_csr)) deallocate(a_csr)
+    if(allocated(ja_csr)) deallocate(ja_csr)
+    if(allocated(ia_csr)) deallocate(ia_csr)
+    if(allocated(alu)) deallocate(alu)
+    if(allocated(jlu)) deallocate(jlu)
+    if(allocated(ju)) deallocate(ju)
+    if(allocated(jw_ilu)) deallocate(jw_ilu)
+    if(allocated(w_ilu)) deallocate(w_ilu)
+    if(allocated(rhs0)) deallocate(rhs0)
+    if(allocated(sol)) deallocate(sol)
+    if(allocated(vv)) deallocate(vv)
     if (soln_method == 'it3drv') then
-      if(associated(ar_csr)) deallocate(ar_csr)
-      if(associated(jar_csr)) deallocate(jar_csr)
-      if(associated(iar_csr)) deallocate(iar_csr)
-      if(associated(ac_csr)) deallocate(ac_csr)
-      if(associated(jac_csr)) deallocate(jac_csr)
-      if(associated(iac_csr)) deallocate(iac_csr)
+      if(allocated(ar_csr)) deallocate(ar_csr)
+      if(allocated(jar_csr)) deallocate(jar_csr)
+      if(allocated(iar_csr)) deallocate(iar_csr)
+      if(allocated(ac_csr)) deallocate(ac_csr)
+      if(allocated(jac_csr)) deallocate(jac_csr)
+      if(allocated(iac_csr)) deallocate(iac_csr)
     endif
 
   elseif ( soln_method == 'itsol1' ) then
 !        With precond="lu" these are not used
-    if (associated(rhs0)) deallocate(abd_lapack,a_csr,ja_csr, &
+    if (allocated(rhs0)) deallocate(abd_lapack,a_csr,ja_csr, &
          ia_csr,alu,jlu,ju,jw_ilu,w_ilu,rhs0,sol,vv)
 
   elseif ( soln_method == 'it3drv' ) then

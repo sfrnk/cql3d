@@ -1,15 +1,23 @@
 !
 !
 subroutine pltlosc
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, k
+  real(dp) :: suu
 !
 !     Plot contours of the loss region..
 !
 !     Modified from Graflib to pgplot calls by Yuri Petrov, 090727,
 !     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
 !
-  include 'param.h'
-  include 'comm.h'
 
   if (noplots == "enabled1") return
 

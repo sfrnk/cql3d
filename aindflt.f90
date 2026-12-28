@@ -1,7 +1,11 @@
 !
 !
 subroutine aindflt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  implicit none
+  integer :: i, i1, i2, ib, ii, k, l, ll, m, nn
+  real(dp) :: drya, ep100, one, pi, zero
 
 !..................................................................
 !     Set namelist input defaults for all namelist sections
@@ -11,9 +15,6 @@ subroutine aindflt
 !     BH070305:  Some other constants derived from namelist
 !                variables have been moved to new subroutine aindlft1.
 !..................................................................
-
-  include 'param.h'
-  include 'name_decl.h'
 
 !     Set a few local constants, same as in subroutine ainsetpa.
   ep100=1.d+100

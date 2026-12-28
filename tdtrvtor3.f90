@@ -1,7 +1,14 @@
 !
 !
 subroutine tdtrvtor3(f1,f2,vp,vp_,kopt,k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use trans_m
+  implicit none
+  integer :: kopt, k
+  integer :: i, i_, ill, j, leff
 
 !..............................................................
 !     This routine takes the function f1 defined on the full
@@ -23,13 +30,10 @@ subroutine tdtrvtor3(f1,f2,vp,vp_,kopt,k)
 !     where l=1,lrors
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  dimension f1(0:iyp1,0:jxp1,ngen,*)
-  dimension f2(0:iyp1,0:jxp1,ngen,*)
-  dimension vp(iy,lrza), vp_(iy,lrza)
-  dimension vpeff(iy,1), vpeff_(iy,1)
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,*)
+  real(dp) :: f2(0:iyp1,0:jxp1,ngen,*)
+  real(dp) :: vp(iy,lrza), vp_(iy,lrza)
+  real(dp) :: vpeff(iy,1), vpeff_(iy,1)
 !.......................................................................
 !     copy weight according to option
 

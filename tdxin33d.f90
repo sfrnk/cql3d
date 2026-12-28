@@ -1,14 +1,19 @@
 !
 !
 subroutine tdxin33d(a,rya,klrz,expn1,expm1)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: klrz
+  real(dp) :: expn1, expm1
+  integer :: ll
+  real(dp) :: e0, e1, e_out
   save
 
 !..................................................................
 !     Fill in input arrays between center and edge parabolically.
 !..................................................................
 
-  dimension rya(0:klrz), a(0:klrz)
+  real(dp) :: rya(0:klrz), a(0:klrz)
   e0=a(0) !YuP[2019-12-29]
   e1=a(1) !YuP[2019-12-29]
   do ll=1,klrz

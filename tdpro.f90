@@ -1,13 +1,17 @@
 !
 !
-real*8 function tdpro(psi,rplasm,acoef)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function tdpro(psi,rplasm,acoef)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: psi, rplasm
+  integer :: i
+  real(dp) :: arg, x, x2
 !..................................................................
 !     Calculate ASDEX YAG1 type profiles.
 !     acoef(i),i=1,4  must be specified.
 !..................................................................
 
-  dimension acoef(4)
+  real(dp) :: acoef(4)
 
   x = rplasm*psi
   x2=x*x

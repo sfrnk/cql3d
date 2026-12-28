@@ -1,7 +1,20 @@
 !
 !
 subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use fpcoef_m
+  use solver_m
+  use timers_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, iiy, ilm, imx, iw, j, kk, l, m, nj
+  real(dp) :: a1, a2, a2i, a3, a4, anr1, anr2, ax, ay, s1, s1i, s2, s2i, s3, s3i, s4, &
+    s4i, s5, s5i
 
 !..................................................................
 !     Contribution of general species k (as the background species)
@@ -31,18 +44,14 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
 !     cfpcoefn and cfpcoefr; same result to roundoff.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
+  integer :: k,madd,nlm,ndj,ndlm,llm(ndlm),mlm(ndlm)
+  real(dp) :: tt(ndj,ndlm,6)
 
-  integer k,madd,nlm,ndj,ndlm,llm(ndlm),mlm(ndlm)
-  real*8 tt(ndj,ndlm,6)
-
-  real*8, allocatable, save :: ww(:,:,:), bb(:,:,:)
-  integer nwsav, ntsav
+  real(dp), allocatable, save :: ww(:,:,:), bb(:,:,:)
+  integer :: nwsav, ntsav
   save nwsav, ntsav
   data nwsav/0/, ntsav/0/
-  logical lsymm
+  logical :: lsymm
 
   if (nlm == 0) return
   iiy=iy_(l_)

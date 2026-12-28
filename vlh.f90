@@ -3,8 +3,17 @@
 
 !
 subroutine vlh(action)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  character*(*) action
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, i0, ii, istat, j, l, nmod
+  real(dp) :: ax, cqlb_size, vlhd, vll, vprp
+  character(*) :: action
   save
 
 !.................................................................
@@ -14,15 +23,13 @@ subroutine vlh(action)
 !mnt  subroutine vlh requires: nrf.eq.1 .and. vlhmod.eq."enabled"
 !.................................................................
 !
-  include 'param.h'
-  include 'comm.h'
 
   if (action /= "setup") return
 
   mrfn=vlhmodes
 
 
-  if(ASSOCIATED(cqlb)) then
+  if(allocated(cqlb)) then
     ! cqlb-cqlf are already allocated => do nothing
   else ! Not allocated yet
     allocate(cqlb(iy,jx,lrz,mrfn),STAT=istat)

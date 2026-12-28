@@ -1,8 +1,16 @@
 !
 !
 !
-real*8 function psif(xz)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function psif(xz)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: xz
+  real(dp) :: gsexm, gsexp
   save
 !-------------------------------------------------------------------
 !
@@ -17,10 +25,9 @@ real*8 function psif(xz)
 !       this case covers a whole poloidal turn.
 !
 !-------------------------------------------------------------------
-  include 'param.h'
-  include 'comm.h'
 
-  dimension tabl(3),itabl(3)
+  real(dp) :: tabl(3)
+  integer :: itabl(3)
   data itabl(1) /1/, itabl(2) /0/, itabl(3) /0/
   if (machine == "toroidal") then
     if (psimodel == "axitorus") then

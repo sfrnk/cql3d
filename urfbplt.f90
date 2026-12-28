@@ -1,19 +1,25 @@
 subroutine urfbplt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use plot_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: i, iiplt3d, itype, j, k, krf
   save
 
 !..................................................................
 !     plots rf urfb coefficient as a contour plot.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  character(8) :: pltovlp
 
-  character*8 pltovlp
-
-  REAL*4 :: R40=0.
-  REAL*4 :: R410=10.,R411=11.,R412=12.,R413=13.
+  real(sp) :: R40=0.
+  real(sp) :: R410=10.,R411=11.,R412=12.,R413=13.
 
   data pltovlp /'enabled'/
 

@@ -1,14 +1,24 @@
 !
 !
 subroutine efield
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use solver_m
+  implicit none
+  integer :: k
+  real(dp) :: bscur, djra, djrel, fr1, psifct1, sigma, sign_dj, sign_e, zressau1, &
+    zressau2
   save
-  include 'param.h'
-  include 'comm.h'
 
-  character*8 elecset
+  character(8) :: elecset
 
-  real*8 elecfld_t0(lrza),sigma_t0(lrza),curr_t0(lrza) !YuP[2020-04-13] To save values at t=0
+  real(dp) :: elecfld_t0(lrza),sigma_t0(lrza),curr_t0(lrza) !YuP[2020-04-13] To save values at t=0
 !..................................................................
 !     CQL3D mode:
 !     At the n.ge.0 time-step:

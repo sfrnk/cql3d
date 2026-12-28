@@ -3,7 +3,28 @@
 subroutine urfdamp1(krf)
 !YuP: Somewhat confusing: urfdamp1 is called for each wave mode (in 1:mrfn)
 !rather than wave type (in 1:mrf). Better use 'krfmode' notation here.
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use source_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: krf
+  integer :: i, i1, i2, im1, indx, ip1, iray, irayis, iraykrf, is, j, jm1, jmax, &
+    jmax0, jmin, jp1, k, l, ll, locatn, lrloc, mpikrf, mpiray, mpisz, mpisz5, mpitag, &
+    nray0, nrayis
+  real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
+    arg_bssl, b_loc, bray, coss_, coss_sinn, dbij, dcij, del_pwr, div, dnpar, ggfij, &
+    o65535, prf_ray_sum, prf_rayel, qmc, qmca, r_loc, rr, rrr, scal_urf, signe, signi, &
+    sinn_, slngth, sum_i, tem, thtf1i, thtf2i, trapfac, uloc, uloc3, ulocg, urfp1, &
+    urfp2, urfp3, urfpt, vnorm2i, vpar_res, wc_w, wcn_w, z_loc, zfact, zz
 
 !.......................................................................
 !     This routine computes the damping for all
@@ -16,13 +37,9 @@ subroutine urfdamp1(krf)
 !     midplane values.  The algorithm follows that of urfb0.
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  complex(dp) :: cwz,cwxyp,cwxym,cei
 
-  complex*16 cwz,cwxyp,cwxym,cei
-
-  integer*1 ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1)
+  integer(byte1) :: ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1)
                            ! that a ray element contributed any power
 
   data nray0 /1/

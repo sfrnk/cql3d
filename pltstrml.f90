@@ -1,7 +1,26 @@
 !
 !
 subroutine pltstrml
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use mpi_m
+  use plot_m
+  use solver_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: i, icend, inc, is, j, jc, jcs, jjcs, js, k, kmax, kmin, ku, luf, m, mau, &
+    mcont, nc
+  real(dp) :: admin, cn1, cn2, cn3, cx1, cx2, cx3, dcontr, dmax, dmaxr, dmin, dminr, &
+    p15, p845, pltlimmm, rr, smaxr, sminr, swwmax, swwmin, t0t, xmaxq
 !
 
 !     This routine plots streamlines of the steady state phase
@@ -21,32 +40,25 @@ subroutine pltstrml
 !     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
 !     YuP[2018-01-04] Adjusted, to make plots of streamlines.
 !
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
   include 'advnce.h'
 
-  parameter(nconta=100)
-  common/contours/cont(nconta),tempcntr(nconta)
-  integer pltcase
-  character*64 tt_
-  character*64 tx_,ty_
+  integer :: pltcase
+  character(64) :: tt_
+  character(64) :: tx_,ty_
 
-  REAL*4 RILIN !-> For PGPLOT (text output positioning)
+  real(sp) :: RILIN !-> For PGPLOT (text output positioning)
 
 !     PASSING ARRAYS TO PGFUNC1, FOR PGPLOT PGCONX:
-  pointer wx,wy
-  REAL*4 wx(:),wy(:), xpt,ypt
-  REAL*4 RCONT,RXMAXQ,RTEMP1,RXPTS,RYPTS
-  DIMENSION RCONT(NCONTA),RTEMP1(iymax,jx),RXPTS(2),RYPTS(2)
-  COMMON /PGLOCAL1/wx,wy,IIY,JXQ
+  real(sp) :: xpt,ypt
+  real(sp) :: RXMAXQ
+  real(sp) :: RCONT(NCONTA), RTEMP1(iymax,jx), RXPTS(2), RYPTS(2)
 !     wx IS V-NORM ARRAY, wy IS THETA ARRAY.  TYPE REAL.
-  real*4 RTAB1(iymax),RTAB2(iymax) ! local
+  real(sp) :: RTAB1(iymax),RTAB2(iymax) ! local
   !YuP[2021-03-11] Changed iy-->iymax in declarations
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
-  REAL*4 :: R40=0.,R41=1.
-  REAL*4 :: R46=6.,R47=7.,R48=8.,R49=9.
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P65=.65,R4P9=.9,R4MP2=-.2
+  real(sp) :: R40=0.,R41=1.
+  real(sp) :: R46=6.,R47=7.,R48=8.,R49=9.
+  real(sp) :: R4P2=.2,R4P8=.8,R4P65=.65,R4P9=.9,R4MP2=-.2
 
   EXTERNAL PGFUNC1
 
@@ -60,11 +72,11 @@ subroutine pltstrml
            ! If too many, there will be a mess on the plot
            ! from printing values of contour levels.
 
-  if(ASSOCIATED(wx)) then
+  if(allocated(wxpg)) then
     ! wx and wy are already allocated => do nothing
   else ! Not allocated yet
-    allocate(wx(jx))
-    allocate(wy(iymax))
+    allocate(wxpg(jx))
+    allocate(wypg(iymax))
   endif
 
   if (mcont > nconta) stop 'in pltcont'
@@ -91,8 +103,8 @@ subroutine pltstrml
 !**                    from 0. to pltlimm (kev).
 !yup                   BUT, for 2d plots, use u/c units, not keV
     if (pltlim == "disabled") then ! whole range in x(j)
-      jxq=jx
-      xmaxq=x(jxq)
+      jxpg=jx
+      xmaxq=x(jxpg)
       tx_='v_parallel (u/vnorm)'
       ty_='v_perp (u/vnorm)'
     elseif (pltlim == 'u/c' .or. pltlim == 'energy') then
@@ -101,29 +113,29 @@ subroutine pltstrml
       else ! pltlim.eq.'energy'
         pltlimmm=sqrt((1.+pltlimm/restmkev)**2-1.)
       endif
-      jxq=min(luf(pltlimmm,uoc,jx),jx)
-      xmaxq=uoc(jxq)
+      jxpg=min(luf(pltlimmm,uoc,jx),jx)
+      xmaxq=uoc(jxpg)
       tx_='v_parallel (u/c)'
       ty_='v_perp (u/c)'
     elseif (tandem == "enabled" .and. fmass(k) > 1.e-27) then
-      jxq=jlwr
+      jxpg=jlwr
       xmaxq=xlwr
       tx_='v_parallel (u/vnorm)'
       ty_='v_perp (u/vnorm)'
     else ! 'x'
       pltlimmm=pltlimm
-      jxq=min(luf(pltlimmm,x,jx),jx)
-      xmaxq=x(jxq)
+      jxpg=min(luf(pltlimmm,x,jx),jx)
+      xmaxq=x(jxpg)
       tx_='v_parallel (u/vnorm)'
       ty_='v_perp (u/vnorm)'
     endif
 
     if (pltlim == 'u/c' .or. pltlim == 'energy') then
-      do j=1,jxq
+      do j=1,jxpg
         tam1(j)=x(j)/cnorm
       enddo
     else
-      do j=1,jxq
+      do j=1,jxpg
         tam1(j)=x(j)
       enddo
     endif
@@ -324,7 +336,7 @@ subroutine pltstrml
 
     dmin=0.d0
     dmax=0.d0
-    DO J=1,JXQ
+    DO J=1,jxpg
       DO I=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         DMIN=MIN(temp1(I,J),DMIN)
         DMAX=MAX(temp1(I,J),DMAX)
@@ -334,16 +346,16 @@ subroutine pltstrml
     ENDDO
     admin=abs(dmin)
 
-    DO J=1,JXQ
-      wx(J)=TAM1(J)
+    DO J=1,jxpg
+      wxpg(J)=TAM1(J)
     ENDDO
     DO I=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-      wy(I)=y(I,L_)
+      wypg(I)=y(I,L_)
     ENDDO
     DO JS=1,mcont
       RCONT(JS)=CONT(JS)
     ENDDO
-    IIY=iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+    iypg=iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
     RXMAXQ=XMAXQ
 
 
@@ -418,8 +430,8 @@ subroutine pltstrml
     CALL PGSLS(1) ! 1-> restore solid line
     CALL PGSLW(lnwidth) !lnwidth=3 line width in units of 0.005
     !--------------------------------------------------------
-    CALL PGCONX(RTEMP1,iymax,jx,1,iymax,1,JXQ,RCONT,mcont,PGFUNC1)
-    !subr.PGFUNC1(VISBLE,yplt,xplt,zplt) uses /PGLOCAL1/wx,wy,IIY,JXQ
+    CALL PGCONX(RTEMP1,iymax,jx,1,iymax,1,jxpg,RCONT,mcont,PGFUNC1)
+    !subr.PGFUNC1(VISBLE,yplt,xplt,zplt) uses wx,wy,iiy,jxq from plot_m
     !--------------------------------------------------------
     !YuP[2021-03-11] Changed iy-->iymax
     !(just in case if iy is changed by iy=iy_(l_) somewhere)

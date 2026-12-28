@@ -21,6 +21,7 @@
 !     long as this costs few more iterations.
 !
 module it3dlu_m
+  use param_m, only: dp
   implicit none
   type lublk
     integer n
@@ -31,7 +32,7 @@ module it3dlu_m
     real*8, allocatable :: v(:)
   end type
   type(lublk), allocatable, save :: blk(:)
-  real*8, allocatable, save :: brhs(:)
+  real(dp), allocatable, save :: brhs(:)
   logical, allocatable, save :: lufresh(:)
   logical, save :: lunew=.true.  !new LU for it3dv, it3drv
   integer, save :: niter1=0      !iterations with a new LU
@@ -45,13 +46,16 @@ end module it3dlu_m
 subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
 !     Keep the equations of surface ll: matrix (if lmat) and rhs b.
 !     Rows and columns are as for luspfac.
+  use mesh_m
+  use surf_m
+  use solver_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  integer ia(neq+1),ja(*)
-  real*8 aa(*),b(neq)
-  logical lmat
+  implicit none
+  integer :: ll, neq
+  integer :: ia(neq+1),ja(*)
+  real(dp) :: aa(*),b(neq)
+  logical :: lmat
   if (.not.allocated(blk)) then
     allocate(blk(l1own:l2own),lufresh(l1own:l2own))
     lufresh=.false.
@@ -82,14 +86,21 @@ subroutine it3dslv(k,la,lb,lall)
 !     lall=.true.:  all surfaces together (it3dv, it3drv). All ranks
 !                   call it, also those without a surface.
 !     lall=.false.: one surface, la=lb (itsol).
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use solver_m
+  use timers_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-!MPIINSERT_INCLUDE
-  logical lall,lnew
-  real*8, allocatable :: vx(:),vr(:),vw(:),vwgt(:)
+  implicit none
+  integer :: k, la, lb
+  integer :: i, ie0, istat, j, kk, kr, ll, m, mm, nold, nr, ntot
+  real(dp) :: beta, hnew, resid, resid0, t, toler
+  logical :: lall,lnew
+  real(dp), allocatable :: vx(:),vr(:),vw(:),vwgt(:)
   integer, parameter :: mkry=50    !vectors before a restart
   integer, parameter :: maxits=400 !iterations, as for ilut
   integer, parameter :: maxold=30  !same, with the LU of an
@@ -97,7 +108,7 @@ subroutine it3dslv(k,la,lb,lall)
   integer, parameter :: minold=4   !keep LU for this many more
                                    !iterations than with a new one
   type(kryvec) vk(mkry+1)
-  real*8 hh(mkry+1,mkry),gcs(mkry),gsn(mkry),gg(mkry+1), &
+  real(dp) :: hh(mkry+1,mkry),gcs(mkry),gsn(mkry),gg(mkry+1), &
     hc(mkry+1)
 
   lradial=lall .and. soln_method == "it3drv"
@@ -114,7 +125,7 @@ subroutine it3dslv(k,la,lb,lall)
     if (lb >= la .and. la > 1) neh1=ieq_(la-1)
     if (lb >= la .and. lb < lrors) &
       neh2=ieq_(lb+1)+inewjx_(lb+1)-1
-    if (.not.associated(iar_csr)) then
+    if (.not.allocated(iar_csr)) then
       nr=neq2-neq1+1
       allocate(ipofi(iy,lrz),iar_csr(neq1:neq2+1), &
         jar_csr(4*nr),ar_csr(4*nr),STAT=istat)
@@ -278,12 +289,16 @@ end
 !
 subroutine it3dfac(ll,lall)
 !     LU factors of the diagonal block of surface ll
+  use mesh_m
+  use surf_m
+  use timers_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-  logical lall
+  implicit none
+  integer :: ll
+  integer :: info, knum
+  real(dp) :: flop
+  logical :: lall
   knum=1
   if (lall) knum=ll
   call tmr_start(kt_dgbtrf)
@@ -301,11 +316,17 @@ end
 !
 subroutine it3dmat(p,q,la,lb)
 !     q= matrix times p. Sets p at the neighbor surfaces.
+  use const_m
+  use mesh_m
+  use surf_m
+  use solver_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  real*8 p(neh1:neh2),q(neh1:neh2)
+  implicit none
+  integer :: la, lb
+  integer :: i, ie0, kk, ll
+  real(dp) :: s
+  real(dp) :: p(neh1:neh2),q(neh1:neh2)
   if (lradial) call it3dhal(p)
   do ll=la,lb
     ie0=ieq_(ll)-1
@@ -330,12 +351,17 @@ end
 !
 subroutine it3dpre(p,q,la,lb,lall)
 !     Preconditioner: solve for q, odd surfaces first. Changes p.
+  use mesh_m
+  use surf_m
+  use solver_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  real*8 p(neh1:neh2),q(neh1:neh2)
-  logical lall
+  implicit none
+  integer :: la, lb
+  integer :: i, ie1, ie2, info, iodd, kk, knum, ll
+  real(dp) :: flop
+  real(dp) :: p(neh1:neh2),q(neh1:neh2)
+  logical :: lall
   do iodd=1,0,-1
     if (iodd == 0 .and. lradial) call it3dhal(q)
     do ll=la,lb
@@ -366,11 +392,15 @@ end
 subroutine it3ddot(p,m,vk,vwgt,hc,iway)
 !     iway=0: hc(1)= scalar product (p,p)
 !     iway=1: hc(i)= (vk(i),p), i=1,m, and take these parts out of p
+  use mpi_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-!MPIINSERT_INCLUDE
+  implicit none
+  integer :: m, iway
+  integer :: i, iv, nsum
+  real(dp) :: s
   type(kryvec) vk(*)
-  real*8 p(neh1:neh2),vwgt(neq1:neq2),hc(*)
+  real(dp) :: p(neh1:neh2),vwgt(neq1:neq2),hc(*)
   if (iway == 0) then
     hc(1)=0.d0
     do i=neq1,neq2
@@ -404,12 +434,15 @@ end
 !
 subroutine it3dhal(p)
 !     Get p at the surfaces next to those of this rank
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use param_m, only: dp
   use it3dlu_m
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-  real*8 p(neh1:neh2)
+  implicit none
+  integer :: ll, lown, nreq
+  real(dp) :: p(neh1:neh2)
 !MPIINSERT_IT3D_HALO
   return
 end

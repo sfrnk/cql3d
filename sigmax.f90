@@ -1,13 +1,20 @@
 !
 !
 subroutine sigmax(kk)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: kk
+  integer :: i, j
+  real(dp) :: facx, facy, fxllm2, fxppm2, gn, sn, xll, xpp
 !
 !mnt  generate a maxwellian with same density and temp as species
 !mnt  "kk".
-
-  include 'param.h'
-  include 'comm.h'
 
   if(kk == 0) then
     WRITE(*,*)'sigmax: invalid species number kk=0'

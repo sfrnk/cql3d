@@ -1,17 +1,24 @@
 subroutine vlhbplt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use mpi_m
+  use urf_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, itype, j, k
+  real(dp) :: rovr0, vmax, vmin, vpar11dv, vpar21dv, vpmax, vpmin, xvpr
 
 !..................................................................
 !     plots rf cqlb coefficient as a contour plot.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*8 pltvlhb
-  character*8 pltovlp
-  REAL*4 :: R47=7.,R48=8.,R49=9.,R40=0.,R410=10.,R411=11.
+  character(8) :: pltvlhb
+  character(8) :: pltovlp
+  real(sp) :: R47=7.,R48=8.,R49=9.,R40=0.,R410=10.,R411=11.
 
   save pltvlhb,pltovlp
   data pltvlhb /'enabled'/

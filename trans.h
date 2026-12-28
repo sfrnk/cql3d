@@ -19,6 +19,10 @@
 !     are applied as appropriate.
 !..............................................................
 
+real(dp), external :: cvmgt
+real(dp) :: ztr, ztrp, ytr, xtr, alpr, alprp, betr, betrp, gamr, gamrp, delr, f1l, &
+  sfu, sfup
+
 ztr(i,l)=cosovb(idx(i,l),l)/dvol(lrindx(l))*4.*pi**2*radmaj
 ztrp(i,l)=cosovb(idx(i,l),l)/dvol(lrindx(l))*4.*pi**2*radmaj* &
           zmaxpsi(lrindx(l))

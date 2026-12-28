@@ -1,7 +1,21 @@
 !
 !
 subroutine wpbdry(kiorj,kspec,kleft,kright,kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use solver_m
+  use source_m
+  use trans_m
+  use param_m, only: dp
+  implicit none
+  integer :: kiorj, kspec, kleft, kright, kopt
+  integer :: i, iband, iforbak, iief, iieff, inewtry, ipoint, ivelmid, iyend, iystart, &
+    j, k, l, ll, lsrow
+  real(dp) :: dx1, dx2, f1, f2, flin
 
 !..............................................................
 !     Determine boundary conditions for parallel transport
@@ -24,9 +38,6 @@ subroutine wpbdry(kiorj,kspec,kleft,kright,kopt)
 !     3: forward
 !     4: centered
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   include 'wpadvnc.h'
   flin(dx1,dx2,f1,f2)=f1-(f2-f1)*dx1/dx2

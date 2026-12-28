@@ -1,15 +1,19 @@
 !
 !
 subroutine sourc0
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use source_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, k
+  real(dp) :: s, u
   save
 
 !..................................................................
 !     define source uniquely at v=0
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   do k=1,ngen
     s=0.

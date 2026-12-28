@@ -1,13 +1,17 @@
 !
 !
 subroutine bcast(a,val,n)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: n
+  real(dp) :: val
+  integer :: i
 
 !..................................................................
 !     Temporary bcast routine until I can find UNICOS equivalent
 !..................................................................
 
-  dimension a(n)
+  real(dp) :: a(n)
   do i=1,n
     a(i)=val
   end do
@@ -16,13 +20,15 @@ end
 !
 !
 subroutine ibcast(ia,ival,n)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  implicit none
+  integer :: ival, n
+  integer :: i
 
 !..................................................................
 !     Temporary bcast routine until I can find UNICOS equivalent
 !..................................................................
 
-  dimension ia(n)
+  integer :: ia(n)
   do i=1,n
     ia(i)=ival
   end do
@@ -31,8 +37,12 @@ end
 
 ! NME bcast routine for complex arrays
 subroutine ccast(c,cval,n)
-  implicit integer (i-n), complex*16 (c)
-  dimension c(n)
+  use param_m, only: dp
+  implicit none
+  complex(dp) :: cval
+  integer :: n
+  integer :: i
+  complex(dp) :: c(n)
   do i=1,n
     c(i)=cval
   end do

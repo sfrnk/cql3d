@@ -1,7 +1,20 @@
 !
 !
 subroutine coefwtj(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use solver_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j
+  real(dp) :: db_dbb, op, wsub
 
 !..................................................................
 !     This routine computes w = dy(i,l_)*dd(i,j)/df(i,j) and then sets
@@ -14,9 +27,6 @@ subroutine coefwtj(k)
 !     justified theoretically, has kept the distribution from
 !     going negative for strongly driven problems.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   include 'advnce.h'
 

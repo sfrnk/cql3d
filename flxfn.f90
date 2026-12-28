@@ -1,15 +1,21 @@
 !
 !
-real*8 function flxfn(ra)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function flxfn(ra)
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: ra
+  integer :: idata, last, next
+  real(dp) :: atemp, btemp, currnorm, currwth, denn, expfact, prf, psi0, robtemp, &
+    robtempn, sum, term, wth2, wth2n, xra, xrbtemp
   save
 
 !mnt  This routine calculates the poloidal magnetic field and the
 !mnt  flux function at (normalized) radius ra (r/radmin) based on a
 !mnt  gaussian current profile of specified width.
-
-  include 'param.h'
-  include 'comm.h'
 
   data idata/0/
 !BH151202 Attempting to get code working with machine.eq.'mirror'

@@ -1,6 +1,18 @@
 
 subroutine losstor(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j
+  real(dp) :: c1, c2, ej, reffi, x4
   save
 
 !..................................................................
@@ -33,10 +45,6 @@ subroutine losstor(k)
 !     that all particles with an energy greater than .9*enorm
 !     are also lost is a loss time of tauloss(2,k).
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-
 
 !..................................................................
 !     Default values ...

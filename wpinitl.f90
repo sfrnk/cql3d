@@ -1,15 +1,21 @@
 !
 !
 subroutine wpinitl
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, illend, j, k, l
+  real(dp) :: cvmgt, dp999, dpi
 
 !..............................................................
 !     Initialize some arrays for CQLP case (transport along B).
 !     Computes the (Chang-Cooper) weights.
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !     1. Weights for defining f(s+1/2)= f(s+1)*(1-dls(s)) + f(s)*dls(s)

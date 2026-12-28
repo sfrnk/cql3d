@@ -1,17 +1,23 @@
 !
 !
 subroutine achief1
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use solver_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: i, ieq_tot, k
+  real(dp) :: s, t
   save
 
 !..................................................................
 !     This routine directs the calculation for lrzmax=1
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  include 'name.h'
 !.......................................................................
 
 !..................................................................

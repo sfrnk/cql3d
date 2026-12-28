@@ -1,12 +1,22 @@
 subroutine tdtransp
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, i_, ic, ii, ij, j, k, kprofile, l, lu, lv
+  real(dp) :: zs, zt
 !..............................................................
 !     Time advancement splitting step for radial transport.
 !..............................................................
-  include 'param.h'
-  include 'comm.h'
-  character*8 nobind
-  common/nob/ nobind
   include 'trans.h'
   nobind="disabled"
 !.......................................................................

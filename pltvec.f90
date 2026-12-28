@@ -2,24 +2,38 @@
 !
 !
 subroutine pltvec(lefct)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use fpcoef_m
+  use plot_m
+  use trans_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: lefct
+  integer :: i, ipxjpx, j, k, kmax, kmin
+  real(dp) :: gfi, gfu, pltlimmm, rhead, rhlog, rhmax, rhmaxsww, rhmin, rhminsww, &
+    rhscale, t0t, veclen, veclnth0, xll, xlu, xmaxq, xpl, xpu, xrf
 
 !...................................................................
 !     Plots fluxes with arrows..
 !...................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 
-  character*8 target
-  REAL*4 RILIN
-  REAL*4 RPG1
-  REAL*4 RPGX(2),RPGY(2)
-  REAL*4 :: R40=0.,R4P2=.2,R4P25=.25,R4P5=.5
-  REAL*4 :: R4P8=.8,R4P65=.65,R4P9=.9
+  character(8) :: target
+  real(sp) :: RILIN
+  real(sp) :: RPG1
+  real(sp) :: RPGX(2),RPGY(2)
+  real(sp) :: R40=0.,R4P2=.2,R4P25=.25,R4P5=.5
+  real(sp) :: R4P8=.8,R4P65=.65,R4P9=.9
 
-  real*8 xh(jpxy,ipxy),yh(jpxy,ipxy) !YuP[2020-12-17] added working array,
+  real(dp) :: xh(jpxy,ipxy),yh(jpxy,ipxy) !YuP[2020-12-17] added working array,
      ! to avoid overwriting xtail,ytail arrays
 
   include 'advnce.h'

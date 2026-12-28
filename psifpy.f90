@@ -1,6 +1,14 @@
 !
-real*8 function psifpy(yval)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function psifpy(yval)
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: yval
+  integer :: iupdown
+  real(dp) :: psifp, psiinv, xt, xz
   save
 
 !------------------------------------------------------------
@@ -12,9 +20,6 @@ real*8 function psifpy(yval)
 !BH091106:  Only called from psifp, and only for psimodel.eq."axitorus".
 !
 !------------------------------------------------------------
-
-  include 'param.h'
-  include 'comm.h'
 
   iupdown=1
 

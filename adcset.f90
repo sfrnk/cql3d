@@ -5,15 +5,11 @@ SUBROUTINE ADCSET(KNUCZ)
 !     (SHELL POPULATIONS, ENERGIES, ETC.)
 !*************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  implicit none
+  integer :: knucz
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  COMMON / ADPARM / LADEN, LADTIP, LTIPOK, LECI, LECIOK
 !
   EXTERNAL ADCAPN,ADCMAYR,ADCMORE,ADCTIP,ADCFNM
 !
@@ -56,13 +52,10 @@ SUBROUTINE ADCAPN
 !     ALSO: NSPC = NUCZ + 1 IS SET BY THIS ROUTINE
 !********************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  implicit none
+  integer :: icount, ifull, ishell, jn, jq
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
 !     SET MAXIMUM SPECIES INDEX NSPC = NUCZ + 1
 !
@@ -157,15 +150,14 @@ SUBROUTINE ADCMORE
 !           OF THE H. MAYER SHIELDING CONSTANT VALUES.
 !**************************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  integer :: iexcit, ihole, iijm, iijn, ivalnc, jjq, jm, jn, jq
+  real(dp) :: zbeex, zbeiz, zberec
 !
-  DIMENSION ZSEN(10), ZBETOT(100), ZDUM(10)
+  real(dp) :: ZSEN(10), ZBETOT(100), ZDUM(10)
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
   EXTERNAL ADCSHEN
 !
@@ -272,17 +264,17 @@ SUBROUTINE ADCSHEN(KQ, KHOLE, KEXCIT, PSEN, PBETOT)
 !     PBETOT = OUTPUT TOTAL ION ENERGY (DEFINED POSITIVE)
 !********************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  integer :: kq, khole, kexcit
+  real(dp) :: pbetot
+  integer :: jm, jn, jnm1, jnp1
 !
-  DIMENSION PSEN(10), ZAPN(10), ZQ(10), ZEN0(10)
+  real(dp) :: PSEN(10), ZAPN(10), ZQ(10), ZEN0(10)
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  COMMON / SMORE / SIGMOR(10,10)
+  real(dp), save :: SIGMOR(10,10)
 !
   DATA ((SIGMOR(JN,JM),JN=1,10),JM=1,10)/ &
     0.3125, 0.9380, 0.9840, 0.9954, 0.9970, &
@@ -419,18 +411,17 @@ SUBROUTINE ADCMAYR
 !           SHIELDING CONSTANT VALUES.
 !******************************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  integer :: iijm, im, in, ivalnc, jm, jn, jq
+  real(dp) :: adcpali, zjn, zqn, zqnm, zqnn
 !
-  DIMENSION ZSIGMA(10,10)
-!
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
+  real(dp) :: ZSIGMA(10,10)
 !
 !
-  COMMON / SMAYER / SIGMAY(10,10)
+!
+  real(dp), save :: SIGMAY(10,10)
 !
   EXTERNAL ADCPALI
 !
@@ -530,7 +521,7 @@ SUBROUTINE ADCMAYR
 END
 
 
-REAL*8 FUNCTION ADCPALI(PQ,KN)
+real(dp) FUNCTION ADCPALI(PQ,KN)
 !
 !******************************************************************
 !     EVALUATE THE PAULI APPROXIMATION TO THE
@@ -541,8 +532,11 @@ REAL*8 FUNCTION ADCPALI(PQ,KN)
 !     QUANTUM NUMBER.
 !*******************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: kn
+  real(dp) :: pq
+  real(dp) :: zalpha, zkn
 !
   ZALPHA = .007298d0
 !

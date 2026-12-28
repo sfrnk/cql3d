@@ -1,7 +1,24 @@
 !
 !
 subroutine cfpcoefr
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use timers_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ia0, ia1, idd, ig0, ig1, ileff, iorbend, iorbstr, iswwflag, ivn, j, &
+    jj, jm, jp, k, kk, l, l1, l2, l3, l4, ll1, ll2, llnd, llst, m, madd, mu1, mu2, &
+    mu3, naccel, ng, nintg, nintg0, nlm
+  real(dp) :: anr1, anr2, asalp, cons1, cons2, cons21, cons22, cons23, cons3, cons31, &
+    cons32, cons41, cons42, delx, dgaswv, dgaswvv, dgawv, dgawvv, ebk1, ebk2, expn, &
+    expon, fff, gg, gman, gmans, reltmp, rnorm, rstmss, sfac, ttta, tttb, tttf, xx, &
+    xx2, xxc, xxc2
   save
 !..................................................................
 !     Subroutine to calculate bounce-averaged Fokker-Planck collision
@@ -9,12 +26,9 @@ subroutine cfpcoefr
 !     If (cqlpmod .eq. "enabled") then compute only the coefficients
 !     at the orbit position l=l_ and do not perform the bounce-averages.
 !..................................................................
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
 
   !SF[2026-12-27] For cfpsumlm:
-  real*8, allocatable, save :: tlm(:,:,:),vlm(:,:)
+  real(dp), allocatable, save :: tlm(:,:,:),vlm(:,:)
   integer, allocatable, save :: llm(:),mlm(:)
 
 !

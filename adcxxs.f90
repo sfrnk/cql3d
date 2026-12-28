@@ -6,11 +6,11 @@ SUBROUTINE ADCXR(DENSN, TEMPN)
 !     WITH NEUTRAL SINGLE COMPONENT NEUTRAL BEAM.
 !**************************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: densn, tempn
 !
-  COMMON / ADCXXC / ANNEUT(5), VNEUT(5), &
-                    NCXB, NCXOPT, NCXERR, IVUNIT
 !
   ANNEUT(1)=DENSN
   VNEUT(1)=TEMPN
@@ -48,21 +48,20 @@ SUBROUTINE ADCBCXR(PNNEUT, PVNEUT, KNCXB, KCXOPT, KERR, KVUNIT)
 !                   CHARGE EXCHANGE TO EXCITED LEVEL (WATTS / ION)
 !***************************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use adc_m
+  use param_m, only: dp
+  implicit none
+  integer :: kncxb, kcxopt, kerr, kvunit
+  integer :: inspc, itemp, jb, jspc
+  real(dp) :: s, zjlkev, znflux
 
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10),FNN(100),ENN(100)
 !
-  COMMON / ADNEUT / RCXREC(100), RADBCX(100)
 !
   EXTERNAL ADCXXS
 !
-  DIMENSION PNNEUT(KNCXB), PVNEUT(KNCXB)
-  DIMENSION ZSIGMA(100)
-  DOUBLE PRECISION ZVCMS
+  real(dp) :: PNNEUT(KNCXB), PVNEUT(KNCXB)
+  real(dp) :: ZSIGMA(100)
+  real(dp) :: ZVCMS
 !
   ZJLKEV = 1.602E-16
 !
@@ -141,11 +140,16 @@ SUBROUTINE ADCXXS(PVEL, PVCMS, PSIGMA, KNSPC, KVUNIT, &
 !
 !*********************************************************************
 !
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
+  use param_m, only: dp
+  implicit none
+  integer :: knspc, kvunit, kopt, kerr
+  real(dp) :: pvel, pvcms
+  integer :: icount, ix, ixp1, jspc
+  real(dp) :: z0, z3v, zagt, zalt, zc, zchg, zdiv8, zfr, zl, zr, zsig8, zslope, zvau, &
+    zvcms, zvkevm
 
-  DIMENSION PSIGMA(*)
-  COMMON /ADCXXDAT / ZFITV(4), ZFITLT(4), ZFITGT(4)
+  real(dp) :: PSIGMA(*)
+  real(dp), save :: ZFITV(4), ZFITLT(4), ZFITGT(4)
 !
   DATA ZFITV/ 2.7E08, 3.0E08, 4.0E08, 5.0E08/
   DATA ZFITLT/1.220988, 1.277249, 1.868400, 2.575095/

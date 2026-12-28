@@ -1,9 +1,14 @@
 !
 !
 subroutine eqonovrp(epsicon_,onovrp1,onovrp2)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: epsicon_, onovrp1, onovrp2
+  integer :: ipower, l
+  real(dp) :: flxavgd_, onovrs, rstart, zstart
 
 
 !..................................................................

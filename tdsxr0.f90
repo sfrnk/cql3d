@@ -1,7 +1,22 @@
 !
 !
 subroutine tdsxr0(rb,ene,icall,iplotsxr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use sxr_m
+  use work_m
+  implicit none
+  integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istat1, istat4, istat5, &
+    istat6, istep, itempp, j, l, mpil_, mpisz, mpitag, nenaa, nn
+  real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, dedotee, dedotei, den, dotprd, &
+    dpsidr, dpsidz, ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, &
+    xcomp, xx, ycomp, yy, zcomp, zz
 
 
 !.......................................................................
@@ -67,14 +82,10 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*8 icall,iplotsxr,icalls
-  dimension rb(0:lrzmax),ene(lrzmax)
-  dimension efluxwk(nen,lrzmax) ! local working array
-  real*8, allocatable, dimension(:):: tempp4,tempp5,tempp6
+  character(8) :: icall,iplotsxr,icalls
+  real(dp) :: rb(0:lrzmax),ene(lrzmax)
+  real(dp) :: efluxwk(nen,lrzmax)  ! local working array
+  real(dp), allocatable, dimension(:) :: tempp4,tempp5,tempp6
 
   if(nv > nva) stop 'nv.gt.nva in tdsxr0'
 

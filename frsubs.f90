@@ -1,7 +1,9 @@
 
 
 subroutine uertst1 (ier, obsolete)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  implicit none
+  integer :: ier
+  integer :: ier1, ier2
   save
 !
 ! --- changed name from UERTST to UERTST1 so that only IMSL routines
@@ -28,9 +30,9 @@ subroutine uertst1 (ier, obsolete)
 !
 !   latest revision     - october 1, 1975
 !
-  integer        warn, warf, term
-  dimension      ibit(4)
-  character*(*)  obsolete
+  integer :: warn, warf, term
+  integer :: ibit(4)
+  character(*) :: obsolete
   equivalence   (ibit(1), warn), (ibit(2), warf), (ibit(3), term)
   data           ibit / 32, 64, 128, 0 /
 !
@@ -158,13 +160,14 @@ end
 !-----------------------------------------------------------------------
 !
 SUBROUTINE ZBRENT(F,EPS,NSIG,A,B,MAXFN,IER)
+  use param_m, only: dp
   implicit none
 !                                  SPECIFICATIONS FOR ARGUMENTS
-  INTEGER            NSIG,MAXFN,IER
-  REAL*8             F,EPS,A,B
+  integer :: NSIG,MAXFN,IER
+  real(dp) :: F,EPS,A,B
 !                                  SPECIFICATIONS FOR LOCAL VARIABLES
-  INTEGER            IC
-  REAL*8             ZERO,HALF,ONE,THREE,TEN, &
+  integer :: IC
+  real(dp) :: ZERO,HALF,ONE,THREE,TEN, &
                      T,FA,FB,C,FC,D,E,TOL,RM,S,P,Q,R,RONE,TEMP
 
   DATA               ZERO/0.d0/,HALF/.5d0/,ONE/1.d0/,THREE/3.d0/, &

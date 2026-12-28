@@ -1,7 +1,19 @@
 !
 !
 subroutine pltends
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use solver_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: j, jxq, k, kmax, kmin
+  real(dp) :: curramp, dgts, emax, emin, fnmax, fnmin, rr
 !
 !     Plot energy, density, parallel current and density conservation
 !     constant vs. time., at a given s, distance along the magnetic field.
@@ -10,23 +22,21 @@ subroutine pltends
 !     Modified from Graflib to pgplot calls by Yuri Petrov, 090727,
 !     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
 !
-  include 'param.h'
-  include 'comm.h'
 
-  REAL*4 RILIN !-> For PGPLOT (text output positioning)
-  REAL*4 :: R40=0.,R4MP2=-.2,R4P5=.5
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9 !.2,.8,.6,.9
-  REAL*4 :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
+  real(sp) :: RILIN !-> For PGPLOT (text output positioning)
+  real(sp) :: R40=0.,R4MP2=-.2,R4P5=.5
+  real(sp) :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9 !.2,.8,.6,.9
+  real(sp) :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
   !YuP[2019-10-28] see PGSVP(R4P2,R4P8,R4P6,R4P9) and similar calls below
 
 !     Conversion to real*4 function for PGPLOT
-  REAL*4 RBOUND
-  REAL*4 RJXA1(jx),RJXA2(jx),RJXA3(jx)
-  REAL*4 :: R4P3=.3,R4P65=.65,R4P95=.95
-  REAL*4 RPG1,RPG2
+  real(sp) :: RBOUND
+  real(sp) :: RJXA1(jx),RJXA2(jx),RJXA3(jx)
+  real(sp) :: R4P3=.3,R4P65=.65,R4P95=.95
+  real(sp) :: RPG1,RPG2
 
 
-  dimension wk_nch(nonch)
+  real(dp) :: wk_nch(nonch)
 !
   if (noplots == "enabled1") return
   if (pltend == "disabled") return

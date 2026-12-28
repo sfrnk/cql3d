@@ -1,16 +1,25 @@
 !
 !
 subroutine coefstup(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use solver_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: ifag, iperiod, is
+  real(dp) :: tim1, timedf, timeon, timespn, xrf
   save
 
 !..................................................................
 !     This routine stores all the relevant coefficients into the
 !     proper arrays for time advancement
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   call bcast(da,zero,iyjxp1)
   call bcast(db,zero,iyjxp1)

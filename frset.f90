@@ -1,19 +1,22 @@
 !
 !
 subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'frcomm.h'
-  include 'frname.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use fr_input_m
+  use fr_m
+  use mpi_m
+  implicit none
+  integer :: lrz, ngen
+  integer :: ib, istat, j, k
+  real(dp) :: dummy, fd, random_my
 
-  character*1024 t_
-  character*8 noplots,nmlstout
-  REAL*4 :: R40=0.,R45=5.
+  character(1024) :: t_
+  character(8) :: noplots,nmlstout
+  real(sp) :: R40=0.,R45=5.
 
-  REAL*4 RILIN
+  real(sp) :: RILIN
 
-  integer kfrsou(kb)
+  integer :: kfrsou(kb)
 
 !..................................................................
 !     frset initializes non-namelist variables.

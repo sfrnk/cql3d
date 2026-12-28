@@ -1,11 +1,23 @@
 !
 !
 subroutine tdboothi
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  parameter(itlrza=3*lrza+1)
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: k, kk, l
+  real(dp) :: a31, a32, alphai, bb0_aver, cnst, ddf, densi, f32ee, f32ei, fj0ob, ft, &
+    ft2, ft31, ft32ee, ft32ei, ft33, ft34, ft6, pe_kk, pi_kk, sa31, sa32, salpha, &
+    salpha0, sqnue, sqnui, starnuee, starnui, sum_a_ds_bp, trap_nucorr31, &
+    trap_nucorr32ee, trap_nucorr32ei, trap_nucorr33, trap_nucorr34, xx, zz
+  integer, parameter :: itlrza = 3*lrza+1
 
 !     Calculation of Hirshman bootstrap current expression,
 !     according to Phys. Fluids 31, p3150-2 (1988),
@@ -22,11 +34,11 @@ subroutine tdboothi
 !     (amps/cm**2) and amps.
 
 
-  dimension workk(itlrza)
+  real(dp) :: workk(itlrza)
 
 !     dimensions for "temp of r", "pres of r", refer to
 !     tempofr(radius, e:i, thermal:nonthermal, 0th:1st:2nd deriv):
-  dimension tempofr(lrza,2,2,3),presofr(lrza,2,2,3)
+  real(dp) :: tempofr(lrza,2,2,3),presofr(lrza,2,2,3)
 
 !..................................................................
 !     This version currently is written for eqmod="enabled" -
@@ -431,9 +443,16 @@ subroutine starnue_sptz
 ! but efields is only called when ampfmod.ne."enabled"
 ! or at n=0.
 !Tests: Almost no increase in cpu time from this addition.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use solver_m
+  implicit none
+  integer :: l, ll
 
   if(cqlpmod /= "enabled")then
     do l=1,lrzmax ! tauee,taueeh,starnue,vth are over full grid
@@ -578,14 +597,15 @@ subroutine sptz(tempe,tempi, redene,redeni, fmassi, zeff, &
 ! eta= sptzr*pressau2*9.e9 !Resistivity converted to [SI],
 !      with neoclass.correction, collisional version
 ! (see the end of this subr. on pressau1 and pressau2)
+  use param_m, only: dp
   implicit none
 
-  real*8 tempe,tempi,redene,redeni,fmassi,zeff,rbb,eps,trapfrac !INPUT
-  real*8 sptzr,pressau1,pressau2 ! OUTPUT
-  real*8 te_ev,ti_ev, vthe, taueeh, fmemi,fmimp, gamaee, gamaei  !local
-  real*8 fmasse,proton,charge,ergtkev,pi !local
-  real*8 const1,const2,zk033,za33,zb33,zc33,zg,zfcol,starnue !local
-  real*8 starnue_s !local, for test
+  real(dp) :: tempe,tempi,redene,redeni,fmassi,zeff,rbb,eps,trapfrac !INPUT
+  real(dp) :: sptzr,pressau1,pressau2 ! OUTPUT
+  real(dp) :: te_ev,ti_ev, vthe, taueeh, fmemi,fmimp, gamaee, gamaei  !local
+  real(dp) :: fmasse,proton,charge,ergtkev,pi !local
+  real(dp) :: const1,const2,zk033,za33,zb33,zc33,zg,zfcol,starnue !local
+  real(dp) :: starnue_s !local, for test
 
   fmasse= 9.1095d-28     !(e) [g]
   proton= 1.67262158d-24 !    [g]

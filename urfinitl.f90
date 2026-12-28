@@ -1,19 +1,22 @@
 !
 !
 subroutine urfinitl
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: i, k, krf, length_char
 
-  REAL*4 :: R47=7.,R48=8.,R49=9.,R40=0.
+  real(sp) :: R47=7.,R48=8.,R49=9.,R40=0.
 
 !..................................................................
 !     This routine does some post-namelist-read initialization
 !     and checking of input.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-
-!MPIINSERT_INCLUDE
 
 !MPIINSERT_IF_RANK_EQ_0
   ! make plots on mpirank.eq.0 only

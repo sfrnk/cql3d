@@ -1,7 +1,22 @@
 !
 !
 subroutine pltmain
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  use solver_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: idrrplt, iget, isouplt, k
+  real(dp) :: rr, vnormdc, vtdvnorm, vtedc, vth_l, zvtheon, zvthes
   save
 !
 !     This routine controls driver plots
@@ -10,13 +25,10 @@ subroutine pltmain
 !     Modified some Graflib to pgplot calls by Yuri Petrov, 090727,
 !     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
 !
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
-  REAL*4 RILIN
-  REAL*4 :: R40=0.,R41=1.
-  REAL*4 :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9 !.2,.8,.6,.9
+  real(sp) :: RILIN
+  real(sp) :: R40=0.,R41=1.
+  real(sp) :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9 !.2,.8,.6,.9
 
 
   data isouplt/0/, idrrplt/0/ !for logic control
@@ -279,14 +291,15 @@ end subroutine pltmain
 !---------------------------------------------------------------------
 subroutine gswd2d(scales,xmin,xmax,ymin,ymax) !xmin,...,ymax are real*8
 ! xmin,... defines the user coordinate system.
-  implicit none !integer (i-n), real*8 (a-h,o-z)
-  real*8 xmin,xmax,ymin,ymax
-  REAL*4 PGxmin,PGxmax,PGymin,PGymax, RPG1,RPG2 ! PGPLOT uses REAL*4
-  REAL*4 RBOUND ! external function
-  REAL*4 :: R40=0.,R41=1.
-  character*7 scale,scales ! = "linlin$" or "linlog$","loglin$","loglog$"
-  common/GRAFLIB_PGPLOT_scale/ scale
-  scale  = scales ! To gpcv2d -> PGLINE
+  use plot_m
+  use param_m, only: dp, sp
+  implicit none
+  real(dp) :: xmin,xmax,ymin,ymax
+  real(sp) :: PGxmin,PGxmax,PGymin,PGymax, RPG1,RPG2 ! PGPLOT uses REAL*4
+  real(sp) :: RBOUND ! external function
+  real(sp) :: R40=0.,R41=1.
+  character(7) :: scales ! = "linlin$" or "linlog$","loglin$","loglog$"
+  pgscale  = scales ! To gpcv2d -> PGLINE
   PGxmin = RBOUND(xmin) ! to real*4
   PGxmax = RBOUND(xmax)
   PGymin = RBOUND(ymin)
@@ -295,11 +308,11 @@ subroutine gswd2d(scales,xmin,xmax,ymin,ymax) !xmin,...,ymax are real*8
     PGymax= PGymin+1.e-16
   ENDIF
   CALL PGSCH(R41) ! set character size; default is 1.
-  if(scale == "linlin$") then
+  if(pgscale == "linlin$") then
     CALL PGSWIN(PGxmin,PGxmax,PGymin,PGymax)
     CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
   endif
-  if(scale == "loglin$") then
+  if(pgscale == "loglin$") then
     CALL PGSWIN(log10(PGxmin),log10(PGxmax),PGymin,PGymax)
     CALL PGBOX('BCNSTL',R40,0,'BCNST',R40,0)
   endif
@@ -312,11 +325,11 @@ subroutine gswd2d(scales,xmin,xmax,ymin,ymax) !xmin,...,ymax are real*8
   IF ( RPG2-RPG1 <= 1.e-16 ) THEN ! YuP [02-23-2016]
     RPG2= RPG1+1.e-16
   ENDIF
-  if(scale == "linlog$") then
+  if(pgscale == "linlog$") then
     CALL PGSWIN(PGxmin,PGxmax,RPG1,RPG2)
     CALL PGBOX('BCNST',R40,0,'BCNSTL',R40,0)
   endif
-  if(scale == "loglog$") then
+  if(pgscale == "loglog$") then
     CALL PGSWIN(log10(PGxmin),log10(PGxmax),RPG1,RPG2)
     CALL PGBOX('BCNSTL',R40,0,'BCNSTL',R40,0)
   endif
@@ -326,32 +339,34 @@ end subroutine gswd2d
 !---------------------------------------------------------------------
 subroutine gpcv2d(xarray,yarray,length)
 ! Plot a line (xarray,yarray) of length n.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  real*8 xarray(length),yarray(length)
-  integer length
-  REAL*4 PGxarray(length),PGyarray(length)
-  character*7 scale ! = "linlin$" or "linlog$","loglin$","loglog$"
-  common/GRAFLIB_PGPLOT_scale/ scale
+  use plot_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: n
+  real(dp) :: small_p
+  real(dp) :: xarray(length),yarray(length)
+  integer :: length
+  real(sp) :: PGxarray(length),PGyarray(length)
   small_p = EPSILON(1.0) !a positive number that is almost negligible
-  if(scale == "linlin$") then
+  if(pgscale == "linlin$") then
     do n=1,length
       PGxarray(n)= xarray(n) ! Convert to REAL*4 for PGPLOT
       PGyarray(n)= yarray(n) ! Convert to REAL*4 for PGPLOT
     enddo
   endif
-  if(scale == "linlog$") then
+  if(pgscale == "linlog$") then
     do n=1,length
       PGxarray(n)= xarray(n) ! Convert to REAL*4 for PGPLOT
       PGyarray(n)= log10( max(small_p,abs(yarray(n))) )
     enddo
   endif
-  if(scale == "loglin$") then
+  if(pgscale == "loglin$") then
     do n=1,length
       PGxarray(n)= log10( max(small_p,abs(xarray(n))) )
       PGyarray(n)= yarray(n) ! Convert to REAL*4 for PGPLOT
     enddo
   end if
-  if(scale == "loglog$") then
+  if(pgscale == "loglog$") then
     do n=1,length
       PGxarray(n)= log10( max(small_p,abs(xarray(n))) )
       PGyarray(n)= log10( max(small_p,abs(yarray(n))) )

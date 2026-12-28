@@ -1,7 +1,12 @@
 !
 !
 subroutine lookup(x,xarray,length,weightu,weightl,lement)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: length, lement
+  real(dp) :: x, weightu, weightl
+  integer :: luf_bin
+  real(dp) :: em12
 
 !..................................................................
 !     This routine uses luf_bin to do a table look up.
@@ -16,7 +21,7 @@ subroutine lookup(x,xarray,length,weightu,weightl,lement)
 !..................................................................
 
   save
-  dimension xarray(*)
+  real(dp) :: xarray(*)
 
   if(x < xarray(1)) then
      ! YuP: this case happens quite often:
@@ -54,6 +59,9 @@ end
 !
 !
 subroutine lookup_tdf(x,xarray,length,weightu,weightl,lement)
+  use param_m, only: dp
+  implicit none
+  integer :: luf_bin
 
 !        lookup_tdf is special version of subroutine lookup, with
 !        printout of warning about exceeding table limits turned
@@ -72,9 +80,9 @@ subroutine lookup_tdf(x,xarray,length,weightu,weightl,lement)
 !     to give constant value at relevant bounds of the array.
 !..................................................................
 
-  integer length,lement
-  real*8 x,weightu,weightl
-  real*8 xarray(length)
+  integer :: length,lement
+  real(dp) :: x,weightu,weightl
+  real(dp) :: xarray(length)
 
   if(x < xarray(1)) then
      ! YuP: this case happens quite often:

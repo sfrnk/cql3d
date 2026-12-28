@@ -20,7 +20,7 @@ MPI        = yes
 COMPILER   = ftn
 
 # -fdefault-real-8 is the setting recommended in README (190724).
-CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8
+CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8 -fno-realloc-lhs
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -fbacktrace -fcheck=bounds
 

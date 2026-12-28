@@ -1,11 +1,18 @@
 !
 !
 subroutine ntdstore
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use plot_m
+  use solver_m
+  implicit none
+  integer :: is, k
   save
 !
-  include 'param.h'
-  include 'comm.h'
 
   if (n /= nchec*(n/nchec)) return
   if (nch(l_) == nonch) nch(l_) =0

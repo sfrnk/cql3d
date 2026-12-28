@@ -1,18 +1,30 @@
 !
 !
 subroutine tdxinitl
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use equil_m
+  use mpi_m
+  use solver_m
+  use work_m
+  implicit none
+  integer :: ij, it, itme, itme1, j, jtm, k, k1, k2, kk, kkk, ksingul, ku, l, l1, ll, &
+    lrzp, m, melec, ndif_bnumb, nga, nsame_bnumb, nsame_bnumb1
+  real(dp) :: dsum, e0, e1, e_out, fmaxx, fminn, hrz, hrz1, ram, roveramp, rrmax, &
+    tdpro
   save
 !..................................................................
 !     This routine "fills in" input data parabolically. It also
 !     computes the normalized radial mesh.
 !..................................................................
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
-  dimension titmp(250),detmp(250)
-  real*8:: tmpt(njene)  !Temporary array, as in profiles.f
+  real(dp) :: titmp(250),detmp(250)
+  real(dp) :: tmpt(njene)  !Temporary array, as in profiles.f
 
 !.......................................................................
 

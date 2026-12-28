@@ -1,15 +1,18 @@
 !
 !
 subroutine cfpsymt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use fpcoef_m
+  implicit none
+  integer :: i, ii, j, k
 
 !..................................................................
 !     Symmetrize about pi/2  (f.p. coefficients)
 !..................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 
 
   do k=1,ngen

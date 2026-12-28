@@ -1,17 +1,30 @@
 !
 !
 subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use solver_m
+  use source_m
+  use trans_m
+  implicit none
+  integer :: i, iband, icond, ijmat, ileff, ileft, ilend, ilslen, ilsrow, ilstart, &
+    imshft1, imshft2, ipshft1, ipshft2, iright, isdiag, ism1, isp1, ivelmid, j, &
+    jcolumn, k, l, ll
+  real(dp) :: dithta, fpithta, zerr, zim1p2, zip1p2, zs, zt, ztra1, ztra2, ztrders, &
+    ztrdert
 !..............................................................
 !     Time advancement for parallel transport.
 !     Assumes constant total number of y mesh points vs. l: iy_(l)=cst
 !..............................................................
 
-  include 'param.h'
-  parameter(lmatsa=(lsa+1)*nbanda)
-  dimension zmat(lmatsa),zxdumy(lsa+1)
-  dimension zmat2(lmatsa),zxdumy2(lsa+1)
-  include 'comm.h'
+  integer, parameter :: lmatsa = (lsa+1)*nbanda
+  real(dp) :: zmat(lmatsa),zxdumy(lsa+1)
+  real(dp) :: zmat2(lmatsa),zxdumy2(lsa+1)
 
   include 'wpadvnc.h'
   dithta(i,j,l)=0.5-0.5*(1/(i+1))+0.5*(1/(iy_(l)+1-i))

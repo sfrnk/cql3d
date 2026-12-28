@@ -9,27 +9,20 @@ SUBROUTINE ADCE(ZTE,ZNE,ZTA,ZNA)
 !*************************************************************
 !
 
-  IMPLICIT REAL*8 (A-H,O-Z)
-  IMPLICIT INTEGER (I-N)
-!MPIINSERT_INCLUDE
+  use adc_m
+  use mpi_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: zte, zne, zta, zna
+  integer :: icntr, ii, ipass, iqfrac, j, jq, jspc
+  real(dp) :: rosml, s, zfrcmx, zg, zpsum
 !
-  COMMON / ADSDAT / NUCZ, NSPC, APN(100,10), AQN(100,10), &
-                    NVALNC(100), SIGMA(10,10), QN(100,10), &
-                    EN(100,10), EIN(100,5), ENM(100,5,10), &
-                    FNM(100,5,10), FNN(100), ENN(100)
 !
-  COMMON / ADELEC / RCLION(100), RRAREC(100), RDIREC(100), &
-                    CIZLOS(100), RADRRC(100), RADDRC(100), &
-                    RADCLX(100), RADBRM(100)
 !
-  COMMON / ADNEUT / RCXREC(100), RADBCX(100)
 !
-  COMMON / ADCEQ / CEAVGZ, CEAVGZ2, CERAD, CELOS, &
-                   CEFRAC(100),TOTREC(100),TOTION(100), &
-                   TOTRAD(100)
 !
-  DIMENSION ZIONT(100), ZRECT(100), ZRADT(100)
-  DIMENSION ZI(1), ZRE(1), ZRA(1)
+  real(dp) :: ZIONT(100), ZRECT(100), ZRADT(100)
+  real(dp) :: ZI(1), ZRE(1), ZRA(1)
 !
   ROSML=1.d-37
 !

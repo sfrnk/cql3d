@@ -1,18 +1,24 @@
 !
 !
 subroutine sigv(icall)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use sigma_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, knumb, ll, mpil_, mpisz, mpitag
 
 !..................................................................
 !     sets up calls to sigma-v calculator
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*8 icall
-  real*8 buff(16) ! local buffer array for mpi
+  character(8) :: icall
+  real(dp) :: buff(16) ! local buffer array for mpi
 
   if (icall == "first") then
     call sigalloc

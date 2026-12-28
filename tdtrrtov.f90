@@ -1,18 +1,24 @@
 !
 !
 subroutine tdtrrtov(f1)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use plot_m
+  use trans_m
+  implicit none
+  integer :: ilr, j, k, l
+  real(dp) :: fact1, fact2
 
 !..............................................................
 !     This routine interpolates onto the full velocity mesh
 !     from the transport velocity mesh.
 !     f1 ======> f1,    THAT IS, just fix up itl+/-1,itu+/-1
 !..............................................................
-  include 'param.h'
-  include 'comm.h'
 
-  dimension f1(0:iyp1,0:jxp1,ngen,0:*),denrad(ngen,lrorsa)
-  dimension denvel(ngen,lrorsa)
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,0:*),denrad(ngen,lrorsa)
+  real(dp) :: denvel(ngen,lrorsa)
 
   call tdtrchkd(f1,vpint_,denrad)
 

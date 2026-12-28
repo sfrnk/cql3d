@@ -2,7 +2,17 @@
 !
 !
 subroutine tdtrflx
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use source_m
+  use trans_m
+  implicit none
+  integer :: i, i_, i_d, id, j, k, l
 
 !..............................................................
 !     This routine checks the accuracy of the radial time advancement
@@ -10,9 +20,6 @@ subroutine tdtrflx
 !     the change in the number of particles in the plasma over
 !     the last time step.
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   include 'trans.h'
 

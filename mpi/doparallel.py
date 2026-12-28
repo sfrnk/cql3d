@@ -40,7 +40,9 @@ def main(src, dst, insertions):
     out, i = [f'# 1 "{src}"'], 0
     while i < len(lines):
         if lines[i].strip() in blocks:
-            out += blocks[lines[i].strip()] + [f'# {i + 2} "{src}"']
+            for l in blocks[lines[i].strip()]:
+                out += [f'# {i + 1} "{src}"', l]
+            out.append(f'# {i + 2} "{src}"')
             i += 1
             continue
         first, text, quote = i, '', None

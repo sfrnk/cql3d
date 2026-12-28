@@ -1,6 +1,20 @@
 !******************************************************************
 subroutine diagescl(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use urf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j, naccel
+  real(dp) :: c0t, denscl, dratio, drift, fmxwl, hn, ovthesq, pfrac, svll, thta, &
+    xllaveg, xlndneg
   save
 
 !...
@@ -8,8 +22,6 @@ subroutine diagescl(k)
 !mnt  charge neutrality.
 !mnt  It is used iff (colmodl.eq.4 .and. k.eq.kelecg)
 !...
-  include 'param.h'
-  include 'comm.h'
 
   data naccel/100/
   if (k /= kelecg .or. colmodl /= 4) return

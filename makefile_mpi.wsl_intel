@@ -28,7 +28,7 @@ COMPILER   = mpiifx
 # -heap-arrays avoids stack overflows from large automatic arrays.
 # Keep both -fp-model precise and -heap-arrays: at -O3 without them, currents in
 # regression test 5 were wrong by 10-20%, with no gain in speed.
-CSPECIAL   = -real-size 64 -fp-model precise -heap-arrays -nowarn -xHost
+CSPECIAL   = -real-size 64 -assume norealloc_lhs -fp-model precise -heap-arrays -nowarn -xHost
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -traceback -check bounds
 

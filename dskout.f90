@@ -1,7 +1,19 @@
 !
 !
 subroutine dskout(ll)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use urf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ll
+  integer :: i, ilen, j, k
+  real(dp) :: vmaxdvt, vn2, x2
   save
 
 !..................................................................
@@ -12,11 +24,7 @@ subroutine dskout(ll)
 !     and related quantities.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*80 line
+  character(80) :: line
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 
@@ -156,13 +164,25 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 ! Can be extended to coupling with other codes.)
 ! For coupling with NIMROD,
 ! each file contains data at one time slice.
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h' !contains enein_t(njenea,ntotala,nbctimea),
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use impur_m
+  use mpi_m
+  use trans_m
+  use param_m, only: dp
+  implicit none
+  integer :: irow_lcfs, kstate, ll, lr
+  real(dp) :: bpsi_max_in, e_data_abs, e_sptzr, e_sptzr_abs, err1, eta_sptzr, &
+    psi0_data, psi_data_lcfs, r0_data, r_data_cm, r_data_lcfs, sum_ni_zi, sum_ni_zi2, &
+    sum_nimp_zstate
+  !contains enein_t(njenea,ntotala,nbctimea),
            !tein_t(njenea,nbctimea), etc.
            !Also added dbb2in_t(:,:) !(njene,nbctime)
            !Also added ryain_t(:,:)  !(njene,nbctime) Time-dep. ryain array
-!MPIINSERT_INCLUDE
 
   !INPUT: filenm, jtm, kopt;  Also nstates (from comm.h)
   !OUTPUT: ipresent (=1 if the filenm is present, =0 otherwise)
@@ -170,28 +190,28 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
   !Other output: the data that is read from file is copied into
   ! CQL3D arrays like enein_t(), tein_t(), etc.
 
-  character*128,INTENT(IN) :: filenm
+  character(128),INTENT(IN) :: filenm
   integer,INTENT(IN) :: jtm !Index for data file
   integer,INTENT(IN) :: kopt
-  integer,INTENT(OUT):: ipresent
-  real*8,INTENT(OUT) :: t_data
-  integer kode,istat,iunit ! local
-  integer idum !local
-  real*8 dum1,dum2,dum3, pi ! local
-  character*8 cdum !local
-  integer njene_data !local
-  integer irow !local
-  character*64 format_data !local, To form a format line
+  integer,INTENT(OUT) :: ipresent
+  real(dp),INTENT(OUT) :: t_data
+  integer :: kode,istat,iunit ! local
+  integer :: idum !local
+  real(dp) :: dum1, dum2, dum3 ! local
+  character(8) :: cdum !local
+  integer :: njene_data !local
+  integer :: irow !local
+  character(64) :: format_data !local, To form a format line
   ! For reading columns :
-  integer ix_data
-  real*8 r_data,psi_data,b_data,db_data,e_data,curr_data,elecd_data
-  real*8 dene_data,denD0_data,deni_data,denz_data
-  real*8 ti_data,te_data
+  integer :: ix_data
+  real(dp) :: r_data,psi_data,b_data,db_data,e_data,curr_data,elecd_data
+  real(dp) :: dene_data,denD0_data,deni_data,denz_data
+  real(dp) :: ti_data,te_data
 
-  real*8 zeff_in,rbb,eps_in,trapfrac_in
-  real*8 sptzr_out,pressau1,pressau2
+  real(dp) :: zeff_in,rbb,eps_in,trapfrac_in
+  real(dp) :: sptzr_out,pressau1,pressau2
 
-  real*8,dimension(:),allocatable :: denzz_data ![0:nstates]
+  real(dp),dimension(:),allocatable :: denzz_data ![0:nstates]
   save denzz_data
 
   ipresent=0  !To be changed to 1 if filenm is found
@@ -200,7 +220,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 
   pi=atan2(zero,-one)
 
-  if(.NOT.ASSOCIATED(d_rr))then !temporary; normally is done in tdtraloc
+  if(.NOT.allocated(d_rr))then !temporary; normally is done in tdtraloc
     allocate(d_rr(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
     call bcast(d_rr,zero,SIZE(d_rr))
   endif
@@ -256,16 +276,16 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
     !Only needed when read_data='nimrod'.
     !Note that dens_imp_t() is not a namelist var, it is just a storage
     !for density of ionization states at each time slice.
-    if(.NOT. ASSOCIATED(dens_imp_t)) then
+    if(.NOT. allocated(dens_imp_t)) then
       allocate(dens_imp_t(0:nstates,1:njene,1:nbctime),STAT=istat)
     endif
 
-    if(.NOT. ASSOCIATED(dbb2in_t)) then
+    if(.NOT. allocated(dbb2in_t)) then
       allocate(dbb2in_t(1:njene,1:nbctime),STAT=istat)
       allocate(dbb2(1:lrz),STAT=istat)
     endif
 
-    if(.NOT. ASSOCIATED(ryain_t))then !YuP[2021-08-20] added: time-dependent
+    if(.NOT. allocated(ryain_t))then !YuP[2021-08-20] added: time-dependent
       allocate(ryain_t(1:njene,1:nbctime),STAT=istat)
     endif
 

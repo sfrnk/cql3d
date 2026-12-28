@@ -1,17 +1,26 @@
 !
 !
 subroutine pltpower
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, idmax, idmin, k, lu
+  real(dp) :: emax, emin, hmax, hmin
 !
 !     This routine plots the power due to the various physical mechanism
 !     vs. time
 !
-  include 'param.h'
-  include 'comm.h'
-  REAL*4 RILIN
-  REAL*4 RPG1,RPG2
-  REAL*4 RNONCHA1(nonch),RNONCHA2(nonch)
-  REAL*4 :: R40=0.,R4P2=.2,R4P8=.8,R4P4=.4,R4P95=.95
+  real(sp) :: RILIN
+  real(sp) :: RPG1,RPG2
+  real(sp) :: RNONCHA1(nonch),RNONCHA2(nonch)
+  real(sp) :: R40=0.,R4P2=.2,R4P8=.8,R4P4=.4,R4P95=.95
 
 !
   if (noplots == "enabled1") return

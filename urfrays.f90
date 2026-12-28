@@ -1,15 +1,18 @@
 !
 !
 subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use urf_m
+  implicit none
+  integer :: initrf, nrayptlh, nrayptec, nrayptfw
+  integer :: nraypts
 
 !.................................................................
 !     This routine calls ray tracing code(s), if namelist
 !     variables, call_lh, call_ech, or call_fw are "enabled".
 !.................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !..................................................................
 !     Determine whether to call the ray tracing code or just to assume

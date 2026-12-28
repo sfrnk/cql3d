@@ -1,7 +1,21 @@
 !
 !
 subroutine losscone
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use source_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, istat, iunit, j, jc, &
+    jj, k, ll, luf, n_psi, n_r, n_upar, n_uprp
+  real(dp) :: bmod0edge, bthr0avg, bthr0edge, dbmod00, dbmod01, delb_deltarho, &
+    drpconz0, drpconz1, dupar, dupdup, duprp, enormc, gammac, gampar, gamper, gyrorad, &
+    omcnst, r_loss, rpconz_max, upar_max, upar_min, uprp_max, uprp_min, v2, vc_cgs, &
+    vc_cgs2, w00, w01, w10, w11, wsum, x_loss, xmul, xupar, xuprp
   save
 
 !..................................................................
@@ -29,13 +43,10 @@ subroutine losscone
 !     local value of gone.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
 !     Pointers for dynamic memory allocation, local usage:
-  real*8, dimension(:), pointer :: upar,uprp,rho_a
+  real(dp), dimension(:), pointer :: upar,uprp,rho_a
   integer, dimension(:,:,:), pointer :: notlost
-  real*8, dimension(:,:,:), pointer :: dnotlost
+  real(dp), dimension(:,:,:), pointer :: dnotlost
 
   do k=1,ngen  !Loops down to end of the subroutine
 

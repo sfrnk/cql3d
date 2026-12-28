@@ -1,15 +1,26 @@
 !
 !
 subroutine eqrhopsi(generate)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  character*8 generate
-  character*8 eqmirror
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use work_m
+  implicit none
+  integer :: i, iminval, ir, irc, itestl, itestr, ival, izmag, j, jpsimnl, jpsimnr, &
+    jr, jrmaxp, jrpsmxl, jrpsmxr, jz, jzmaxp, jzpsimx, kmax, kmin, l, npoints
+  real(dp) :: amax, areac, bmod00, bpolsqa_, bthr00, btor00, del_psi, delpsi, dr, drr, &
+    drrr, dvolum, dzz, dzzz, epsicon_, eqfh, eqpmn1, eqpmn2, eqpsimax, eqpsimin, &
+    eqrph, er1, er2, erlocal, exlin, ez1, ez2, ezlocal, flxavgd_, onovrp1, onovrp2, &
+    psi1, psi2, psilocal, psimag_old, rmag_old, rstart, terp2, volum, z1, z2, &
+    zmag_old, zmaxpsi_, zstart
+  character(8) :: generate
+  character(8) :: eqmirror
 
-  common/tmp1/ btor00,bthr00,bmod00
-  parameter(nworka=3*nconteqa+1)
-  dimension workk(nworka)
+  integer, parameter :: nworka = 3*nconteqa+1
+  real(dp) :: workk(nworka)
 
 !..................................................................
 !     This routine determines an array eqrho(eqpsi(k)) where

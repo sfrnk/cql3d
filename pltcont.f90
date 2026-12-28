@@ -11,19 +11,32 @@ subroutine pltcont(k,pltcase,tt_,itype)
 !      =7 for rdcb
 !      =8 for loss region (from pltlosc)
 !      =9 for Drr coeff (from subr.drrplt) !Added [2021-08]
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  use solver_m
+  use work_m
+  implicit none
+  integer :: k, itype
+  integer :: i, iloc, ipar, iprp, j, jloc, js, k2, kc, luf, ncontm, ncontp
+  real(dp) :: admin, dcont, dcontm, dcontp, dmax, dmin, dvpar, dvprp, dxlast, emax, &
+    f00, f0m, f_zero, floc, fm0, fmm, gammax, ploc, pltlimmm, pweightl, pweightu, rr, &
+    rweightl, rweightu, smax, smaxm, smaxp, smin, sminm, sminp, t0t, temp_kev, uocmax, &
+    vloc, vmax, vmin, vth_l, xmaxq
   save
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
-  parameter(nconta=100)
-  common/contours/cont(nconta),tempcntr(nconta)
-  integer pltcase
-  character*(*) tt_
-  character*64 tx_,ty_
-  REAL*4 wk_tam(jx)
-  real*8 wkd(jx)
+  integer :: pltcase
+  character(*) :: tt_
+  character(64) :: tx_,ty_
+  real(sp) :: wk_tam(jx)
+  real(dp) :: wkd(jx)
 !...
 !mnt  This routine performs contour plots of distributions
 !mnt  given in temp1(0:iyp1,0,jxp1) as a function of v,theta,
@@ -38,26 +51,24 @@ subroutine pltcont(k,pltcase,tt_,itype)
 !...
 !
 !     PASSING ARRAYS TO PGFUNC1, FOR PGPLOT PGCONX:
-  pointer wx,wy
-  REAL*4 wx(:),wy(:), xpt,ypt
-  REAL*4 RCONT,RXMAXQ,RTEMP1,RXPTS,RYPTS
-  DIMENSION RCONT(NCONTA),RTEMP1(iymax,jx),RXPTS(2),RYPTS(2)
-  COMMON /PGLOCAL1/wx,wy,IIY,JXQ
+  real(sp) :: xpt,ypt
+  real(sp) :: RXMAXQ
+  real(sp) :: RCONT(NCONTA), RTEMP1(iymax,jx), RXPTS(2), RYPTS(2)
 !     wx IS V-NORM ARRAY, wy IS THETA ARRAY.  TYPE REAL.
-  real*4 RTAB1(iymax),RTAB2(iymax) ! local
+  real(sp) :: RTAB1(iymax),RTAB2(iymax) ! local
   !YuP[2021-03-11] Changed iy-->iymax in declarations
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
 
   !YuP[2018-01-27] Local, for PGPLOT:
-  parameter(npar=200, nprp=100)
-  real*8 vpar(npar),vprp(nprp) ! rectangular grid for plots
-  real*8 fparprp(npar,nprp) !f(i,j) will be interpolated to this grid
-  real*4 BRIGHT,CONTRA,FMIN,FMAX,RVMIN,RVMAX, &
+  integer, parameter :: npar = 200, nprp = 100
+  real(dp) :: vpar(npar),vprp(nprp) ! rectangular grid for plots
+  real(dp) :: fparprp(npar,nprp) !f(i,j) will be interpolated to this grid
+  real(sp) :: BRIGHT,CONTRA,FMIN,FMAX,RVMIN,RVMAX, &
          TRPG(6),RTEMP2(npar,nprp)
-  REAL*4 RCONTLOG(NCONTA),FLOGMIN,FLOGMAX
+  real(sp) :: RCONTLOG(NCONTA),FLOGMIN,FLOGMAX
 
-  REAL*4 :: R40=0.,R4P2=.2,R4P8=.8,R4P65=.65,R4P9=.9
-  REAL*4 :: R42=2.,R45=5.,R46=6.,R47=7.,R48=8.
+  real(sp) :: R40=0.,R4P2=.2,R4P8=.8,R4P65=.65,R4P9=.9
+  real(sp) :: R42=2.,R45=5.,R46=6.,R47=7.,R48=8.
 
   EXTERNAL PGFUNC1
 
@@ -67,11 +78,11 @@ subroutine pltcont(k,pltcase,tt_,itype)
 
   if (noplots == "enabled1") return
 
-  if(ASSOCIATED(wx)) then
+  if(allocated(wxpg)) then
     ! wx and wy are already allocated => do nothing
   else ! Not allocated yet
-    allocate(wx(jx))
-    allocate(wy(iymax))
+    allocate(wxpg(jx))
+    allocate(wypg(iymax))
   endif
 
   if (ncont > nconta) stop 'in pltcont'
@@ -90,8 +101,8 @@ subroutine pltcont(k,pltcase,tt_,itype)
 !**                    from 0. to pltlimm (kev).
 !yup                   BUT, for 2d plots, use u/c units, not keV
   if (pltlim == "disabled") then ! whole range in x(j)
-    jxq=jx
-    xmaxq=x(jxq)
+    jxpg=jx
+    xmaxq=x(jxpg)
     tx_='v_parallel (u/vnorm)'
     ty_='v_perp (u/vnorm)'
   elseif (pltlim == 'u/c' .or. pltlim == 'energy') then
@@ -100,36 +111,36 @@ subroutine pltcont(k,pltcase,tt_,itype)
     else
       pltlimmm=sqrt((1.+pltlimm/restmkev)**2-1.)
     endif
-    jxq=min(luf(pltlimmm,uoc,jx),jx)
-    xmaxq=uoc(jxq)
+    jxpg=min(luf(pltlimmm,uoc,jx),jx)
+    xmaxq=uoc(jxpg)
     tx_='v_parallel (u/c)'
     ty_='v_perp (u/c)'
   elseif (tandem == "enabled" .and. fmass(k) > 1.e-27) then
-    jxq=jlwr
+    jxpg=jlwr
     xmaxq=xlwr
     tx_='v_parallel (u/vnorm)'
     ty_='v_perp (u/vnorm)'
   else ! 'x'
     pltlimmm=pltlimm
-    jxq=min(luf(pltlimmm,x,jx),jx)
-    xmaxq=x(jxq)
+    jxpg=min(luf(pltlimmm,x,jx),jx)
+    xmaxq=x(jxpg)
     tx_='v_parallel (u/vnorm)'
     ty_='v_perp (u/vnorm)'
   endif
 
   if (pltlim == 'u/c' .or. pltlim == 'energy') then
-    do j=1,jxq
+    do j=1,jxpg
       tam1(j)=uoc(j) !==x(j)/cnorm
     enddo
   else ! 'disabled', 'x', or tandem
-    do j=1,jxq
+    do j=1,jxpg
       tam1(j)=x(j)
     enddo
   endif
 
 !
 
-  DO J=1,JXQ
+  DO J=1,jxpg
     DO I=1,iy_(l_) !YuP[2021-03] For meshy="fixed_mu" iy_(l_)<iy at some l_
       DMIN=MIN(temp1(I,J),DMIN) !temp1() contains f(), or other arrays
       DMAX=MAX(temp1(I,J),DMAX)
@@ -172,7 +183,7 @@ subroutine pltcont(k,pltcase,tt_,itype)
     ! This is important if we want to consider LOG10(f).
     ! For now, simply set it to f_zero
     fparprp= f_zero ! ~zero level ! initialize
-    dxlast=tam1(jxq)-tam1(jxq-1) ! will be used for (vpar,vprp) points
+    dxlast=tam1(jxpg)-tam1(jxpg-1) ! will be used for (vpar,vprp) points
                          ! outside of tam1(jxq) semi-circle
     do iprp=1,nprp
       do ipar=1,npar
@@ -183,7 +194,7 @@ subroutine pltcont(k,pltcase,tt_,itype)
         ploc= atan2(vprp(iprp),vpar(ipar)) ! pitch angle [rad]
         !If vprp=0, the result is 0 (if vpar >0) or pi (if vpar <0).
         !-1-> For the given vloc, find the nearest j index in tam1(j) grid:
-        call lookup_tdf(vloc,tam1,jxq,rweightu,rweightl,jloc)
+        call lookup_tdf(vloc,tam1,jxpg,rweightu,rweightl,jloc)
         ! vloc is between tam1(jloc-1) and tam1(jloc) grid points
         ! rweightu,rweightl are the weight factors for lin. interpolation.
         !-2-> For the given ploc, find the nearest i index
@@ -192,15 +203,15 @@ subroutine pltcont(k,pltcase,tt_,itype)
         ! ploc is between y(iloc-1) and y(iloc).
         !-3-> Interpolate values of f(i,j) from four points
         !     to (vpar,vprp) point, with ~zero outside of tam1(jxq) border
-        if(vloc > tam1(jxq)+dxlast)then
+        if(vloc > tam1(jxpg)+dxlast)then
           ! Far outside of tam1(jxq) semi-circle
           fparprp(ipar,iprp)=f_zero ! basically zero (not defined)
-        elseif(vloc > tam1(jxq))then
+        elseif(vloc > tam1(jxpg))then
           ! Outside of tam1(jxq) semi-circle,
           ! but close (vloc is less than tam1(jxq)+dxlast).
           ! Make a gradual drop to ~zero level
-          fmm= temp1(iloc-1,jxq)
-          f0m= temp1(iloc,  jxq)
+          fmm= temp1(iloc-1,jxpg)
+          f0m= temp1(iloc,  jxpg)
           fm0= f_zero ! ~zero level
           f00= f_zero
           floc= rweightl*( pweightl*fmm + pweightu*f0m ) &
@@ -313,11 +324,11 @@ subroutine pltcont(k,pltcase,tt_,itype)
     tempcntr(js)=cont(js)
   end do
 
-  DO J=1,JXQ
-    wx(J)=TAM1(J)
+  DO J=1,jxpg
+    wxpg(J)=TAM1(J)
   ENDDO
   DO I=1,iymax
-    wy(I)=y(i,l_)
+    wypg(I)=y(i,l_)
   ENDDO
   DO JS=1,NCONT
     RCONT(JS)=CONT(JS)
@@ -333,7 +344,7 @@ subroutine pltcont(k,pltcase,tt_,itype)
       RCONTLOG(JS)=-100.
     endif
   ENDDO
-  IIY=iy_(l_) !YuP: What for?
+  iypg=iy_(l_) !YuP: What for?
   RXMAXQ=XMAXQ
 
   CALL PGSVP(R4P2,R4P8,R4P65,R4P9)
@@ -428,7 +439,7 @@ subroutine pltcont(k,pltcase,tt_,itype)
 
   ! Plot original f(i,j) in (v,pitch) coord
   ! (lin.scale of f, but log scale of RCONT)
-  CALL PGCONX(RTEMP1,iymax,jx,1,iy_(l_),1,JXQ, RCONT,NCONT,PGFUNC1)
+  CALL PGCONX(RTEMP1,iymax,jx,1,iy_(l_),1,jxpg, RCONT,NCONT,PGFUNC1)
 
   ! Or plot the interpolated fparprp(ipar,iprp)
   ! over (vpar,vprp) rectangular grid:
@@ -535,18 +546,20 @@ end
 !
 !
 subroutine PGFUNC1(VISBLE,yplt,xplt,zplt)
+  use input_m
+  use plot_m
+  use solver_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: iix
+  real(dp) :: xx, yy
 !Used in subr. pltcont and pltstrml
-  INTEGER VISBLE
-  REAL*4 xplt,yplt,zplt
-  pointer wx,wy
-  REAL*4 wx(:),wy(:)
-  REAL*4 XWORLD,YWORLD
+  integer :: VISBLE
+  real(sp) :: xplt,yplt,zplt
+  real(sp) :: XWORLD,YWORLD
 !
 !
-  INCLUDE 'param.h'
-  include 'comm.h'
 
-  COMMON /PGLOCAL1/wx,wy,IIY,JXQ
 
 !     wx IS V-NORM ARRAY, wy IS THETA ARRAY.  TYPE REAL.
 !     xplt (yplt) IS FRACTIONAL INDEX IN V-NORM (THETA) ARRAY.
@@ -554,20 +567,20 @@ subroutine PGFUNC1(VISBLE,yplt,xplt,zplt)
 
   IIX=INT(xplt)
   IF (IIX >= 1 .AND. IIX < jx) THEN
-    XX=wx(IIX) + (xplt-IIX)*(wx(IIX+1)-wx(IIX))
+    XX=wxpg(IIX) + (xplt-IIX)*(wxpg(IIX+1)-wxpg(IIX))
   ELSEIF (IIX <= 1) THEN
-    XX=wx(1)
+    XX=wxpg(1)
   ELSE
-    XX=wx(jx)
+    XX=wxpg(jx)
   ENDIF
 
-  IIY=INT(yplt)
-  IF (IIY >= 1 .AND. IIY < iymax) THEN
-    YY=wy(IIY) + (yplt-IIY)*(wy(IIY+1)-wy(IIY))
-  ELSEIF (IIY <= 1) THEN
-    YY=wy(1)
+  iypg=INT(yplt)
+  IF (iypg >= 1 .AND. iypg < iymax) THEN
+    YY=wypg(iypg) + (yplt-iypg)*(wypg(iypg+1)-wypg(iypg))
+  ELSEIF (iypg <= 1) THEN
+    YY=wypg(1)
   ELSE
-    YY=wy(iymax)
+    YY=wypg(iymax)
   ENDIF
 
   XWORLD=XX*COS(YY)
@@ -588,19 +601,21 @@ END
 !====================================================================
 !====================================================================
 SUBROUTINE PALETT(TYPE, CONTRA, BRIGHT)
+  use param_m, only: sp
+  implicit none
 !-----------------------------------------------------------------------
 ! Set a "palette" of colors in the range of color indices used by
 ! PGIMAG.
 ! From pgdemo4.f
 !-----------------------------------------------------------------------
-  INTEGER TYPE
-  REAL*4 CONTRA, BRIGHT
+  integer :: TYPE
+  real(sp) :: CONTRA, BRIGHT
 !
-  REAL*4 GL(2), GR(2), GG(2), GB(2)
-  REAL*4 RL(9), RR(9), RG(9), RB(9)
-  REAL*4 HL(5), HR(5), HG(5), HB(5)
-  REAL*4 WL(10), WR(10), WG(10), WB(10)
-  REAL*4 AL(20), AR(20), AG(20), AB(20)
+  real(sp) :: GL(2), GR(2), GG(2), GB(2)
+  real(sp) :: RL(9), RR(9), RG(9), RB(9)
+  real(sp) :: HL(5), HR(5), HG(5), HB(5)
+  real(sp) :: WL(10), WR(10), WG(10), WB(10)
+  real(sp) :: AL(20), AR(20), AG(20), AB(20)
 !
   DATA GL /0.0, 1.0/
   DATA GR /0.0, 1.0/

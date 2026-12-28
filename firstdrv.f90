@@ -1,8 +1,12 @@
 !
 !
 subroutine firstdrv(x,f,fprim,n)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  dimension x(n),f(n),fprim(n)
+  use param_m, only: dp
+  implicit none
+  integer :: n
+  integer :: l
+  real(dp) :: a, h1, h2
+  real(dp) :: x(n),f(n),fprim(n)
 
 !..................................................................
 !     Compute the first derivative of the function f(x,l_) at the x(l)

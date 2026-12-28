@@ -1,5 +1,16 @@
 subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: klpar, klrad, klindxr, klmesh
+  integer :: i, iend, ifirst, ig, ig0, ii, iig, iigstrt, iimax, iint, iint0, iistart, &
+    ilagran, ilast, inode, inxgau, iparts, ipoints, iside, istat, m, mdxgau
+  real(dp) :: zfact
 !
 !     Prepares weights for computing the Legendre coefficients:
 !     V_m=int[f*P_m(cos(th))*sin(th)*dth]
@@ -31,10 +42,9 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
 !
 !     CQLP case:th = th(l) given in y(i,l_) for i=1,iy_(l_), i.e. [0,pi]
 !
-  include 'param.h'
-  include 'comm.h'
 
-  allocatable :: zxg(:),zxgh(:,:),zli(:,:), ilaglim(:,:)
+  real(dp), allocatable :: zxg(:), zxgh(:,:), zli(:,:)
+  integer, allocatable :: ilaglim(:,:)
 
   mdxgau=iy*20
 
@@ -261,7 +271,11 @@ end
 !=======================================================================
 subroutine lagrng(pxnodes,ktotnod,kgaus,pxg,kint,kistrt,kiend,pli &
   ,klidim)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ktotnod, kgaus, kint, kistrt, kiend, klidim
+  integer :: i, ifirst1, ifirst2, ig, iig0, ilast1, ilast2, inode
+  real(dp) :: zdenom, zxnod
 !.......................................................................
 !
 !     Lagrangian interpolation with kmode points
@@ -269,7 +283,7 @@ subroutine lagrng(pxnodes,ktotnod,kgaus,pxg,kint,kistrt,kiend,pli &
 !
 !.......................................................................
 
-  dimension pxnodes(ktotnod),pxg(ktotnod*kgaus),pli(klidim,20)
+  real(dp) :: pxnodes(ktotnod),pxg(ktotnod*kgaus),pli(klidim,20)
 !.......................................................................
 
   iig0=(kint-1)*kgaus
@@ -311,10 +325,14 @@ subroutine lagrng(pxnodes,ktotnod,kgaus,pxg,kint,kistrt,kiend,pli &
   return
 end
 subroutine congau(py,pyg,pygh,kpts,kgau)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: kpts, kgau
+  integer :: i, igx, ii
+  real(dp) :: zhigx
 !
-  dimension py(kpts),pyg(kpts*kgau),pygh(kpts*kgau)
-  dimension zgx(20),zgh(20)
+  real(dp) :: py(kpts),pyg(kpts*kgau),pygh(kpts*kgau)
+  real(dp) :: zgx(20),zgh(20)
 !
   call gauss(kgau,zgx,zgh)
 !
@@ -330,7 +348,9 @@ subroutine congau(py,pyg,pygh,kpts,kgau)
   return
 end
 subroutine gauss(kpts,pgausx,pgaush)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: kpts
 !     ------------------------------------
 !
 !     Define points and weights for gaussian and other quadratures
@@ -344,7 +364,7 @@ subroutine gauss(kpts,pgausx,pgaush)
 !     1       : middle point rectangle formula
 !     12      : 2 points "rectangle" formula at 1/4 and 3/4
 !
-  dimension   pgausx(kpts+1),pgaush(kpts+1)
+  real(dp) :: pgausx(kpts+1),pgaush(kpts+1)
 !
   if (kpts == 9) go to 900
   if (kpts == 12) go to 1200

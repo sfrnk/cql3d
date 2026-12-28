@@ -1,7 +1,16 @@
 !
 !
 subroutine micgnbnd
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ilzhfs, m
+  real(dp) :: ak0, bk0, dbnd, dm, s, sm, xlbmd2, xlbnd1, xu, ybnd
   save
 
 !..................................................................
@@ -14,12 +23,9 @@ subroutine micgnbnd
 !     See the user manual for mathematical details.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  sp=(y(itl,l_)+y(itl-1,l_))*.5
+  ybnd=(y(itl,l_)+y(itl-1,l_))*.5
   sm=(y(itl+1,l_)+y(itl,l_))*.5
-  dp=cos(sp)/coss(itl,l_)-1.
+  dbnd=cos(ybnd)/coss(itl,l_)-1.
   dm=-(cos(sm)/coss(itl,l_)-1.)
 
   ilzhfs=lz
@@ -45,10 +51,10 @@ subroutine micgnbnd
 20  continue
     s=0.
     do m=0,mbet
-      s=s-alm(m,lr_)*coss(itl,l_)**(2*m+1)*betta(m,lr_)*(dm+dp)
+      s=s-alm(m,lr_)*coss(itl,l_)**(2*m+1)*betta(m,lr_)*(dm+dbnd)
     end do
     s=s+coss(itl,l_)*sinn(itl,l_) &
-      *(dm*(ak0-bk0*(log(2.*dm)-1.))+dp*(ak0-bk0*(log(2.*dp)-1.)))
+      *(dm*(ak0-bk0*(log(2.*dm)-1.))+dbnd*(ak0-bk0*(log(2.*dbnd)-1.)))
     xlbnd(lr_)=s*8.*zmax(lr_)
 
 !..................................................................
@@ -58,7 +64,7 @@ subroutine micgnbnd
   else
     xlbnd1=4.*pi*coss(itl,l_)*coss(itl,l_)*tau(itl,lr_)
     call micgmbnd(xlbmd2)
-    xlbnd(lr_)=(dp+dm)*(xlbnd1)+xlbmd2
+    xlbnd(lr_)=(dbnd+dm)*(xlbnd1)+xlbmd2
   endif
   xu=xlbnd(lr_)/(twopi*sinn(itl,l_)*dy(itl,l_)*coss(itl,l_)*2.)
   dtau(itl,ilzhfs,lr_)=xu-tau(itl,lr_)

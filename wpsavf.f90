@@ -1,15 +1,20 @@
 !
 !
 subroutine wpsavf
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use solver_m
+  implicit none
+  integer :: i, j, k, l
 
 !..............................................................
 !     This routine saves various versions of the distribution
 !     function.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
 !.......................................................................
 
   if (relaxtsp /= "enabled" .or. n < nonavgf .or. &

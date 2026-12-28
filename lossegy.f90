@@ -1,7 +1,19 @@
 !
 !
 subroutine lossegy(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use impur_m
+  use source_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j, kk, kkk, kstate
+  real(dp) :: betau3, c1, c2, c2_lnc4, c3, c4, c5, coefnt, coefnt1, dens_kstate, gam1, &
+    gam2, gam3, gam4, gam5, r02_alf, sigmarad, vel, z_bound, z_imp, z_state
   save
 !
 !mnt  this routine computes fp coefficients corresponding to the
@@ -31,8 +43,6 @@ subroutine lossegy(k)
 
 
 
-  include 'param.h'
-  include 'comm.h'
   data gam1/2.30097589089281/,   gam2/16.4312912649856/
 
   egylosa=zero

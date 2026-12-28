@@ -1,21 +1,35 @@
 !
 !
 subroutine wptramu
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use dist_m
+  use solver_m
+  use source_m
+  use trans_m
+  implicit none
+  integer :: i, iband, icol, icombin, icond, ii, ii1, iic, iieff, iieff12, iils, &
+    ijdiag, ijeff, ijmat, ileff, ileft, ilento, ilslen, ilsrow, im1t1m2, imend, &
+    imshft1, imshft2, imstrt, ip1t1m2, ipend, ipshft1, ipshft2, ipstrt, iright, &
+    ivelmid, j, jcol, jcolumn, k, l, ll
+  real(dp) :: dithta, fpithta, zdiff, zerr, zim1p2, zip1p2, zs, zt, ztrders, ztrdrt, &
+    zzzl
 !..............................................................
 !     Time advancement for parallel transport. (meshy="fixed_mu" case)
 !     Assume non-constant total number of y mesh points vs. l: iy_(l).ne.cst
 !     Assume l_lower(i)=1, for all i (checked in wpinitl)
 !..............................................................
 
-  include 'param.h'
-  parameter(lmatsa=(lsa+1)*nbanda)
+  integer, parameter :: lmatsa = (lsa+1)*nbanda
 
-  include 'comm.h'
-  dimension zmat(lmatsa),zxdumy(lsa+1)
-  dimension zmat2(lmatsa),zxdumy2(lsa+1)
-  dimension ism1(0:lsa+1), isdiag(0:lsa+1), isp1(0:lsa+1)
-  dimension imaxper(0:lsa+1), iymxper(0:lsa+1), iyhper(0:lsa+1)
+  real(dp) :: zmat(lmatsa),zxdumy(lsa+1)
+  real(dp) :: zmat2(lmatsa),zxdumy2(lsa+1)
+  integer :: ism1(0:lsa+1), isdiag(0:lsa+1), isp1(0:lsa+1)
+  integer :: imaxper(0:lsa+1), iymxper(0:lsa+1), iyhper(0:lsa+1)
 
   include 'wpadvnc.h'
   dithta(i,j,l)=0.5-0.5*(1/(i+1))+0.5*(1/(iy_(l)+1-i))

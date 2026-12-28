@@ -1,7 +1,15 @@
 !
 !
 subroutine diagdens(xline,xmid,eline)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: xline, xmid, eline
+  integer :: i, j
 
 !..................................................................
 !     Compute, for distribution stored in temp4:
@@ -12,8 +20,6 @@ subroutine diagdens(xline,xmid,eline)
 !..................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 
   xline=0.
   xmid=0.

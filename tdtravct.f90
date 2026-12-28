@@ -1,7 +1,20 @@
 !
 !
 subroutine tdtravct(f1,kprofile,ktransp)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: kprofile, ktransp
+  integer :: i, id, ie, ii, iters, j, k, kp, l, lp, nn
+  real(dp) :: dtfactor, f2, xtr3, ytr, ztra
 
 !..............................................................
 !     This routine calculates the advective radial transport
@@ -28,15 +41,11 @@ subroutine tdtravct(f1,kprofile,ktransp)
 !     transport velocity mesh).
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,0:*)
 
-  dimension f1(0:iyp1,0:jxp1,ngen,0:*)
-
-  common /newt_norm/adv_norm(lrza),reden_norm(lrza)
-  dimension xx(lrza)
-  logical check
-  character*8 ifirst
+  real(dp) :: xx(lrza)
+  logical :: check
+  character(8) :: ifirst
   data ifirst /"first"/
 
   f2(i,j,k,l)=f1(i,j,k,l)*vptb_(i,l)/zmaxpsi(l)
@@ -457,7 +466,18 @@ end
 !=======================================================================
 !=======================================================================
 subroutine funcv(nn,xx,fvec)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: nn
+  integer :: i, j, k, l, lr
+  real(dp) :: hn
 
 !.......................................................................
 !     This user input subroutine is used by newt, giving the function
@@ -467,11 +487,7 @@ subroutine funcv(nn,xx,fvec)
 !                    fvec=(dentarget(l)-reden(ktransp,l)),l=1,lrz-1
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  common /newt_norm/adv_norm(lrza),reden_norm(lrza)
-  dimension xx(nn),fvec(nn)
+  real(dp) :: xx(nn),fvec(nn)
 
   if (nn /= (lrz-1)) stop 'funcv: nn.ne.(lrz-1)'
 
@@ -535,7 +551,20 @@ end
 !=======================================================================
 !=======================================================================
 subroutine tdtransp1
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, i_, ic, ii, ij, j, k, l, lu, lv
+  real(dp) :: dtfactor, zs, zt
 
 !..............................................................
 !     Time advancement splitting step for transport.
@@ -544,11 +573,6 @@ subroutine tdtransp1
 !     the target densities.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  character*8 nobind
-  common/nob/ nobind
   include 'trans.h'
   nobind="disabled"
 
@@ -764,6 +788,9 @@ end
 !=======================================================================
 !=======================================================================
 subroutine newt(x,n,iters,check)
+  use param_m, only: dp
+  use trans_m, only: newt_f, newt_n
+  implicit none
 !
 !..................................................................
 !     A Newton-Raphson iteration, here used with subroutine funcv
@@ -781,33 +808,31 @@ subroutine newt(x,n,iters,check)
 !
 !..................................................................
 !
-  INTEGER n,nn, NP,MAXITS, iters
-  LOGICAL check
-  REAL*8 x(n),fvec,TOLF,TOLMIN,TOLX,STPMX
+  integer :: n, iters
+  logical :: check
+  real(dp) :: x(n)
 !     Choose following TOLX to match value in lnsrch.
 !     Choose following NP to match value in fffmin.
-  PARAMETER (NP=300,MAXITS=100,TOLF=1.e-6,TOLMIN=1.e-6,TOLX=1.e-10, &
-             STPMX=100.)
-  COMMON /newtv/fvec(NP),nn
-  SAVE /newtv/
+  integer, parameter :: NP = 300, MAXITS = 100
+  real(dp), parameter :: TOLF = 1.e-6, TOLMIN = 1.e-6, TOLX = 1.e-10, STPMX = 100.
 !     USES fdjac,fffmin,lnsrch,lubksb,ludcmp
 
 
-  INTEGER i,its,j,indx(NP)
-  REAL*8 d,den,f,fold,stpmax,sum,temp,test,fjac(NP,NP), &
+  integer :: i,its,j,indx(NP)
+  real(dp) :: d,den,f,fold,stpmax,sum,temp,test,fjac(NP,NP), &
     g(NP),p(NP),xold(NP),fffmin
-  REAL*8 fn,fnp5,one
+  real(dp) :: fn,fnp5,one
   EXTERNAL fffmin
 
   one=1.d0
   iters=0
   if (n > NP) stop 'newt: Increase NP.'
 
-  nn=n
+  newt_n=n
   f=fffmin(x)            ! Calls funcv
   test=0.
   do   i=1,n
-    if(abs(fvec(i)) > test)test=abs(fvec(i))
+    if(abs(newt_f(i)) > test)test=abs(newt_f(i))
   enddo
   if(test < .01*TOLF)return
   sum=0.
@@ -818,11 +843,11 @@ subroutine newt(x,n,iters,check)
   stpmax=STPMX*max(sqrt(sum),fn)
   do   its=1,MAXITS
     iters=its
-    call fdjac(n,x,fvec,NP,fjac)
+    call fdjac(n,x,newt_f,NP,fjac)
     do i=1,n
       sum=0.
       do   j=1,n
-        sum=sum+fjac(j,i)*fvec(j)
+        sum=sum+fjac(j,i)*newt_f(j)
       enddo
       g(i)=sum
     enddo
@@ -831,14 +856,14 @@ subroutine newt(x,n,iters,check)
     enddo
     fold=f
     do   i=1,n
-      p(i)=-fvec(i)
+      p(i)=-newt_f(i)
     enddo
     call ludcmp(fjac,n,NP,indx,d)
     call lubksb(fjac,n,NP,indx,p)
     call lnsrch(n,xold,fold,g,p,x,f,stpmax,check,fffmin)
     test=0.
     do   i=1,n
-      if(abs(fvec(i)) > test)test=abs(fvec(i))
+      if(abs(newt_f(i)) > test)test=abs(newt_f(i))
     enddo
     if(test < TOLF)then
       check=.false.
@@ -873,6 +898,8 @@ END
 !=======================================================================
 !=======================================================================
 subroutine lnsrch(n,xold,fold,g,p,x,f,stpmax,check,func)
+  use param_m, only: dp
+  implicit none
 !                                                                      !
 !    Description:                                                      !
 !                                                                      !
@@ -895,17 +922,17 @@ subroutine lnsrch(n,xold,fold,g,p,x,f,stpmax,check,func)
 !                                                                      !
 !    Calls:           FUNC                                             !
 !                                                                      !
-  INTEGER n
-  LOGICAL check
-  REAL*8 f,fold,stpmax,g(n),p(n),x(n),xold(n),func,ALF,TOLX
-  PARAMETER (ALF=1.e-5,TOLX=1.e-10)
+  integer :: n
+  logical :: check
+  real(dp) :: f, fold, stpmax, g(n), p(n), x(n), xold(n), func
+  real(dp), parameter :: ALF = 1.e-5, TOLX = 1.e-10
   EXTERNAL func
 !     USES func
 
-  INTEGER i
-  REAL*8 a,alam,alam2,alamin,b,disc,f2,fold2,rhs1,rhs2,slope, &
+  integer :: i
+  real(dp) :: a,alam,alam2,alamin,b,disc,f2,fold2,rhs1,rhs2,slope, &
           sum,temp,test,tmplam
-  REAL*8 zero,one
+  real(dp) :: zero,one
   zero=0.d0
   one=1.d0
   check=.false.
@@ -974,12 +1001,14 @@ END
 !=======================================================================
 !=======================================================================
 subroutine fdjac(n,x,fvec,NP,df)
-  INTEGER n,NP
-  REAL*8 df(NP,NP), fvec(n),x(n),EPS
-  PARAMETER (EPS=1.e-7)
+  use param_m, only: dp
+  implicit none
+  integer :: n,NP
+  real(dp) :: df(NP,NP), fvec(n), x(n)
+  real(dp), parameter :: EPS = 1.e-7
 !     USES funcv
-  INTEGER i,j
-  REAL*8 h,temp,f(NP)
+  integer :: i,j
+  real(dp) :: h,temp,f(NP)
   do   j=1,n
     temp=x(j)
     h=EPS*abs(temp)
@@ -997,19 +1026,18 @@ END
 
 !=======================================================================
 !=======================================================================
-REAL*8 function fffmin(x)
-  INTEGER n,NP
-  REAL*8 x(*),fvec
-  PARAMETER (NP=300)
-  COMMON  /newtv/ fvec(NP),n
-  SAVE /newtv/
+real(dp) function fffmin(x)
+  use param_m, only: dp
+  use trans_m, only: newt_f, newt_n
+  implicit none
+  real(dp) :: x(*)
 !     USES funcv
-  INTEGER i
-  REAL*8 sum
-  call funcv (n,x,fvec)
+  integer :: i
+  real(dp) :: sum
+  call funcv (newt_n,x,newt_f)
   sum=0.
-  do   i=1,n
-    sum=sum+fvec(i)**2
+  do   i=1,newt_n
+    sum=sum+newt_f(i)**2
   enddo
   fffmin=0.5*sum
   return
@@ -1018,12 +1046,15 @@ END
 !=======================================================================
 !=======================================================================
 subroutine ludcmp(a,n,NP,indx,d)
-  INTEGER n,NP,indx(n)
-  REAL*8 d,a(np,np),TINY
-  PARAMETER (TINY=1.0e-20)
+  use param_m, only: dp
+  implicit none
+  integer :: icall_count
+  integer :: n,NP,indx(n)
+  real(dp) :: d, a(np,np)
+  real(dp), parameter :: TINY = 1.0e-20
 
-  INTEGER i,imax,j,k
-  REAL*8 aamax,dum,sum,vv(NP),zero
+  integer :: i,imax,j,k
+  real(dp) :: aamax,dum,sum,vv(NP),zero
   save icall_count !-YuP Counting calls to subroutine
 
 
@@ -1087,10 +1118,12 @@ END
 !=======================================================================
 !=======================================================================
 subroutine lubksb(a,n,np,indx,b)
-  INTEGER n,np,indx(n)
-  REAL*8 a(np,np),b(n)
-  INTEGER i,ii,j,ll
-  REAL*8 sum,zero
+  use param_m, only: dp
+  implicit none
+  integer :: n,np,indx(n)
+  real(dp) :: a(np,np),b(n)
+  integer :: i,ii,j,ll
+  real(dp) :: sum,zero
   zero=0.d0
   ii=0
   do   i=1,n

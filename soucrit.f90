@@ -1,9 +1,16 @@
 !
 !
 subroutine soucrit
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, luf
+  real(dp) :: alfa_z, fack, fack1, xcrit
 !
 !   scchiu, 9609..
 !  calculate the critical momentum-per-mass.

@@ -1,7 +1,16 @@
 !
 !
 subroutine wpalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use mpi_m
+  use solver_m
+  implicit none
+  integer :: istat, lndums, lnsbn2y, lny2gx, lnys2bn, lnyxgs2, lnyxms
 
 !..............................................................
 !     Allocates arrays used by parallel transport routines.
@@ -11,9 +20,6 @@ subroutine wpalloc
 ! YuP[2021-02-26] Changed lsa-->ls for some of arrays below;
 ! All these arrays are used at FPE grid
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 !.......................................................................
 
 !..................................................................

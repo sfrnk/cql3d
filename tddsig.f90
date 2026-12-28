@@ -1,9 +1,13 @@
 !
 !
-real*8 function tddsig(k,p0,thet0,z)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function tddsig(k,p0,thet0,z)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: p0, thet0, z
+  real(dp) :: beta, beta0, const, cost, del0, del02, del04, e, e0, e02, e2, ep_, eq, &
+    f_elwert, one, p, p02, p2, pi, q, q2, r0, sint, t0, zero
 !
-  real*8 k,l,k2
+  real(dp) :: k,l,k2
 !
 !     Bremsstrahlung differential cross-section in photon energy and angle.
 !     Formula 2BN of Koch and Motz, Rev. of Mod Phys., vol. 31, no. 4, pp.
@@ -88,10 +92,16 @@ real*8 function tddsig(k,p0,thet0,z)
 end
 !
 !
-real*8 function haugyp(ec,e,t)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function haugyp(ec,e,t)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: ec, e, t
+  real(dp) :: a2, ap, betarho, betaw, c, c0, e0, fee, gw2, gw4, one, p0, pi, r0, r1, &
+    r2, rho2, rho22, rho24, s, s0, s1, s10, s11, s12, s13, s14, s2, s3, s4, s5, s6, &
+    s7, s8, s9, seh, sehc, v0, w2, w22, w24, x, x0, x1, x2, xl, xl1, xl2, xl3, xl4, &
+    z1, z2, z3, z4, z5, z6, z7a, z7b, z8, zero
 
-  real*8 mec2
+  real(dp) :: mec2
 
 
 

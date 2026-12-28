@@ -1,10 +1,14 @@
 subroutine aminmx(array,ifirst,ilast,istride,amin,amax, &
   indmin,indmax)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ifirst, ilast, istride, indmin, indmax
+  real(dp) :: amin, amax
+  integer :: i
 
 !     compute max and min with indices
 
-  dimension array(ilast)
+  real(dp) :: array(ilast)
 !
   amin = array(ifirst)
   amax = array(ifirst)

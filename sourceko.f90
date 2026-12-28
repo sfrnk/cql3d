@@ -1,7 +1,28 @@
 !
 !
 subroutine sourceko ! must be called for k=kelecg only
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use impur_m
+  use mpi_m
+  use plot_m
+  use source_m
+  use work_m
+  implicit none
+  integer :: i, i0, i0m1, i0m1m, ii, il, ir, isinth, istat, iunit, j, jf, jflh, &
+    jsoffpr, jvte3, k, kstate, l, lement, luf, lug
+  real(dp) :: aaa, abit, alf1, axl, bbb, ccc, cnst0, cnst1, cnst2, dens_bound_e, &
+    dens_tot, dsinth, dsinthi, dtaudt, flmax, flmin, gam0, gam0m1, gam1p, gam1p2, &
+    gam1p2m1, gam1pm1, gam1pmg, gam1pp1, gamap1, onemabit, onepabit, p02, ppar1p, &
+    ppar1p2, s1, sinth, src_mr1, src_mr2, tpir02, u2c2, wc, wc2, wtl, wtu, xmx1, &
+    xpar1p, xsoffpr, xvte3, z_bound, z_imp, z_state
 !
 !.......................................................................
 
@@ -24,11 +45,8 @@ subroutine sourceko ! must be called for k=kelecg only
 !       See audit/coverage.md.
 !
 !.......................................................................
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
-  real*8,dimension(:,:,:),allocatable :: i0tran
+  real(dp),dimension(:,:,:),allocatable :: i0tran
 
   save
 !YuP[2020-02-06] Now sourcee-->sourceko is called from each mpirank>0 (at n>0)
@@ -37,7 +55,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !      pitch angle at given poloidal position to equatorial
 !      plane pitch angle index (see below).
 
-  character*8 ifirst
+  character(8) :: ifirst
   data ifirst/"first"/
 !
 !     Should probably replace jfl with jx, etc (bh, 980501).

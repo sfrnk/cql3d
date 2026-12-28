@@ -1,14 +1,19 @@
 !
 !
 subroutine tdtraloc
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use trans_m
+  implicit none
+  integer :: istat, lndum, lnj2, lnjxg18, lnjxng, lnng, lnrz, lnyprsp, lnyrmx, &
+    lnyrmxp, lnyrs, lnyxgrz
 
 !..............................................................
 !     Allocates arrays used by transport routines.
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
 !.......................................................................
 
   lnyxgrz=(iyp1+1)*(jxp1+1)*ngen*(lrz+1)
@@ -48,7 +53,7 @@ subroutine tdtraloc
   allocate(dl(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
   call bcast(dl,zero,SIZE(dl))
 
-  if(.NOT.ASSOCIATED(d_rr))then
+  if(.NOT.allocated(d_rr))then
     allocate(d_rr(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
     call bcast(d_rr,zero,SIZE(d_rr))
   endif
@@ -93,7 +98,16 @@ end
 !=======================================================================
 !=======================================================================
 subroutine drrplt
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use plot_m
+  use trans_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, icend, itype, j, jc, jcs, k
+  real(dp) :: drr_max
   !YuP[2021-08] Added subroutine for plots of Drr.
   !Similar to subr.souplt.
   !From cqlinput_help:
@@ -115,15 +129,10 @@ subroutine drrplt
 !     contour plots of Drr diff. coeff.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-  parameter(nconta=100)
-  common/contours/cont(nconta),tempcntr(nconta)
-
-  REAL*4 RILIN
-  REAL*4 RTAM1(jx),RTAM2(jx)
-  REAL*4 REMAX,REMIN
-  REAL*4 :: R4MP2=-.2,R40=0.
+  real(sp) :: RILIN
+  real(sp) :: RTAM1(jx),RTAM2(jx)
+  real(sp) :: REMAX,REMIN
+  real(sp) :: R4MP2=-.2,R40=0.
 
   if (pltdrr == "disabled") return
 

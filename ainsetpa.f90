@@ -1,7 +1,18 @@
 !
 !
 subroutine ainsetpa
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use mpi_m
+  use source_m
+  implicit none
+  integer :: istat, l, ll
+  real(dp) :: alp, r0
   save
 
 !..................................................................
@@ -23,10 +34,6 @@ subroutine ainsetpa
 !     and some real*8 numbers used in subroutine arguments.
 !..................................................................
 
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !.......................................................................
 !l    0. Restart options
@@ -157,7 +164,7 @@ subroutine ainsetpa
   !Note: aclear,aindflt1 are called before ainalloc, so -
   !need to do some allocation here.
   !(just after lrors is defined, see above)
-  if(.NOT.ASSOCIATED(itl_))then
+  if(.NOT.allocated(itl_))then
     allocate(itl_(lrors),STAT=istat)
     allocate(itu_(lrors),STAT=istat)
     allocate(iy_(lrors),STAT=istat)

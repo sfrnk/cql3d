@@ -3,6 +3,10 @@
 !
 !
 subroutine pack16(ip, nbits, iu, nw)
+  use param_m, only: byte2
+  implicit none
+  integer :: nbits, nw
+  integer :: i
 !
 !       PACK - Compresses stored data
 !       This version prepared for Absoft compiled data
@@ -25,8 +29,8 @@ subroutine pack16(ip, nbits, iu, nw)
 !           For alignment, it will be best to take nw to
 !           be an integral multiple of 8, for 64-bit words.
 
-  integer iu(nw),iu0,iu255
-  integer*2 ip(nw),ip0,ip255
+  integer :: iu(nw),iu0,iu255
+  integer(byte2) :: ip(nw),ip0,ip255
 
   do i=1,nw
     ip(i)=iu(i)-32768
@@ -40,6 +44,10 @@ end
 !
 !
 subroutine unpack16(ip, nbits, iu, nw)
+  use param_m, only: byte2
+  implicit none
+  integer :: nbits, nw
+  integer :: i
 !       NAME
 !           UNPACK - Compresses stored data
 !      SYNOPSIS
@@ -55,8 +63,8 @@ subroutine unpack16(ip, nbits, iu, nw)
 !           For alignment, it will be best to take nw to
 !           be an integral multiple of 8, for 64-bit words.
 
-  integer iu(nw)
-  integer*2 ip(nw)
+  integer :: iu(nw)
+  integer(byte2) :: ip(nw)
 
   do i=1,nw
     iu(i)=ip(i)+32768

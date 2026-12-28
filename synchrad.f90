@@ -1,7 +1,18 @@
 !
 !
 subroutine synchrad !called for each lr_ (indxlr_)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use fpcoef_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j
+  real(dp) :: bphiob4, bsq, bthob4, coefnt, coefnt1, reffm2, sync1, sync2
 
 !..................................................................
 !     This routine computes  synchrotron radiation loss coefficients
@@ -16,12 +27,9 @@ subroutine synchrad !called for each lr_ (indxlr_)
 !     (BH + Paul Parks, March 2000).
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
-
 !     Temporary, for writing/printing:
-  real*8 synca_gyro(jx),syncd_gyro(jx)
-  real*8 synca_geom(jx),syncd_geom(jx)
+  real(dp) :: synca_gyro(jx),syncd_gyro(jx)
+  real(dp) :: synca_geom(jx),syncd_geom(jx)
 
   if ((syncrad == "disabled") .or. (kelecg == 0)) return
 

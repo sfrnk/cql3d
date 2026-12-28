@@ -1,15 +1,19 @@
 !
 !
 subroutine urfsetup
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use urf_m
+  implicit none
+  integer :: i, io1, iray, istat, istat_tot, j, k, krf, l
 
 !..................................................................
 !     This routine sets up arrays unique to urf module
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !..................................................................
 !     Return if urfmod.ne."enabled"

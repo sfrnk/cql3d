@@ -3,14 +3,23 @@
 subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   rmax,zax,zminn,zmaxx,zni,zne,zte,zti,zzi,frpsi,psivol, &
   xxx,yyy,nprim,nimp,zeffctv,zshift1)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: mf, mfm1, mi, mj, nion, nprim, nimp
+  real(dp) :: rin, rmax, zax, zminn, zmaxx, zshift1
+  integer :: i, j, k, kel, kg, kimp_, kk, l, ll
+  real(dp) :: dn, elong, tp
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character*8 codeid
-  dimension psivol(*),potsid(*),frpsi(nnra,*), &
+  character(8) :: codeid
+  real(dp) :: psivol(*),potsid(*),frpsi(nnra,*), &
     zne(kz,*),zni(kz,*),zte(*),zzi(kz,*),xxx(*),yyy(*), &
     zti(*),zeffctv(*)
 

@@ -1,10 +1,13 @@
 !
 !
 subroutine frinitl
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'frname_decl.h'
-  character*8 machinei
+  use param_m
+  use fr_input_m
+  use fr_m
+  implicit none
+  integer :: i, j, k
+  real(dp) :: ep100
+  character(8) :: machinei
 
   ep100=1.d+100
 

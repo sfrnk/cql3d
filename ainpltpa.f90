@@ -1,15 +1,22 @@
 !
 !
 subroutine ainpltpa
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use freya_m
+  use mpi_m
+  use work_m
+  implicit none
 
-  REAL*4 RILIN
+  real(sp) :: RILIN
 
 !BH190727
 !....................................................
 !     Adding explicit REAL*4 constants for PGPLOT
 !....................................................
-  REAL*4 :: R40=0.   !Will write several PGPLOT
+  real(sp) :: R40=0.   !Will write several PGPLOT
                !constants in this manner (R4xxxx).
                !Facilitates use of compiler option to
                !advance r4 constants and variables to r8,
@@ -22,11 +29,6 @@ subroutine ainpltpa
 !..................................................................
 !     This routine plots out the parameters set in the main module
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 ! make plots on mpirank.eq.0 only

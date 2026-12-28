@@ -1,7 +1,22 @@
 !
 !
 subroutine impchk(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use fpcoef_m
+  use solver_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, idumy, ii, int, j
+  real(dp) :: error, fpithta, gfi, sumleft, sumright, zerabs, zsumi3, zsumi4
 
 !..................................................................
 !     This routine computes the density gain (from dF/dt) and compares i
@@ -11,13 +26,12 @@ subroutine impchk(k)
 !     possible.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
   include 'advnce.h'
-  dimension zermx(51),imx(51),jmx(51),zsumj3(iymax),zsumj4(iymax)
+  real(dp) :: zermx(51), zsumj3(iymax), zsumj4(iymax)
+  integer :: imx(51), jmx(51)
   !YuP[2021-03-11] Renamed iy-->iymax in declarations, just in case.
-  dimension zdiffj(iymax),zdiffi(jx)
-  dimension zdns(lrors) !local (not really needed)
+  real(dp) :: zdiffj(iymax),zdiffi(jx)
+  real(dp) :: zdns(lrors)  !local (not really needed)
   fpithta(i,j)=f(i+1,j,k,l_)*(1.-dithta(i,j,l_)) + &
     f(i  ,j,k,l_)*dithta(i,j,l_)
 

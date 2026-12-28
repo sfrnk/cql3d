@@ -3,28 +3,34 @@
 subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
      nfrplt,frplt,k)
 !YuP[2018-01-24] added species identification k
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  implicit none
+  integer :: i, ilim, iline, iskip, j, l, l1, nconskp, ncontr_, nline
+  real(dp) :: delr, delz, r_surf, rmincon1, tora
 
 
-  character*8 textt,frplt
-!not used      common /plttextt/ textt(200)
+  character(8) :: frplt
 
-  real*8 xpts(ipts),ypts(ipts),zpts(ipts),rpts(ipts)
-  real*8 vx(ipts),vy(ipts),vz(ipts)
-  integer ipts,nfrplt,k !IN
-  real*8 curdep !Not used? Why needed?
+  real(dp) :: xpts(ipts),ypts(ipts),zpts(ipts),rpts(ipts)
+  real(dp) :: vx(ipts),vy(ipts),vz(ipts)
+  integer :: ipts,nfrplt,k !IN
+  real(dp) :: curdep !Not used? Why needed?
 
-  REAL*4 RBOT,RTOP,ZBOT,ZTOP
-  REAL*4 :: R40=0.,R45=5.
-  REAL*4 :: R4MP2=-0.2
-  REAL*4 RTAB1(LFIELD),RTAB2(LFIELD) !local
+  real(sp) :: RBOT,RTOP,ZBOT,ZTOP
+  real(sp) :: R40=0.,R45=5.
+  real(sp) :: R4MP2=-0.2
+  real(sp) :: RTAB1(LFIELD),RTAB2(LFIELD) !local
   !YuP[2021-04] Changed to lfield
 
-  REAL*4 RPG1,RPG2, xyplotmax
-  character*64 tt_
+  real(sp) :: RPG1,RPG2, xyplotmax
+  character(64) :: tt_
 
   data nconskp /2/
 

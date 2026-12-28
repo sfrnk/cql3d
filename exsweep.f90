@@ -1,7 +1,18 @@
 !
 !
 subroutine exsweep
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, jj, k
+  real(dp) :: s, t
 
 !..................................................................
 !     Time advancement routine - uses splitting scheme
@@ -9,8 +20,6 @@ subroutine exsweep
 !..................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 
   include 'advnce.h'
 !.......................................................................

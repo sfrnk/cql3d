@@ -1,15 +1,23 @@
 !
 !
 subroutine tddiag
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use source_m
+  use param_m, only: dp
+  implicit none
+  integer :: k, kk, ll, lll
+  real(dp) :: coef, elec_cgs, starnue_save, volume, zressau1, zressau2
 
 !.......................................................................
 !     This routine computes radial diagnostics (total rf power
 !     and current)
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !.......................................................................
 !     Compute the total current in AMPS, (currza).

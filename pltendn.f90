@@ -1,29 +1,41 @@
 !
 !
 subroutine pltendn
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use urf_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, iyjxq, j, jxq, k, kmax, kmin, luf
+  real(dp) :: areaovol, cdeffncy, curramp, dgts, em33, emax, emin, fnmax, fnmin, fnu0, &
+    fnuc, pltlimmm, rr, xc, xe, xj, xmaxq, xp
   save
 !
 !     Plot energy, density, electric field, parallel current,
 !     and density conservation constant vs. time.
 !
-  include 'param.h'
-  include 'comm.h'
 !     Conversion to real*4 function for PGPLOT
-  REAL*4 RBOUND
+  real(sp) :: RBOUND
 !     PGPLOT REAL*4 Variables:
-  REAL*4 RILIN
-  REAL*4 RPG1,RPG2
-  REAL*4 RNONCHA1(nonch),RNONCHA2(nonch)
-  REAL*4 RJXA1(jx),RJXA2(jx),RJXA3(jx)
+  real(sp) :: RILIN
+  real(sp) :: RPG1,RPG2
+  real(sp) :: RNONCHA1(nonch),RNONCHA2(nonch)
+  real(sp) :: RJXA1(jx),RJXA2(jx),RJXA3(jx)
 
-  REAL*4 :: R40=0.,R4P2=.2,R4P65=.65,R4P95=.95,R4MP2=-0.2
-  REAL*4 :: R4P3=.3,R4P5=.5,R4P6=.6,R4P8=.8,R4P9=.9
-  REAL*4 :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
+  real(sp) :: R40=0.,R4P2=.2,R4P65=.65,R4P95=.95,R4MP2=-0.2
+  real(sp) :: R4P3=.3,R4P5=.5,R4P6=.6,R4P8=.8,R4P9=.9
+  real(sp) :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
 
-  dimension wk_nch(nonch)
-  real*8 wkd(jx)
-  CHARACTER*64 TX_
+  real(dp) :: wk_nch(nonch)
+  real(dp) :: wkd(jx)
+  character(64) :: TX_
 
 !CH090220      data em33/1.d-35/
   data em33/1.d-33/
@@ -430,28 +442,36 @@ end subroutine pltendn
 !======================================================================
 
 subroutine plt_fow_cons ! developed for FOW, but can also be used for ZOW
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: ir, it, itime, l, ll
+  real(dp) :: em33, emax, emin
   save
   ! Plot the change in Total N of ptcles as a func of time.
   ! Calculations are done in sub. fow_cons()
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 !     Conversion to real*4 function for PGPLOT
-  REAL*4 RBOUND
+  real(sp) :: RBOUND
 !     PGPLOT REAL*4 Variables:
-  REAL*4 RILIN
-  REAL*4 RPG1,RPG2, RPGmin, RPGmax
-  REAL*4 RLRZAP1(0:LRZA) ! for rho coord.
-  REAL*4 RLRZAP(0:LRZA)  ! for R coord.
-  REAL*4 RLRZAP11(0:LRZA) ! vertical axis: conservation of ptcl
-  REAL*4 :: R41P44=1.44,R41P8=1.8,R4P5=.5,R40=0.,R41=1.
-  REAL*4 :: R4P2=.2,R4P6=.6,R4P8=.8,R4P9=.9
+  real(sp) :: RILIN
+  real(sp) :: RPG1,RPG2, RPGmin, RPGmax
+  real(sp) :: RLRZAP1(0:LRZA) ! for rho coord.
+  real(sp) :: RLRZAP(0:LRZA)  ! for R coord.
+  real(sp) :: RLRZAP11(0:LRZA) ! vertical axis: conservation of ptcl
+  real(sp) :: R41P44=1.44,R41P8=1.8,R4P5=.5,R40=0.,R41=1.
+  real(sp) :: R4P2=.2,R4P6=.6,R4P8=.8,R4P9=.9
 
-  REAL*4 RNONCHA1(nonch),RNONCHA2(nonch)
-  real*8 wk_cons(nonch)
+  real(sp) :: RNONCHA1(nonch),RNONCHA2(nonch)
+  real(dp) :: wk_cons(nonch)
 
-  character*16 t_horiz
+  character(16) :: t_horiz
 
   data em33/1.d-33/
 

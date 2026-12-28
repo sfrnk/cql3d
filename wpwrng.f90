@@ -1,7 +1,13 @@
 !
 !
 subroutine wpwrng(kerr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  implicit none
+  integer :: kerr
+  integer :: i
 
 !...
 !
@@ -9,12 +15,8 @@ subroutine wpwrng(kerr)
 !
 !...
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
-
-  character cptline*80
-  integer getpid
+  character(80) :: cptline
+  integer :: getpid
 
 ! print error messages - on mpirank.eq.0 only
 !MPIINSERT_IF_RANK_EQ_0

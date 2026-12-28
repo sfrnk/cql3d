@@ -1,12 +1,14 @@
 !
 !
 subroutine tdstin
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  implicit none
+  integer :: k, m
   save
 !
 !
-  include 'param.h'
-  include 'comm.h'
 
 
 !..................................................................

@@ -1,7 +1,11 @@
 !
 !
-real*8 function diagcfac(epsil,zeff)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function diagcfac(epsil,zeff)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: epsil, zeff
+  integer :: itimes
+  real(dp) :: one, s, terp2, zero
   save
 
 !..................................................................
@@ -9,9 +13,10 @@ real*8 function diagcfac(epsil,zeff)
 !     entrainment. A function of epsil and zeff.
 !..................................................................
 
-  parameter(n8=8,n12=12)
-  dimension ae(n12),az(n8),af(n8,n12),afx(n8,n12),afy(n8,n12), &
-    afxy(n8,n12),iabd(4),wke(100)
+  integer, parameter :: n8 = 8, n12 = 12
+  real(dp) :: ae(n12), az(n8), af(n8,n12), afx(n8,n12), afy(n8,n12), afxy(n8,n12), &
+    wke(100)
+  integer :: iabd(4)
   data itimes / 0 /
   data ae / 0.,.01,.02,.04,.07,.1,.2,.3,.4,.5,.6,.9 /
   data az / 1.,1.1,1.2,1.5,2.,4.,8.,16. /

@@ -1,8 +1,21 @@
 subroutine tdtranspn
-  implicit integer (i-n), real*8 (a-h,o-z)
-  logical lcons,lsum,lpair
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use solver_m
+  use source_m
+  use trans_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &
+    iyy, j, k, kku, kprofile, l
+  real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p
+  logical :: lcons,lsum,lpair
   include 'trans.h'
   save ifirst
   data ifirst /1/

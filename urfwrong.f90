@@ -1,15 +1,14 @@
 !
 !
 subroutine urfwrong(kerr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use mpi_m
+  implicit none
+  integer :: kerr
 
 
 !..................................................................
 !     Flags errors in urf model - and terminates execution.
 !..................................................................
-
-  include 'param.h'
-!MPIINSERT_INCLUDE
 
 ! print error messages - on mpirank.eq.0 only
 !MPIINSERT_IF_RANK_EQ_0

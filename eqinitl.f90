@@ -1,13 +1,17 @@
 !
 !
 subroutine eqinitl
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
 
-  REAL*4 RILIN
-  REAL*4 :: R40=0.,R41=1.,R4P1=0.1,R4P9=0.9
+  real(sp) :: RILIN
+  real(sp) :: R40=0.,R41=1.,R4P1=0.1,R4P9=0.9
 
 !..................................................................
 !     This routine does some minor initialization for

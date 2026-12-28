@@ -3,7 +3,17 @@
 !
 !
 subroutine coefefld
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use equil_m
+  use fpcoef_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, iend, ii, j
+  real(dp) :: coefld
 
 !..................................................................
 !     compute coefficients required to represent parallel
@@ -11,9 +21,6 @@ subroutine coefefld
 !     cex and cet are for one surface, lcetx, and do not change during
 !     the run: call this again only if lcetx.ne.l_.
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   lcetx=l_
   cex=zero

@@ -1,7 +1,23 @@
 !
 !
 subroutine diaggnde2
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use impur_m
+  use solver_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ilegen, j, k, kk, kstate
+  real(dp) :: areaovol, cn, dens_kstate, diagcfac, en, faccur, factor, fgni, gn, gni, &
+    hn, hni, psifct, s, sn, wpar_, wperp_, xq, zeff1, zfact
   save
 
 !..................................................................
@@ -17,8 +33,6 @@ subroutine diaggnde2
 !     to maintain quasineutrality if necessary.
 !..................................................................
 
-  include 'param.h'
-  include 'comm.h'
 !.......................................................................
 
 !..................................................................

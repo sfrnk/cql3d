@@ -1,7 +1,18 @@
 !
 !
 subroutine tdsetsxr(ien)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use sxr_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: ien
+  integer :: i, j, m
+  real(dp) :: haugyp, hy2, tddsig
   save
 
 !......................................................................
@@ -17,8 +28,6 @@ subroutine tdsetsxr(ien)
 !     dimension of the photon energy spectrum, and the last
 !     argument is for e-i and e-e collisions.
 !......................................................................
-  include 'param.h'
-  include 'comm.h'
 
 !
 

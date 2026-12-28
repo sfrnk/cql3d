@@ -2,33 +2,43 @@
 !
 subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   bmsprd,multiply,multiplyn,ibstart)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use freya_m
+  use mpi_m
+  use source_m
+  use work_m
+  implicit none
+  integer :: iqts, multiplyn, ibstart
+  real(dp) :: curdep, bmsprd
+  integer :: i, ii, iless, imore, ipar, ipts, istat, iter, j, jj, jpar, k, l, ll, &
+    luf_bin, ma, mpar, mran, mrans
+  real(dp) :: a, aa, apsi, bmag, bmag2, bmra, bpol_factor, bratio, bxcomp, bycomp, &
+    bzcomp, bzero, cosp, cospitch, curnorm, dotprd, dpsidr, dpsidz, epsitst, err, &
+    one_wcb, psb, psibrth, qmc, qmca, rbrth, rbrth2, rcon, rhox_gyro, rhoy_gyro, &
+    rhoz_gyro, s, scal_s, scalfact, sinp, sum_s, sum_vphipl, terp2, tmdplne, twopi2, &
+    vmag, vphi, vphip, vphiplas, vrp
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  character(8) :: multiply,method
 
-  character*8 multiply,method
+  real(dp) :: qx(*),qy(*),qz(*),qr(*),vx(*),vy(*),vz(*)
+  integer :: llbrth(0:lrza)
+  real(dp) :: curbrth(lrza)
+  real(dp) :: d2vphipl(lrza),workk(3*lrza+1)
 
-  dimension qx(*),qy(*),qz(*),qr(*),vx(*),vy(*),vz(*)
-  dimension llbrth(0:lrza), curbrth(lrza)
-  dimension d2vphipl(lrza),workk(3*lrza+1)
-
-  dimension ranvc(:)
-  pointer ranvc
-  dimension px(:)
-  pointer px
-  dimension py(:)
-  pointer py
-  dimension pz(:)
-  pointer pz
-  dimension lbrth(:)
-  pointer lbrth
-  dimension psipt(:)
-  pointer psipt
-  dimension pr(:)
-  pointer pr
-  real*8, allocatable :: srck(:,:) ! source on one surface
+  real(dp), pointer :: ranvc(:)
+  real(dp), pointer :: px(:)
+  real(dp), pointer :: py(:)
+  real(dp), pointer :: pz(:)
+  integer, pointer :: lbrth(:)
+  real(dp), pointer :: psipt(:)
+  real(dp), pointer :: pr(:)
+  real(dp), allocatable :: srck(:,:) ! source on one surface
 
 !
 !..................................................................
@@ -578,7 +588,11 @@ end subroutine freyasou
 
 
 subroutine frnnoa(mrans,ranvc)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: mrans
+  integer :: i, j, k
+  real(dp) :: a, random_my, rtkd12, seed
 !     Generate a vector of mrans normal (0,1) pseudo-random numbers
 !     using a method based on the central limit theorem
 !     and power residue method.  Output becomes truly normal
@@ -588,7 +602,7 @@ subroutine frnnoa(mrans,ranvc)
 !     where x(i) are uniformally distributed on 0,1.
 !     Method is borrowed through ibm.  They use k=12.
 !
-  dimension ranvc(mrans)
+  real(dp) :: ranvc(mrans)
 
   seed=0.d0  ! I.E., continue RN sequence in RANDOM_my
 

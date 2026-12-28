@@ -1,14 +1,20 @@
 !
 !
 subroutine wpmshchk
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ii, l
+  real(dp) :: zsum0, zsum1, zsums, zzdyh
 
 !.......................................................................
 !     Check some mesh related values. e.g. sin(th)dth (s)
 !.......................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   return
 

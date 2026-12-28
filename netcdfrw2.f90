@@ -2,12 +2,33 @@
 !
 !
 subroutine netcdfrw2(kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use freya_m
+  use impur_m
+  use mpi_m
+  use plot_m
+  use sigma_m
+  use solver_m
+  use source_m
+  use sxr_m
+  use trans_m
+  use urf_m
+  use work_m
+  implicit none
+  integer :: kopt
+  integer :: i, ielem, ii, istat, iymx, j, k, kbdim, kedim, kk, kkk, kzdim, l, &
+    length_char, ll, lrzadim, lsig, nampfmax_dim, ncvdef2, ngenadim, nonch_dim, &
+    nrho_dim, nrho_dim1, numrec1, numrecsave, nwkpack
   save
-
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !     This subroutine is only called from MPI rank=0.
 
@@ -40,84 +61,84 @@ subroutine netcdfrw2(kopt)
 !     points associated with f(0,0,k,l).
 
 ! --- some stuff for netCDF file ---
-  integer ncid,vid,istatus
-  integer xdim,ydim,rdim,r0dim,r00dim,kdim,zdim,tdim,gdim !-YuP: gdim added
-  integer xdimf,ydimf ! for 'f', corresp. to (1:iy),(1:jx)
-  integer tsavedim
-  integer twodim,fourdim,fivedim,thirteendim,chardim,char64dim
-  integer nendim,nvdim,nmodsdim,ntavgdim,mrfnp1_dim,mrfnp3_dim
-  integer nt_deltadim,nr_deltadim,nz_deltadim
-  integer start2(2), start3(3), start4(4)
+  integer :: ncid,vid,istatus
+  integer :: xdim,ydim,rdim,r0dim,r00dim,kdim,zdim,tdim,gdim !-YuP: gdim added
+  integer :: xdimf,ydimf ! for 'f', corresp. to (1:iy),(1:jx)
+  integer :: tsavedim
+  integer :: twodim,fourdim,fivedim,thirteendim,chardim,char64dim
+  integer :: nendim,nvdim,nmodsdim,ntavgdim,mrfnp1_dim,mrfnp3_dim
+  integer :: nt_deltadim,nr_deltadim,nz_deltadim
+  integer :: start2(2), start3(3), start4(4)
 
   !!!!For fusion neutrons diagnostics:!!!
-  integer nv_fusdim, nrho_fusdim !!!
-  integer start_fusn(3), count_fusn(3), fusn_dims(3) !!!
+  integer :: nv_fusdim, nrho_fusdim !!!
+  integer :: start_fusn(3), count_fusn(3), fusn_dims(3) !!!
   ! other fusion diagn: for sigftt and other diagn.  !!!
-  integer start_fus(3),  count_fus(3),  fus_dims(3)  !!!
+  integer :: start_fus(3),  count_fus(3),  fus_dims(3)  !!!
   !------
 
-  integer nen_npadim,nv_npadim,npaproc_dim
-  integer nena_dim, nva_dim, nrho_npadim
-  integer npaproc_dims(2)
-  integer count_npaproc(2),start_npaproc(2)
-  integer npaenn_dims(2)
-  integer count_npaenn(2),start_npaenn(2)
+  integer :: nen_npadim,nv_npadim,npaproc_dim
+  integer :: nena_dim, nva_dim, nrho_npadim
+  integer :: npaproc_dims(2)
+  integer :: count_npaproc(2),start_npaproc(2)
+  integer :: npaenn_dims(2)
+  integer :: count_npaenn(2),start_npaenn(2)
 !
-  integer count_hibr(3),start_hibr(3)
-  integer count_sorpw(2), start_sorpw(2)
+  integer :: count_hibr(3),start_hibr(3)
+  integer :: count_sorpw(2), start_sorpw(2)
 !
-  integer dims(4),count(4),start(4)
-  integer dimsg(5),countg(5),startg(5)  !To accnt for ngen.gt.1 cases
-  integer dimssave(4),countsave(4),startsave(4)
-  integer dimsgsave(5),countgsave(5),startgsave(5)  !For ngen.gt.1 cases
-  integer dimsf(4),countf(4),startf(4) ! YuP[2018-09-28]
-  integer start1(4)
-  integer count_xr(3),start_xr(3)
-  integer count_npa(3),start_npa(3)
-  integer count_powurf(2),start_powurf(2)
-  integer count_rfpwr(3),start_rfpwr(3)
-  integer count_powrf(3),start_powrf(3)
-  integer count_powrft(2),start_powrft(2)
-  integer count_powers(4),start_powers(4)
-  integer r_dims(2),r_count(2)
-  integer rk_dims(3),start_rk(3),count_rk(3)
-  integer r0k_dims(3),start_r0k(3),count_r0k(3)
-  integer r0_dims(2),r0_count(2)
-  integer r00_dims(2),r00_count(2)
-  integer y_dims(2),y_count(2)
-  integer species_dims(3),species_count(3)
-  integer kspeci_dims(3),kspeci_count(3)
-  integer tau_dims(2),tau_count(2)
-  integer z_dims(3),z_count(3),z_count1(3)
-  integer delta_dims(3),delta_count(3),delta_start(3)
+  integer :: dims(4),count(4),start(4)
+  integer :: dimsg(5),countg(5),startg(5)  !To accnt for ngen.gt.1 cases
+  integer :: dimssave(4),countsave(4),startsave(4)
+  integer :: dimsgsave(5),countgsave(5),startgsave(5)  !For ngen.gt.1 cases
+  integer :: dimsf(4),countf(4),startf(4) ! YuP[2018-09-28]
+  integer :: start1(4)
+  integer :: count_xr(3),start_xr(3)
+  integer :: count_npa(3),start_npa(3)
+  integer :: count_powurf(2),start_powurf(2)
+  integer :: count_rfpwr(3),start_rfpwr(3)
+  integer :: count_powrf(3),start_powrf(3)
+  integer :: count_powrft(2),start_powrft(2)
+  integer :: count_powers(4),start_powers(4)
+  integer :: r_dims(2),r_count(2)
+  integer :: rk_dims(3),start_rk(3),count_rk(3)
+  integer :: r0k_dims(3),start_r0k(3),count_r0k(3)
+  integer :: r0_dims(2),r0_count(2)
+  integer :: r00_dims(2),r00_count(2)
+  integer :: y_dims(2),y_count(2)
+  integer :: species_dims(3),species_count(3)
+  integer :: kspeci_dims(3),kspeci_count(3)
+  integer :: tau_dims(2),tau_count(2)
+  integer :: z_dims(3),z_count(3),z_count1(3)
+  integer :: delta_dims(3),delta_count(3),delta_start(3)
 !deltarhop      Remove the Cdeltarhop to include deltarhop in .nc file
 !deltarhop      integer deltap_dims(3),deltap_count(3),deltap_start(3)
-  integer xray_dims(3)
-  integer npa_dims(3)
-  integer rfpwr_dims(3)
-  integer dims_powurf(2)
-  integer dims_powrft(2),dims_powrf(3)
-  integer powers_dims(4)
-  integer currv_dims(3)
-  integer currv_dimsg(4)
+  integer :: xray_dims(3)
+  integer :: npa_dims(3)
+  integer :: rfpwr_dims(3)
+  integer :: dims_powurf(2)
+  integer :: dims_powrft(2),dims_powrf(3)
+  integer :: powers_dims(4)
+  integer :: currv_dims(3)
+  integer :: currv_dimsg(4)
 !
-  integer hibr_dims(3)  !  JK
-  integer sorpw_dims(2)
+  integer :: hibr_dims(3)  !  JK
+  integer :: sorpw_dims(2)
 !
-  integer xlm_dim     ![2022-03-19] for saving xlm() and fl()
-  integer dims_fl(3)  ![2022-03-19] for saving xlm and fl
-  integer count_fl(3) ![2022-03-19] for saving xlm and fl
+  integer :: xlm_dim     ![2022-03-19] for saving xlm() and fl()
+  integer :: dims_fl(3)  ![2022-03-19] for saving xlm and fl
+  integer :: count_fl(3) ![2022-03-19] for saving xlm and fl
 
-  integer start_elecfldn(3),count_elecfldn(3),elecfldn_dims(3)
+  integer :: start_elecfldn(3),count_elecfldn(3),elecfldn_dims(3)
 
   !YuP[2019-09] Added, to save bnumb_imp(), dens_imp(), etc.
-  integer impur_nstates_dim, impur_dims(3), impur_count(3)
+  integer :: impur_nstates_dim, impur_dims(3), impur_count(3)
 
-  character*100 ltitle
+  character(100) :: ltitle
 
-  character*8 ndelta_op
+  character(8) :: ndelta_op
 
-  real*8, allocatable :: wkpack(:) ! local working array for pack21
+  real(dp), allocatable :: wkpack(:) ! local working array for pack21
   integer, allocatable :: iwkpack(:) ! local working array for ipack21
 
   data start/1,1,1,1/, start1/1,1,1,1/
@@ -4653,7 +4674,8 @@ end subroutine netcdfrw2
 !
 !
 subroutine check_err(iret)
-  integer iret
+  implicit none
+  integer :: iret
   include 'netcdf.inc'
   if (iret /= NF_NOERR) then
     PRINT *, 'netCDF error:', iret
@@ -4665,16 +4687,19 @@ end
 !
 !
 subroutine netcdfmain
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use plot_m
+  implicit none
+  integer :: igrid
 
 !.......................................................................
 !     Controls some netcdf output (could make it all).
 !     Presently, just output of velocity-space flux data.
 !.......................................................................
   save
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
   if (n /= nstop) return
   if (netcdfvecal == "disabled" .and. netcdfvecrf == "disabled" &
@@ -4716,7 +4741,24 @@ end
 !
 !
 subroutine netcdfvec(lefct,igrid)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use plot_m
+  use solver_m
+  use trans_m
+  use work_m
+  implicit none
+  integer :: lefct, igrid
+  integer :: i, ipxjpx, istat, j, k, length_char, ll, llcount, n_netcdf, ncvdef2, &
+    nwkpack
+  real(dp) :: gfi, gfu, pltlimmm, xll, xlu, xmaxq, xpl, xpu, xrf
 
 !...................................................................
 !
@@ -4733,33 +4775,31 @@ subroutine netcdfvec(lefct,igrid)
 !...................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
 !     advnce.h contains statement functions,
 !     including gfi,hfi used below:
   include 'advnce.h'
   include 'netcdf.inc'
 
-  dimension ll_netcdf(lrza),rya_netcdf(lrza), &
-            itl_netcdf(lrza),itu_netcdf(lrza)
+  integer :: ll_netcdf(lrza), itl_netcdf(lrza), itu_netcdf(lrza)
+  real(dp) :: rya_netcdf(lrza)
 
-  integer ncid,vid,istatus
-  integer ipxydim,jpxydim
-  integer dims(4),count(4),start(4)
-  integer chardim,char64dim
-  integer xdim,ydim,rdim,gdim
-  integer y_dims(2),y_count(2),y_start(2)
+  integer :: ncid,vid,istatus
+  integer :: ipxydim,jpxydim
+  integer :: dims(4),count(4),start(4)
+  integer :: chardim,char64dim
+  integer :: xdim,ydim,rdim,gdim
+  integer :: y_dims(2),y_count(2),y_start(2)
 
-  character*8 target
-  character*18 fluxcmpt(4)
+  character(8) :: target
+  character(18) :: fluxcmpt(4)
 
-  integer lfirst(4)
+  integer :: lfirst(4)
   data lfirst/4*0/
   data fluxcmpt/"collisional flux  ","electric fld flux ", &
                 "rf diffusion flux ","sum of fluxes     "/
 
 
-  real*8, allocatable :: wkpack(:) ! local working array for pack21
+  real(dp), allocatable :: wkpack(:) ! local working array for pack21
 
   if ((lefct < 1) .or. (lefct > 4)) stop 'pltvec:lefct'
 
@@ -5514,9 +5554,11 @@ end subroutine netcdfvec
 !
 !
 integer function length_char(string)
+  implicit none
+  integer :: i
 !     Returns length of string, ignoring trailing blanks,
 !     using the fortran intrinsic len().
-  character*(*) string
+  character(*) :: string
   do i=len(string),1,-1
     if(string(i:i) /= ' ') goto 20
   enddo
@@ -5533,10 +5575,11 @@ end function length_char
 ! These routines/function convert old routines:
 
 integer function ncvdef2(NCID,VARNAM,VARTYP,NDIMS,VDIMS,istatus)
+  implicit none
 ! vid=NCVDEF() is renamed to vid=ncvdef2() in *.f files
   INCLUDE 'netcdf.inc'
-  CHARACTER*(*) VARNAM
-  INTEGER istatus,vid,NCID, VARTYP,XTYPE, NDIMS,VDIMS(*)
+  character(*) :: VARNAM
+  integer :: istatus,vid,NCID, VARTYP,XTYPE, NDIMS,VDIMS(*)
   if (VARTYP == NCFLOAT)  XTYPE=NF_FLOAT    ! 32 BITS
   if (VARTYP == NCDOUBLE) XTYPE=NF_DOUBLE   ! 64 BITS
   if (VARTYP == NCCHAR)   XTYPE=NF_CHAR
@@ -5548,34 +5591,39 @@ integer function ncvdef2(NCID,VARNAM,VARTYP,NDIMS,VDIMS,istatus)
 end
 
 subroutine ncaptc2(NCID, vid, NAME, ATTYPE, LEN, TEXT, istatus)
+  implicit none
   INCLUDE 'netcdf.inc'
-  CHARACTER*(*) NAME
-  CHARACTER*(*) TEXT
-  INTEGER istatus,vid,NCID, LEN, ATTYPE
+  character(*) :: NAME
+  character(*) :: TEXT
+  integer :: istatus,vid,NCID, LEN, ATTYPE
   istatus = NF_PUT_ATT_TEXT(NCID, vid, NAME, LEN, TEXT)
   return
 end
 
 subroutine ncvptc2(NCID, vid, START, COUNTS, TEXT, LEN, istatus)
+  implicit none
   INCLUDE 'netcdf.inc'
-  CHARACTER*(*) TEXT
-  INTEGER istatus,vid,NCID, LEN, START(*), COUNTS(*)
+  character(*) :: TEXT
+  integer :: istatus,vid,NCID, LEN, START(*), COUNTS(*)
   istatus = NF_PUT_VARA_TEXT(NCID, vid, START, COUNTS, TEXT)
   return
 end
 
 subroutine ncvpt_doubl2(NCID, vid, START, COUNTS,  DVALS, istatus)
+  use param_m, only: dp
+  implicit none
   INCLUDE 'netcdf.inc'
-  INTEGER istatus,vid,NCID, START(*), COUNTS(*)
-  REAL*8 DVALS(*)
+  integer :: istatus,vid,NCID, START(*), COUNTS(*)
+  real(dp) :: DVALS(*)
   istatus=NF_PUT_VARA_DOUBLE(NCID, vid, START, COUNTS, DVALS)
   return
 end
 
 subroutine ncvpt_int2(NCID, vid, START, COUNTS,  IVALS, istatus)
+  implicit none
   INCLUDE 'netcdf.inc'
-  INTEGER istatus,vid,NCID, START(*), COUNTS(*)
-  INTEGER IVALS(*)
+  integer :: istatus,vid,NCID, START(*), COUNTS(*)
+  integer :: IVALS(*)
   istatus=NF_PUT_VARA_INT(NCID, vid, START, COUNTS, IVALS)
   return
 end
@@ -5606,12 +5654,20 @@ end
 !======================================================================
 
 subroutine f4dwrite
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: ir, istat1, istat2, istat3, istat4, istat5, istat6, istat7, it, iv, iz, &
+    j, k
+  real(dp) :: arg1, arg2, avg, dr, dt, dv, dz_, pitch, polang, ppsi, rhoin, rr, terp2, &
+    vn, zz
   save
-  include 'param.h'
-  include 'comm.h'
-
-!MPIINSERT_INCLUDE
 
 !     Write 4D distribution, f(v,pitch,R,Z) to netCDF file.
 !     First use of this file is in the FIDA syntheic diagnostic.
@@ -5626,8 +5682,8 @@ subroutine f4dwrite
 !     according to the namelist input, and will be deallocated at
 !     the end of the subroutine.
 
-  real*8,dimension(:),allocatable:: f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt
-  real*8,dimension(:,:,:,:),allocatable:: f4d
+  real(dp),dimension(:),allocatable :: f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt
+  real(dp),dimension(:,:,:,:),allocatable :: f4d
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 
@@ -5826,12 +5882,27 @@ end
 !======================================================================
 
 subroutine f3dwrite
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use dist_m
+  use equil_m
+  use mpi_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: imu, ip, ipol, ir, istat, iunit, iv, ivpar, k
+  real(dp) :: akappa, amu_max, bmag, bmin, bphi0, bphie, br0, bre, bz0, bze, cospitch, &
+    delta_c, delta_e, den_loc, dmu, dpol, dpsidr, dpsidr0, drr0, dvpar, dvpeak, e_c, &
+    epsvac, f3d_norm, fpeak, fpsieq, fsource, pitch, polang, polang_miller, polrz, &
+    proton_kg, psi_tmp, psi_tmpe, pweightl, pweightr, rcoupling, ref_debyelen, &
+    ref_distfunc, ref_gyrofreq, ref_mu, ref_potential, ref_psi, ref_tau, ref_v, &
+    renorm, rhoin, rloc, rmax, rmin, rminor, rs, rweightl, rweightr, s_delta, s_kappa, &
+    temp_loc, umu, units_b, units_l, units_m, units_n, units_t, v_par, v_par2, &
+    v_parallel_max, v_per, v_per2, vn, zloc, zs, zzmag
   save
-  include 'param.h'
-  include 'comm.h'
-
-!MPIINSERT_INCLUDE
 
 !     Write 3D distribution, f(pol.angle,vpar,mu) at fixed rho to data file.
 !     Original purpose: To be used by COGENT, as a boundary condition
@@ -5847,8 +5918,8 @@ subroutine f3dwrite
 !     according to the namelist input, and will be deallocated at
 !     the end of the subroutine.
 
-  real*8,dimension(:),allocatable:: f3d_pol,f3d_b, f3d_vpar,f3d_mu
-  real*8,dimension(:,:,:),allocatable:: f3d, f3d_tau
+  real(dp),dimension(:),allocatable :: f3d_pol,f3d_b, f3d_vpar,f3d_mu
+  real(dp),dimension(:,:,:),allocatable :: f3d, f3d_tau
 
 !MPIINSERT_IF_RANK_NE_0_RETURN
 
@@ -6355,30 +6426,35 @@ end ! f3dwrite
 !======================================================================
 
 subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use work_m
+  implicit none
+  integer :: length_char, ll, ncvdef2
 
-  include 'param.h'
-  include 'comm.h'
 ! --- include file for netCDF declarations
 ! --- (obtained from NetCDF distribution)
   include 'netcdf.inc'
-!MPIINSERT_INCLUDE
 
 !     nr_f4d,nz_f4d are R,Z grid dimensions set in namelist
 !     nv_f4d,nt_f4d are dims of normalized vel and of pitch angle grids.
-  real*8, dimension(:) :: f4dr(nr_f4d),f4dz(nz_f4d), &
+  real(dp), dimension(:) :: f4dr(nr_f4d),f4dz(nz_f4d), &
                           f4dv(nv_f4d),f4dt(nt_f4d), &
                           f4ddv(nv_f4d),f4ddt(nt_f4d)
-  real*8, dimension(nr_f4d,nz_f4d,nv_f4d,nt_f4d) :: f4d  !dims in comm.h
+  real(dp), dimension(nr_f4d,nz_f4d,nv_f4d,nt_f4d) :: f4d  !dims in comm.h
 
 
 
-  integer ncid,vid,istatus
-  integer chardim,char64dim
-  integer dim_nr_f4d,dim_nz_f4d,dim_nv_f4d,dim_nt_f4d
-  integer dims(4),start(4),count(4)
+  integer :: ncid,vid,istatus
+  integer :: chardim,char64dim
+  integer :: dim_nr_f4d,dim_nz_f4d,dim_nv_f4d,dim_nt_f4d
+  integer :: dims(4),start(4),count(4)
 
-  character*128 ltitle
+  character(128) :: ltitle
 
   data start/1,1,1,1/
 

@@ -2,7 +2,20 @@
 !
 !
 subroutine pltfluxs
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use trans_m
+  use work_m
+  use param_m, only: dp, sp
+  implicit none
+  integer :: i, iii, iu, j, jxq, k, kk, kkk, kmax, kmin, luf, midtrp
+  real(dp) :: emax, emin, fmax, fmin, gfi, pltlimmm, rr, trpmd, xmaxq, xrf, xu
 
 !...................................................................
 !     Plots velocity (momentum-per-mass)  fluxes versus u,
@@ -15,17 +28,15 @@ subroutine pltfluxs
 !
 
   save
-  include 'param.h'
-  include 'comm.h'
 
   include 'advnce.h'
 
-  REAL*4 RILIN !-> For PGPLOT (text output positioning)
-  REAL*4 :: R41=1.,R40=0.,R4P2=.2,R4P3=.3,R4P8=.8,R4P9=.9
+  real(sp) :: RILIN !-> For PGPLOT (text output positioning)
+  real(sp) :: R41=1.,R40=0.,R4P2=.2,R4P3=.3,R4P8=.8,R4P9=.9
   !YuP[2019-10-28] see PGSVP(R4P2,R4P8,R4P3,R4P9) below
 
-  real*8 wkd(jx)
-  CHARACTER*64 TX_
+  real(dp) :: wkd(jx)
+  character(64) :: TX_
 
 !     pltflux1(1)=1. ==> sum of fluxes
 !              2         collisions

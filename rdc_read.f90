@@ -12,21 +12,22 @@ subroutine rdc_read(iunit,a,n,ierr)
 !     Values are the same, to the last digit.
 !     !SF[2026-12-27]
 !
+  use param_m, only: dp, i8
   implicit none
-  integer iunit,ierr
-  integer*8 n
-  real*8 a(n)
+  integer :: iunit,ierr
+  integer(i8) :: n
+  real(dp) :: a(n)
 
   integer, parameter :: lbuf=8388608, nw=18, nc=6
-  character(len=lbuf) buf
-  character*300 fname
-  integer iu2,lb,ip,k,ie,id,mread
-  integer*8 ipos,ifile,i,mant
-  real*8 p10(0:22)
-  real*16 q10(0:48),q
-  real*8 s10(4,23:48),t1,t2,t3,t4,sm,er,am
-  integer m
-  logical fast
+  character(lbuf) :: buf
+  character(300) :: fname
+  integer :: iu2,lb,ip,k,ie,id,mread
+  integer(i8) :: ipos,ifile,i,mant
+  real(dp) :: p10(0:22)
+  real(16) :: q10(0:48),q
+  real(dp) :: s10(4,23:48),t1,t2,t3,t4,sm,er,am
+  integer :: m
+  logical :: fast
   save buf
 
   p10(0)=1.d0

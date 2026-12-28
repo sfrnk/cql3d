@@ -1,7 +1,10 @@
 
 
 subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: nold, nnew
+  integer :: i, iord
 
 !..................................................................
 !     This subroutine uses the NCAR cubic spline routines to calculate
@@ -28,12 +31,13 @@ subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
 !   cd2(nold)= (y(nold)-y(nold-1))/(x(nold)-x(nold-1)),
 ! where x() corresponds to ryain() array, nold==njene.
 
-  parameter(kjx=5000)
-  parameter(kjx3p1=3*kjx+1)
-  dimension xnew(nnew),ynew(nnew),x(nold),y(nold)
-  dimension tab(3),itab(3),i0p(2),d2(kjx),work(kjx3p1)
-  dimension xt(kjx),yt(kjx)
-  character*(*) ilow,iup
+  integer, parameter :: kjx = 5000
+  integer, parameter :: kjx3p1 = 3*kjx+1
+  real(dp) :: xnew(nnew),ynew(nnew),x(nold),y(nold)
+  real(dp) :: tab(3), d2(kjx), work(kjx3p1)
+  integer :: itab(3), i0p(2)
+  real(dp) :: xt(kjx),yt(kjx)
+  character(*) :: ilow,iup
 
 !..................................................................
 !     must assure that x(1).le.x(2)....

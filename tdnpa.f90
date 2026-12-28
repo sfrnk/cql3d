@@ -1,7 +1,18 @@
 !
 !
 subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use urf_m
+  use param_m, only: dp
+  implicit none
+  integer :: ibinn
+  real(dp) :: pitch, thpol
+  integer :: j
+  real(dp) :: chidt, fdist, zz
 
 !vt....Modified from SRX routine tdsxr for NPA calculations.......
 !vt....V. Tang, 9/29/05...................
@@ -36,13 +47,10 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
 !
 !.......................................................................
 
-  include 'param.h'
-  include 'comm.h'
+  real(dp),dimension(nen_npa) :: vel
+  real(dp),dimension(nen_npa,npaproc) :: sigmanpa,emitnpa
 
-  real*8,dimension(nen_npa)::vel
-  real*8,dimension(nen_npa,npaproc)::sigmanpa,emitnpa
-
-  real*8,dimension(nen_npa)::EH,E_old   !debug purposes
+  real(dp),dimension(nen_npa) :: EH,E_old   !debug purposes
 
 !     Calculate the emittance array: #/(sec*vol*steradian*eV)
 !     (Need to multiply by ergtkev/1e3 to convert from cgs (/erg) to /eV.

@@ -1,7 +1,22 @@
 !
 !
 subroutine diagxswx(k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use fpcoef_m
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: k
+  integer :: i, j, lefct
+  real(dp) :: eline, gfu, xline, xmidp, yline, ymidd
   save
 
 !..................................................................
@@ -17,9 +32,6 @@ subroutine diagxswx(k)
 !     Further - the normalized velocity flux at mesh point x(j+.5) is pu
 !     into vflux(j,k,l_).
 !..................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   include 'advnce.h'
 

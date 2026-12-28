@@ -1,7 +1,21 @@
 !
 !
 subroutine eflditer ! for k=kelecg (=1) only
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use ampf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use work_m
+  implicit none
+  integer :: i, iter, j
+  real(dp) :: cn, corrf, currerrf, elecfld_old, faccur, psifct, psifct1, zressau1, &
+    zressau2
   save
 
 !.........................................................................
@@ -12,9 +26,6 @@ subroutine eflditer ! for k=kelecg (=1) only
 !     to the beginning of the time step, so that another trial can
 !     be make.
 !.........................................................................
-
-  include 'param.h'
-  include 'comm.h'
 
 !     Return, for cases not implemented:
   if (cqlpmod == "enabled" ) return

@@ -1,15 +1,21 @@
 !
 !
 subroutine soup0(l)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  integer l !INPUT
+  use input_m
+  use mesh_m
+  use surf_m
+  use source_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: j, kk, m
+  real(dp) :: st1_, st2_
+  integer :: l !INPUT
      !soup0(l) defines sovt(j,kk,m,lr_) array,
      !based on xem1,2(*,lr) input for src localization in energy
      !Presently xem1, xem2 do not depend on l index along field line,
      !but maybe in future - they will, so added l index to soup0(l)
   save
-  include 'param.h'
-  include 'comm.h'
 
 !AYP201124 change the calculation of tam1 since xem1 and xem2 can be zero
 ! I am not sure what physics meaning is for tam1 and sovt

@@ -11,7 +11,20 @@
 
 subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
                  kbsp,ibstart)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use fr_input_m
+  use fr_m
+  use mpi_m
+  implicit none
+  integer :: mi, mj, kbsp, ibstart
+  integer :: i, iaxis, ib, ibion_ib, ic, ie, ier, ii, ipar, ipass, iskip, isourc, &
+    izone, izp, j, kk, kmax, kmin, l, maxp, mb, mim1, mjm1, mlost, ncalls, newpar, &
+    norb, npar, nparx, nrpat, nshine_nub, nzpat
+  real(dp) :: angmtm, beff, bntot, bptorx, csgn, deps, dnemax, dnemin, dr, dri, drin, &
+    drini, drot, droti, drpat, drutp, drutpi, dtemax, dtemin, dummy, dz, dzemax, &
+    dzemin, dzi, dzpat, ebev, ebx, elong, pabs_nub, pinj_nub, pio180, pzone, &
+    random_my, rpos, rzone, smax, volume, vplane, vrad, vtroid, vx0, vy0, vz0, wid, &
+    x0, xloss1, xloss2, xnorm, xpos, y0, ypos, z0, zetai, zpos
   save
   integer, intent(out) :: ipts
 !---------------------------------------------------------------------
@@ -268,50 +281,39 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !       angmpz contains only the toroidal component of ang momentum.
 !---------------------------------------------------------------------
 !     ONETWO DIVERGENCE
-  include 'param.h'
-  include 'frcomm.h'
-!MPIINSERT_INCLUDE
 
 !     Automatic arrays for local dynamic mem, for case where NUBEAM
 !     particle birth point list is used. nbirth_pts from frcomm.h
-  real*8, allocatable :: x_nub(:),y_nub(:),z_nub(:)
-  real*8, allocatable :: vx_nub(:),vy_nub(:),vz_nub(:)
-  real*8, allocatable :: v_nub(:),en_nub(:)
+  real(dp), allocatable :: x_nub(:),y_nub(:),z_nub(:)
+  real(dp), allocatable :: vx_nub(:),vy_nub(:),vz_nub(:)
+  real(dp), allocatable :: v_nub(:),en_nub(:)
   integer, allocatable :: ie_nub(:)  !energy cmpt,=1, 2, or 3
-  character*128 filenm
-  real*8, dimension(3) :: en_avg_cmpts_nub,pabs_cmpts_nub
+  character(128) :: filenm
+  real(dp), dimension(3) :: en_avg_cmpts_nub,pabs_cmpts_nub
   integer, dimension(3) :: nbirth_cmpts_nub
-  real*8, dimension(3) :: birth_rate_cmpts_nub
+  real(dp), dimension(3) :: birth_rate_cmpts_nub
 
-  character*8 codeid
-  dimension psi(ki,kj),r(ki),w(kj)
-  dimension bpow(ke,kb),eb(ke,kb)
-  equivalence(bpow,pbeam)
-  equivalence(eb,ebeam)
-  equivalence(r,xxx)
-  equivalence(w,yyy)
-  equivalence(psi,p)
-  dimension cangv(kb), cangh(kb), sangv(kb), sangh(kb), &
-    thetp(kb), thetpp(kb), &
-    costp(kb), sintp(kb), costpp(kb), sintpp(kb), &
-    vbeam(ke,kb), iatype(nap,kb)
-  real*8 sgvxne(kz),sgxn(kcmp1,kz,kbe,ksge), &
+  character(8) :: codeid
+  real(dp) :: cangv(kb), cangh(kb), sangv(kb), sangh(kb), thetp(kb), thetpp(kb), &
+    costp(kb), sintp(kb), costpp(kb), sintpp(kb), vbeam(ke,kb)
+  integer :: iatype(nap,kb)
+  real(dp) :: sgvxne(kz),sgxn(kcmp1,kz,kbe,ksge), &
          sgxnmi(ke,kb),hxfrac(ke,kb)
-  dimension wt(kz), zeta_(kz),angmtp(kz),nmbrz(kz)
-  dimension rzpat(kix2,kjx2,ke,kb)
+  real(dp) :: wt(kz), zeta_(kz), angmtp(kz)
+  integer :: nmbrz(kz)
+  real(dp) :: rzpat(kix2,kjx2,ke,kb)
   data pio180 /0.017453293d0/
   data ncalls /0/
 !
 !.. new (JK)
 !   kimp-> 2 for namei
 !
-  integer ne_tk
-  real*8 fe_tk, de_tk
-  real*8 sgxnloc(4) !YuP[2022-12-15] Was (kbe)
-  real*8 zangrot(kz), znis(kz,kion), zzis(kz,kion)
+  real(dp) :: de_tk
+  real(dp) :: sgxnloc(4) !YuP[2022-12-15] Was (kbe)
+  real(dp) :: zangrot(kz), znis(kz,kion), zzis(kz,kion)
 
-  real*8 texit,tenter !to be found in subr.timtor
-  real*8 atwb,zax,zmin,zmax,elongi,rmajor,rin,rmax !IN for inject1
+  real(dp) :: texit,tenter !to be found in subr.timtor
+  real(dp) :: atwb,zax,zmin,zmax,elongi,rmajor,rin,rmax !IN for inject1
 !
   if (read_birth_pts == "enabled") then
     if (.NOT. ALLOCATED(x_nub)) then
@@ -359,7 +361,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !     set up some data for optional (r,w) deposition calculation
   inubpat=0  !Then, frnbdep2 is Not used with cql3d
   if(inubpat > 0) then
-    call setrz(npat,r(1),r(mi),w(1),w(mj),drpat,dzpat,nrpat,nzpat)
+    call setrz(npat,xxx(1),xxx(mi),yyy(1),yyy(mj),drpat,dzpat,nrpat,nzpat)
     iexcit=2
   endif
 
@@ -404,8 +406,8 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
   if(codeid /= 'onedee') then
     mim1  = mi-1
     mjm1  = mj-1
-    dr    = (r(mi)-r(1))/mim1
-    dz    = (w(mj)-w(1))/mjm1
+    dr    = (xxx(mi)-xxx(1))/mim1
+    dz    = (yyy(mj)-yyy(1))/mjm1
     dri   = one/dr
     dzi   = one/dz
   endif
@@ -442,7 +444,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
                                    !set for default bcur()=110.,
                                    !and renormalize for bptor below.
       bneut(ie,ib) = ie*beff*bion(ie,ib)  !ion rates at energy/ie.
-      bpow(ie,ib)  = ebeam(ie,ib)*bneut(ie,ib)/0.625e16
+      pbeam(ie,ib)  = ebeam(ie,ib)*bneut(ie,ib)/0.625e16
       bntot = bntot + bneut(ie,ib)
     end do !ie
   end do !ib
@@ -498,8 +500,8 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
       bcur(ib)= bcur(ib)+birth_rate_cmpts_nub(ie)*1.6022e-19 !Nubeam case
       bneut(ie,ib)=birth_rate_cmpts_nub(ie)
       bion(ie,ib)=bneut(ie,ib)/ie
-      bpow(ie,ib)=pabs_cmpts_nub(ie)
-      bntot=bntot+bpow(ie,ib)  !Prob here, compared to freya
+      pbeam(ie,ib)=pabs_cmpts_nub(ie)
+      bntot=bntot+pbeam(ie,ib)  !Prob here, compared to freya
                                !calc, since for freya should be
                                !same units as bneut[see below use]
     enddo
@@ -745,21 +747,21 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
           if (iexcit <= 0) then
             call inject_old(atw,codeid,drutpi,droti,dri,dzi, &
                   elongi,ib,ie,mfm1,mim1,mjm1,newpar,potsid(1), &
-                  psi,r,rmajor,rin,rmax, &
+                  p,xxx,rmajor,rin,rmax, &
                   sgxn(1:4,1:kz,1:kbe,1:ksge),sgxnmi(1:ke,1:kb), &
                   x0,y0,z0,vx0,vy0,vz0, &
-                  vbeam(1:ke,1:kb),w,zax,zmin,zmax,izone, &
+                  vbeam(1:ke,1:kb),yyy,zax,zmin,zmax,izone, &
                   pzone,rzone,rpos,xpos,ypos,zpos)
           else
             atwb=atw(ibion(ib)) !YuP[2018-01-25] Added: atwb is the input
             call inject1(atwb,codeid,de_tk,drutpi,droti,dri,ds_tk,dzi, &
                   elongi,ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1, &
                   mjm1,ne_tk,newpar,nout,potsid(1), &
-                  psi(1:ki,1:kj),r(1:ki),rmajor,rin,rmax, &
+                  p(1:ki,1:kj),xxx(1:ki),rmajor,rin,rmax, &
                   sgxn(1:4,1:kz,1:kbe,1:ksge), &
                   sgxnloc(1:4),sgxnmi(1:ke,1:kb), &
                   x0,y0,z0,vx0,vy0,vz0, &
-                  vbeam(1:ke,1:kb),w(1:kj),zangrot(1:kz), &
+                  vbeam(1:ke,1:kb),yyy(1:kj),zangrot(1:kz), &
                   zax,zmin,zmax,izone, &
                   pzone,rzone,rpos,xpos,ypos,zpos,tenter, &
                   smax,texit)
@@ -792,8 +794,8 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
           vz0=vz_nub(ii)
           rpos=sqrt(xpos**2+zpos**2)
 !           get pzone (i.e., psi-value) and radial izone
-          call zone(drutpi,ki,mfm1, mim1, mjm1,dri,dzi,potsid(1),psi, &
-               r,w,xpos,ypos,zpos,pzone,izone)
+          call zone(drutpi,ki,mfm1, mim1, mjm1,dri,dzi,potsid(1),p, &
+               xxx,yyy,xpos,ypos,zpos,pzone,izone)
 !
           vbeam(ie,ib)=v_nub(ii)
 !
@@ -847,8 +849,8 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !... calculate (r,w) grid location
 !
         if(inubpat > 0)then !See above: inubpat=0 ==> Not used with cql3d
-          i=(rpos-r(1))/drpat + one
-          j=(zpos-w(1))/dzpat + one
+          i=(rpos-xxx(1))/drpat + one
+          j=(zpos-yyy(1))/dzpat + one
           rzpat(i,j,ie,ib) = rzpat(i,j,ie,ib) + one
         endif
 !
@@ -1008,7 +1010,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
       if(bptor(ib) > 0.) then
         bptorx = 0.
         do ie=1,3
-          bptorx = bptorx + (1.-fap(ie,ib))*bpow(ie,ib)
+          bptorx = bptorx + (1.-fap(ie,ib))*pbeam(ie,ib)
         end do
         if(bptorx > 0.) then
           xnorm = bptor(ib)/bptorx
@@ -1020,7 +1022,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
           do ie=1,3
             bion(ie,ib) = xnorm*bion(ie,ib)
             bneut(ie,ib) = xnorm*bneut(ie,ib)
-            bpow(ie,ib) = xnorm*bpow(ie,ib)
+            pbeam(ie,ib) = xnorm*pbeam(ie,ib)
           end do
           do ie=1,3
             do i=1,mfm1
@@ -1070,7 +1072,13 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
 !
 !     Read NUBEAM data file
 !
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: nbirth_pts, nshine_nub
+  real(dp) :: pinj_nub, pabs_nub
+  integer :: i, iunit, kode, nbirth_pts_nub
+  real(dp) :: bcnst, en_avg, end2, enmax, enmin, ergtkev, p_avg_tot_nub, &
+    total_source_rate
 
 !
 !     input: filenm, nbirth_pts, atwb
@@ -1093,14 +1101,14 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
 !        absorbed for each of the three energy components.
 !
 
-  character*128 filenm
-  real*8 atwb
-  real*8, dimension(nbirth_pts) :: x_nub,y_nub,z_nub
-  real*8, dimension(nbirth_pts) :: vx_nub,vy_nub,vz_nub,v_nub,en_nub
+  character(128) :: filenm
+  real(dp) :: atwb
+  real(dp), dimension(nbirth_pts) :: x_nub,y_nub,z_nub
+  real(dp), dimension(nbirth_pts) :: vx_nub,vy_nub,vz_nub,v_nub,en_nub
   integer, dimension(nbirth_pts) :: ie_nub
-  real*8, dimension(3) :: en_avg_cmpts_nub,pabs_cmpts_nub
+  real(dp), dimension(3) :: en_avg_cmpts_nub,pabs_cmpts_nub
   integer, dimension(3) :: nbirth_cmpts_nub
-  real*8, dimension(3) :: birth_rate_cmpts_nub,birth_rate_cmpts_nub1
+  real(dp), dimension(3) :: birth_rate_cmpts_nub,birth_rate_cmpts_nub1
 
   iunit=14
   open(unit=iunit,file=filenm,status='old',iostat=kode)
@@ -1219,11 +1227,16 @@ end subroutine read_nubeam_data
 subroutine zone(drutpi,ki,mfm1, mim1, mjm1,dri,dzi,psiax,psi,r,z, &
      xpos,ypos,zpos,pzone,izone)
 ! Only used when read_birth_pts="enabled"
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m, only: dp
+  implicit none
+  integer :: ki, mfm1, mim1, mjm1, izone
+  real(dp) :: drutpi, dri, dzi, psiax, xpos, ypos, zpos, pzone
+  integer :: i, izone_psi, j
+  real(dp) :: area1, area2, area3, area4, dum, psix, ptest, rpos
   save
 
-  dimension psi(ki,*),r(*),z(*)
-  real*8 wk_r(4),wk_z(4), wk_p(4,4)
+  real(dp) :: psi(ki,*),r(*),z(*)
+  real(dp) :: wk_r(4),wk_z(4), wk_p(4,4)
 
   rpos=sqrt(xpos**2+ypos**2)
 120 i=(rpos-r(1))*dri+1.
@@ -1259,7 +1272,13 @@ end subroutine zone
 
 
 integer function izone_psi(pzone_,psiax_,drutpi_,mfm1_)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use param_m, only: dp
+  implicit none
+  integer :: mfm1_
+  real(dp) :: pzone_, psiax_, drutpi_
 !..................................................................
 !     SF[2026-12-27] Index of FREYA zone at pol.flux pzone.
 !     The profiles and cross sections used by FREYA are set in frstup at
@@ -1272,8 +1291,7 @@ integer function izone_psi(pzone_,psiax_,drutpi_,mfm1_)
 !     Here, drutpi= mfm1/sqrt(psilim-psiax), see freya.
 !     Same as the fix in cql3d-m by B.Biswas [2026-11-24].
 !..................................................................
-  include 'param.h'
-  include 'comm.h'  ! for nconteq
+  ! for nconteq
 
   if (nconteq /= "psigrid") then
     izone_psi= INT((pzone_-psiax_)*drutpi_**2/mfm1_ + 1.d0)

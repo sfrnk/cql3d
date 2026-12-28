@@ -12,9 +12,10 @@
 !     MPI rank, with the peak memory of the rank.  audit/timing_report.py summarizes it.
 !
 subroutine tmr_init
+  use timers_m
+  use param_m, only: i8
   implicit none
-  include 'timers.h'
-  integer*8 now
+  integer(i8) :: now
   tmr_excl=0.d0
   tmr_incl=0.d0
   tmr_flop=0.d0
@@ -28,10 +29,11 @@ end
 !
 !
 subroutine tmr_start(id)
+  use timers_m
+  use param_m, only: i8
   implicit none
-  include 'timers.h'
-  integer id, ko
-  integer*8 now, krate
+  integer :: id, ko
+  integer(i8) :: now, krate
   call system_clock(now,krate)
   if (ktmr_deep > 0) then
     ko=ktmr_stk(ktmr_deep)
@@ -48,10 +50,11 @@ end
 !
 !
 subroutine tmr_stop(id)
+  use timers_m
+  use param_m, only: i8
   implicit none
-  include 'timers.h'
-  integer id, ko, i, ifound
-  integer*8 now, krate
+  integer :: id, ko, i, ifound
+  integer(i8) :: now, krate
   call system_clock(now,krate)
   ifound=0
   do i=ktmr_deep,1,-1
@@ -79,10 +82,11 @@ end
 !
 subroutine tmr_flops(id,flops)
 !     Add flops operations to timer id.
+  use timers_m
+  use param_m, only: dp
   implicit none
-  include 'timers.h'
-  integer id
-  real*8 flops
+  integer :: id
+  real(dp) :: flops
   tmr_flop(id)=tmr_flop(id)+flops
   return
 end
@@ -90,9 +94,10 @@ end
 !
 subroutine tmr_flops_gbtrf(id,n,kl,ku,ipiv)
 !     Operations done by dgbtrf, from the pivots it returned.
+  use param_m, only: dp
   implicit none
-  integer id, n, kl, ku, ipiv(n), j, ju, km
-  real*8 flops
+  integer :: id, n, kl, ku, ipiv(n), j, ju, km
+  real(dp) :: flops
   flops=0.d0
   ju=1
   do j=1,n
@@ -108,45 +113,54 @@ end
 !     Start/stop for the MPI blocks in mpi/mpins_par.f, which cannot
 !     rely on timers.h being included where they are inserted.
 subroutine tmr_on_bcast
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_start(kt_mpibcast)
 end
 subroutine tmr_off_bcast
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_stop(kt_mpibcast)
 end
 subroutine tmr_on_send
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_start(kt_mpisend)
 end
 subroutine tmr_off_send
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_stop(kt_mpisend)
 end
 subroutine tmr_on_recv
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_start(kt_mpirecv)
 end
 subroutine tmr_off_recv
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_stop(kt_mpirecv)
 end
 subroutine tmr_on_barr
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_start(kt_mpibarr)
 end
 subroutine tmr_off_barr
-  include 'timers.h'
+  use timers_m
+  implicit none
   call tmr_stop(kt_mpibarr)
 end
 !
 !
-real*8 function peak_gb()
+real(dp) function peak_gb()
 !     Largest memory use of this process so far, in GB, or 0 if the
 !     system does not tell (Linux only).
+  use param_m, only: dp
   implicit none
-  character*80 line
-  integer ios, kb
+  character(80) :: line
+  integer :: ios, kb
   peak_gb=0.d0
   open(unit=57,file='/proc/self/status',status='old',iostat=ios)
   if (ios /= 0) return
@@ -165,14 +179,17 @@ end
 !
 !
 subroutine tmr_report
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-!MPIINSERT_INCLUDE
-  character*9 tmr_names(ntimers)
-  real*8 buf(5,ntimers),peak_gb
-  real*8, allocatable :: bufall(:,:,:)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use timers_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, ir, myrank, nranks
+  character(9) :: tmr_names(ntimers)
+  real(dp) :: buf(5,ntimers),peak_gb
+  real(dp), allocatable :: bufall(:,:,:)
   data tmr_names / &
     'total'    , 'init'     , 'iniequil' , 'inimesh'  , 'inisurf'  , &
     'step'     , 'profil'   , 'copyf'    , 'achiefn'  , 'source'   , &

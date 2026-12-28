@@ -1,7 +1,16 @@
 !
 !
 subroutine sourcee
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use mpi_m
+  use source_m
+  implicit none
+  integer :: k, m
 
 !..................................................................
 !     Subroutine sourcee is the controlling routine for the
@@ -17,9 +26,6 @@ subroutine sourcee
 !..................................................................
 
   save
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
 
 !..................................................................
 !     return if source is not to be recomputed this time step

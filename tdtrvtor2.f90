@@ -1,7 +1,15 @@
 !
 !
 subroutine tdtrvtor2(f1,f2,vp,vp_,kopt)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use trans_m
+  implicit none
+  integer :: kopt
+  integer :: i, i_, ilr, iyy, j, k, l, leff
 
 !..............................................................
 !     This routine takes the function f1 defined on the full
@@ -23,13 +31,10 @@ subroutine tdtrvtor2(f1,f2,vp,vp_,kopt)
 !     where l=1,lrors
 !..............................................................
 
-  include 'param.h'
-  include 'comm.h'
-
-  dimension f1(0:iyp1,0:jxp1,ngen,*)
-  dimension f2(0:iyp1,0:jxp1,ngen,*)
-  dimension vp(iy,lrza), vp_(iy,lrza)
-  dimension vpeff(iy,lrza), vpeff_(iy,lrza)
+  real(dp) :: f1(0:iyp1,0:jxp1,ngen,*)
+  real(dp) :: f2(0:iyp1,0:jxp1,ngen,*)
+  real(dp) :: vp(iy,lrza), vp_(iy,lrza)
+  real(dp) :: vpeff(iy,lrza), vpeff_(iy,lrza)
 !.......................................................................
 !     copy weight according to option
 

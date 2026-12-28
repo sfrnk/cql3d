@@ -1,7 +1,25 @@
 !
 !
 subroutine diagentr(lefct,k)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use diag_m
+  use dist_m
+  use equil_m
+  use fpcoef_m
+  use source_m
+  use trans_m
+  use urf_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: lefct, k
+  integer :: i, iperiod, j
+  real(dp) :: const, constm, gfi, gfi_n, gfi_o, gfu, gfu_n, gfu_o, s, s_cynt2, tim1, &
+    timedf, timeon, timespn, tott, xrf
 
 !..................................................................
 !     This routine computes the FSA energy transfer diagnostics
@@ -63,8 +81,6 @@ subroutine diagentr(lefct,k)
 !BH180906:  Need to add power related to distr function scaling.
 !
 !
-  include 'param.h'
-  include 'comm.h'
 
   include 'advnce.h'
   ncentr=ncentr+1
@@ -315,7 +331,7 @@ subroutine diagentr(lefct,k)
 !..................................................................
 
   const= 1.602e-16*zmaxpsii(lr_)*fions(k)*one_
-  const_m= 1.e-7*vnorm**2*fmass(k)*zmaxpsii(lr_)*one_
+  constm= 1.e-7*vnorm**2*fmass(k)*zmaxpsii(lr_)*one_
   if (lefct == 3) then
     do j=1,jx
       ![YuP 09-09-2015] The above expression is based on
@@ -328,7 +344,7 @@ subroutine diagentr(lefct,k)
       !(or powrf array), so why not the same approach here, too?
       ! Here is the alternative expression, based on flux
       !(instead of deriv. of flux):
-      pwrrf(j,k,l_)= -tam2(j)*const_m*x(j)*gammi(j)
+      pwrrf(j,k,l_)= -tam2(j)*constm*x(j)*gammi(j)
       !With this version, The profile of pwrrf is much better -
       !no negative part, and no "spikes" in plot versus x(j).
       !The total integrated powers - same as with original version.
@@ -366,9 +382,13 @@ end
 !
 !
 subroutine diagentr_vol
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  implicit none
+  integer :: k, ll, llefct, lrr
 
 !     Integrate the FSA power densities over volume.
 
@@ -411,13 +431,22 @@ end
 !=====================================================================
 !
 !
-real*8 function gfi(i,j,k)
+real(dp) function gfi(i,j,k)
 !..................................................................
 !     Express the velocity flux at (i,j+1/2)
 !..................................................................
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, k
+  real(dp) :: gfii
   include 'advnce.h'
 
   if((i /= itl .and. i /= itu) .or. symtrap /= "enabled") then
@@ -439,14 +468,22 @@ end function gfi
 !=====================================================================
 !
 !
-real*8 function gfu(i,j,k)
+real(dp) function gfu(i,j,k)
 !..................................................................
 !     Define the flux related quantities G ( H not needed for
 !     the power calculation) used in the r.h.s. of the FP eqn.
 !..................................................................
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  implicit none
+  integer :: i, j, k
+  real(dp) :: gfuu
   include 'advnce.h'
 
   if(i /= itl  .and. i /= itu) then

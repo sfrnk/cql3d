@@ -1,9 +1,9 @@
 !
 !
 subroutine eqwrng(kerr)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-!MPIINSERT_INCLUDE
+  use mpi_m
+  implicit none
+  integer :: kerr
 
 ! print error messages - on mpirank.eq.0 only
 !MPIINSERT_IF_RANK_EQ_0

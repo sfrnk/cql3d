@@ -1,11 +1,16 @@
 !
 !
 subroutine eqflxavg(epsicon_,a,flxavg_,flxavgd_)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: epsicon_, flxavg_, flxavgd_
+  integer :: l
+  real(dp) :: rstart, sum1, sum2, zstart
 
-  dimension a(*)
+  real(dp) :: a(*)
 !cdir$ nobounds
 !..................................................................
 !     This routine returns the flux surface average of a.
@@ -45,12 +50,18 @@ end subroutine eqflxavg
 ! YuP[2019-12-12] migrated this subroutine from CQL3D-FOW version
 
 subroutine eqflxavg_lz(ir,a,flxavg_,sum_a_ds_bp)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
-  include 'name.h'
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  integer :: ir
+  real(dp) :: flxavg_, sum_a_ds_bp
+  integer :: l
+  real(dp) :: bpol, dsl, rloc, sum1, sum2
 
-  dimension a(*)
+  real(dp) :: a(*)
 !..................................................................
 !     This routine returns the flux surface average of a.
 !     It works for both updown and non-up-down symmetric cases.

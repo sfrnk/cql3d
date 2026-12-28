@@ -1,9 +1,18 @@
 !
 !
 subroutine restvty
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use cqlp_m
+  use diag_m
+  use equil_m
+  use solver_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: resistlo
 
 
 !..................................................................

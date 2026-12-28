@@ -1,7 +1,9 @@
 !
 !
-real*8 function exlin(y1,y2,x1,x2,xx)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function exlin(y1,y2,x1,x2,xx)
+  use param_m, only: dp
+  implicit none
+  real(dp) :: y1, y2, x1, x2, xx
   save
 !
 !mnt  linear interpolation.

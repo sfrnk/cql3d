@@ -1,7 +1,24 @@
 !
 !
 subroutine tdnpa0(rb,ene,icall,iplotnbi)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use mpi_m
+  use plot_m
+  use sxr_m
+  use work_m
+  implicit none
+  integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, &
+    iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, &
+    mpil_, mpisz, mpitag, nenaa, nn
+  real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, den, dotprd, dpsidr, dpsidz, &
+    ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, xcomp, xx, ycomp, &
+    yy, zcomp, zz
   save
 !VT....V.Tang, NPA diagnostic 9-25-05.............................
 !VT    Currently, I have only made changes to the non-circular section
@@ -77,23 +94,19 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 
 
-  include 'param.h'
-  include 'comm.h'
-!MPIINSERT_INCLUDE
+  character(8) :: icall,icalls,iplotnbi
 
-  character*8 icall,icalls,iplotnbi
+  real(dp),dimension(lrzmax) :: ene
+  real(dp),dimension(0:lrzmax) :: rb
+  real(dp),dimension(lrzmax,4,nen_npa) :: atten
+  real(dp),dimension(lrzmax,nen_npa) :: stoplamda
+  real(dp),dimension(nen_npa) :: vel
+  real(dp),dimension(nen_npa,npaproc) :: sigmanpa,emitnpa
+  real(dp),dimension(nen_npa,nv_npa) :: eflux_npa
+  real(dp) :: efluxwk(nen_npa,lrzmax)  ! local working array
 
-  real*8,dimension(lrzmax)::ene
-  real*8,dimension(0:lrzmax)::rb
-  real*8,dimension(lrzmax,4,nen_npa)::atten
-  real*8,dimension(lrzmax,nen_npa)::stoplamda
-  real*8,dimension(nen_npa)::vel
-  real*8,dimension(nen_npa,npaproc)::sigmanpa,emitnpa
-  real*8,dimension(nen_npa,nv_npa)::eflux_npa
-  dimension efluxwk(nen_npa,lrzmax) ! local working array
-
-  integer::jj
-  real*8, allocatable, dimension(:):: tempp4,tempp5,tempp6
+  integer :: jj
+  real(dp), allocatable, dimension(:) :: tempp4,tempp5,tempp6
 
   print*, 'tdnpa0::Doing NPA diagnostic, CQL at step', n
   eflux_npa(:,:)=0.

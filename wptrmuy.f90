@@ -3,11 +3,18 @@
 subroutine wptrmuy
 !Called from tdinitl when  cqlpmod.eq."enabled"
 !  .and. meshy.eq."fixed_mu" .and. tfac.lt.0.0
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use cqlp_m
+  use solver_m
+  implicit none
+  integer :: i, iextra, ii, ilmax, ilshalf, itrap, iyhtr, iypass, l, ll, lmindy
+  real(dp) :: zdmumax, zdmupas, zrat, ztfac
 
-  dimension zmunod(iymax+lsa),zmidth0(lsa+2),zyfix(lsa+1)
+  real(dp) :: zmunod(iymax+lsa),zmidth0(lsa+2),zyfix(lsa+1)
   !YuP[2021-03-11] Changed iy-->iymax in declarations
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
 

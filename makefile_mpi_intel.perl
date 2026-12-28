@@ -21,7 +21,7 @@ COMPILER   = ftn
 
 # -real-size 64 is the equivalent of gfortran -fdefault-real-8. The other two
 # flags are needed for correct results at -O3, see makefile_mpi.wsl_intel.
-CSPECIAL   = -real-size 64 -fp-model precise -heap-arrays -nowarn
+CSPECIAL   = -real-size 64 -assume norealloc_lhs -fp-model precise -heap-arrays -nowarn
 # Do not use -fast: it turns on -ipo, which breaks the link with X11 (NERSC, 2020).
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -traceback -check bounds

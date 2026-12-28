@@ -1,18 +1,19 @@
 
 
 subroutine ainitial
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use input_m
+  use mesh_m
+  use surf_m
+  use mpi_m
+  use timers_m
+  implicit none
+  integer :: ku
   save
 
 !............................................................
 !     initializes the driver.
 !............................................................
 
-  include 'param.h'
-  include 'comm.h'
-  include 'timers.h'
-  include 'name.h'
-!MPIINSERT_INCLUDE
 !.......................................................................
 
   if (n > 0) return

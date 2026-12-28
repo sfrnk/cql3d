@@ -1,7 +1,21 @@
 !
 !
 subroutine rdc_multi
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use urf_m
+  use work_m
+  use param_m, only: dp, i8
+  implicit none
+  integer :: i, i_psi, i_upar, i_uprp, icoef, ii, ioff, istat, istep, iunit, j, kode, &
+    krf, l1, l2, ll, med_size4, mpirank, n_psi, n_upar, n_uprp, nval
+  real(dp) :: b0f0, c0e0, dxpar, dxpdxp, dxprp, enormc, gammac, rdc_cqlbmax, &
+    rdc_cqlbmax1, rdc_cqlfmax, rdc_cqlfmax1, rdcbmax, rdcbmax0, rdcbmax1, scaled, &
+    sum_neg_dtt, sum_neg_duu, sum_pos_dtt, sum_pos_duu, upar_max, upar_min, uprp_max, &
+    uprp_min, vc_cgs, vc_cgs2, xpar_max, xpar_min, xprp_max, xprp_min
 !
 !     RF diffusion coefficients rdcb, rdcc, rdce, rdcf(iy,jx,nrdc,l_)
 !     from the files of a full-wave or orbit code (AORSA, DC),
@@ -15,15 +29,13 @@ subroutine rdc_multi
 !     memory. !SF[2026-12-27] Was: rank 0 read the complete files, and
 !     sent them to all.
 !
-  include 'param.h'
-  include 'comm.h'
 
-  real*8, allocatable :: upar(:),uprp(:),rho_a(:),plane(:,:), &
+  real(dp), allocatable :: upar(:),uprp(:),rho_a(:),plane(:,:), &
     tmp(:,:),buf(:),rin_med(:)
-  real*8 vn(4)
-  integer*8 nplane,nvals,nread,nleft,irec,ipos0,lcoef,lrec,lfile
-  logical regular,need
-  character*3 i_psi_index
+  real(dp) :: vn(4)
+  integer(i8) :: nplane,nvals,nread,nleft,irec,ipos0,lcoef,lrec,lfile
+  logical :: regular,need
+  character(3) :: i_psi_index
 
   write(*,*) 'Begin rdc_multi'
 
@@ -416,9 +428,10 @@ contains
   end subroutine setgrid
 
   subroutine setplane(ic,ls1,io)
+    integer :: ic, iimn, iimx, io, ip, jp, ls1, med_size, med_window, msp1
+    real(dp) :: out_med, r8median, sgn, trim1
 !     Coefficient ic (1 to 4 for b,c,e,f) at surface ls1, from
 !     buf(io+1:io+nplane)
-    real*8, dimension(:,:), pointer :: q
 
     do jp=1,n_upar
       do ip=1,n_uprp
@@ -498,10 +511,17 @@ contains
 !     consideration for diffusion coeffs. BH)
 !.................................................................
 
-    if (ic == 1) q=>rdcb(:,:,krf,ls1)
-    if (ic == 2) q=>rdcc(:,:,krf,ls1)
-    if (ic == 3) q=>rdce(:,:,krf,ls1)
-    if (ic == 4) q=>rdcf(:,:,krf,ls1)
+    if (ic == 1) call interp(rdcb(:,:,krf,ls1),ls1)
+    if (ic == 2) call interp(rdcc(:,:,krf,ls1),ls1)
+    if (ic == 3) call interp(rdce(:,:,krf,ls1),ls1)
+    if (ic == 4) call interp(rdcf(:,:,krf,ls1),ls1)
+  end subroutine setplane
+
+  subroutine interp(q,ls1)
+    integer :: ipar, iprp, ls1
+    real(dp) :: w00, w01, w10, w11, xupar, xuprp
+!     Interpolate plane to the cql3d grid of surface ls1
+    real(dp), dimension(:,:) :: q
     do j=1,jx
       do i=1,iy
         xupar=x(j)*coss(i,ls1)
@@ -522,12 +542,16 @@ contains
         endif
       enddo
     enddo
-  end subroutine setplane
+  end subroutine interp
 end
 
 
-real*8 function r8median(k,n,arr)
-  implicit integer (i-n), real*8 (a-h,o-z)
+real(dp) function r8median(k,n,arr)
+  use param_m, only: dp
+  implicit none
+  integer :: k, n
+  integer :: i, ir, j, l, mid
+  real(dp) :: a, temp
 !
 !     Returns the kth smallest value in the array arr(1:n).
 !     The input array will be rearranged to have this value
@@ -537,7 +561,7 @@ real*8 function r8median(k,n,arr)
 !     Thus, for odd n and k=n/2+1, arr(k) contains the median value.
 !     Value arr(k) is returned in r8median.
 !
-  dimension arr(n)
+  real(dp) :: arr(n)
 
   l=1
   ir=n

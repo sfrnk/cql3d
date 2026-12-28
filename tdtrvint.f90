@@ -1,15 +1,21 @@
 !
 !
 subroutine tdtrvint ! CQL3D only (not CQLP)
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use diag_m
+  use equil_m
+  use plot_m
+  use solver_m
+  implicit none
+  integer :: i, i1, i2, ii, il, ill, ilr, l, m
 
 !..............................................................
 !     This routine creates some integration coefficients on the
 !     transport mesh.
 !..............................................................
-
-  include 'param.h'
-  include 'comm.h'
 
   if (transp == "disabled") return
 

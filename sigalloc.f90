@@ -1,9 +1,14 @@
 !
 !
 subroutine sigalloc
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use sigma_m
+  implicit none
+  integer :: i, istat, lndumsg, lnln, lntab
 !dir$ nobounds
 
 !..................................................................

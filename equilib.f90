@@ -2,21 +2,33 @@
 !
 subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 
-  implicit integer (i-n), real*8 (a-h,o-z)
+  use param_m
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use solver_m
+  use work_m
+  implicit none
+  integer :: index
+  real(dp) :: requil, zequil, psiequil, breq, bphieq, bzeq
+  integer :: i, ii, ilim, io1, ipestg, istat, ix, iz, j, kr1, kr2, kz1, kz2, ncontr_, &
+    nline, nn
+  real(dp) :: delpsi, der, dez, dpsiar, dpsidr, dpsidz, dr_ex, drr, dz_ex, dzz, f1eq, &
+    f2eq, fpsieq, psimx1, psimx2, psisep, raxis, rdim_ex, rval, t2, val, xax1, xax2, &
+    xma_ex, xsep, ymideqd, zax1, zax2, zaxis, zdim_ex, zma_ex, zmid_ex, zsep, zval
 
 !  Call with index=0 for setup,
 !            index=1 for PSI,BR,BPHI,BZ return (cgs units)
 !                    for a given Requil,Zequil coordinate.
 
-  include 'param.h'
-  include 'comm.h'
+  integer, parameter :: nworka = 3*nnra+1
+  integer, parameter :: ncoila = 5, nccoila = 50
 
-  parameter(nworka=3*nnra+1)
-  parameter (ncoila=5,nccoila=50)
-
-  character*8 ntitle,dat   ! Added for g95 compiler, Urban 110708
-  dimension ntitle(5),workk(nworka)
-  common/coils/ cvac(0:9), ccoil(nccoila,ncoila),ncoil(ncoila)
+  character(8) :: dat ! Added for g95 compiler, Urban 110708
+  character(8) :: ntitle(5)
+  real(dp) :: workk(nworka)
 !..................................................................
 !     CQL3D subroutine:  Oct. 27, 2004, RWH.
 !     This routine will read in the eqdsk file if eqsource="eqdsk".

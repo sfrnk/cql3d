@@ -1,9 +1,16 @@
 !
 !
 subroutine eqvolpsi(epsicon_,volum,areac)
-  implicit integer (i-n), real*8 (a-h,o-z)
-  include 'param.h'
-  include 'comm.h'
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use equil_m
+  use param_m, only: dp
+  implicit none
+  real(dp) :: epsicon_, volum, areac
+  integer :: l
+  real(dp) :: ravg, rstart, zdiag, zstart
 
 
 !..................................................................
