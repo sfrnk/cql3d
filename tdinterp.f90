@@ -1,6 +1,7 @@
 
 
 subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: nold, nnew
@@ -104,7 +105,7 @@ subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
     y(i)=yt(nold+1-i)
   end do
   go to 60
-100 write(*,1000)
+100 if (lserial) write(*,1000)
 1000 format("failure in tdinterp: parameter kjx too small")
   call exit(1)
 end

@@ -12,6 +12,7 @@ subroutine eflditer ! for k=kelecg (=1) only
   use dist_m
   use equil_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, iter, j
   real(dp) :: cn, corrf, currerrf, elecfld_old, faccur, psifct, psifct1, zressau1, &
@@ -149,7 +150,7 @@ subroutine eflditer ! for k=kelecg (=1) only
 
 !        Save elecfld values for diagnostic purposes:
     elecn(l_,n,nefiter)=elecfld(lr_)
-    write(*,'(a,i5,4e12.4)')'elecfld,currpar/psifct,currxj0,currerrf', &
+    if (lserial) write(*,'(a,i5,4e12.4)')'elecfld,currpar/psifct,currxj0,currerrf', &
          lr_,elecfld(lr_),currpar(lr_)/psifct1,currxj0(lr_),currerrf
 
   endif

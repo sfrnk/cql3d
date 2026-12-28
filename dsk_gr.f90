@@ -20,7 +20,7 @@ subroutine dsk_gr
 
 !BH000506:   De-activated by following goto.
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
   go to 999
 

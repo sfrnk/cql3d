@@ -251,14 +251,9 @@ program a_cql3d
 
   real(sp) :: tarray(2)
 
-  mpirank=0 ! When MPI is used, mpirank is set in init_mpi below
+  call mpi_start
 
-!     Initialize MPI:
-!MPIINSERT_START
-!     It will insert:
-!     ! Initialize MPI and set mpitime0=MPI_WTIME
-
-!MPIINSERT_BARRIER
+  call mpi_sync
 
   call cpu_time(tarray(1))    !This is an f95 intrinsic subroutine
   !------------!
@@ -271,22 +266,17 @@ program a_cql3d
   !------------!
   call cpu_time(tarray(2))
 
-!MPIINSERT_BARRIER
+  call mpi_sync
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,i5,f10.3)') &
+  if (lroot) write(*,'(a,i5,f10.3)') &
     ' a_cqlp: rank, Exec.time tarray(2)-tarray(1)', &
         mpirank,            tarray(2)-tarray(1)
-!MPIINSERT_ENDIF_RANK
 
   call it3ddalloc ! Deallocate it3d related storage
   !YuP[2021] giving problems: call de_alloc   ! Deallocate other arrays
-!MPIINSERT_BARRIER
+  call mpi_sync
 
-!     close MPI (print 'MPI Full time =',MPI_WTIME()-mpitime0
-!                then - MPI_FINALIZE )
-!MPIINSERT_FINISH
-
+  call mpi_finish
 
   call exit(0)
   stop

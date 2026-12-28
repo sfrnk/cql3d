@@ -74,12 +74,12 @@ subroutine frinitz( &
     kelec=kelecm
   endif
   if (kelec == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) 'WARNING: Unphysical plasma: no electrons?'
-    WRITE(*,*) '         Have not checked with NBI turned on.'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) 'WARNING: Unphysical plasma: no electrons?'
+      write(*,*) '         Have not checked with NBI turned on.'
+      write(*,*)
+    endif
   endif
 
 
@@ -106,9 +106,7 @@ subroutine frinitz( &
 !     Now define the namep and namei array as used in ONETWO
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*) 'frinitz: nprim,nimp = ',nprim,nimp
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*) 'frinitz: nprim,nimp = ',nprim,nimp
 
   do ib=1,nbeams  ![2025-12-16] fixing an issue related to kfrsou
     if( kfrsou(ib) == 0 )then
@@ -127,10 +125,8 @@ subroutine frinitz( &
            !copy the species value from the previous beam "ib-1"
            !to the present:
           kfrsou(ib)=kfrsou(ib-1) ![2025-12-16]
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*) 'frinitz/WARNING: for beam ib=',ib, &
+          if (lroot) write(*,*) 'frinitz/WARNING: for beam ib=',ib, &
             ' resetting kfrsou(ib)=',kfrsou(ib)
-!MPIINSERT_ENDIF_RANK
         endif
       endif
     endif !kfrsou(ib).eq.0
@@ -149,15 +145,11 @@ subroutine frinitz( &
       if (kk > nprim) cycle
       if (k == kfrsou(ib)) ibion(ib)=kk
       namep(kk)=kspeci(1,k)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'frinitz: k,namep(primary_ion), ib,ibion(ib)=', &
+      if (lroot) write(*,*)'frinitz: k,namep(primary_ion), ib,ibion(ib)=', &
         k,trim(namep(kk)), ib,ibion(ib)
-!MPIINSERT_ENDIF_RANK
     end do
     if(ibion(ib) <= 0)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'frinitz:ibion()=0, prob kfrsou()=0; Set to proper k'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'frinitz:ibion()=0, prob kfrsou()=0; Set to proper k'
       STOP
     endif
   enddo  !On ib
@@ -167,10 +159,10 @@ subroutine frinitz( &
 !BH081022:  Take impurities to be distinct species with atw.gt.4.
 
   if (nimp > 1) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'STOP:  NBI (Freya setup) only for nimp.le.1.'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'STOP:  NBI (Freya setup) only for nimp.le.1.'
+    endif
     STOP 'frinitz: nimp>1'
   endif
   do kk=1,nimp
@@ -207,10 +199,8 @@ subroutine frinitz( &
        trim(namep(i)) == 'HE' .or. &
        trim(namep(i)) == 'He') atw(i)=4.
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frinitz/primary_ion list: i, trim(namep(i)), atw(i)', &
+    if (lroot) write(*,*)'frinitz/primary_ion list: i, trim(namep(i)), atw(i)', &
                          i, trim(namep(i)), atw(i)
-!MPIINSERT_ENDIF_RANK
     if(atw(i) == zero) call frwrong(1)
   end do !i=1,nprim
 
@@ -277,12 +267,12 @@ subroutine frinitz( &
 3430 continue
 
   if(nimp > 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    do i=1,nimp
-      WRITE(*,*)'frinitz/impurity list: trim(namei(i)),atw(nprim+i)', &
-                             trim(namei(i)),atw(nprim+i)
-    enddo
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      do i=1,nimp
+        write(*,*)'frinitz/impurity list: trim(namei(i)),atw(nprim+i)', &
+                               trim(namei(i)),atw(nprim+i)
+      enddo
+    endif
   endif
 
   return

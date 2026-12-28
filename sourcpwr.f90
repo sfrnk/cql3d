@@ -7,7 +7,6 @@ subroutine sourcpwr(k)
   use species_m
   use surf_m
   use equil_m
-  use mpi_m
   use source_m
   use work_m
   use param_m, only: dp
@@ -53,8 +52,6 @@ subroutine sourcpwr(k)
   !Note: fions(k)=.5*fmass(k)*vnorm**2/ergtkev   [for all k]
   !so "fions" could refer to electron, too.
 
-!---CMPIINSERT_IF_RANK_EQ_0
-!---CMPIINSERT_ENDIF_RANK
 
   return
 end

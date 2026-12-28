@@ -13,6 +13,7 @@ subroutine wpelecf(kopt)
   use source_m
   use trans_m
   use work_m
+  use mpi_m
   implicit none
   integer :: kopt
   integer :: i, ik, j, k, l
@@ -100,7 +101,7 @@ subroutine wpelecf(kopt)
     zsumrho=zsumrho+0.5*dszm5(l)*(z4pirho(l-1)/psis(l-1)+ &
       z4pirho(l)  /psis(l))
     elparnw(l)=psipols(l)**2/psis(l)*(zel0cof+zsumrho)
-    write(*,*)'wpelec: l, elparnw(l)=', l,elparnw(l)
+    if (lserial) write(*,*)'wpelec: l, elparnw(l)=', l,elparnw(l)
   end do
 
   if (sbdry == "periodic") then

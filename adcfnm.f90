@@ -221,13 +221,13 @@ SUBROUTINE ADCFNM
 !
     IF(FNN(JQ) >= 0.) GO TO 40
     FNN(JQ) = 0.
-    WRITE(10,900) JQ , IVALNC , IVALNC
+    write(10,900) JQ , IVALNC , IVALNC
 900 FORMAT(1X,26H***** NEGATIVE F VALUE AT ,3I4,6H *****)
 40  DO JN = 1 , 5
       DO JM = 1 , 10
         IF(FNM(JQ,JN,JM) >= 0.) cycle
         FNM(JQ,JN,JM) = 0.
-        WRITE(10,900) JQ , JN , JM
+        write(10,900) JQ , JN , JM
       end do
     end do
 !

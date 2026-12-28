@@ -13,7 +13,7 @@ subroutine urfb0
   use work_m
   implicit none
   integer :: i, i1, i2, ii, ij, im1, indx, ip1, iray, is, j, jm1, jmax, jmin, jp1, k, &
-    krf, ll, locatn, lrloc, mpikrf, mpisz, mpisz3, mpitag
+    krf, ll, locatn, lrloc
   real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
     arg_bssl, b_loc, bray, coss0, del_pwr, delb, delbw, delcc, dele0, delf0, div, &
     dnpar, fact_c, fact_e, fact_f, fm, o65535, qmc, qmca, r_loc, rray, rrr, scal_urf, &
@@ -31,15 +31,10 @@ subroutine urfb0
 !                 Modification, to facilitate MPI parallelization.
 !c..................................................................
 
-  real(dp), allocatable :: urfbwk(:)  ! local working array, for MPI
 
   complex(dp) :: cwz,cwxyp,cwxym,cei
   cei=(0.,1.)
 
-  if (.NOT. ALLOCATED(urfbwk)) then
-    allocate( urfbwk(iyjx*lrz*4) )  ! used for MPI send/recv
-    urfbwk=zero !call bcast(urfbwk,zero,iyjx*lrz*4)
-  endif
 
 !..................................................................
 !     Zero out the coefficients: all flux surfaces
@@ -68,8 +63,7 @@ subroutine urfb0
 !     Loop over excitation modes.
 !..................................................................
   do krf=1,mrfn
-!MPIINSERT_MPIWORKER_KRF
-!MPIINSERT_IF_RANK_EQ_MPIWORKER
+    if (mpi_worker(krf) /= mpirank) cycle
 
 !       k is general species to which this krf mode is to be applied:
     k=nrfspecies(krfn(krf))
@@ -309,14 +303,13 @@ subroutine urfb0
 
     end do ! iray=1,nray(krf)
 
-!MPIINSERT_ENDIF_RANK
-!MPIINSERT_RECV_URFB0
-!MPIINSERT_SEND_URFB0
-
   end do                  !End loop on krf=1:mrfn
 
-!MPIINSERT_BARRIER
-!MPIINSERT_BCAST_URFB0
+!     Every rank gets the results of the others
+  do krf=1,mrfn
+    call mpi_share_r(urfb(1,1,1,krf),iy*jx*lrz,mpi_worker(krf))
+    call mpi_share_r(urfc(1,1,1,krf),iy*jx*lrz,mpi_worker(krf))
+  enddo
 
 
   ! Renormalize urf* coeffs.
@@ -365,20 +358,13 @@ subroutine urfb0
           !..................................................................
         end do    ! i
       enddo          ! j
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
     enddo             ! ll=1,lrz
   enddo             ! krf=1,mrfn
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*) &
+  if (lroot) write(*,*) &
     'urfb0/AFTER renorm: sum(urfb)=', n,sum(urfb)
-!MPIINSERT_ENDIF_RANK
 
 
-!MG added 11/13/2017
-  if(allocated(urfbwk)) deallocate(urfbwk)
-!MG end added 11/13/2017
 
   return
 end

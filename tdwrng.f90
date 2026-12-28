@@ -14,31 +14,31 @@ subroutine tdwrng(kerr)
 !...
 
 ! print error messages - on mpirank.eq.0 only
-!MPIINSERT_IF_RANK_EQ_0
-  if (kerr == 1) then
-    WRITE(*,10010)
-  elseif (kerr == 2) then
-    WRITE(*,10020)
-  elseif (kerr == 3) then
-    WRITE(*,10030)
-  elseif (kerr == 4) then
-    WRITE(*,10040)
-  elseif (kerr == 5) then
-    WRITE(*,10050)
-  elseif (kerr == 6) then
-    WRITE(*,10060)
-  elseif (kerr == 7) then
-    WRITE(*,10070)
-  elseif (kerr == 8) then
-    WRITE(*,10080)
-  elseif (kerr == 9) then
-    WRITE(*,10090)
-  elseif (kerr == 10) then
-    WRITE(*,10100)
-  else
-    WRITE(*,10990)
+  if (lroot) then
+    if (kerr == 1) then
+      write(*,10010)
+    elseif (kerr == 2) then
+      write(*,10020)
+    elseif (kerr == 3) then
+      write(*,10030)
+    elseif (kerr == 4) then
+      write(*,10040)
+    elseif (kerr == 5) then
+      write(*,10050)
+    elseif (kerr == 6) then
+      write(*,10060)
+    elseif (kerr == 7) then
+      write(*,10070)
+    elseif (kerr == 8) then
+      write(*,10080)
+    elseif (kerr == 9) then
+      write(*,10090)
+    elseif (kerr == 10) then
+      write(*,10100)
+    else
+      write(*,10990)
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
   stop  ! stop at all MPI cores
 

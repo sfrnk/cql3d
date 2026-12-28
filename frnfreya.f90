@@ -116,9 +116,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   enddo  !On ib
 1 continue
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'frnfreya: kbs=',kbs
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'frnfreya: kbs=',kbs
 
 !..................................................................
 !     BH171014:
@@ -137,22 +135,22 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !..................................................................
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frnfreya:mi,mj,codeid', mi,mj,codeid
-    WRITE(*,*)'frnfreya:rin,rmax', rin,rmax
-    WRITE(*,*)'frnfreya:zax,zmin,zmax',zax,zmin,zmax
-    WRITE(*,*)'frnfreya/bef.freya: kbsp,ibstart=',kbsp,ibstart
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'frnfreya:mi,mj,codeid', mi,mj,codeid
+      write(*,*)'frnfreya:rin,rmax', rin,rmax
+      write(*,*)'frnfreya:zax,zmin,zmax',zax,zmin,zmax
+      write(*,*)'frnfreya/bef.freya: kbsp,ibstart=',kbsp,ibstart
+    endif
 
     call tmr_start(kt_freya)
     call freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax,kbsp,ibstart)
     call tmr_stop(kt_freya)
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) 'frnfreya: ------> Done calling freya. k=',k
-    if (ipts == 0) &
-           WRITE(*,*)'frnfreya: WARNING, ipts=0, NB missed plasma?'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*) 'frnfreya: ------> Done calling freya. k=',k
+      if (ipts == 0) &
+             write(*,*)'frnfreya: WARNING, ipts=0, NB missed plasma?'
+    endif
 
 !..................................................................
 !     Compute the total number of particles/sec actually deposited in
@@ -187,9 +185,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
     call freyasou(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
       bmsprd,multiply,multiplyn,ibstart)
     call tmr_stop(kt_freyasou)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) 'frnfreya: Done freyasou. k=',k
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*) 'frnfreya: Done freyasou. k=',k
 
 
 !..................................................................

@@ -14,6 +14,7 @@ subroutine lam(en_m,ene,stoplamda)
   use mesh_m
   use species_m
   use surf_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: mm, nn
@@ -22,7 +23,7 @@ subroutine lam(en_m,ene,stoplamda)
   real(dp) :: stopcs
   real(dp),dimension(lrzmax) :: ene
 
-  print*,lrzmax, nen_npa
+  if (lserial) print*,lrzmax, nen_npa
   do nn=1,lrzmax !flux surface
     do mm=1,nen_npa !energy
       stopcs=0.

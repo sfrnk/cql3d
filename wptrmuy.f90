@@ -10,6 +10,7 @@ subroutine wptrmuy
   use surf_m
   use cqlp_m
   use solver_m
+  use mpi_m
   implicit none
   integer :: i, iextra, ii, ilmax, ilshalf, itrap, iyhtr, iypass, l, ll, lmindy
   real(dp) :: zdmumax, zdmupas, zrat, ztfac
@@ -29,7 +30,7 @@ subroutine wptrmuy
   !YuP[2021]: Probably need to enforce iy/2 > ls-1, otherwise
   !  iypass=iyhtr-ilshalf+1 == iy/2 -ls+1 may become 0 or negative
   if (sbdry == "periodic") ilshalf=ls/2+1
-  write(*,*)'wptrmuy0 sbdry,ilshalf,ls ',sbdry,ilshalf,ls
+  if (lserial) write(*,*)'wptrmuy0 sbdry,ilshalf,ls ',sbdry,ilshalf,ls
   itrap=ilshalf-1
   if (ztfac <= 1.0) then
     do l=2,ilshalf
@@ -60,11 +61,11 @@ subroutine wptrmuy
       zyfix(l)=2.*zmidth0(l)-zyfix(l+1)
     end do
 !     check mesh
-    write(6,'(/," y mesh in trap region at s=1:",/,(1p10e13.4))') &
+    if (lserial) write(6,'(/," y mesh in trap region at s=1:",/,(1p10e13.4))') &
       (zyfix(l),l=1,ilshalf-1)
-    write(6,'(/," (y(i)+y(i+1))/2 at s=1:",/,(1p10e13.4))') &
+    if (lserial) write(6,'(/," (y(i)+y(i+1))/2 at s=1:",/,(1p10e13.4))') &
       (0.5*(zyfix(l)+zyfix(l+1)),l=1,ilshalf-1)
-    write(6,'(/," y-mid mesh in trap region :",/,(1p10e13.4))') &
+    if (lserial) write(6,'(/," y-mid mesh in trap region :",/,(1p10e13.4))') &
       (zmidth0(l),l=1,ilshalf)
     do l=1,ilshalf-2
       if (zyfix(l+1) <= zyfix(l)) stop 'bad yfix'
@@ -79,7 +80,7 @@ subroutine wptrmuy
   if (zrat <= 1.5) then
     iypass=iyhtr-ilshalf+1
     zdmupas=zmunod(1)/dfloat(iypass)
-    write(*,*)'wptrmuy1: iyhtr,ilshalf,itrap',iyhtr,ilshalf,itrap
+    if (lserial) write(*,*)'wptrmuy1: iyhtr,ilshalf,itrap',iyhtr,ilshalf,itrap
     !40,80,79; or     75,81,80 then iypass= 75-81+1=-5
     do i=1,iypass
       mun(i)=dfloat(i-1)*zdmupas
@@ -90,12 +91,12 @@ subroutine wptrmuy
   else
     iypass=int(iyhtr*zmunod(1))
     zdmupas=zmunod(1)/dfloat(iypass)
-    write(*,*)'wptrmuy2: iypass',iypass
+    if (lserial) write(*,*)'wptrmuy2: iypass',iypass
     do i=1,iypass+1
       mun(i)=dfloat(i-1)*zdmupas
     end do
     iextra=iyhtr-iypass-itrap
-    write(*,*)'wptrmuy3: iextra',iextra
+    if (lserial) write(*,*)'wptrmuy3: iextra',iextra
     do ii=1,iextra
       zdmumax=0.0
       do ll=1,itrap-1
@@ -111,7 +112,7 @@ subroutine wptrmuy
       itrap=itrap+1
     end do
 !
-    write(*,*)'wptrmuy4: itrap',itrap
+    if (lserial) write(*,*)'wptrmuy4: itrap',itrap
     do l=2,itrap
       mun(iypass+l)=zmunod(l)
     end do

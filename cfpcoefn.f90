@@ -987,7 +987,7 @@ subroutine cfp_integrals_maxw
       if(kionm(1) /= 0)then
         kion1=kionm(1)
       else
-        WRITE(*,*)'cfp_integrals_maxw: kionm(1)=0; choose other.'
+        write(*,*)'cfp_integrals_maxw: kionm(1)=0; choose other.'
         stop 'cfp_integrals_maxw'
       endif
       temp_min_kbm=MINVAL(temp(kion1,:)) !min value of T, for kion1

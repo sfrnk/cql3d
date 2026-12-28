@@ -5,6 +5,7 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
   use surf_m
   use equil_m
   use solver_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: klpar, klrad, klindxr, klmesh
@@ -86,7 +87,7 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
 
   inxgau=(ipoints-1)*ngauss
   if (mdxgau < max(inxgau,iigstrt+inxgau-1)) then
-    print *,' mdxgau= ',mdxgau,' too small for ',ipoints-1,'*' &
+    if (lserial) print *,' mdxgau= ',mdxgau,' too small for ',ipoints-1,'*' &
       ,ngauss,' Gaussian points'
     stop 'tdinlegw'
   endif

@@ -53,10 +53,10 @@ subroutine crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam,zne, &
 !
 !... initializations
 !
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'crsecs might have a bug... Use iexcit=5' !YuP[2022-12]
-  !It could be ok if only one beam is used. See "BUG?" below.
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)'crsecs might have a bug... Use iexcit=5' !YuP[2022-12]
+    !It could be ok if only one beam is used. See "BUG?" below.
+  endif
 
   if (ibstart == 1) then
     do ib=1,kb
@@ -521,6 +521,7 @@ end
 !
 !
 subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
+  use mpi_m
 !YuP[2021-01-12] Commented lines related to output dfdx,dfdy.
 ! All calls to this subroutine do not need such output.
   use param_m, only: dp
@@ -573,10 +574,10 @@ subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
   a2=(x(2)-x(1))*(x(2)-x(3))*(x(2)-x(4))
   a3=(x(3)-x(1))*(x(3)-x(2))*(x(3)-x(4))
   a4=(x(4)-x(1))*(x(4)-x(2))*(x(4)-x(3))
-  if(a1 == 0.d0)write(*,*)'pfit: a1=0'
-  if(a2 == 0.d0)write(*,*)'pfit: a2=0'
-  if(a3 == 0.d0)write(*,*)'pfit: a3=0'
-  if(a4 == 0.d0)write(*,*)'pfit: a4=0'
+  if(lserial .and. a1 == 0.d0)write(*,*)'pfit: a1=0'
+  if(lserial .and. a2 == 0.d0)write(*,*)'pfit: a2=0'
+  if(lserial .and. a3 == 0.d0)write(*,*)'pfit: a3=0'
+  if(lserial .and. a4 == 0.d0)write(*,*)'pfit: a4=0'
   cx(1)=(xv-x(2))*(xv-x(3))*(xv-x(4))/a1
   cx(2)=(xv-x(1))*(xv-x(3))*(xv-x(4))/a2
   cx(3)=(xv-x(1))*(xv-x(2))*(xv-x(4))/a3
@@ -588,10 +589,10 @@ subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
   b2=(y(2)-y(1))*(y(2)-y(3))*(y(2)-y(4))
   b3=(y(3)-y(1))*(y(3)-y(2))*(y(3)-y(4))
   b4=(y(4)-y(1))*(y(4)-y(2))*(y(4)-y(3))
-  if(b1 == 0.d0)write(*,*)'pfit: b1=0'
-  if(b2 == 0.d0)write(*,*)'pfit: b2=0'
-  if(b3 == 0.d0)write(*,*)'pfit: b3=0'
-  if(b4 == 0.d0)write(*,*)'pfit: b4=0'
+  if(lserial .and. b1 == 0.d0)write(*,*)'pfit: b1=0'
+  if(lserial .and. b2 == 0.d0)write(*,*)'pfit: b2=0'
+  if(lserial .and. b3 == 0.d0)write(*,*)'pfit: b3=0'
+  if(lserial .and. b4 == 0.d0)write(*,*)'pfit: b4=0'
   cy(1)=(yv-y(2))*(yv-y(3))*(yv-y(4))/b1
   cy(2)=(yv-y(1))*(yv-y(3))*(yv-y(4))/b2
   cy(3)=(yv-y(1))*(yv-y(2))*(yv-y(4))/b3
@@ -827,6 +828,7 @@ end
 subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
   ,pertf,trans,iprint &
   ,c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor)
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: imin, imax, ifail, maxit, iprint, mfm1
@@ -916,8 +918,8 @@ subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
   icall = icall + 1
   iter = 0
   test = 1.0e6
-  if(iprint /= 0) write(6,800) icall
-  if(iprint /= 0) write(6,801) iter,xa
+  if(lserial .and. iprint /= 0) write(6,800) icall
+  if(lserial .and. iprint /= 0) write(6,801) iter,xa
 800 format(/' debug print for call',i4,' to scalit'/ &
     ,' x value at end of each iteration printed below',/)
 801 format(' cycle',i3,3x,e15.8)
@@ -973,7 +975,7 @@ subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
 !*    ** first extrapolate previous xa and dxa to get a value for xb.
   dxb = fc*dxa
   xb = xa + dxb
-  if(iprint /= 0) write(6,801) iter,xb
+  if(lserial .and. iprint /= 0) write(6,801) iter,xb
 !
 !*    ** check limits of xb
   call chek(xb,xmin,xmax,imin,imax,ick)
@@ -1217,7 +1219,7 @@ subroutine timtor(rin, rmax, x0, y0, z0, vx0, vy0, vz0, &
   if(isol == 0) return
 
   if(isol > 6)then
-    WRITE(*,*)'subr.timtor: isol>6  BUG?'
+    write(*,*)'subr.timtor: isol>6  BUG?'
     STOP
   endif
 !
@@ -1397,6 +1399,7 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
                    vbeam,z,zangrot,zax,zmin,zmax,izone, &
                    pzone,rzone,rpos,xpos,ypos,zpos,tenter, &
                    smax,texit)
+  use mpi_m
 !
   use param_m, only: dp
   implicit none
@@ -1489,7 +1492,7 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
 !
   call timtor(rin,rmax,x0,y0,z0,vx0,vy0,vz0,zmin,zmax,tenter,texit)
   if(tenter <= -1.0d10)then !just a printout
-    write(*,'(a,1pe11.3,a,1p2e11.3)') 'after timtor: tenter=', &
+    if (lserial) write(*,'(a,1pe11.3,a,1p2e11.3)') 'after timtor: tenter=', &
              tenter,' x0,vx0= ',x0,vx0
   endif !printout
   if (tenter <= -1.0d10)  go to 140 !izone=mfm1+1, exit
@@ -1800,6 +1803,7 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
 ! ----------------------------------------------------------------------
 !
   use param_m
+  use mpi_m
   implicit none
   integer :: iexcit, nebin, nimp, ibstart
   real(dp) :: debin, dtemax, dnemax, dzemax
@@ -1831,7 +1835,7 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
 !    0 for Freeman-Jones
 ! ----------------------------------------------------------------------
   if (iexcit <= 0) then
-    write(*,*) 'Calling Freeman-Jones routine...'
+    if (lserial) write(*,*) 'Calling Freeman-Jones routine...'
     call crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam, &
                 zne,zni,zte,zzi,dtemax,dnemax,dzemax, &
                 sgvxne,sgxn,sgxnmi,ibstart)
@@ -2275,7 +2279,7 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
       !YuP[2023-07-11] In other parts of zfreya, the usage is
       !sgxn(1:4,1:kz,1:kbe,1:ksge), where kbe=kb*ke,ksge=20
       if(ibin > ksge) then
-        WRITE(*,*)'subr.getsgxn(a): ibin,ksge=',ibin,ksge
+        write(*,*)'subr.getsgxn(a): ibin,ksge=',ibin,ksge
         STOP 'subr.getsgxn ibin>ksge, Increase ksge' !YuP[2023-07-11]added
       endif
       sgxnloc(4) = sgxn(4, iz(i), ind, ibin) !YuP[2023-07-11]
@@ -2286,7 +2290,7 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
     imax       = MAX0 (ibin, imax )
     ibin       = MIN0 (ibin, nbins)
     if(ibin > ksge) then
-      WRITE(*,*)'subr.getsgxn(b): ibin,ksge=',ibin,ksge
+      write(*,*)'subr.getsgxn(b): ibin,ksge=',ibin,ksge
       STOP 'subr.getsgxn ibin>ksge, Increase ksge' !YuP[2023-07-11]added
     endif
     !YuP[2023-07-11] In other parts of zfreya, the usage is
@@ -2550,7 +2554,7 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
                 ebfac,ibion,vbeam,zne,zni,zte,zzi, &
                 debin,sgxn,sgxnmi,atw_beam,ibstart)
   do j=1,3
-    write(*,'(a,4f8.5)')' adassgxn/aft.nbsgold: sgxn(1:4,1,ie)=', &
+    if (lserial) write(*,'(a,4f8.5)')' adassgxn/aft.nbsgold: sgxn(1:4,1,ie)=', &
          sgxn(1:4,1,j,1) !Note: sgxn(4,*) is recomputed by adasqh6().
   enddo
 !
@@ -2618,17 +2622,17 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
 !  k - beam&energy index = ke*(ib-1) + ie
 !  l - related to nebin.ne.0 (normally nebin=0, then l=1 only)
 
-!MPIINSERT_IF_RANK_EQ_0
-    !Just a printout of Impact and CX rates, for each ib and ie
-    do ib= ibstart,mb
-      do ie= 1,ke
-        ind= ke*(ib-1) + ie
-        WRITE(*,'(a,2i2,3f8.5)') &
-          ' adassgxn/aft.adasqh6: ib,ie,sgxn(1:3,ir=1,ind,1)=', &
-                                ib,ie,sgxn(1:3,1,ind,1)
-      enddo !ie
-    enddo !ib
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      !Just a printout of Impact and CX rates, for each ib and ie
+      do ib= ibstart,mb
+        do ie= 1,ke
+          ind= ke*(ib-1) + ie
+          write(*,'(a,2i2,3f8.5)') &
+            ' adassgxn/aft.adasqh6: ib,ie,sgxn(1:3,ir=1,ind,1)=', &
+                                  ib,ie,sgxn(1:3,1,ind,1)
+        enddo !ie
+      enddo !ib
+    endif
 !
   else !nebin>0
 !
@@ -2909,31 +2913,31 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
     cn=0.d0 !YuP[2022-12] added initialization.
     dn=0.d0 !YuP[2022-12] added initialization.
 
-!MPIINSERT_IF_RANK_EQ_0
-    write (ncrt, 1100)
-    write (nout, 1100)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write (ncrt, 1100)
+      write (nout, 1100)
+    endif
 !
     ecol8 = ecol !saved
 !
     nunadas=10001 !YuP/added: any number (except 6) within integer*4 range
 
     do isp=1,nsp
-      print *,'file =',code_xsct(1:nchars_12)//dsn(isp,bmz) !jmp.den
+      if (lserial) print *,'file =',code_xsct(1:nchars_12)//dsn(isp,bmz) !jmp.den
       open (unit = nunadas, &
          file = code_xsct(1:nchars_12)//dsn(isp,bmz),status='OLD', &
          action='read',iostat=ierror)
-      write(*,*)' isp=',isp,' ierror=',ierror, ' nunadas=',nunadas
+      if (lserial) write(*,*)' isp=',isp,' ierror=',ierror, ' nunadas=',nunadas
       if (ierror /= 0) then
-        print *,'file = ','/usr/local/adas_dir/'//dsn(isp,bmz) !jmp.den
+        if (lserial) print *,'file = ','/usr/local/adas_dir/'//dsn(isp,bmz) !jmp.den
         open (unit = nunadas, &
           file='/usr/local/adas_dir/'//dsn(isp,bmz),status='OLD', &
           action='read',iostat=ierror)
         if (ierror /= 0) then
-          WRITE(*,*)
-          WRITE(*,*) 'Error finding adas_dir: It is neither in'
-          WRITE(*,*) 'the execution directory, or in /usr/local .'
-          WRITE(*,*) 'Refer to zfreya.f for more information'
+          write(*,*)
+          write(*,*) 'Error finding adas_dir: It is neither in'
+          write(*,*) 'the execution directory, or in /usr/local .'
+          write(*,*) 'Refer to zfreya.f for more information'
           stop
         endif
       endif
@@ -2956,19 +2960,19 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
       call giveupus_cql3d(nunadas)
       close (nunadas)
 !
-      write(*,*)'  ADASQH6: neb(isp)=  ',neb(isp) !should not exceed maxe
-      write(*,*)'  ADASQH6: ndens(isp)=',ndens(isp) !should not exceed maxn
-      write(*,*)'  ADASQH6: ntemp(isp)=',ntemp(isp) !should not exceed maxt
+      if (lserial) write(*,*)'  ADASQH6: neb(isp)=  ',neb(isp) !should not exceed maxe
+      if (lserial) write(*,*)'  ADASQH6: ndens(isp)=',ndens(isp) !should not exceed maxn
+      if (lserial) write(*,*)'  ADASQH6: ntemp(isp)=',ntemp(isp) !should not exceed maxt
       if(neb(isp) > maxe)then !YuP[2022-12]added this check:
-        WRITE(*,*)'  ADASQH6: neb(isp)>maxe   Increase maxe'
+        write(*,*)'  ADASQH6: neb(isp)>maxe   Increase maxe'
         STOP
       endif
       if(ndens(isp) > maxn)then !YuP[2022-12]added this check:
-        WRITE(*,*)'  ADASQH6: ndens(isp)>maxn   Increase maxn'
+        write(*,*)'  ADASQH6: ndens(isp)>maxn   Increase maxn'
         STOP
       endif
       if(ntemp(isp) > maxt)then !YuP[2022-12]added this check:
-        WRITE(*,*)'  ADASQH6: ntemp(isp)>maxt   Increase maxt'
+        write(*,*)'  ADASQH6: ntemp(isp)>maxt   Increase maxt'
         STOP
       endif
 
@@ -2986,7 +2990,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
         ![ b,c,d spline coeffs for energy grid eb(1:neb),
         !  saved for each species 'isp' and each k-grid point ]
         if (ifail /= 0) then
-          write (6, '(a)')  ' spline error #1 in ADASQH6'
+          if (lserial) write (6, '(a)')  ' spline error #1 in ADASQH6'
           ierr = 1
           return
         endif
@@ -2999,7 +3003,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
         ![ b,c,d spline coeffs for T-grid temp(1:ntemp),
         !  saved for each species 'isp' ]
       if (ifail /= 0) then
-        write (6, '(a)')  ' spline error #2 in ADASQH6'
+        if (lserial) write (6, '(a)')  ' spline error #2 in ADASQH6'
         ierr = 1
         return
       endif
@@ -3027,7 +3031,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
         ![ b,c,d spline coeffs for density-grid dens(1:ndens),
         !  saved for each species 'isp' and each energy point 'i']
         if (ifail /= 0) then
-          write (6, '(a)')  ' spline error #3 in ADASQH6'
+          if (lserial) write (6, '(a)')  ' spline error #3 in ADASQH6'
           ierr = 1
           return
         endif
@@ -3049,7 +3053,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
 !  redo density splines only if beam energy has changed by more than 1%
 !
     if (ABS (ecol8-ecol) / ecol8 > 0.01) then
-      write(*,*)'  ADASQH6: Recalc. density spline coeffs bn,cn,dn'
+      if (lserial) write(*,*)'  ADASQH6: Recalc. density spline coeffs bn,cn,dn'
       do isp=1,nsp
         ecol8 = ecol
         do i=1,nebeam
@@ -3061,7 +3065,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
           call spline_12 (ndens(isp),dens(1,isp),svintn(1,isp,i), &
                        bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
           if (ifail /= 0) then
-            write (6, '(a)')  ' spline error #4 in ADASQH6'
+            if (lserial) write (6, '(a)')  ' spline error #4 in ADASQH6'
             ierr = 1
             return
           endif
@@ -3417,6 +3421,7 @@ end
 !
 !
 subroutine STOP (message, status)
+  use mpi_m
 !
 ! --- print specified message and then exit with the specified status --
 !
@@ -3426,10 +3431,10 @@ subroutine STOP (message, status)
   character(*) :: message
 !
   if (status == 0) then
-    write (*, '(/ '' STOP in '', a /)') &
+    if (lserial) write (*, '(/ '' STOP in '', a /)') &
       message
   else
-    write (*, '(/ '' STOP in '', a / '' EXIT status is'', i4 /)') &
+    if (lserial) write (*, '(/ '' STOP in '', a / '' EXIT status is'', i4 /)') &
       message, status
   end if
   call EXIT (status)
@@ -3438,6 +3443,7 @@ end
 !======================================================================
 
 real(dp) function seval (n, u, x, y, b, c, d)
+  use mpi_m
 !YuP: Only used by subr. adasqh6().
 !Should be called after spline_12(),
 !to get the b, c, d coeffs.
@@ -3514,7 +3520,7 @@ real(dp) function seval (n, u, x, y, b, c, d)
       seval=y(1) !It means: if u is to the left of lower boundary,
       return      ! use data from {x(1),y(1)} point in ADAS table.
     else
-      write(*,100)u,x(1),x(n)
+      if (lserial) write(*,100)u,x(1),x(n)
       write(nout,100)u,x(1),x(n)
       write(nout,*)'subroutine SEVAL: Bad Interpolation'
       STOP
@@ -3524,7 +3530,7 @@ real(dp) function seval (n, u, x, y, b, c, d)
       seval=y(n)
       return
     else
-      write(*,100)u,x(1),x(n)
+      if (lserial) write(*,100)u,x(1),x(n)
       write(nout,100)u,x(1),x(n)
       write(nout,*)'subroutine SEVAL: Bad Interpolation'
       STOP

@@ -34,7 +34,7 @@ subroutine ainplt
 !     text(1:4) is character*8, from comm.h
 
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return
@@ -47,11 +47,11 @@ subroutine ainplt
 !     ctime is a unix library function which
 !     returns the time as a character*24 variable.
 !     Doesn't work with pathscale compiler.
-  WRITE(*,*)
-  WRITE(*,*)'ainplt:  If special_calls.eq."enabled" (default nml)'
-  WRITE(*,*)'ainplt:    then code will bomb with compilers not'
-  WRITE(*,*)'ainplt:    implementing SYSTEM call'
-  WRITE(*,*)
+  write(*,*)
+  write(*,*)'ainplt:  If special_calls.eq."enabled" (default nml)'
+  write(*,*)'ainplt:    then code will bomb with compilers not'
+  write(*,*)'ainplt:    implementing SYSTEM call'
+  write(*,*)
   call GET_DATE_TIME (text24)
 
   CALL PGPAGE
@@ -110,24 +110,24 @@ subroutine ainplt
 
   endif                     ! on special_calls
 
-  WRITE(*,*) ' '
-  WRITE(*,2006) text24
-  WRITE(*,*) ' '
+  write(*,*) ' '
+  write(*,2006) text24
+  write(*,*) ' '
 !     write MACHINE:
-  WRITE(*,2007)
+  write(*,2007)
   lenmac=len_trim(line)
   do i=1,(lenmac/60+1)
-    WRITE(*,102)line(1+(i-1)*60:i*60)
+    write(*,102)line(1+(i-1)*60:i*60)
   enddo
 !     write PWD:
-  WRITE(*,2008)
+  write(*,2008)
   lenpwd=len_trim(text256)
   do i=1,(lenpwd/60+1)
-    WRITE(*,102)text256(1+(i-1)*60:i*60)
+    write(*,102)text256(1+(i-1)*60:i*60)
   enddo
 
-  WRITE(*,2009) version
-  WRITE(*,*) ' '
+  write(*,2009) version
+  write(*,*) ' '
 100 format(a100)
 101 format(a256)
 102 format(a60)
@@ -161,7 +161,7 @@ subroutine ainplt
   RILIN=RILIN+2.
   CALL PGMTXT('T',-RILIN,r40,r40,line)
 
-  WRITE(*,*) line
+  write(*,*) line
 !
   CALL PGPAGE
 

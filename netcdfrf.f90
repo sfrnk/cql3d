@@ -100,14 +100,14 @@ subroutine netcdfrf(kopt,krf)
 
   data start/1,1,1,1/, start1/1,1,1,1/
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! This subroutine is only called from MPI rank=0.
 
   cei=(0.,1.)
 
 
 
-  WRITE(*,'(a,4i6)')'Begin netcdfrf, n,kopt,krf,irfn(krf):', &
+  write(*,'(a,4i6)')'Begin netcdfrf, n,kopt,krf,irfn(krf):', &
                                      n,kopt,krf,irfn(krf)
 
   if(n == 0) call ibcast(numrec,1,SIZE(numrec)) ! counter for data recording
@@ -119,10 +119,10 @@ subroutine netcdfrf(kopt,krf)
       (irffile(krf) /= "combine2"))  then         !To line 1076
 
   !---- Form file name for each krf:
-    WRITE(krf_index(1:3),'(3I1)') 0,0,0
-    IF(                 krf <= 9  ) WRITE(krf_index(3:3),'(I1)') krf
-    IF(krf >= 10  .AND. krf <= 99 ) WRITE(krf_index(2:3),'(I2)') krf
-    IF(krf >= 100 .AND. krf <= 999) WRITE(krf_index(1:3),'(I3)') krf
+    write(krf_index(1:3),'(3I1)') 0,0,0
+    IF(                 krf <= 9  ) write(krf_index(3:3),'(I1)') krf
+    IF(krf >= 10  .AND. krf <= 99 ) write(krf_index(2:3),'(I2)') krf
+    IF(krf >= 100 .AND. krf <= 999) write(krf_index(1:3),'(I3)') krf
     if(krf >= 1000) stop "Not setup for krf>999"
     t_= mnemonic(1:length_char(mnemonic))//'_krf'//krf_index//'.nc'
     !---- These files are created-then-closed at n=0,
@@ -133,7 +133,7 @@ subroutine netcdfrf(kopt,krf)
 !     Only set up for cqlpmod.ne."enabled",ngen=1, for the time being.
 !-----------------------------------------------------------------------
     if (cqlpmod == "enabled" ) then  !-YuP: removed  .or. ngen.ne.1   ???
-      WRITE(*,*) 'WARNING: netcdfrf subroutine not implemented'
+      write(*,*) 'WARNING: netcdfrf subroutine not implemented'
       return
     endif
 
@@ -208,7 +208,7 @@ subroutine netcdfrf(kopt,krf)
     !NF_CLOBBER means overwrite old file
       istatus = NF_CREATE(t_, NF_CLOBBER, ncid) !-YuP: NetCDF-f77
       call check_err(istatus)
-      WRITE(*,*)' netcdfrf 1.After NF_CREATE istatus=',istatus
+      write(*,*)' netcdfrf 1.After NF_CREATE istatus=',istatus
 
 !.......................................................................
 !l    1.1.2 define dimensions
@@ -228,7 +228,7 @@ subroutine netcdfrf(kopt,krf)
 !     unlimited dimension for time, dimension name= 'time'
       istatus= NF_DEF_DIM(ncid, 'time',NF_UNLIMITED,tdim) !-YuP: NetCDF-f77
       call check_err(istatus)
-      WRITE(*,*)' netcdfrf 2.After NF_DEF_DIM/time istatus=',istatus
+      write(*,*)' netcdfrf 2.After NF_DEF_DIM/time istatus=',istatus
 
 !     define vector of dimensions [for urfb(1:iy,1:jx,1:lrz,irfn(krf))], unlimited last
       dims(1)=ydim
@@ -558,7 +558,7 @@ subroutine netcdfrf(kopt,krf)
              'code units:  cgs/vnorm**4',istatus)
       endif
       call check_err(istatus)
-      WRITE(*,*)' netcdfrf 3.After NF_DEF_DIM/urfb istatus=',istatus
+      write(*,*)' netcdfrf 3.After NF_DEF_DIM/urfb istatus=',istatus
 
 
 !.......................................................................
@@ -567,7 +567,7 @@ subroutine netcdfrf(kopt,krf)
 
       istatus= NF_ENDDEF(ncid) !-YuP: NetCDF-f77
       call check_err(istatus)
-      WRITE(*,*)' netcdfrf 4.After NF_ENDDEF istatus=',istatus
+      write(*,*)' netcdfrf 4.After NF_ENDDEF istatus=',istatus
 
 !.......................................................................
 
@@ -725,7 +725,7 @@ subroutine netcdfrf(kopt,krf)
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
             if (iray == 1) then
-              WRITE(*,*)'netcdfrf:eqsource,bsign,sbsign,bsign1(krf) = ', &
+              write(*,*)'netcdfrf:eqsource,bsign,sbsign,bsign1(krf) = ', &
                                   eqsource,bsign,sbsign,bsign1(krf)
             endif
             !YuP: Careful! bsign1() was not duplicated into each mode,
@@ -978,7 +978,7 @@ subroutine netcdfrf(kopt,krf)
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
             if (iray == 1) then
-              WRITE(*,*)'netcdfrf:eqsource,bsign,sbsign,bsign1(krf) = ', &
+              write(*,*)'netcdfrf:eqsource,bsign,sbsign,bsign1(krf) = ', &
                                   eqsource,bsign,sbsign,bsign1(krf)
             endif
             !YuP: Careful! bsign1() was not duplicated into each mode,
@@ -986,7 +986,7 @@ subroutine netcdfrf(kopt,krf)
             do is=1,nrayelt(iray,irfn(krf))
               sbtot(is,iray,irfn(krf))=bsign1(krf)*sbtot(is,iray,irfn(krf))
               if (sbtot(is,iray,krf) < 0.) &
-                 WRITE(*,*)'urfread: Sign Problem with sbtot:is,iray=', &
+                 write(*,*)'urfread: Sign Problem with sbtot:is,iray=', &
                  is,iray
               wnpar(is,iray,irfn(krf))=sbsign*wnpar(is,iray,irfn(krf))
               cwexde(is,iray,irfn(krf))=sbsign*cwexde(is,iray,irfn(krf))
@@ -1045,7 +1045,7 @@ subroutine netcdfrf(kopt,krf)
 
     istatus = NF_OPEN(rffile(krf), 0, ncid) !-YuP: NetCDF-f77
     if (istatus /= NF_NOERR) then         !-YuP: NetCDF-f77
-      WRITE(*,*)'   ***   Problem opening rf .nc data file   ***'
+      write(*,*)'   ***   Problem opening rf .nc data file   ***'
       Stop
     endif                                   !-YuP: NetCDF-f77
 
@@ -1098,7 +1098,7 @@ subroutine netcdfrf(kopt,krf)
 !     modes, may be read.
     if (nray(krf) > nrayn) then
       nr=nrayn
-      WRITE(*,200) nray(krf),nr
+      write(*,200) nray(krf),nr
       nray(krf)=nrayn
     endif
 200 format("Ray tracing code provides more rays than CQL parameter",/, &
@@ -1119,9 +1119,9 @@ subroutine netcdfrf(kopt,krf)
 
 
     if (nrays > nrayn .or. neltmax > nrayelts) then
-      WRITE(*,*)'netcdfrf:  nrays,neltmax= ', nrays,neltmax
-      WRITE(*,*)'netcdfrf:  Need to be .le. nrayn,nrayelts'
-      WRITE(*,*)'netcdfrf:  nrayn,nrayelts= ',nrayn,nrayelts
+      write(*,*)'netcdfrf:  nrays,neltmax= ', nrays,neltmax
+      write(*,*)'netcdfrf:  Need to be .le. nrayn,nrayelts'
+      write(*,*)'netcdfrf:  nrayn,nrayelts= ',nrayn,nrayelts
       STOP
     endif
 
@@ -1170,12 +1170,12 @@ subroutine netcdfrf(kopt,krf)
 !     Trap around the difficulty, if there is no sdpwr variable.
     istatus= NF_INQ_VARID(ncid,'sdpwr',vid)
     if (istatus /= 0) then
-      WRITE(*,*)
-      WRITE(*,*)'***************************************************'
-      WRITE(*,*)'netcdfrf: sdpwr istatus =',istatus
-      WRITE(*,*)'sdpwr variable not found, but not needed from toray'
-      WRITE(*,*)'***************************************************'
-      WRITE(*,*)
+      write(*,*)
+      write(*,*)'***************************************************'
+      write(*,*)'netcdfrf: sdpwr istatus =',istatus
+      write(*,*)'sdpwr variable not found, but not needed from toray'
+      write(*,*)'***************************************************'
+      write(*,*)
     else
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(sdpwr(1,1,krf),1,nrayelts,1,nrayn, &
@@ -1189,14 +1189,14 @@ subroutine netcdfrf(kopt,krf)
 !     power pattern equal to 1.7 degrees.
     istatus= NF_INQ_VARID(ncid,'wdnpar',vid)
     if (istatus /= 0) then
-      WRITE(*,*)
-      WRITE(*,*)'***************************************************'
-      WRITE(*,*)'netcdfrf: wdnpar istatus =',istatus
-      WRITE(*,*)'wdnpar variable not found, set equal to standard'
-      WRITE(*,*)'DIII-D value 0.006297 for half-width at half-power'
-      WRITE(*,*)'equal to 1.7 degrees.'
-      WRITE(*,*)'***************************************************'
-      WRITE(*,*)
+      write(*,*)
+      write(*,*)'***************************************************'
+      write(*,*)'netcdfrf: wdnpar istatus =',istatus
+      write(*,*)'wdnpar variable not found, set equal to standard'
+      write(*,*)'DIII-D value 0.006297 for half-width at half-power'
+      write(*,*)'equal to 1.7 degrees.'
+      write(*,*)'***************************************************'
+      write(*,*)
       do j=1,nray(krf)
         do i=1,neltmax ! depends on krf
           wdnpar(i,j,krf)=0.006297
@@ -1288,13 +1288,13 @@ subroutine netcdfrf(kopt,krf)
           sbsign=sign(one,bsign)
           if (iray == 1) then
             bsign1(krf)=sign(one,sbtot(1,iray,krf))
-            WRITE(*,*)'netcdfrf:eqsource,bsign,sbsign,bsign1(krf) = ', &
+            write(*,*)'netcdfrf:eqsource,bsign,sbsign,bsign1(krf) = ', &
                                 eqsource,bsign,sbsign,bsign1(krf)
           endif
           do is=1,nrayelt(iray,krf)
             sbtot(is,iray,krf)=bsign1(krf)*sbtot(is,iray,krf)
             if (sbtot(is,iray,krf) < 0.) &
-              WRITE(*,*)'urfread: Sign Problem with sbtot, is,iray=', &
+              write(*,*)'urfread: Sign Problem with sbtot, is,iray=', &
               is,iray
             wnpar(is,iray,krf)=sbsign*wnpar(is,iray,krf)
             cwexde(is,iray,krf)=sbsign*cwexde(is,iray,krf)
@@ -1348,8 +1348,7 @@ subroutine netcdf_rdcb(krf)
   use work_m
   implicit none
   integer :: krf
-  integer :: ividc, ivide, ividf, length_char, ll, myrank, ncvdef2, nranks, &
-    numrec_rdcb
+  integer :: ividc, ivide, ividf, length_char, ll, ncvdef2, numrec_rdcb
   save
 
 !     This subroutine uses netCDF-2 subroutines.
@@ -1378,9 +1377,7 @@ subroutine netcdf_rdcb(krf)
 
 !     Rank 0 writes. The others send it the coefficients of their
 !     surfaces.
-  myrank=0
-!MPIINSERT_TIMER_RANK
-  if (myrank /= 0) then
+  if (.not.lroot) then
     do ll=1,lrz
       call tdnflxs(ll)
       call own_swap(3)
@@ -1388,7 +1385,7 @@ subroutine netcdf_rdcb(krf)
     return
   endif
 
-  WRITE(*,*)'Begin of netcdf_rdc, krf=',krf
+  write(*,*)'Begin of netcdf_rdc, krf=',krf
 
 !BH180515:  Valid for multiple rdc files and ngen.ge.1
 
@@ -1421,7 +1418,7 @@ subroutine netcdf_rdcb(krf)
 
   write(t_,100) mnemonic(1:length_char(mnemonic)),krf
 100 format(a,"_rdc.",i1,".nc")
-  WRITE(*,*)'netcdf_rdcb:t_ = ',t_(1:length_char(t_))
+  write(*,*)'netcdf_rdcb:t_ = ',t_(1:length_char(t_))
   istatus = NF_CREATE(t_, NF_CLOBBER, ncid) !-YuP: NetCDF-f77
   call check_err(istatus)
 
@@ -1667,7 +1664,7 @@ subroutine netcdf_rdcb(krf)
     start1(3)=ll
     call pack21(rdcb(1,1,krf,ll),1,iy,1,jx,tem1,iymax,jx)
     call ncvpt_doubl2(ncid,vid,start1,count1,tem1,istatus)
-    if (istatus /= NF_NOERR) WRITE(*,*) 'netcdf_rdc, ll= :',ll
+    if (istatus /= NF_NOERR) write(*,*) 'netcdf_rdc, ll= :',ll
     call check_err(istatus)
     if (netcdfshort == 'long_urf') then
       call pack21(rdcc(1,1,krf,ll),1,iy,1,jx,tem1,iymax,jx)

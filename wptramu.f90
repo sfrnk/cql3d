@@ -11,6 +11,7 @@ subroutine wptramu
   use solver_m
   use source_m
   use trans_m
+  use mpi_m
   implicit none
   integer :: i, iband, icol, icombin, icond, ii, ii1, iic, iieff, iieff12, iils, &
     ijdiag, ijeff, ijmat, ileff, ileft, ilento, ilslen, ilsrow, im1t1m2, imend, &
@@ -495,7 +496,7 @@ subroutine wptramu
           zerr=1.0e-08
           call nonsym(zmat,zxdumy,rhspar(1,j,iic),ilslen,ileft &
             ,iright,zerr,icond)
-          if (icond /= 0) write(6,'(/," WARNING: bad condition in"&
+          if (lserial .and. icond /= 0) write(6,'(/," WARNING: bad condition in"&
           &          ," nonsym: icond = ",i4)') icond
 
 !%OS  check solution

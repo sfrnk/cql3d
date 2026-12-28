@@ -169,8 +169,8 @@ subroutine tdrmshst
       darea(ll)=(areamid(ll)-areamid(ll-1)) !here: for eqmod.eq."enabled"
       dvol(ll)=(volmid(ll)-volmid(ll-1))
     enddo
-    write(*,*)'tdrmshst: sum(darea)=',sum(darea)
-    write(*,*)'tdrmshst: sum(dvol)= ',sum(dvol)
+    if (lserial) write(*,*)'tdrmshst: sum(darea)=',sum(darea)
+    if (lserial) write(*,*)'tdrmshst: sum(dvol)= ',sum(dvol)
 
 !..................................................................
 !     Set up spline arrays for R(ll) and dpsidr(ll) (both at mag axis)
@@ -184,7 +184,7 @@ subroutine tdrmshst
     !Maybe simply set dpsidrho(l)= (equilpsi(1)-psimag)/rya(1) ?
     if(lrzmax == 1)then ! !YuP[2021-02-26] added lrzmax=1 case
       dpsidrho(1)= (equilpsi(1)-psimag)/rya(1)
-      write(*,*)'tdrmshst: rya(1),dpsidrho(1)=',rya(1),dpsidrho(1)
+      if (lserial) write(*,*)'tdrmshst: rya(1),dpsidrho(1)=',rya(1),dpsidrho(1)
     else ! lrzmax>1
       call coeff1(lrzmax,worka(1),bmdplne,d2bmdpl,i1p,1,workk)
       tr(0:lrzmax)= psimag-equilpsi(0:lrzmax)
@@ -212,16 +212,16 @@ subroutine tdrmshst
 
   endif  ! On eqmod
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'tdrmshst: lr, dvol(lr), darea(lr) based on eqvolpsi'
-  do ll=1,lrzmax ! YuP[01-2017] was 1,lrz
-    WRITE(*,'(i6,2e12.4)') ll,  dvol(ll),  darea(ll)
-  enddo
-  WRITE(*,'(a,2e12.4)') &
-    'tdrmshst: sum(dvol),sum(darea) based on eqvolpsi', &
-              sum(dvol),sum(darea)
-  WRITE(*,*)'----------------------------------------------------'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)'tdrmshst: lr, dvol(lr), darea(lr) based on eqvolpsi'
+    do ll=1,lrzmax ! YuP[01-2017] was 1,lrz
+      write(*,'(i6,2e12.4)') ll,  dvol(ll),  darea(ll)
+    enddo
+    write(*,'(a,2e12.4)') &
+      'tdrmshst: sum(dvol),sum(darea) based on eqvolpsi', &
+                sum(dvol),sum(darea)
+    write(*,*)'----------------------------------------------------'
+  endif
 
   !YuP[2021-02-26] The following part for h_r() does not work
   !in case of lrzmax=1.  Skip it in such a case.
@@ -292,7 +292,7 @@ subroutine tdrmshst
       do ll=1,lrzmax
         currxj(ll)=totcurtt/currxjtot*currxj(ll)
         !Note: totcurtt is set in sub.profiles (at n=0 or n>0)
-        write(*,'(a,i4,3e12.3)') &
+        if (lserial) write(*,'(a,i4,3e12.3)') &
             'tdrmshst [n=0]: lr,elecfld,totcurtt,currxj', &
              ll,elecfld(ll),totcurtt,currxj(ll)
       enddo

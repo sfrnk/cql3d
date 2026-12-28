@@ -6,7 +6,6 @@ subroutine tdtrcon
   use surf_m
   use diag_m
   use equil_m
-  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: ilr, k, l

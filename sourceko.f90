@@ -65,13 +65,13 @@ subroutine sourceko ! must be called for k=kelecg only
 
   if(kelecg == 0)then
     if(ifirst == "first")then
-      WRITE(*,*)' subr.sourceko is only for electrons_general'
+      write(*,*)' subr.sourceko is only for electrons_general'
     endif
     return
   endif
   if(cqlpmod == "enabled")then
     if(ifirst == "first")then
-      WRITE(*,*)' subr.sourceko is not ready for CQLP'
+      write(*,*)' subr.sourceko is not ready for CQLP'
     endif
     return
   endif
@@ -132,15 +132,15 @@ subroutine sourceko ! must be called for k=kelecg only
       gam1p2m1=gam1p2-1.d0     !== (g1')^2 -1  can be ~0.
       alf1=2.*(gam1p-1.d0) ! can be ~0.
       if(ppar1p == zero)then
-        WRITE(*,*)'sourceko: ppar1p=0=',ppar1p
+        write(*,*)'sourceko: ppar1p=0=',ppar1p
       endif
       if(alf1 == zero)then
-        WRITE(*,*)'sourceko: alf1=0=',alf1
+        write(*,*)'sourceko: alf1=0=',alf1
       endif
       aaa=(1.d0/alf1)-(1.d0/ppar1p2) !cannot have ppar1p2=0
       bbb=1.d0/ppar1p
       if(aaa == zero)then
-        WRITE(*,*)'sourceko: aaa=0=',aaa ! see further: 1/(2.*aaa)
+        write(*,*)'sourceko: aaa=0=',aaa ! see further: 1/(2.*aaa)
       endif
 
       do j=2,jmaxxl(jf)-1
@@ -158,15 +158,15 @@ subroutine sourceko ! must be called for k=kelecg only
         ccc=-p02/alf1
 
         if(bbb*bbb-4.d0*aaa*ccc < zero)then
-          WRITE(*,*)'sourceko: bbb*bbb-4.d0*aaa*ccc=', &
+          write(*,*)'sourceko: bbb*bbb-4.d0*aaa*ccc=', &
             bbb*bbb-4.d0*aaa*ccc
         endif
         if(p02-ppars(j,jf)*ppars(j,jf) < zero)then
-          WRITE(*,*)'sourceko: p02-ppars(j,jf)*ppars(j,jf)=', &
+          write(*,*)'sourceko: p02-ppars(j,jf)*ppars(j,jf)=', &
             p02-ppars(j,jf)*ppars(j,jf)
         endif
         if(gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg == zero)then
-          WRITE(*,*) &
+          write(*,*) &
             'sourceko: gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg=', &
             gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg
         endif
@@ -301,7 +301,7 @@ subroutine sourceko ! must be called for k=kelecg only
   call lookup(xvte3,x,jx,wtu,wtl,lement)
   jvte3=lement
   if(jvte3 <= 2)then
-    write(*,*)'sourceko/warn: jvte3(too small)=',jvte3
+    if (lserial) write(*,*)'sourceko/warn: jvte3(too small)=',jvte3
   endif
 
 !  Distribution of primary knockon particles zeroed out (effectively)
@@ -312,7 +312,7 @@ subroutine sourceko ! must be called for k=kelecg only
   call lookup(xsoffpr,xl(jflh),jfl,wtu,wtl,lement)
   jsoffpr=min(lement,jfl)
   if(jsoffpr <= 2)then
-    write(*,*)'sourceko/warn: jsoffpr(too small)=',jsoffpr
+    if (lserial) write(*,*)'sourceko/warn: jsoffpr(too small)=',jsoffpr
   endif
 
 
@@ -505,43 +505,43 @@ subroutine sourceko ! must be called for k=kelecg only
 !        to disk file "fpld_dsk1", and previous step f to disk file
 !        "fpld_dsk2",     and stop.
 !..................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  if (n == nstop) then
-    if (knockon == "fpld_dsk") then
-      call dcopy(iyjx2,source(0,0,k,l_),1,temp1(0,0),1)
-      call dscal(iyjx2,dtr,temp1(0,0),1)
-      iunit=20
-      open (unit=iunit,file='fpld_dsk',status='unknown')
-      write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
+  if (lroot) then
+    if (n == nstop) then
+      if (knockon == "fpld_dsk") then
+        call dcopy(iyjx2,source(0,0,k,l_),1,temp1(0,0),1)
+        call dscal(iyjx2,dtr,temp1(0,0),1)
+        iunit=20
+        open (unit=iunit,file='fpld_dsk',status='unknown')
+        write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
 80    continue
-      close(unit=iunit)
-      call tdoutput(2)
-      call pgend
-      stop 'Wrote disk file from subroutine souceko: fpld_dsk'
-    endif
-    if (knockon == "fpld_ds1") then
-      call dcopy(iyjx2,source(0,0,k,l_),1,temp1(0,0),1)
-      call dscal(iyjx2,dtr,temp1(0,0),1)
-      do j=1,jx
-        do i=1,iy
-          temp1(i,j)=temp1(i,j)+f_(i,j,k,1)
+        close(unit=iunit)
+        call tdoutput(2)
+        call pgend
+        stop 'Wrote disk file from subroutine souceko: fpld_dsk'
+      endif
+      if (knockon == "fpld_ds1") then
+        call dcopy(iyjx2,source(0,0,k,l_),1,temp1(0,0),1)
+        call dscal(iyjx2,dtr,temp1(0,0),1)
+        do j=1,jx
+          do i=1,iy
+            temp1(i,j)=temp1(i,j)+f_(i,j,k,1)
+          enddo
         enddo
-      enddo
-      iunit=20
-      open (unit=iunit,file='fpld_dsk1',status='unknown')
-      write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
+        iunit=20
+        open (unit=iunit,file='fpld_dsk1',status='unknown')
+        write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
 81    continue
-      close(unit=iunit)
-      open (unit=iunit,file='fpld_dsk2',status='unknown')
-      write (iunit,1000) ((f_(i,j,k,1),i=1,iy),j=1,jx)
+        close(unit=iunit)
+        open (unit=iunit,file='fpld_dsk2',status='unknown')
+        write (iunit,1000) ((f_(i,j,k,1),i=1,iy),j=1,jx)
 82    continue
-      close(unit=iunit)
-      call tdoutput(2)
-      call pgend
-      stop 'Wrote disk files from subroutine souceko: fpld_dskx'
-    endif
-  endif ! (n.eq.nstop)
-!MPIINSERT_ENDIF_RANK
+        close(unit=iunit)
+        call tdoutput(2)
+        call pgend
+        stop 'Wrote disk files from subroutine souceko: fpld_dskx'
+      endif
+    endif ! (n.eq.nstop)
+  endif
 1000 format(5(1pe16.7))
 
 

@@ -9,6 +9,7 @@ subroutine urfread
   use mpi_m
   use urf_m
   implicit none
+  integer :: nel
   integer :: io1, iray, is, k, kk, kkk, kkrf, krf
 
 !.......................................................................
@@ -25,109 +26,149 @@ subroutine urfread
 !     cases where nharms(k).gt.1.
 !.......................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
+  if (lroot) then
 
-  krf=0  !  Counter for wave types.
+    krf=0  !  Counter for wave types.
 !     irftype (0 for old input method, 1 for new) is dtrmnd in urfinitl.
 
-  if (irftype == 0) then    !Old type input of wave type
+    if (irftype == 0) then    !Old type input of wave type
 
-    if (ech == "enabled") then
-      krf=krf+1
-      if (rfread == "netcdf") then
-        call netcdfrf(2,krf)
-      else
-        open(unit=23,file='rayech',status='old',IOSTAT=io1)
-        if (io1 == 0) then
-          call urfread_(krf,23)
-          close(unit=23)
+      if (ech == "enabled") then
+        krf=krf+1
+        if (rfread == "netcdf") then
+          call netcdfrf(2,krf)
         else
-          WRITE(*,*)'urfread: check that "rayech" file is present'
-          stop
+          open(unit=23,file='rayech',status='old',IOSTAT=io1)
+          if (io1 == 0) then
+            call urfread_(krf,23)
+            close(unit=23)
+          else
+            write(*,*)'urfread: check that "rayech" file is present'
+            stop
+          endif
+        endif
+        if (nharms(krf) == 0) then
+          nharms(krf)=1
+          nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
+                                   !This option is for backwards
+                                   !compatibility.
         endif
       endif
-      if (nharms(krf) == 0) then
-        nharms(krf)=1
-        nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
-                                 !This option is for backwards
-                                 !compatibility.
-      endif
-    endif
-    if (fw == "enabled") then
-      krf=krf+1
-      if (rfread == "netcdf") then
-        call netcdfrf(2,krf)
-      else
-        open(unit=24,file='rayfw',status='old',IOSTAT=io1)
-        if (io1 == 0) then
-          call urfread_(krf,24)
-          close(unit=24)
+      if (fw == "enabled") then
+        krf=krf+1
+        if (rfread == "netcdf") then
+          call netcdfrf(2,krf)
         else
-          WRITE(*,*)'urfread: check that "rayfw" file is present'
-          stop
+          open(unit=24,file='rayfw',status='old',IOSTAT=io1)
+          if (io1 == 0) then
+            call urfread_(krf,24)
+            close(unit=24)
+          else
+            write(*,*)'urfread: check that "rayfw" file is present'
+            stop
+          endif
+        endif
+        if (nharms(krf) == 0) then
+          nharms(krf)=1
+          nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
         endif
       endif
-      if (nharms(krf) == 0) then
-        nharms(krf)=1
-        nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
-      endif
-    endif
-    if (lh == "enabled") then
-      krf=krf+1
-      if (rfread == "netcdf") then
-        call netcdfrf(2,krf)
-      else
-        open(unit=20,file='raylh',status='old',IOSTAT=io1)
-        if (io1 == 0) then
-          call urfread_(krf,20)
-          close(unit=20)
+      if (lh == "enabled") then
+        krf=krf+1
+        if (rfread == "netcdf") then
+          call netcdfrf(2,krf)
         else
-          WRITE(*,*)'urfread: check that "raylh" file is present'
-          stop
+          open(unit=20,file='raylh',status='old',IOSTAT=io1)
+          if (io1 == 0) then
+            call urfread_(krf,20)
+            close(unit=20)
+          else
+            write(*,*)'urfread: check that "raylh" file is present'
+            stop
+          endif
         endif
-      endif
-      if(partner == 'lsc') then
-        do is=1,nrayelt(iray,krf)
-          wnpar(is,iray,krf)=-wnpar(is,iray,krf)
-        enddo
-      endif
-      if (nharms(krf) == 0) then
-        nharms(krf)=1
-        nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
-      endif
-    endif
-
-  endif   ! on irftype.eq.0
-
-  if (irftype == 1) then     !New, more general input of wave types.
-
-    do krf=1,mrf
-      if (rftype(krf) == "ec") then
-!BH080911         Move krf down.
-        call netcdfrf(2,krf)
-      endif
-      if (rftype(krf) == "fw") then
-        call netcdfrf(2,krf)
-      endif
-      if (rftype(krf) == "lh") then
-        call netcdfrf(2,krf)
         if(partner == 'lsc') then
           do is=1,nrayelt(iray,krf)
             wnpar(is,iray,krf)=-wnpar(is,iray,krf)
           enddo
         endif
+        if (nharms(krf) == 0) then
+          nharms(krf)=1
+          nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
+        endif
       endif
-    enddo
 
-  endif  ! on irftype.eq.1
+    endif   ! on irftype.eq.0
 
-!MPIINSERT_ENDIF_RANK
+    if (irftype == 1) then     !New, more general input of wave types.
+
+      do krf=1,mrf
+        if (rftype(krf) == "ec") then
+!BH080911         Move krf down.
+          call netcdfrf(2,krf)
+        endif
+        if (rftype(krf) == "fw") then
+          call netcdfrf(2,krf)
+        endif
+        if (rftype(krf) == "lh") then
+          call netcdfrf(2,krf)
+          if(partner == 'lsc') then
+            do is=1,nrayelt(iray,krf)
+              wnpar(is,iray,krf)=-wnpar(is,iray,krf)
+            enddo
+          endif
+        endif
+      enddo
+
+    endif  ! on irftype.eq.1
+
+  endif
 
 
-!MPIINSERT_BCAST_NRAYN
-!MPIINSERT_BCAST_NRAYELTS
-!MPIINSERT_BCAST_RAYS_DATA
-!MPIINSERT_BARRIER
+!     Rank 0 has read the ray data; send it to all ranks
+  call mpi_share_n(nrayn,0)
+  call mpi_share_i(nray,nmodsa,0)
+  call mpi_share_i(nharm,nmodsa,0)
+  call mpi_share_r(freqcy,nmodsa,0)
+  call mpi_share_r(omega,nmodsa,0)
+  call mpi_share_n(nrayelts,0)
+  call mpi_share_i(nrayelt,nrayn*mrfn,0)
+  call mpi_share_i(nharm1,nmodsa,0)
+  call mpi_share_i(nharms,nmodsa,0)
+  nel=nrayn*mrfn
+  call mpi_share_i(jslofas,nel,0)
+  call mpi_share_i(nurefls,nel,0)
+  call mpi_share_i(keiks,nel,0)
+  call mpi_share_i(jpes,nel,0)
+  call mpi_share_i(jpis,nel,0)
+  call mpi_share_i(istarts,nel,0)
+  call mpi_share_i(iprmt5,nel,0)
+  call mpi_share_i(jhlfs,nel,0)
+  call mpi_share_r(sxxrt,nel,0)
+  call mpi_share_r(skpsi,nel,0)
+  call mpi_share_r(skth,nel,0)
+  call mpi_share_r(skphi,nel,0)
+  nel=nrayelts*nrayn*mrfn
+  call mpi_share_r(delpwr,nel,0)
+  call mpi_share_r(fluxn,nel,0)
+  call mpi_share_r(seikon,nel,0)
+  call mpi_share_r(spsi,nel,0)
+  call mpi_share_r(sdpwr,nel,0)
+  call mpi_share_r(sbtot,nel,0)
+  call mpi_share_r(sene,nel,0)
+  call mpi_share_r(salphac,nel,0)
+  call mpi_share_r(salphal,nel,0)
+  call mpi_share_r(ws,nel,0)
+  call mpi_share_r(wr,nel,0)
+  call mpi_share_r(wz,nel,0)
+  call mpi_share_r(wnpar,nel,0)
+  call mpi_share_r(wnper,nel,0)
+  call mpi_share_r(wphi,nel,0)
+  call mpi_share_r(wdnpar,nel,0)
+  call mpi_share_c(cwexde,nel,0)
+  call mpi_share_c(cweyde,nel,0)
+  call mpi_share_c(cwezde,nel,0)
+  call mpi_sync
 
 
 !.......................................................................
@@ -243,16 +284,16 @@ subroutine urfread
 
 
 
-  write(*,*)
-  write(*,*)'urfread: mrf = ',mrf
-  write(*,*)'urfread: mrfn = ',mrfn
-  write(*,*)'urfread: irfn = ',(irfn(krf),krf=1,mrf)
-  write(*,*)'urfread: irfm = ',(irfm(krf),krf=1,mrf)
-  write(*,*)'urfread: irffile = ',(irffile(krf),krf=1,mrf)
-  write(*,*)'urfread: krfn = ',(krfn(krf),krf=1,mrfn)
-  write(*,*)'urfread: nharm1 = ',(nharm1(krf),krf=1,mrf)
-  write(*,*)'urfread: nharms = ',(nharms(krf),krf=1,mrf)
-  write(*,*)'urfread: nharm = ',(nharm(krf),krf=1,mrfn)
+  if (lserial) write(*,*)
+  if (lserial) write(*,*)'urfread: mrf = ',mrf
+  if (lserial) write(*,*)'urfread: mrfn = ',mrfn
+  if (lserial) write(*,*)'urfread: irfn = ',(irfn(krf),krf=1,mrf)
+  if (lserial) write(*,*)'urfread: irfm = ',(irfm(krf),krf=1,mrf)
+  if (lserial) write(*,*)'urfread: irffile = ',(irffile(krf),krf=1,mrf)
+  if (lserial) write(*,*)'urfread: krfn = ',(krfn(krf),krf=1,mrfn)
+  if (lserial) write(*,*)'urfread: nharm1 = ',(nharm1(krf),krf=1,mrf)
+  if (lserial) write(*,*)'urfread: nharms = ',(nharms(krf),krf=1,mrf)
+  if (lserial) write(*,*)'urfread: nharm = ',(nharm(krf),krf=1,mrfn)
 
 
 !     Duplicate ray data in sets nharms(krf) long using the first ray data

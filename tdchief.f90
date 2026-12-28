@@ -50,14 +50,14 @@ subroutine tdchief
   read(2,setup0,end=5)
   go to 6
 5 continue
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'STOP: cqlinput has no &setup0 namelist. If it is an'
-  WRITE(*,*)'      old file with two &setup namelists, or with'
-  WRITE(*,*)'      &fsetup, rename the first one to &setup0.'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)'STOP: cqlinput has no &setup0 namelist. If it is an'
+    write(*,*)'      old file with two &setup namelists, or with'
+    write(*,*)'      &fsetup, rename the first one to &setup0.'
+  endif
   stop 'tdchief: no &setup0 namelist in cqlinput'
 6 continue
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !..................................................................
 !     Set some major input parameters according to
@@ -135,25 +135,25 @@ subroutine tdchief
 !     If netcdfshort.eq.'lngshrtf' determine number of distn saves.
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-  nsavet=0 !YuP[2019-06-07] Should be defined in any case of netcdfshort
-  isave=0  !YuP[2019-06-08] Initialize here: Index for nonzero values of increasing nsave(1:nsavea)
-  ! And for 'lngshrtf', it is set below:
-  if (netcdfshort == 'lngshrtf') then
-    do i=1,nsavea
-      if (nsave(i) >= 0 .and. nsave(i) <= nstop) then
-        isave=i ! Indicator that there are time frames to be saved
-        nsavet=nsavet+1
-      endif
-    enddo
-  endif
+  if (lroot) then
+    nsavet=0 !YuP[2019-06-07] Should be defined in any case of netcdfshort
+    isave=0  !YuP[2019-06-08] Initialize here: Index for nonzero values of increasing nsave(1:nsavea)
+    ! And for 'lngshrtf', it is set below:
+    if (netcdfshort == 'lngshrtf') then
+      do i=1,nsavea
+        if (nsave(i) >= 0 .and. nsave(i) <= nstop) then
+          isave=i ! Indicator that there are time frames to be saved
+          nsavet=nsavet+1
+        endif
+      enddo
+    endif
 
-  if (netcdfnm /= "disabled") then
-    call tmr_start(kt_netcdf)
-    call netcdfrw2(0)
-    call tmr_stop(kt_netcdf)
+    if (netcdfnm /= "disabled") then
+      call tmr_start(kt_netcdf)
+      call netcdfrw2(0)
+      call tmr_stop(kt_netcdf)
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
 !.......................................................................
 !     LOOP OVER TIME-STEP n
@@ -161,7 +161,7 @@ subroutine tdchief
 10 continue  !Loop back point, from end of subroutine
   call tmr_start(kt_step)
 
-!MPIINSERT_BARRIER
+  call mpi_sync
   call cpu_time(t_n_start) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 
 !.......................................................................
@@ -187,9 +187,7 @@ subroutine tdchief
   if (frmodp == "enabled") then !YuP[2025-12-12] added if
     if ((n+1) >= nonvphi .and. (n+1) < noffvphi) then
       !Update NBI deposition (==> update ion source)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'tdchief/nonvphi: call frnfreya, n=',n,'time=',timet
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'tdchief/nonvphi: call frnfreya, n=',n,'time=',timet
       call tmr_start(kt_frstup)
       call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp,beampoffp, &
                     nbeamsp,hibrzp,mfm1p,noplots,kfrsou,src_nbi_ep)
@@ -221,7 +219,7 @@ subroutine tdchief
           if (timedf <= timeon) then
             ibeampon=1
             if (ibeamponp == 0.and.nbctime /= 0) then
-              write(*,*)'tdchief/nbctime:frnfreya,n=',n,'time=',timet
+              if (lserial) write(*,*)'tdchief/nbctime:frnfreya,n=',n,'time=',timet
               call tmr_start(kt_frstup)
               call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp, &
                   beampoffp,nbeamsp,hibrzp,mfm1p,noplots,kfrsou(1) &
@@ -288,20 +286,18 @@ subroutine tdchief
     call urfchief
     call tmr_stop(kt_urfchief)
     call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) 'tdchief after urfchief'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*) 'tdchief after urfchief'
 !       Set up netcdf store of rf data.
-!MPIINSERT_IF_RANK_EQ_0
-    if (netcdfnm /= "disabled" .and. n == 0) then
-      do krf=1,mrf !YuP:04-2010: Separate data file for each wave type krf
-        call tmr_start(kt_netcdf)
-        call netcdfrf(0,krf) !kopt=0: initialize and write grids,...
-        call tmr_stop(kt_netcdf)
-        WRITE(*,*) 'after netcdfrf(0,krf)  krf=', krf
-      enddo
+    if (lroot) then
+      if (netcdfnm /= "disabled" .and. n == 0) then
+        do krf=1,mrf !YuP:04-2010: Separate data file for each wave type krf
+          call tmr_start(kt_netcdf)
+          call netcdfrf(0,krf) !kopt=0: initialize and write grids,...
+          call tmr_stop(kt_netcdf)
+          write(*,*) 'after netcdfrf(0,krf)  krf=', krf
+        enddo
+      endif
     endif
-!MPIINSERT_ENDIF_RANK
     call cpu_time(t_urf3) !-.-.-.-.-.-.-.-.-.-.-.-.-.
     !YuP[03-2016] Repeat plotting surfaces, but now - with rays
     if (noplots /= "enabled1" .and. eqmod == "enabled" &
@@ -406,11 +402,11 @@ subroutine tdchief
     endif
 
     if (kelecg == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'Amp-Faraday eqns require electron gen species'
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'Amp-Faraday eqns require electron gen species'
+        write(*,*)
+      endif
       stop 'Amp-Far: kelecg should not be 0'
     endif
 !        Find dtr for this time-step
@@ -476,7 +472,7 @@ subroutine tdchief
     it_ampf=0
     do it=1,nampfmax
       it_ampf=it
-!MPIINSERT_BARRIER
+      call mpi_sync
 
 !BH131109: Maybe don't need from bndry to center for fh/fg?   do ll=ilend,1,-1
 !BH131109: Backwards is giving bounds problem with abd in impavnc0.
@@ -499,7 +495,7 @@ subroutine tdchief
                  !Confirmed that f() remains unchanged during
                  !iterations in this it loop, and it remains equal to f_()
       enddo ! ll
-!MPIINSERT_BARRIER
+      call mpi_sync
       !Restore distribution f from f_ (done on all cores):
       call tmr_start(kt_copyf)
       call dcopy(iyjx2*lrors,f_(0:iymax+1,0:jx+1,1:1,1:lrors),1, &
@@ -533,12 +529,12 @@ subroutine tdchief
 
 !        Now, setup with time-advanced electric field in elecfld(),
 !        then at end of ampfmod interations, call achiefn(0) below.
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a,i4,3e14.7)') &
-      'tdchief/aft.ampfsoln: n,sum(elecfld),sum(f),sum(f_)', &
-      n,sum(elecfld),sum(f(:,:,1,:)),sum(f_(:,:,1,:))
-    ! The print above is always same in MPI runs, from run to run.
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,'(a,i4,3e14.7)') &
+        'tdchief/aft.ampfsoln: n,sum(elecfld),sum(f),sum(f_)', &
+        n,sum(elecfld),sum(f(:,:,1,:)),sum(f_(:,:,1,:))
+      ! The print above is always same in MPI runs, from run to run.
+    endif
 
   endif  !On ampfmod
 
@@ -555,7 +551,7 @@ subroutine tdchief
 20 continue  !Loop back point for electric field iteration
 
   call cpu_time(t_before_soln) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-!MPIINSERT_BARRIER
+  call mpi_sync
 
   ! Special test: Make a non-restarting "run3" (with nstop=15),
   ! but in the middle of the run read distrfunc.nc,
@@ -616,12 +612,12 @@ subroutine tdchief
 !     108 kA to 138 kA.)
 !BH131107 Moved the ll=1,ilend reversal to above if(ampfmod.eq.enabled..
 !.......................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,i4,3e14.7)') &
-    'tdchief/bef.achiefn(0): n,sum(elecfld),sum(f),sum(f_)', &
-    n,sum(elecfld),sum(f(:,:,1,:)),sum(f_(:,:,1,:))
-  ! The print above is always same in MPI runs, from run to run.
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,'(a,i4,3e14.7)') &
+      'tdchief/bef.achiefn(0): n,sum(elecfld),sum(f),sum(f_)', &
+      n,sum(elecfld),sum(f(:,:,1,:)),sum(f_(:,:,1,:))
+    ! The print above is always same in MPI runs, from run to run.
+  endif
 !      Checked: sum(da),etc, are zeroes here.
 
 !not really needed: call starnue_sptz !Get starnue(),tauee(),taueeh(),sptzr(); all lr
@@ -682,8 +678,8 @@ subroutine tdchief
   if (precond == "lu" .and. (soln_method == "it3dv" .or. &
     soln_method == "it3drv")) call it3dslv(1,l1own,l2own,.true.)
 
-  write(*,*)'=====> tdchief[828] after FPE soln, aft.profiles. n=',n
-  write(*,*)' '
+  if (lserial) write(*,*)'=====> tdchief[828] after FPE soln, aft.profiles. n=',n
+  if (lserial) write(*,*)' '
   call cpu_time(t_after_soln) !-.-.-.-.-.-.-.-.-.-.-.-.-.
   call tmr_start(kt_diagscal)
 
@@ -722,7 +718,7 @@ subroutine tdchief
     if (nefiter > nefitera) go to 21
     ! Stop iterations if n<(control turn on step):
     if (n <= noncntrl) go to 21
-    write(*,*)'TDCHIEF/EFLDITER: Time step=',n, &
+    if (lserial) write(*,*)'TDCHIEF/EFLDITER: Time step=',n, &
               '    Starting iteration #',nefiter
     call own_gthr(f(0,0,1,1),iyjx2*ngen)
     nefiter_all=0 ! Summ-up nefiter_out (output of eflditer)
@@ -788,14 +784,14 @@ subroutine tdchief
     if (n == nstop) then
       if(sumdtr < em90)then
         ! YuP[03-01-2016] fix added for sumdtr=0 case
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'tdchief WARNING: No time averaging of f was done'
-        WRITE(*,*)'tdchief WARNING: Probably t=nstop*dtr is less'
-        WRITE(*,*)'tdchief WARNING: than tavg1(1).'
-        WRITE(*,*)'tdchief WARNING: Instead of favg(), '
-        WRITE(*,*)'tdchief WARNING: the last available f() will be'
-        WRITE(*,*)'tdchief WARNING: saved into mnemonic.nc file. '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'tdchief WARNING: No time averaging of f was done'
+          write(*,*)'tdchief WARNING: Probably t=nstop*dtr is less'
+          write(*,*)'tdchief WARNING: than tavg1(1).'
+          write(*,*)'tdchief WARNING: Instead of favg(), '
+          write(*,*)'tdchief WARNING: the last available f() will be'
+          write(*,*)'tdchief WARNING: saved into mnemonic.nc file. '
+        endif
         do ll=l1own,min(l2own,ilend)
           do k=1,ngen
             do i=0,iy_(ll) ! !YuP[2021-03-11] iy-->iy_(ll)
@@ -844,21 +840,21 @@ subroutine tdchief
   enddo ! ll
 
 !     Now f and the diagnostics go to all ranks
-!MPIINSERT_BARRIER
+  call mpi_sync
   call own_gthr(f(0,0,1,1),iyjx2*ngen)
   call own_diag(1,lrors)
   if (urfmod /= "disabled" .and. urfdmp == "secondd") &
     call own_gthr(dj(0,0,1,1),(iyp1+1)*(jx+1)*ngen)
   if (transp == "enabled" .and. adimeth == "enabled") &
     call own_gthr(velsou(0,0,1,1),iyjx2*ngen)
-!MPIINSERT_IF_RANK_EQ_0
-  if(sum(srckotot) > 0.d0)then !YuP[2020-10-20] print only if >0
-    do ll=1,ilend
-      WRITE(*,'(a,2i4,1e14.7)')'sourceko: n,ll,srckotot', &
-        n,ll,srckotot(ll)
-    enddo
+  if (lroot) then
+    if(sum(srckotot) > 0.d0)then !YuP[2020-10-20] print only if >0
+      do ll=1,ilend
+        write(*,'(a,2i4,1e14.7)')'sourceko: n,ll,srckotot', &
+          n,ll,srckotot(ll)
+      enddo
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
   do ll=1,ilend  ! density, energy, currents, plots
     call tdnflxs(ll) ! determine l_,lr_, etc.
@@ -886,7 +882,7 @@ subroutine tdchief
   !The results should be same (at least to a good accuracy).
 
 
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !......................................................................
 !     Integrate power densities over plasma volume
@@ -1039,7 +1035,7 @@ subroutine tdchief
     call tdtoaray
   end do !  ll=1,lrors
   call tmr_stop(kt_diagtr)
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 
 !YuP[2023-05-17]commented  call profiles  !YuP[2021-08-04] Moved here from line 954.
@@ -1096,11 +1092,11 @@ subroutine tdchief
 !.......................................................................
 
   if (lrzmax < 3 .and. softxry /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'*******************************************'
-    WRITE(*,*)'WARNING/tdchief:  SXR not computed for lrzmax.lt.3'
-    WRITE(*,*)'*******************************************'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'*******************************************'
+      write(*,*)'WARNING/tdchief:  SXR not computed for lrzmax.lt.3'
+      write(*,*)'*******************************************'
+    endif
   else
     if (softxry /= "disabled".and.kelecg > 0) then
       icall="notfrst"
@@ -1155,7 +1151,7 @@ subroutine tdchief
 !.......................................................................
 !     write radial information
 !.......................................................................
-  write(*,*)'tdchief/before tdoutput: iplt3d,n=',iplt3d,n
+  if (lserial) write(*,*)'tdchief/before tdoutput: iplt3d,n=',iplt3d,n
   if (iplt3d /= 0 .or. n == nstop) then
     call tmr_start(kt_output)
     call tdoutput(2)
@@ -1175,29 +1171,29 @@ subroutine tdchief
 !.......................................................................
 !     write netCDF output file, if netcdfnm.ne."disabled"
 !.......................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  if (netcdfnm /= "disabled" .and. nstop /= 0) then
-    if (netcdfshort == 'lngshrtf') then
-      isave=0
-      do i=1,nsavet
-        if(n == nsave(i)) then
-          isave=i
-          tsave(i)=timet
-        endif
-      enddo
-    endif
-    call tmr_start(kt_netcdf)
-    call netcdfrw2(1)
-    call tmr_stop(kt_netcdf)
-    if (urfmod == "enabled") then
-      do krf=1,mrf !YuP:04-2010: Separate data file for each wave type krf
-        call tmr_start(kt_netcdf)
-        call netcdfrf(1,krf)
-        call tmr_stop(kt_netcdf)
-      enddo
+  if (lroot) then
+    if (netcdfnm /= "disabled" .and. nstop /= 0) then
+      if (netcdfshort == 'lngshrtf') then
+        isave=0
+        do i=1,nsavet
+          if(n == nsave(i)) then
+            isave=i
+            tsave(i)=timet
+          endif
+        enddo
+      endif
+      call tmr_start(kt_netcdf)
+      call netcdfrw2(1)
+      call tmr_stop(kt_netcdf)
+      if (urfmod == "enabled") then
+        do krf=1,mrf !YuP:04-2010: Separate data file for each wave type krf
+          call tmr_start(kt_netcdf)
+          call netcdfrf(1,krf)
+          call tmr_stop(kt_netcdf)
+        enddo
+      endif
     endif
   endif
-!MPIINSERT_ENDIF_RANK
 !.......................................................................
 !     re-write ray data at last step in text file,
 !     if urfmod & urfwrray="enabled"
@@ -1215,36 +1211,36 @@ subroutine tdchief
     do ii=1,ntavga
       tavg12=tavg12+(tavg2(ii)-tavg1(ii))
     enddo
-!MPIINSERT_IF_RANK_EQ_0
-    if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      WRITE(*,*)
-      WRITE(*,*)'tavg.ne.disabled: tavg12 and sumdtr should be close'
-      WRITE(*,*)'at end of run: tavg12,sumdtr = ',tavg12,sumdtr
+    if (lroot) then
+      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
+        write(*,*)
+        write(*,*)'tavg.ne.disabled: tavg12 and sumdtr should be close'
+        write(*,*)'at end of run: tavg12,sumdtr = ',tavg12,sumdtr
+      endif
     endif
-!MPIINSERT_ENDIF_RANK
   endif
 
 !.......................................................................
 !     check for call exit
 !.......................................................................
   call cpu_time(t_end) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-!MPIINSERT_BARRIER
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,f10.3,a,f10.3,a,f10.3)') &
-               'TDCHIEF: tcpu_urfchief=',t_urf2-t_urf1, &
-               '    tcpu_netcdf=',   t_urf3-t_urf2, &
-               '    tcpu_impavnc=', t_after_soln-t_before_soln
+  call mpi_sync
+  if (lroot) then
+    write(*,'(a,f10.3,a,f10.3,a,f10.3)') &
+                 'TDCHIEF: tcpu_urfchief=',t_urf2-t_urf1, &
+                 '    tcpu_netcdf=',   t_urf3-t_urf2, &
+                 '    tcpu_impavnc=', t_after_soln-t_before_soln
 
-  WRITE(*,'(a,2f10.3)') ' tcpu_diagnostics 1 and 2:', &
-                         t_after_diag1-t_after_soln, &
-                         t_after_diag2-t_after_diag1
+    write(*,'(a,2f10.3)') ' tcpu_diagnostics 1 and 2:', &
+                           t_after_diag1-t_after_soln, &
+                           t_after_diag2-t_after_diag1
 
-  WRITE(*,'(a,i5,a,f10.3)') ' Finished Time Step ======>',  n, &
-                         '     tcpu(sec.)==',  t_end-t_n_start
-  WRITE(*,'(/)')
-!MPIINSERT_ENDIF_RANK
+    write(*,'(a,i5,a,f10.3)') ' Finished Time Step ======>',  n, &
+                           '     tcpu(sec.)==',  t_end-t_n_start
+    write(*,'(/)')
+  endif
 
-!MPIINSERT_BARRIER
+  call mpi_sync
   call tdtloop
   call tmr_stop(kt_step)
 

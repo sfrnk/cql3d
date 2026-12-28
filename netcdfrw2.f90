@@ -165,7 +165,7 @@ subroutine netcdfrw2(kopt)
 
 !deltarhop      data deltap_start/1,1,1/
 !
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! This subroutine is only called from MPI rank=0.
 
 !     Maximum of iy_() as function of radius:
@@ -342,7 +342,7 @@ subroutine netcdfrw2(kopt)
 !
 
 ! --- begin if ---
-  WRITE(*,*)'netcdfrw2: kopt=',kopt,'  n=',n
+  write(*,*)'netcdfrw2: kopt=',kopt,'  n=',n
   if ((kopt == 0) .and. (n == 0)) then !endif at l 3282
 
 !-----------------------------------------------------------------------
@@ -416,7 +416,7 @@ subroutine netcdfrw2(kopt)
                               !radial entry.
       count_elecfldn(2)=nstop+1
       count_elecfldn(3)=nampfmax+1
-      print*,'count_elecfldn(1:3)=',count_elecfldn
+      if (lserial) print*,'count_elecfldn(1:3)=',count_elecfldn
       istatus= NF_DEF_DIM(ncid,'nampfmax_dim',nampfmax+1,nampfmax_dim)
       istatus= NF_DEF_DIM(ncid,'nonch_dim',   nstop+1,   nonch_dim)
       istatus= NF_DEF_DIM(ncid,'nrho_dim',    lrz+1,     nrho_dim)
@@ -1742,11 +1742,11 @@ subroutine netcdfrw2(kopt)
 !     mrfn=number of modes =1, in subroutine rdc_multi.
     if (rdcmod /= "disabled") then
       if (rdcmod == "enabled" .and. urfmod /= "disabled") then
-        WRITE(*,*)
-        WRITE(*,*)'Warning: netcdfrw2 not set up for both'
-        WRITE(*,*)'Warning: rdcmod and urfmod.ne.disabled.'
-        WRITE(*,*)'Warning: urfmod output will overwrite rdcmod o/p'
-        WRITE(*,*)
+        write(*,*)
+        write(*,*)'Warning: netcdfrw2 not set up for both'
+        write(*,*)'Warning: rdcmod and urfmod.ne.disabled.'
+        write(*,*)'Warning: urfmod output will overwrite rdcmod o/p'
+        write(*,*)
       endif
       vid=ncvdef2(ncid,'rfpwr',NCDOUBLE,3,rfpwr_dims,istatus)
       call ncaptc2(ncid,vid,'long_name0',NCCHAR,40, &
@@ -1765,7 +1765,7 @@ subroutine netcdfrw2(kopt)
 !
 !... new Freya stuff
 !
-    WRITE(*,*) frmodp
+    write(*,*) frmodp
     if (frmodp == "enabled") then
 
       vid=ncvdef2(ncid,'hibrz',NCDOUBLE,3,hibr_dims,istatus)
@@ -2073,9 +2073,9 @@ subroutine netcdfrw2(kopt)
       if (ngen == 1) then    !maintaining backwards compatability
         vid=ncvdef2(ncid,'f',NCDOUBLE,3,dimsf(1:3),istatus)
         if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          write(*,*)'dims=',dims
-          write(*,*)'dimsf=',dimsf
-          write(*,*)'dimsg=',dimsg
+          if (lserial) write(*,*)'dims=',dims
+          if (lserial) write(*,*)'dimsf=',dimsf
+          if (lserial) write(*,*)'dimsg=',dimsg
         endif
         ! here dimsf={ydimf,xdimf,rdim}
         call ncaptc2(ncid,vid,'long_name',NCCHAR,21, &
@@ -2618,9 +2618,9 @@ subroutine netcdfrw2(kopt)
       istatus= NF_INQ_VARID(ncid,'deltarz',vid)
       call ncvpt_doubl2(ncid,vid,delta_start,delta_count,deltarz, &
            istatus)
-      WRITE(*,*)'netcdfrw2:start,z_count1=', &
+      write(*,*)'netcdfrw2:start,z_count1=', &
            start(1:3),z_count1(1:3)
-      WRITE(*,*)'netcdfrw2:delta_start,delta_count=', &
+      write(*,*)'netcdfrw2:delta_start,delta_count=', &
            delta_start(1:3),delta_count(1:3)
 
       istatus= NF_INQ_VARID(ncid,'delta_bdb0',vid)
@@ -3259,7 +3259,7 @@ subroutine netcdfrw2(kopt)
     if (13*ngen > iyjx2) stop &
          'netcdfrw2: Need 13*ngen<(iy+2)*(jx+2)'
     tem1=0.d0 !YuP[2022-12-16] moved zero-ing of tem1 here.
-    WRITE(*,*) '8.1.1', maxval(entrintr),minval(entrintr)
+    write(*,*) '8.1.1', maxval(entrintr),minval(entrintr)
     do k=1,ngen
       kkk=(k-1)*13
       kk=1
@@ -3522,9 +3522,9 @@ subroutine netcdfrw2(kopt)
 
           k=1 !
           if (tavg /= "disabled") then
-            PRINT *,'netcdfrw2 WARNING: favg is saved (NOT f)'
-            PRINT *,'netcdfrw2 WARN:  but if time(nstop)<tavg1(1)'
-            PRINT *,'netcdfrw2 WARNING: then favg = f.'
+            print *,'netcdfrw2 WARNING: favg is saved (NOT f)'
+            print *,'netcdfrw2 WARN:  but if time(nstop)<tavg1(1)'
+            print *,'netcdfrw2 WARNING: then favg = f.'
           endif
           do ll=1,lrors !YuP[2022-02-11] was lrz
             if (tavg == "disabled") then
@@ -3541,7 +3541,7 @@ subroutine netcdfrw2(kopt)
                   temp1(i,j)=favg(i,j,k,ll)
                 enddo
               enddo
-              WRITE(*,'(a,i6,2e13.4)') &
+              write(*,'(a,i6,2e13.4)') &
                 'nstop0.netcdfrw2/tavg=en ll,sumij(favg),sumij(f)', &
                 ll,sum(temp1),sum(f(:,:,k,ll))
             endif  !On tavg
@@ -4412,9 +4412,9 @@ subroutine netcdfrw2(kopt)
     if(ampfmod == 'enabled')then !elecfldn(0:,0:,0:) saved at the last t step
       istatus= NF_INQ_VARID(ncid,'elecfldn',vid)
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,*)'netcdfrw2: n=1,it=0,elecfldn(:,n,0)*300=', &
+        if (lserial) write(*,*)'netcdfrw2: n=1,it=0,elecfldn(:,n,0)*300=', &
                                    elecfldn(0:lrz+1,1,0)*300
-        write(*,*)'netcdfrw2: n=1,it=1,elecfldn(:,n,1)*300=', &
+        if (lserial) write(*,*)'netcdfrw2: n=1,it=1,elecfldn(:,n,1)*300=', &
                                    elecfldn(0:lrz+1,1,1)*300
       endif
       call ncvpt_doubl2(ncid,vid,start_elecfldn,count_elecfldn, &
@@ -4434,15 +4434,15 @@ subroutine netcdfrw2(kopt)
 
         k=1 !
         if (tavg /= "disabled") then
-          PRINT *,'netcdfrw2 WARNING: favg is saved (NOT f)'
-          PRINT *,'netcdfrw2 WARNING: but if time(nstop) < tavg1(1)'
-          PRINT *,'netcdfrw2 WARNING: then favg == f.'
+          print *,'netcdfrw2 WARNING: favg is saved (NOT f)'
+          print *,'netcdfrw2 WARNING: but if time(nstop) < tavg1(1)'
+          print *,'netcdfrw2 WARNING: then favg == f.'
         endif
-        WRITE(*,*) &
+        write(*,*) &
           'netcdfrw2[netcdfshort=disabled]:Write f into mnemonic.nc'
-        WRITE(*,*)'netcdfrw2_4060: For checkup SUM(f),SUM(gone)=', &
+        write(*,*)'netcdfrw2_4060: For checkup SUM(f),SUM(gone)=', &
                    SUM(f),SUM(gone)
-        WRITE(*,*)'netcdfrw2_4060: For checkup MIN(f),MAX(f)=', &
+        write(*,*)'netcdfrw2_4060: For checkup MIN(f),MAX(f)=', &
                    MINVAL(f),MAXVAL(f)
         do ll=1,lrors !YuP[2022-02-11] was lrz
           if (tavg == "disabled") then
@@ -4464,7 +4464,7 @@ subroutine netcdfrw2(kopt)
                 !if you want to leave favg intact.
               enddo
             enddo
-            WRITE(*,'(a,i6,2e13.4)') &
+            write(*,'(a,i6,2e13.4)') &
               'nstop.netcdfrw2/tavg=en. ll, sumij(favg), sumij(f)', &
               ll,sum(temp1),sum(f(:,:,k,ll))
           endif  !On tavg
@@ -4678,8 +4678,8 @@ subroutine check_err(iret)
   integer :: iret
   include 'netcdf.inc'
   if (iret /= NF_NOERR) then
-    PRINT *, 'netCDF error:', iret
-    PRINT *, NF_STRERROR(iret) ! print error explanation
+    print *, 'netCDF error:', iret
+    print *, NF_STRERROR(iret) ! print error explanation
     stop 'netCDF error'
   endif
 end
@@ -4710,7 +4710,7 @@ subroutine netcdfmain
 !     Rank 0 writes the fluxes. It needs the coefficients from the rank
 !     which has this surface.
     call own_swap(1)
-!MPIINSERT_IF_RANK_NE_0_RETURN
+    if (.not.lroot) return
 
     if (netcdfvecal /= "disabled") then
       igrid=0
@@ -5685,16 +5685,16 @@ subroutine f4dwrite
   real(dp),dimension(:),allocatable :: f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt
   real(dp),dimension(:,:,:,:),allocatable :: f4d
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
-  WRITE(*,*)
-  WRITE(*,*)'Entering subroutine f4dwrite'
+  write(*,*)
+  write(*,*)'Entering subroutine f4dwrite'
 
 !     Only set up for one (the first) general species:
   if (ngen > 1) then
-    WRITE(*,*)
-    WRITE(*,*)'WARNING: Output f4d dist ftn for 1st gen spec only'
-    WRITE(*,*)
+    write(*,*)
+    write(*,*)'WARNING: Output f4d dist ftn for 1st gen spec only'
+    write(*,*)
     k=1 ! First general species only, for now
   endif
 
@@ -5711,7 +5711,7 @@ subroutine f4dwrite
   if (istat1 /= 0 .or. istat2 /= 0 .or. istat3 /= 0 .or. &
       istat4 /= 0 .or. istat5 /= 0 .or. &
       istat6 /= 0 .or. istat7 /= 0) then
-    WRITE(*,*)'f4dwrite: allocation problem'
+    write(*,*)'f4dwrite: allocation problem'
     STOP
   endif
 
@@ -5764,9 +5764,9 @@ subroutine f4dwrite
 !.......................................................................
 
   if (eqsource /= "eqdsk") then
-    WRITE(*,*)
-    WRITE(*,*) 'f4dwrite only set up for eqsource=eqdsk'
-    WRITE(*,*) 'Easy to generalize, if useful'
+    write(*,*)
+    write(*,*) 'f4dwrite only set up for eqsource=eqdsk'
+    write(*,*) 'Easy to generalize, if useful'
     STOP
   endif
 
@@ -5856,12 +5856,12 @@ subroutine f4dwrite
   enddo
 
   if (eqsym == "none") then
-    WRITE(*,*)
-    WRITE(*,*)'************************************************'
-    WRITE(*,*)'WARNING:  NPA CALC ASSUMING UP-DOWN SYMM'
-    WRITE(*,*)'          and eqsym=none.  Need to check coding'
-    WRITE(*,*)'************************************************'
-    WRITE(*,*)
+    write(*,*)
+    write(*,*)'************************************************'
+    write(*,*)'WARNING:  NPA CALC ASSUMING UP-DOWN SYMM'
+    write(*,*)'          and eqsym=none.  Need to check coding'
+    write(*,*)'************************************************'
+    write(*,*)
   endif
 
 !.......................................................................
@@ -5921,16 +5921,16 @@ subroutine f3dwrite
   real(dp),dimension(:),allocatable :: f3d_pol,f3d_b, f3d_vpar,f3d_mu
   real(dp),dimension(:,:,:),allocatable :: f3d, f3d_tau
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
-  WRITE(*,*)
-  WRITE(*,*)'Entering subroutine f3dwrite'
+  write(*,*)
+  write(*,*)'Entering subroutine f3dwrite'
 
 !     Only set up for one (the first) general species:
   if (ngen > 1) then
-    WRITE(*,*)
-    WRITE(*,*)'WARNING: Output f3d dist ftn for 1st gen spec only'
-    WRITE(*,*)
+    write(*,*)
+    write(*,*)'WARNING: Output f3d dist ftn for 1st gen spec only'
+    write(*,*)
     k=1 ! First general species only, for now
   endif
 
@@ -5943,12 +5943,12 @@ subroutine f3dwrite
   allocate(f3d_mu(nmu_f3d))  ! 0.5*m*Vper^2/B
   allocate(f3d(npol_f3d, nvpar_f3d, nmu_f3d),STAT=istat)
   if (istat /= 0) then
-    WRITE(*,*)'f3dwrite: allocation problem'
+    write(*,*)'f3dwrite: allocation problem'
     STOP
   endif
   allocate(f3d_tau(npol_f3d, nvpar_f3d, nmu_f3d),STAT=istat)
   if (istat /= 0) then
-    WRITE(*,*)'f3dwrite: allocation problem'
+    write(*,*)'f3dwrite: allocation problem'
     STOP
   endif
 
@@ -6082,7 +6082,7 @@ subroutine f3dwrite
       else ! eqmod.eq."disabled" (circular-shaped plasma eq. model)
         STOP 'f3dwrite: not set for eqmod.eq."disabled" '
       endif
-      WRITE(*,'(a,2f12.3,7f11.3)') &
+      write(*,'(a,2f12.3,7f11.3)') &
         'R,Z,polrz,f3d_pol,pol_miller,  BR0,BRe,BZ0,BZe', &
         rloc,zloc, polrz*180/pi, polang*180/pi, polang_miller*180/pi, &
         BR0,BRe,BZ0,BZe
@@ -6097,8 +6097,8 @@ subroutine f3dwrite
   ! Characteristic of change of elongation:
   s_kappa= 0.d0 !always 0 (kappa=const in r), see sub.eq_miller
   !-----------------------------------
-  WRITE(*,*)'f3d_rho,rcoupling=',f3d_rho,rcoupling
-  WRITE(*,*)'radmaj,fpsieq,dpsidr0=',radmaj,fpsieq,dpsidr0
+  write(*,*)'f3d_rho,rcoupling=',f3d_rho,rcoupling
+  write(*,*)'radmaj,fpsieq,dpsidr0=',radmaj,fpsieq,dpsidr0
 
   !===> Find and save distribution function at given rhoin.
   call bcast(f3d, zero, npol_f3d*nvpar_f3d*nmu_f3d) ! initialize
@@ -6112,9 +6112,9 @@ subroutine f3dwrite
 !.......................................................................
 
   if (eqsource /= "eqdsk") then
-    WRITE(*,*)
-    WRITE(*,*) 'f3dwrite only set up for eqsource=eqdsk'
-    WRITE(*,*) 'Easy to generalize, if useful'
+    write(*,*)
+    write(*,*) 'f3dwrite only set up for eqsource=eqdsk'
+    write(*,*) 'Easy to generalize, if useful'
     STOP
   endif
 
@@ -6147,7 +6147,7 @@ subroutine f3dwrite
           polang=f3d_pol(ipol)
           if (abs(polang -280.*pi/180.) < (dpol*0.5) &
              .and. abs(pitch-pi*0.45) < 0.02 ) then
-            WRITE(*,*)'ipol,polang=', ipol,polang*180/pi
+            write(*,*)'ipol,polang=', ipol,polang*180/pi
            ! zero every pol.angle, except selected point (ipol=..)
            ! In vel.space, set it as a ring distribution at high v
            ! (no thermal part)
@@ -6174,12 +6174,12 @@ subroutine f3dwrite
   endif ! fow
 
   if (eqsym == "none") then
-    WRITE(*,*)
-    WRITE(*,*)'************************************************'
-    WRITE(*,*)'WARNING:  f3dwrite ASSUMING UP-DOWN SYMM'
-    WRITE(*,*)'          and eqsym=none.  Need to check coding'
-    WRITE(*,*)'************************************************'
-    WRITE(*,*)
+    write(*,*)
+    write(*,*)'************************************************'
+    write(*,*)'WARNING:  f3dwrite ASSUMING UP-DOWN SYMM'
+    write(*,*)'          and eqsym=none.  Need to check coding'
+    write(*,*)'************************************************'
+    write(*,*)
   endif
 
 !.......................................................................
@@ -6458,7 +6458,7 @@ subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
 
   data start/1,1,1,1/
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
   count(1)=nr_f4d
   count(2)=nz_f4d

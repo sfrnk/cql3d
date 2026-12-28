@@ -5,6 +5,7 @@ real(dp) function psiinv(yval,iupdown)
   use mesh_m
   use surf_m
   use equil_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: iupdown
@@ -39,7 +40,7 @@ real(dp) function psiinv(yval,iupdown)
 
   if (yval < 1. .or. yval > psimx(lr_)) then
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'psiinv: lr_, yval, psimx(lr_)=', lr_, yval,psimx(lr_)
+      if (lserial) write(*,*)'psiinv: lr_, yval, psimx(lr_)=', lr_, yval,psimx(lr_)
     endif
     call diagwrng(7)
   else if (yval == 1.) then

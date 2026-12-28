@@ -11,6 +11,7 @@ subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
   use solver_m
   use source_m
   use trans_m
+  use mpi_m
   implicit none
   integer :: i, iband, icond, ijmat, ileff, ileft, ilend, ilslen, ilsrow, ilstart, &
     imshft1, imshft2, ipshft1, ipshft2, iright, isdiag, ism1, isp1, ivelmid, j, &
@@ -309,7 +310,7 @@ subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
         zerr=1.0e-08
         call nonsym(zmat,zxdumy,rhspar(1,i,1),ilslen,ileft,iright &
           ,zerr,icond)
-        if (icond /= 0) write(6,'(/," WARNING: bad condition in", &
+        if (lserial .and. icond /= 0) write(6,'(/," WARNING: bad condition in", &
         &        " nonsym: icond = ",i4)') icond
 
 !%OScdir$novector

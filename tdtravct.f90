@@ -11,6 +11,7 @@ subroutine tdtravct(f1,kprofile,ktransp)
   use equil_m
   use trans_m
   use work_m
+  use mpi_m
   implicit none
   integer :: kprofile, ktransp
   integer :: i, id, ie, ii, iters, j, k, kp, l, lp, nn
@@ -368,7 +369,7 @@ subroutine tdtravct(f1,kprofile,ktransp)
         enddo ! j
       enddo ! i
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,'(i4,7e11.3)') &
+        if (lserial) write(*,'(i4,7e11.3)') &
           l, tr1(l),tr2(l),tr3(l), dentarget(l),reden(k,l), &
           h_r(l), d_r(iy/4,jx/2,k,l)
       endif
@@ -413,10 +414,10 @@ subroutine tdtravct(f1,kprofile,ktransp)
 !     See Numerical Recipes in Fortran, Sec.9.7.
 !.......................................................................
 
-  write(*,*) 'tdtravct: [l,adv,d_r,drp5] BEFORE NEWTON ITERATIONS:'
+  if (lserial) write(*,*) 'tdtravct: [l,adv,d_r,drp5] BEFORE NEWTON ITERATIONS:'
 
   do l=1,lrz-1
-    write(*,'(i4,3e15.5)') l,adv(k,l),d_r(iy/4,jx/2,k,l),drp5(l)
+    if (lserial) write(*,'(i4,3e15.5)') l,adv(k,l),d_r(iy/4,jx/2,k,l),drp5(l)
     reden_norm(l)=dentarget(l)
     adv_norm(l)=adv(k,l)
     xx(l)=1.0
@@ -426,7 +427,7 @@ subroutine tdtravct(f1,kprofile,ktransp)
   nn=lrz-1
   call newt(xx,nn,iters,check)
 
-  write(*,*)'tdtravct:[l,adv,d_r,xx] AFTER NEWTON ITERATIONS:',iters
+  if (lserial) write(*,*)'tdtravct:[l,adv,d_r,xx] AFTER NEWTON ITERATIONS:',iters
 
   if (check) then
     stop 'tdtravct: Newton Iteration failed'
@@ -440,7 +441,7 @@ subroutine tdtravct(f1,kprofile,ktransp)
         enddo
       enddo ! i
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,'(i4,3e15.5)') l,adv(k,l),d_r(iy/4,jx/2,k,l),xx(l)
+        if (lserial) write(*,'(i4,3e15.5)') l,adv(k,l),d_r(iy/4,jx/2,k,l),xx(l)
       endif
     enddo ! l
   elseif (pinch == "case2n") then
@@ -452,7 +453,7 @@ subroutine tdtravct(f1,kprofile,ktransp)
         enddo
       enddo ! i
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,'(i4,3e15.5)') l,adv(k,l),d_r(iy/4,jx/2,k,l),xx(l)
+        if (lserial) write(*,'(i4,3e15.5)') l,adv(k,l),d_r(iy/4,jx/2,k,l),xx(l)
       endif
     enddo ! l
   endif
@@ -788,6 +789,7 @@ end
 !=======================================================================
 !=======================================================================
 subroutine newt(x,n,iters,check)
+  use mpi_m
   use param_m, only: dp
   use trans_m, only: newt_f, newt_n
   implicit none
@@ -891,13 +893,14 @@ subroutine newt(x,n,iters,check)
     enddo
     if(test < TOLX)return
   enddo
-  write(*,*) 'MAXITS exceeded in newt'
+  if (lserial) write(*,*) 'MAXITS exceeded in newt'
 END
 
 
 !=======================================================================
 !=======================================================================
 subroutine lnsrch(n,xold,fold,g,p,x,f,stpmax,check,func)
+  use mpi_m
   use param_m, only: dp
   implicit none
 !                                                                      !
@@ -1046,6 +1049,7 @@ END
 !=======================================================================
 !=======================================================================
 subroutine ludcmp(a,n,NP,indx,d)
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: icall_count
@@ -1068,7 +1072,7 @@ subroutine ludcmp(a,n,NP,indx,d)
     enddo
     if (aamax == zero) then
       icall_count=icall_count+1 !-YuP Counting calls
-      write(*,*) 'singular matrix in ludcmp',icall_count
+      if (lserial) write(*,*) 'singular matrix in ludcmp',icall_count
       aamax=TINY ! YuP-2011: added
     endif
     vv(i)=1./aamax

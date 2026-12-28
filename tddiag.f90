@@ -9,6 +9,7 @@ subroutine tddiag
   use diag_m
   use equil_m
   use source_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: k, kk, ll, lll
@@ -24,7 +25,7 @@ subroutine tddiag
 !.......................................................................
 
   if (cqlpmod == "enabled") then
-    print *," WARNING in tddiag: routine"," not yet ready for CQLP"
+    if (lserial) print *," WARNING in tddiag: routine"," not yet ready for CQLP"
     !Except, it can compute this along field line:
     call starnue_sptz !Get starnue(),tauee(),taueeh(),sptzr(); all l_
     return
@@ -91,13 +92,13 @@ subroutine tddiag
     curra_n(lll)=curra(k,lll) !RE current [cgs] !YuP[2020-10-30]
     !bscurm(1:lrz,1,2) is for '1'==electrons, '2'==non-maxwellian
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,'(a,3e14.6)')'rya(lll), bscurm_n, dj[A/cm2]', &
+      if (lserial) write(*,'(a,3e14.6)')'rya(lll), bscurm_n, dj[A/cm2]', &
         rya(lll), bscurm_n(lll), &
 !     1   elec_cgs
         currpar_starnue_n(lll)-currpar_starnue0_n(lll)
     endif
   enddo ! lll YuP[2019-12-19] done
-  write(*,*)'---tddiag: n=',n
+  if (lserial) write(*,*)'---tddiag: n=',n
 
 
   psynct=0.0

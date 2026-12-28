@@ -74,11 +74,11 @@ subroutine ainspec
     kelec=kelecm
   endif
   if (kelec == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) 'WARNING: Unphysical plasma, only one species.'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) 'WARNING: Unphysical plasma, only one species.'
+      write(*,*)
+    endif
   endif
 
 
@@ -125,10 +125,10 @@ subroutine ainspec
       !It is possible that user sets nmax=2 (and ngen=1, for example),
       !while the intention is to use only one Maxw.species,
       !and then the values are not set for fmass(k=3)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'WARNING: fmass/bnumb not set in cqlinput for k=',k
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'WARNING: fmass/bnumb not set in cqlinput for k=',k
+      endif
       !Maybe better stop the run?
       STOP 'fmass/bnumb not set in cqlinput for this k; check nmax'
     endif
@@ -136,29 +136,29 @@ subroutine ainspec
 
 !BHTemp      if (kionn.eq.0) call diagwrng(9)
   if (kionn == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) 'WARNING: Unphysical plasma, only one species.'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) 'WARNING: Unphysical plasma, only one species.'
+      write(*,*)
+    endif
   endif
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)
-  WRITE(*,*)'ainspec: ngen,nmax,ntotal', &
-                      ngen,nmax,ntotal
-  WRITE(*,*)'ainspec: kelecg,kelecm,kelec', &
-                      kelecg,kelecm,kelec
-  WRITE(*,*)'ainspec: niong,kiong(1:niong)',niong,kiong(1:niong)
-  if(nionm > 0)then ![2022-05-26] added nionm condition
-    WRITE(*,*)'ainspec: nionm,kionm(1:nionm)',nionm,kionm(1:nionm)
-  else
-    WRITE(*,*)'ainspec: nionm=',nionm !Can be no Maxw.ions (only general)
+  if (lroot) then
+    write(*,*)
+    write(*,*)'ainspec: ngen,nmax,ntotal', &
+                        ngen,nmax,ntotal
+    write(*,*)'ainspec: kelecg,kelecm,kelec', &
+                        kelecg,kelecm,kelec
+    write(*,*)'ainspec: niong,kiong(1:niong)',niong,kiong(1:niong)
+    if(nionm > 0)then ![2022-05-26] added nionm condition
+      write(*,*)'ainspec: nionm,kionm(1:nionm)',nionm,kionm(1:nionm)
+    else
+      write(*,*)'ainspec: nionm=',nionm !Can be no Maxw.ions (only general)
+    endif
+    write(*,*)'ainspec: nionm/kionm may be adjusted upwards when'
+    write(*,*)'ainspec:   iprozeff.ne."disabled"; see cqlinput_help'
+    write(*,*)
   endif
-  WRITE(*,*)'ainspec: nionm/kionm may be adjusted upwards when'
-  WRITE(*,*)'ainspec:   iprozeff.ne."disabled"; see cqlinput_help'
-  WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
 
 
   !YuP[2022-05-31] Added more verification for species.
@@ -170,18 +170,16 @@ subroutine ainspec
   if(colmodl == 0)then !Fully non-linear: there should be no duplicates
     ! of general species in km list (Maxwellian list).
     if( sum(km_same) /= 0 ) then ! or sum(kg_same).ne.0
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For colmodl=0, no duplicate species are allowed.'
-      WRITE(*,*)'Remove duplicate species from Maxwellian list,'
-      WRITE(*,*)' or set kfield(k) to "disabled" '
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'For colmodl=0, no duplicate species are allowed.'
+        write(*,*)'Remove duplicate species from Maxwellian list,'
+        write(*,*)' or set kfield(k) to "disabled" '
+      endif
       do kg=1,ngen ! General species list
         km=km_same(kg) !Duplicate species in Maxwellian list
         if(km == 0) cycle !SF[2026-12-27] wrote to kfield(0)
         kfield(km)='disabled'
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'For km=',km,' resetting kfield(km) to disabled'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'For km=',km,' resetting kfield(km) to disabled'
       enddo
     endif
   endif
@@ -191,10 +189,10 @@ subroutine ainspec
     ![presently, colmodl is NOT a func. of species number].
     do kg=1,ngen
       if (km_same(kg) == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'For colmodl=3 '
-        WRITE(*,*)'add Maxwellian duplicate for general species=',kg
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'For colmodl=3 '
+          write(*,*)'add Maxwellian duplicate for general species=',kg
+        endif
         !SF[2026-12-27] Should not get here: see ainspec_addmaxw
         stop 'ainspec: Add duplicate species to Maxwellian list'
       endif
@@ -289,13 +287,13 @@ subroutine ainspec_addmaxw
       do km=ngen+1,ntotal
         if (bnumb(kg) == bnumb(km) .and. &
           abs(fmass(kg)-fmass(km)) < 0.05*fmass(kg)) then
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*)'ainspec: general species k=',kg, &
-            ' and Maxwellian species k=',km
-          WRITE(*,*)' have same bnumb, but fmass=', &
-            fmass(kg),fmass(km)
-          WRITE(*,*)' If it is the same species, set same fmass.'
-!MPIINSERT_ENDIF_RANK
+          if (lroot) then
+            write(*,*)'ainspec: general species k=',kg, &
+              ' and Maxwellian species k=',km
+            write(*,*)' have same bnumb, but fmass=', &
+              fmass(kg),fmass(km)
+            write(*,*)' If it is the same species, set same fmass.'
+          endif
           stop 'ainspec: colmodl=3, check fmass of same species'
         endif
       enddo
@@ -312,11 +310,11 @@ subroutine ainspec_addmaxw
       goto 10
     endif
     if (nmax >= nmaxa) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ainspec: colmodl=3 needs a Maxwellian species'// &
-        ' for general k=',kg
-      WRITE(*,*)' but nmax would exceed nmaxa=',nmaxa
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'ainspec: colmodl=3 needs a Maxwellian species'// &
+          ' for general k=',kg
+        write(*,*)' but nmax would exceed nmaxa=',nmaxa
+      endif
       stop 'ainspec: colmodl=3, increase nmaxa in param.h'
     endif
     if (fmass(kg) > 1.d-27) then
@@ -336,13 +334,13 @@ subroutine ainspec_addmaxw
     call ainspec_cpnml(kg,knew)
     kspeci(2,knew)="maxwell"
     kpress(knew)="disabled" !Pressure is counted in general species
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'ainspec: colmodl=3. Added Maxwellian species k=',knew
-    WRITE(*,*)' with data of general species k=',kg,'  ', &
-      kspeci(1,kg)
-    WRITE(*,*)' Now, nmax=',nmax
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'ainspec: colmodl=3. Added Maxwellian species k=',knew
+      write(*,*)' with data of general species k=',kg,'  ', &
+        kspeci(1,kg)
+      write(*,*)' Now, nmax=',nmax
+    endif
 10  continue
   enddo ! kg
 

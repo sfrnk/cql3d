@@ -231,11 +231,11 @@ subroutine achiefn(kopt)
         call tmr_stop(kt_output)
         call pgend
         call cpu_time(cputime)
-        write (*,*) 'achiefn/lrzmax=1: CPU time (seconds)', cputime
+        if (lserial) write (*,*) 'achiefn/lrzmax=1: CPU time (seconds)', cputime
         if (ichkpnt /= "disabled") then
           write(cptline,100) i,ichkpnt
 100       format("chkpnt -p ",i5," -f ",a8)
-          print *,cptline
+          if (lserial) print *,cptline
         endif
       endif ! n.eq.nstop
     endif ! lrzmax=1

@@ -9,6 +9,7 @@ subroutine achief1
   use solver_m
   use trans_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, ieq_tot, k
   real(dp) :: s, t
@@ -61,20 +62,20 @@ subroutine achief1
 !.......................................................................
 
   if (nmlstout == "enabled") then
-    write(6,*)'  In achief1: '
-    write(6,setup0)
-    write(6,setup)
-    write(6,trsetup)
-    write(6,sousetup)
-    write(6,eqsetup)
-    write(6,rfsetup)
+    if (lserial) write(6,*)'  In achief1: '
+    if (lserial) write(6,setup0)
+    if (lserial) write(6,setup)
+    if (lserial) write(6,trsetup)
+    if (lserial) write(6,sousetup)
+    if (lserial) write(6,eqsetup)
+    if (lserial) write(6,rfsetup)
   elseif (nmlstout == "trnscrib") then
-    write(6,*)'  In achief1: '
+    if (lserial) write(6,*)'  In achief1: '
     call ain_transcribe("cqlinput")
   else
-    write(6,*)
-    write(6,*) 'mnemonic = ',mnemonic
-    write(6,*)
+    if (lserial) write(6,*)
+    if (lserial) write(6,*) 'mnemonic = ',mnemonic
+    if (lserial) write(6,*)
   endif
 
 !.....................................................................
@@ -157,7 +158,7 @@ subroutine achief1
   if (nstop == 0) then
     call pltmain
     if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
-      write(*,*) 'In ACHIEF1, before call pgend'
+      if (lserial) write(*,*) 'In ACHIEF1, before call pgend'
     endif
     call pgend
     stop 'achief1: nstop=0'

@@ -53,7 +53,7 @@ subroutine tdpltmne
 
 !.......................................................................
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return
@@ -522,7 +522,7 @@ subroutine tdpltmne
     !Also, nch=n+1, so that when n=1 (after first step),
     !nch=2. When nstop (after last step), nch=nstop+1
     !(this is from printout:)
-    write(*,*)'tdpltmne: n,nch,ptime,E', &
+    if (lserial) write(*,*)'tdpltmne: n,nch,ptime,E', &
                n,nch(1),ptime(nch(1),1),pefld(nch(1),1) !'1' is for lr=1
     !Why nch has extra point (i.e., nstop+1 points) --
     !because first time the data for plots is recorded

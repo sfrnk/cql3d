@@ -13,6 +13,7 @@ subroutine aindflt1
   use plot_m
   use solver_m
   use work_m
+  use mpi_m
   implicit none
   integer :: ll
 
@@ -50,7 +51,7 @@ subroutine aindflt1
 !.......................................................................
 !     lrza arrays
 !.......................................................................
-  write(*,*)'aindflt1:  lfield=',lfield
+  if (lserial) write(*,*)'aindflt1:  lfield=',lfield
   do ll=1,lrza
     lorbit(ll)=lfield  !YuP[2021-04] lfielda-->lfield
     currxj0(ll)=0.0

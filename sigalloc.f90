@@ -7,6 +7,7 @@ subroutine sigalloc
   use mesh_m
   use surf_m
   use sigma_m
+  use mpi_m
   implicit none
   integer :: i, istat, lndumsg, lnln, lntab
 !dir$ nobounds
@@ -15,7 +16,7 @@ subroutine sigalloc
 !     A check on allocations is sucessful entering then exiting
 !     the subroutine.
 !..................................................................
-  write(*,*)'sigalloc:  Entering sigalloc'
+  if (lserial) write(*,*)'sigalloc:  Entering sigalloc'
 
 
 
@@ -53,7 +54,7 @@ subroutine sigalloc
   allocate(fuspwrm(4,lrors),STAT=istat)
   !YuP[2021-03-18] Need to check usage of these 4 arrays: change lr_ to l_ ?
 
-  write(*,*)'sigalloc:  Leaving sigalloc'
+  if (lserial) write(*,*)'sigalloc:  Leaving sigalloc'
 
   return
 end

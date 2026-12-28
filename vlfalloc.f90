@@ -6,6 +6,7 @@ subroutine vlfalloc
   use mesh_m
   use surf_m
   use urf_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: istat, lni, lniylz, lnj, lnjj, lnurfdum
@@ -16,7 +17,7 @@ subroutine vlfalloc
 !     A check on allocations is sucessful entering then exiting
 !     the subroutine.
 !..................................................................
-  write(*,*)'vlfalloc:  Entering vlfalloc'
+  if (lserial) write(*,*)'vlfalloc:  Entering vlfalloc'
 
 !.......................................................................
 !     Called from subroutine vlfsetup
@@ -70,7 +71,7 @@ subroutine vlfalloc
   allocate(ifct2(jjx),STAT=istat)
   call ibcast(ifct2,0,SIZE(ifct2))
 
-  write(*,*)'vlfalloc:  Leaving vlfalloc'
+  if (lserial) write(*,*)'vlfalloc:  Leaving vlfalloc'
 
   return
 end

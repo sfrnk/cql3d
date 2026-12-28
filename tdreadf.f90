@@ -71,38 +71,34 @@ subroutine tdreadf(kopt)
 
 !     Open existing netCDF file [Typically, the distrfunc.nc is linked
 !     to the mnemonic.nc file from an earlier cql3d run.]
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) &
+    if (lroot) write(*,*) &
       'tdreadf[nlrestrt="ncdfdist"]: Reading distrfunc.nc(netcdf),kopt=' &
       ,kopt
-!MPIINSERT_ENDIF_RANK
 
     istatus = NF_OPEN('distrfunc.nc', 0, ncid)
     if (istatus /= NF_NOERR) then
       t_=trim(mnemonic(1:length_char(mnemonic)))//'.nc' !YuP added trim
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'tdreadf: distrfunc.nc missing/problem'
-      WRITE(*,*)'tdreadf: CHECKING for mnemonic file : ',t_
-      WRITE(*,*)'tdreadf: BUT BE CAREFUL, the file will be '
-      WRITE(*,*)'tdreadf:     overwritten at end of present run. '
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'tdreadf: distrfunc.nc missing/problem'
+        write(*,*)'tdreadf: CHECKING for mnemonic file : ',t_
+        write(*,*)'tdreadf: BUT BE CAREFUL, the file will be '
+        write(*,*)'tdreadf:     overwritten at end of present run. '
+      endif
       ! YuP[03-01-2016] Added: if distrfunc.nc is missing,
       ! try reading the mnemonic.nc file.
       ! But be careful: the file will be overwritten by the end
       ! of present run !
       istatus = NF_OPEN(t_, 0, ncid)
       if (istatus /= NF_NOERR) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)
-        WRITE(*,*)'tdreadf: Cannot open/missing mnemonic.nc'// &
-             ' for which opening has been attempted in lieu'// &
-             ' of distrfunc.nc'
-        WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)
+          write(*,*)'tdreadf: Cannot open/missing mnemonic.nc'// &
+               ' for which opening has been attempted in lieu'// &
+               ' of distrfunc.nc'
+          write(*,*)
+        endif
       else ! found the file
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'tdreadf: found mnemonic file: ',t_
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'tdreadf: found mnemonic file: ',t_
       endif
     endif ! On istatus
 
@@ -123,9 +119,7 @@ subroutine tdreadf(kopt)
                ncid,vid,start,r0_count,zeff)
 
       istatus=NF_CLOSE(ncid)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'tdreadf/kopt=3  zeff(:)=',zeff(1:lrz)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'tdreadf/kopt=3  zeff(:)=',zeff(1:lrz)
       return
     endif  !On kopt.eq.3
 
@@ -145,12 +139,12 @@ subroutine tdreadf(kopt)
     if (iy_rstrt /= iy &
          .or. jx_rstrt /= jx &
          .or. lrz_rstrt /= lrz .or. ngen_rstrt /= ngen) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Problem with distrfunc.nc file'
-      WRITE(*,*)'  iy,jx,lrz,ngen=',iy,jx,lrz,ngen, &
-           ' iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt=', &
-           iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'Problem with distrfunc.nc file'
+        write(*,*)'  iy,jx,lrz,ngen=',iy,jx,lrz,ngen, &
+             ' iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt=', &
+             iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt
+      endif
       STOP ' in tdreadf'
     endif
 
@@ -159,9 +153,7 @@ subroutine tdreadf(kopt)
     istatus= NF_GET_VARA_INT(ncid,vid,(1),(lrz),iy_) !-YuP: NetCDF-f77
     do ll=1,lrz
       if (iy_(ll) /= iy) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'tdreadf:Variable iy_(ll), but only cnst setup'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'tdreadf:Variable iy_(ll), but only cnst setup'
         stop 'in tdtreadf'
       endif
     enddo
@@ -196,9 +188,9 @@ subroutine tdreadf(kopt)
     if (netcdfshort == "enabled" .or. &
         netcdfshort == "longer_f" .or. &
         netcdfshort == "lngshrtf") then
-      WRITE(*,*)
-      WRITE(*,*)'STOP: distrfunc.nc not setup for single time f'
-      WRITE(*,*)
+      write(*,*)
+      write(*,*)'STOP: distrfunc.nc not setup for single time f'
+      write(*,*)
       stop
     endif
 
@@ -267,8 +259,6 @@ subroutine tdreadf(kopt)
     istatus= NF_INQ_VARID(ncid,'f',vid)
     istatus= NF_INQ_DIMID(ncid,'f', dimid)
     istatus= NF_INQ_DIMLEN(ncid, dimid, dimlen)
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
     call bcast(f,zero,(iy+2)*(jx+2)*ngen*lrors)  !This f is f_code
 
     !YuP[2019-02-07] Replaced by this version
@@ -291,7 +281,7 @@ subroutine tdreadf(kopt)
         call unpack21(temp_rstrt(1:iy,1:jx),1,iy,1,jx, &
                       wkpack(1:iy*jx),iy,jx)
         if(istatus /= 0)then
-          WRITE(*,*)'tdreadf: WARNING: reading f() error. k,ll=',k,ll
+          write(*,*)'tdreadf: WARNING: reading f() error. k,ll=',k,ll
         endif
         do j=1,jx !0,jx+1 !1,jx
           do i=1,iy !0,iy+1 !1,iy
@@ -303,9 +293,7 @@ subroutine tdreadf(kopt)
 
 
     istatus=NF_CLOSE(ncid)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'tdreadf[nlrestrt="ncdfdist"]:Done reading f'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'tdreadf[nlrestrt="ncdfdist"]:Done reading f'
 
 
 
@@ -328,16 +316,12 @@ subroutine tdreadf(kopt)
     if (l_ == lrors) then  !That is, first l_ call of tdreadf
 
 !     Open existing NetCDF file
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) &
+      if (lroot) write(*,*) &
         'tdreadf[nlrestrt.eq."ncregrid"]: Reading distfunc.nc (netcdf)'
-!MPIINSERT_ENDIF_RANK
 
       istatus = NF_OPEN('distrfunc.nc', 0, ncid)
       if (istatus /= NF_NOERR) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'tdreadf:  distrfunc.nc missing/problem'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'tdreadf:  distrfunc.nc missing/problem'
       endif
 
 
@@ -358,12 +342,12 @@ subroutine tdreadf(kopt)
       if (iy_rstrt /= iy &
 !     1        .or. jx_rstrt.ne.jx
            .or. lrz_rstrt /= lrz .or. ngen_rstrt /= ngen) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'Problem with distrfunc.nc file'
-        WRITE(*,*)'  iy,lrz,ngen=',iy,lrz,ngen, &
-             ' iy_rstrt,lrz_rstrt,ngen_rstrt=', &
-             iy_rstrt,lrz_rstrt,ngen_rstrt
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'Problem with distrfunc.nc file'
+          write(*,*)'  iy,lrz,ngen=',iy,lrz,ngen, &
+               ' iy_rstrt,lrz_rstrt,ngen_rstrt=', &
+               iy_rstrt,lrz_rstrt,ngen_rstrt
+        endif
         STOP ' in tdreadf'
       endif
 
@@ -372,9 +356,7 @@ subroutine tdreadf(kopt)
       istatus= NF_GET_VARA_INT(ncid,vid,(1),(lrz),iy_)
       do ll=1,lrz
         if (iy_(ll) /= iy) then
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*)'tdreadf: Variable iy_(ll), only cnst setup'
-!MPIINSERT_ENDIF_RANK
+          if (lroot) write(*,*)'tdreadf: Variable iy_(ll), only cnst setup'
           stop 'in tdtreadf'
         endif
       enddo
@@ -475,10 +457,8 @@ subroutine tdreadf(kopt)
       istatus= NF_INQ_VARID(ncid,'x',vid)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,(1),(jx_rstrt),x_rstrt)
 
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'tdreadf: re-grid, vnorm, vnorm_rstrt =', &
+      if (lroot) write(*,*)'tdreadf: re-grid, vnorm, vnorm_rstrt =', &
            vnorm,vnorm_rstrt
-!MPIINSERT_ENDIF_RANK
 
       vnorm_rstrt2=vnorm_rstrt*vnorm_rstrt !Restart grid, momntm/mass
       do j=1,jx_rstrt
@@ -564,7 +544,7 @@ subroutine tdreadf(kopt)
                     1,iy_rstrt,1,jx_rstrt, &
                     wkpack(1:iy_rstrt*jx_rstrt),iy_rstrt,jx_rstrt)
       if(istatus /= 0)then
-        WRITE(*,*)'tdreadf: WARNING: reading f() error. k,l_=',k,l_
+        write(*,*)'tdreadf: WARNING: reading f() error. k,l_=',k,l_
       endif
       do j=1,jx_rstrt
         do i=1,iy_rstrt
@@ -607,10 +587,10 @@ subroutine tdreadf(kopt)
         enddo
 10      continue
         if (jf_rstrt(i) < 10) then
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*) 'tdreadf: i,jf_rstrt(i)=',i,jf_rstrt(i)
-          WRITE(*,*) 'tdreadf: Need jf_rstrt(i).ge.10'
-!MPIINSERT_ENDIF_RANK
+          if (lroot) then
+            write(*,*) 'tdreadf: i,jf_rstrt(i)=',i,jf_rstrt(i)
+            write(*,*) 'tdreadf: Need jf_rstrt(i).ge.10'
+          endif
           stop
         endif
 
@@ -702,14 +682,14 @@ subroutine tdreadf(kopt)
       senergy_code=sn/hn*fions(k)
                                      !FSA en density from code f.
       senergy_eps=(senergy_code-senergyr)/senergyr
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'tdreadf:k=',k,', l_=',l_,' reden_code=', &
-           reden_code, &
-           ' Fractional density chng, reden_eps_=',reden_eps
-      WRITE(*,*)'tdreadf: senergy_code=', &
-           senergy_code, &
-          ' Fractional en density chng, senergy_eps_=',senergy_eps
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'tdreadf:k=',k,', l_=',l_,' reden_code=', &
+             reden_code, &
+             ' Fractional density chng, reden_eps_=',reden_eps
+        write(*,*)'tdreadf: senergy_code=', &
+             senergy_code, &
+            ' Fractional en density chng, senergy_eps_=',senergy_eps
+      endif
 !           Renormalize code f to FSA density of restart f:
       reden_rat=redenr/reden_code
       do i=1,iy
@@ -728,9 +708,7 @@ subroutine tdreadf(kopt)
            y_rstrt,jf_rstrt,aa,bb,d2fparr,workk,v,v2, &
            tam2r,cint2r,STAT=ist1)
       if (ist1 /= 0) then
-!     MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'rdc_multi: dallocation error'
-!     MPIINSERT_ENDIF_RANK
+        write(*,*)'rdc_multi: dallocation error'
         STOP
       endif
 

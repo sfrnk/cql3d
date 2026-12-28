@@ -15,9 +15,8 @@
 # OPTIMIZE, DEBUGFLAGS and, if needed, BLAS, SPARSELU, INCLUDE, NETCDF, X11,
 # LDSPECIAL and EXTRALIBS.
 #
-# With MPI=yes each source is first processed by mpi/doparallel.py, which
-# replaces the MPIINSERT comments with the code in mpi/mpins_par.f90. Objects and
-# preprocessed sources go in OBJDIR, so different builds do not mix.
+# MPI=yes takes mpi_m.f90, and MPI=no the serial version of this module,
+# mpi_none.f90. Objects go in OBJDIR, so different builds do not mix.
 
 SHELL     = /bin/sh
 PYTHON    = python3
@@ -25,6 +24,7 @@ PYTHON    = python3
 ifeq ($(filter yes no,$(MPI)),)
 $(error The makefile must set MPI to yes or no)
 endif
+MPISRC    = $(if $(filter yes,$(MPI)),mpi_m.f90,mpi_none.f90)
 ifeq ($(DEBUG),1)
 NAME     := $(NAME)_debug
 OBJDIR   := $(OBJDIR)_debug
@@ -78,7 +78,7 @@ endif
 SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	surf_m.f90  adc_m.f90  ampf_m.f90  cqlp_m.f90  diag_m.f90  dist_m.f90  \
 	equil_m.f90  fpcoef_m.f90  fr_input_m.f90  fr_m.f90  freya_m.f90  \
-	impur_m.f90  mpi_m.f90  plot_m.f90  sigma_m.f90  solver_m.f90  \
+	impur_m.f90  $(MPISRC)  plot_m.f90  sigma_m.f90  solver_m.f90  \
 	source_m.f90  sxr_m.f90  timers_m.f90  trans_m.f90  urf_m.f90  work_m.f90  \
 	adcbrm.f90  adcdo.f90  adcdrc.f90  adce.f90  adcei.f90  \
 	adcerc.f90  adcexc.f90  adcfnm.f90  adcinit.f90  adcout.f90  adcrrc.f90  \
@@ -178,14 +178,8 @@ $(NAME): $(OBJECTS)
 $(OBJDIR)/%.o: %.f | $(OBJDIR)
 	$(COMPILE) $< -o $@
 
-ifeq ($(MPI),yes)
-$(OBJDIR)/%.o: %.f90 mpi/doparallel.py mpi/mpins_par.f90 mpi/patterns.mpi | $(OBJDIR)
-	$(PYTHON) mpi/doparallel.py $< $(OBJDIR)/$*_mpitmp.f90 mpi/mpins_par.f90
-	$(COMPILE) $(OBJDIR)/$*_mpitmp.f90 -o $@
-else
 $(OBJDIR)/%.o: %.f90 | $(OBJDIR)
 	$(COMPILE) $< -o $@
-endif
 
 # Optimization above -O1 has broken the construction of the adas_dir file names
 # in zfreya.f90 (BH180825).

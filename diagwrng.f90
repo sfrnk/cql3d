@@ -20,71 +20,71 @@ subroutine diagwrng(kerr)
   integer :: getpid
 
 
-!MPIINSERT_IF_RANK_EQ_0
+  if (lroot) then
 ! Print-out from id=0 only:
 
-  if (kerr == 1) then
-    WRITE(*,10010)
-  elseif (kerr == 2) then
-    WRITE(*,10020)
-  elseif (kerr == 3) then
-    WRITE(*,10030)
-  elseif (kerr == 4) then
-    WRITE(*,10040)
-  elseif (kerr == 5) then
-    WRITE(*,10050)
-  elseif (kerr == 6) then
-    WRITE(*,10060)
-  elseif (kerr == 7) then
-    WRITE(*,10070)
-  elseif (kerr == 8) then
-    WRITE(*,10080)
-  elseif (kerr == 9) then
-    WRITE(*,10090)
-  elseif (kerr == 10) then
-    WRITE(*,10100)
-  elseif (kerr == 11) then
-    WRITE(*,10110)
-  elseif (kerr == 12) then
-    WRITE(*,10120)
-  elseif(kerr == 13) then
-    WRITE(*,10130)
-  elseif(kerr == 14) then
-    WRITE(*,10140)
-  elseif(kerr == 15) then
-    WRITE(*,10150)
-  elseif(kerr == 16) then
-    WRITE(*,10160)
-  elseif (kerr == 17) then
-    WRITE(*,10170)
-  elseif (kerr == 18) then
-    WRITE(*,10180)
-  elseif (kerr == 19) then
-    WRITE(*,10190)
-  elseif (kerr == 20) then
-    WRITE(*,10200) iyh,iy,l_
-  elseif (kerr == 21) then
-    WRITE(*,10210) itu,iy,itl,l_
-  elseif (kerr == 22) then
-    WRITE(*,10220)
-  elseif (kerr == 99) then
-    WRITE(*,10990)
-  else
-    WRITE(*,10990)
-  endif
+    if (kerr == 1) then
+      write(*,10010)
+    elseif (kerr == 2) then
+      write(*,10020)
+    elseif (kerr == 3) then
+      write(*,10030)
+    elseif (kerr == 4) then
+      write(*,10040)
+    elseif (kerr == 5) then
+      write(*,10050)
+    elseif (kerr == 6) then
+      write(*,10060)
+    elseif (kerr == 7) then
+      write(*,10070)
+    elseif (kerr == 8) then
+      write(*,10080)
+    elseif (kerr == 9) then
+      write(*,10090)
+    elseif (kerr == 10) then
+      write(*,10100)
+    elseif (kerr == 11) then
+      write(*,10110)
+    elseif (kerr == 12) then
+      write(*,10120)
+    elseif(kerr == 13) then
+      write(*,10130)
+    elseif(kerr == 14) then
+      write(*,10140)
+    elseif(kerr == 15) then
+      write(*,10150)
+    elseif(kerr == 16) then
+      write(*,10160)
+    elseif (kerr == 17) then
+      write(*,10170)
+    elseif (kerr == 18) then
+      write(*,10180)
+    elseif (kerr == 19) then
+      write(*,10190)
+    elseif (kerr == 20) then
+      write(*,10200) iyh,iy,l_
+    elseif (kerr == 21) then
+      write(*,10210) itu,iy,itl,l_
+    elseif (kerr == 22) then
+      write(*,10220)
+    elseif (kerr == 99) then
+      write(*,10990)
+    else
+      write(*,10990)
+    endif
 
 !..................................................................
 !     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
 !..................................................................
-  if (ichkpnt /= "disabled") then
-    WRITE(cptline,100) i,ichkpnt
+    if (ichkpnt /= "disabled") then
+      write(cptline,100) i,ichkpnt
 100 format("chkpnt -p ",i5," -f ",a8)
-    PRINT *,cptline
+      print *,cptline
+    endif
+
+    write(*,*) 'diagwrng: kerr=',kerr
+
   endif
-
-  WRITE(*,*) 'diagwrng: kerr=',kerr
-
-!MPIINSERT_ENDIF_RANK
 
 
   stop    ! can be stopped by any core

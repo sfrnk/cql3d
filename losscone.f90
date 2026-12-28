@@ -8,6 +8,7 @@ subroutine losscone
   use surf_m
   use equil_m
   use source_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, istat, iunit, j, jc, &
@@ -280,7 +281,7 @@ subroutine losscone
         enormc=(gammac-1.d0)*fmass(1)*clite2/ergtkev
       endif
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,*)'Enorm in losscone, gammac =',enormc,gammac
+        if (lserial) write(*,*)'Enorm in losscone, gammac =',enormc,gammac
       endif
 
 !.................................................................
@@ -307,7 +308,7 @@ subroutine losscone
 
         n_psi=n_psi/2
         if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          write(*,*)'losscone: n_psi,lrz=',n_psi,lrz
+          if (lserial) write(*,*)'losscone: n_psi,lrz=',n_psi,lrz
         endif
         do i_psi=1,n_psi
           rho_a(i_psi)=rho_a(2*i_psi)
@@ -320,14 +321,14 @@ subroutine losscone
         enddo
 
         if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          write(*,*)'losscone: rho_a, no. elements/2:', &
+          if (lserial) write(*,*)'losscone: rho_a, no. elements/2:', &
                (rho_a(i),i=1,n_psi)
         endif
 
       endif
 
       if (n_psi /= lrz) then
-        WRITE(*,*)'losscone:  n_psi.ne.lrz'
+        write(*,*)'losscone:  n_psi.ne.lrz'
         STOP
       endif
 
@@ -406,7 +407,7 @@ subroutine losscone
                                !vc_cgs/vnorm.lt.x(jx-1)
 
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,*)'losscone: jx,jc=',jx,jc
+        if (lserial) write(*,*)'losscone: jx,jc=',jx,jc
       endif
 
       do i=1,iy

@@ -26,9 +26,7 @@ subroutine wpalloc
 !     A check on allocations is sucessful entering then exiting
 !     the subroutine.
 !..................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'wpalloc:  Entering wpalloc'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'wpalloc:  Entering wpalloc'
 
   ! YuP-101220: allocation of wcqlb-wcqlf is moved to vlf.f
 
@@ -113,9 +111,7 @@ subroutine wpalloc
   call bcast(bndmats,zero,SIZE(bndmats))
 
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'wpalloc:  Leaving wpalloc'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'wpalloc:  Leaving wpalloc'
 
   return
 end

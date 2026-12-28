@@ -73,7 +73,7 @@ subroutine pltcont(k,pltcase,tt_,itype)
   EXTERNAL PGFUNC1
 
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return

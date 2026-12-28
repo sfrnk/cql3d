@@ -7,6 +7,7 @@ subroutine tdsetnpa(sigmanpa)
   use surf_m
   use sxr_m
   use work_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: ien, istride, kk, ncoefs
@@ -90,9 +91,9 @@ subroutine tdsetnpa(sigmanpa)
     do ien=1,nen_npa
       e=en_(ien)*(proton/fmass(1))
       if (e < en_b(1)) then
-        write(*,*)
-        write(*,*)'tdsetnpa:  energy less than Boron table'
-        write(*,*)
+        if (lserial) write(*,*)
+        if (lserial) write(*,*)'tdsetnpa:  energy less than Boron table'
+        if (lserial) write(*,*)
       endif
       if (e < en_b(6)) then
         call terp1(ncoefs,en_b,cx_b,w,e,istride,tab,itab)
@@ -121,10 +122,10 @@ subroutine tdsetnpa(sigmanpa)
 
   do kk=1,npaproc
     if (npa_process(kk) /= 'notset'.and.kk /= 5) then
-      print*,"npa_process,en_,sigmanpa=",npa_process(kk)
-      print*,(en_(ien),sigmanpa(ien,kk),ien=1,nen_npa)
+      if (lserial) print*,"npa_process,en_,sigmanpa=",npa_process(kk)
+      if (lserial) print*,(en_(ien),sigmanpa(ien,kk),ien=1,nen_npa)
     else
-      print*,"npa_process,en_,sigmanpa=set elsewhere", &
+      if (lserial) print*,"npa_process,en_,sigmanpa=set elsewhere", &
            npa_process(kk)
     endif
   enddo

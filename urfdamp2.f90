@@ -14,8 +14,8 @@ subroutine urfdamp2(krf)
   use work_m
   implicit none
   integer :: krf
-  integer :: i, i1, i2, indx, iray, irayis, iraykrf, is, j, jmax, jmax0, jmaxp, jmin, &
-    jminm, k, l, ll, locatn, mpikrf, mpiray, mpisz, mpisz5, mpitag, nray0, nrayis
+  integer :: i, i1, i2, indx, iray, is, j, jmax, jmax0, jmaxp, jmin, jminm, k, l, ll, &
+    locatn, nray0
   real(dp) :: alf, alfa_work, alfaj, arg_bssl, cl_itlm1, cl_itlp1, cl_itup1, dgfp, &
     div, fppj, o65535, prf_rayel, qmc, qmca, rrr, signe, signi, sinn_, slngth, sum_i, &
     tem, thtf1i, thtf2i, trapfac, urfp1, urfp2, urfp3, urfpt, vnorm4i, wce, &
@@ -34,7 +34,6 @@ subroutine urfdamp2(krf)
 
   complex(dp) :: cwz,cwxyp,cwxym,cei
 
-  integer(byte1) :: ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1)
                            ! that a ray element contributed any power
 
   real(dp) :: gftp(0:jx)  !, fppj(0:iy+1,0:jx+1) ! local working arrays
@@ -99,9 +98,7 @@ subroutine urfdamp2(krf)
 !..................................................................
 
   do iray=nray0,nray(krf)
-    ipwr=0 ! For MPI: initialize
-!MPIINSERT_MPIWORKER_IRAYKRF
-!MPIINSERT_IF_RANK_EQ_MPIWORKER
+    if (mpi_worker(iray+nrayn*(krf-1)) /= mpirank) cycle
 
 !..................................................................
 !     Loop of ray elements - jump out if ray element does not contribute
@@ -326,7 +323,6 @@ subroutine urfdamp2(krf)
 
       urfpwr(is,iray,krf)=prf_rayel
 
-      if(prf_rayel /= 0.d0) ipwr(is)=1 ! For MPI
 
 !         See scaleurf in cqlinput_help for explanation of following
 !         procedure.
@@ -357,9 +353,6 @@ subroutine urfdamp2(krf)
 
     end do ! do is=1,nrayelt(iray,krf)
 
-!MPIINSERT_SEND_URFPWR
-!MPIINSERT_ENDIF_RANK
-!MPIINSERT_RECV_URFPWR
   end do ! do iray=nray0,nray(krf)
 
 

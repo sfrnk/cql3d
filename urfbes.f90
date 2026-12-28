@@ -7,6 +7,7 @@ subroutine urfbes
   use mesh_m
   use surf_m
   use urf_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, iray, is, istat, k, kmax, kmin, krf, ncalc, nhabs, nharmx
@@ -27,7 +28,7 @@ subroutine urfbes
   do krf=1,mrfn
     nharmx=MAX(nharmx,abs(nharm(krf)))
   enddo
-  write(*,*)'urfbes:  Before allocation, nharmx=',nharmx
+  if (lserial) write(*,*)'urfbes:  Before allocation, nharmx=',nharmx
   allocate(besl(nharmx+2),STAT=istat) !-YuP->added
   call bcast(besl,0.0,SIZE(besl))     !-YuP->added
   allocate(jbm1(nbssltbl,mrfn),STAT=istat) !-YuP->added
@@ -36,7 +37,7 @@ subroutine urfbes
   call bcast(jb0,0.0,SIZE(jbm1))           !-YuP->added
   allocate(jbp1(nbssltbl,mrfn),STAT=istat) !-YuP->added
   call bcast(jbp1,0.0,SIZE(jbm1))          !-YuP->added
-  write(*,*)'urfbes:  After allocation'
+  if (lserial) write(*,*)'urfbes:  After allocation'
 
 !..................................................................
 !     Loop over excitation modes
@@ -79,7 +80,7 @@ subroutine urfbes
 
     argmax=xkp*vnorm/wcemin*1.4
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'urfbes: argmax,nharm(krf),bvalmin = ', &
+      if (lserial) write(*,*)'urfbes: argmax,nharm(krf),bvalmin = ', &
                          argmax,nharm(krf),bvalmin
     endif
     bsslstp(krf)=argmax/(nbssltbl-1)
@@ -91,7 +92,7 @@ subroutine urfbes
 !BH150620: Try letting simple accuracy loss get by ok
 !BH150620:
       if (ncalc /= nhabs+2) then
-        write(*,*)'zzbeslri accuracy loss: arg,nhabs+2,ncalc=' &
+        if (lserial) write(*,*)'zzbeslri accuracy loss: arg,nhabs+2,ncalc=' &
              ,arg,nhabs+2,ncalc
         if (ncalc < 0) then
           stop ' in urfbes; ncalc.lt.0'
@@ -116,7 +117,7 @@ subroutine urfbes
 
   end do ! krf=1,mrfn
 
-  write(*,*)'End urfbes'
+  if (lserial) write(*,*)'End urfbes'
 
   return
 end

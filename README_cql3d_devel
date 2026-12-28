@@ -55,9 +55,8 @@ makefile_gfortran64, which is used directly by the authors.
 If noplots is used, plots are created directly from the
 netCDF output file, which contains a large set of output
 data, as controlled by the namelist input file (see cqlinput_help).
-The MPI version of cql3d is created through replacement of special
-cql3d comments in the serial version, using the python
-script ./mpi/doparallel.py.
+The MPI and serial versions have the same source, except for the
+module with the MPI calls: mpi_m.f90 or mpi_none.f90.
 
 A basic set of regression tests is in the file
 00_cql3d_Regression_Tests_basic.tar.gz (separate from the 

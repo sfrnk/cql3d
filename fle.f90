@@ -32,6 +32,7 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
   use equil_m
   use plot_m
   use work_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: lp
@@ -267,7 +268,7 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
             +dz(lp,lr_)/bbpsi(lp,lr_)*den_of_s2(lp)/zmaxpsi(lr_)
             !YuP[2021-02-26] Corrected ll->lr_ in dz(),bbpsi,zmaxpsi
             !This is important for CQLP (when lr_=1, but l_=1:ls)
-  write(*,'(a,3i3,2e12.3)') &
+  if (lserial) write(*,'(a,3i3,2e12.3)') &
     'fle_pol: lz,lp,l_, den_of_s2(lp),denfl2(l_)=', &
              lz,lp,l_, den_of_s2(lp),denfl2(l_)
 

@@ -116,7 +116,7 @@ subroutine urfchief
 !     Read in ray data
 !...................................................................
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'call urfread: n, nurf=',n,nurf
+      if (lserial) write(*,*)'call urfread: n, nurf=',n,nurf
     endif
     call tmr_start(kt_urfread)
     call urfread
@@ -217,7 +217,7 @@ subroutine urfchief
     call tmr_stop(kt_output)
     call urfrays(initrf,nraypts1,nraypts2,nraypts3)
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'call urfread: n, nurf,irfitr2,irfitr3=' &
+      if (lserial) write(*,*)'call urfread: n, nurf,irfitr2,irfitr3=' &
           ,n,nurf,irfitr2,irfitr3
     endif
     call tmr_start(kt_urfread)
@@ -267,9 +267,7 @@ subroutine urfchief
   call tmr_stop(kt_urfb0)
   call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,f10.3)')'tcpu_URFB0=',t_urf2-t_urf1
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,'(a,f10.3)')'tcpu_URFB0=',t_urf2-t_urf1
 
 
   do ll=1,lrz
@@ -280,9 +278,7 @@ subroutine urfchief
     call tdnflxs(lmdpln(ll))
 !%os
     if (indxlr_ /= ll) then
-!MPIINSERT_IF_RANK_EQ_0
-      PRINT *,' error in defining l_,indxlr_,... in urfchief'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) print *,' error in defining l_,indxlr_,... in urfchief'
       stop 'urfchief: error in defining l_,indxlr_,...'
     endif
 !%os

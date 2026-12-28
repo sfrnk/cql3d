@@ -4,7 +4,6 @@ subroutine ainitial
   use input_m
   use mesh_m
   use surf_m
-  use mpi_m
   use timers_m
   implicit none
   integer :: ku

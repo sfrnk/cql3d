@@ -51,6 +51,7 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
   use solver_m
   use param_m, only: dp
   use it3dlu_m
+  use mpi_m
   implicit none
   integer :: ll, neq
   integer :: ia(neq+1),ja(*)
@@ -251,10 +252,8 @@ subroutine it3dslv(k,la,lb,lall)
   enddo
   if (resid > toler) then
     if (ntot >= maxits) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'it3dslv: no convergence. n,iterations,residual=', &
+      if (lroot) write(*,*)'it3dslv: no convergence. n,iterations,residual=', &
         n,ntot,resid/resid0
-!MPIINSERT_ENDIF_RANK
       STOP 'it3dslv: no convergence, see gmres_tol'
     endif
     if (.not.lnew .and. ntot >= maxold) then
@@ -269,11 +268,9 @@ subroutine it3dslv(k,la,lb,lall)
   call tmr_stop(kt_gmres)
 
   if (lall) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a,3i5,1pe10.2,l3)') &
+    if (lroot) write(*,'(a,3i5,1pe10.2,l3)') &
       'it3dslv: n,iterations,with old LU,residual,new LU=', &
       n,ntot,nold,resid/max(resid0,em90),lnew
-!MPIINSERT_ENDIF_RANK
     if (lnew) niter1=ntot-nold
     lunew= .not.lnew .and. ntot > niter1+minold
   endif
@@ -307,7 +304,7 @@ subroutine it3dfac(ll,lall)
   call tmr_stop(kt_dgbtrf)
   call tmr_flops(kt_dgbtrf,flop)
   if (info /= 0) then
-    PRINT *,'it3dfac: LU failed. n,l_,info=',n,ll,info
+    print *,'it3dfac: LU failed. n,l_,info=',n,ll,info
     STOP 'it3dfac'
   endif
   return
@@ -417,10 +414,7 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
   endif
   nsum=1
   if (iway /= 0) nsum=m
-  if (lcomm) then
-!MPIINSERT_IT3D_SUM
-    continue
-  endif
+  if (lcomm) call mpi_sum_r(hc,nsum)
   if (iway /= 0) then
     do iv=1,m
       do i=neq1,neq2
@@ -441,8 +435,24 @@ subroutine it3dhal(p)
   use param_m, only: dp
   use it3dlu_m
   implicit none
-  integer :: ll, lown, nreq
+  integer :: ll, lown, m
+  integer, dimension(2) :: irank,isend,nsend,itsend,irecv,nrecv,itrecv
   real(dp) :: p(neh1:neh2)
-!MPIINSERT_IT3D_HALO
+  if (mpisize == 1 .or. l2own < l1own .or. lrzmax == 1) return
+  m=0
+  do ll=l1own-1,l2own+1,l2own-l1own+2  !the two neighbors
+    if (ll < 1 .or. ll > lrors) cycle
+    lown=l1own
+    if (ll > l2own) lown=l2own
+    m=m+1
+    irank(m)=iowner(ll)
+    isend(m)=ieq_(lown)-neh1+1
+    nsend(m)=inewjx_(lown)
+    itsend(m)=lown
+    irecv(m)=ieq_(ll)-neh1+1
+    nrecv(m)=inewjx_(ll)
+    itrecv(m)=ll
+  enddo
+  call mpi_halo_r(p,m,irank,isend,nsend,itsend,irecv,nrecv,itrecv)
   return
 end

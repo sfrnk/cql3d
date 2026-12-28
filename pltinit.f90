@@ -17,7 +17,7 @@ subroutine pltinit
   integer :: PG_I, PG_L, PG_C1, PG_C2, PG_NC !YuP
   character(256) :: PG_VAL ! YuP[2020-06-29] changed 16 to 256
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return
@@ -30,7 +30,7 @@ subroutine pltinit
   ier=PGOPEN(t_)
   CALL PGSCI(1)
   CALL PGSLW(lnwidth)
-  write(*,*) 'PLTINIT-1 ier=1 is OK: ier=',ier
+  if (lserial) write(*,*) 'PLTINIT-1 ier=1 is OK: ier=',ier
 
   !YuP[2018-02-07] Added:
   !inquire PGPLOT general information: use PGQINF()
@@ -53,24 +53,24 @@ subroutine pltinit
   !                ('YES' or 'NO').
   ! Two other arg. are outputs:
   CALL PGQINF('TYPE', PG_VAL, PG_L)
-  WRITE (*,*) 'PGPLOT device type: ', PG_VAL(1:PG_L)
+  write(*,*) 'PGPLOT device type: ', PG_VAL(1:PG_L)
   CALL PGQINF('DEVICE', PG_VAL, PG_L)
-  WRITE (*,*) 'PGPLOT device: ', PG_VAL(1:PG_L)
+  write(*,*) 'PGPLOT device: ', PG_VAL(1:PG_L)
   CALL PGQINF('USER', PG_VAL, PG_L)
-  WRITE (*,*) 'PGPLOT user: ', PG_VAL(1:PG_L)
+  write(*,*) 'PGPLOT user: ', PG_VAL(1:PG_L)
   CALL PGQINF('NOW', PG_VAL, PG_L)
-  WRITE (*,*) 'PGPLOT time now: ', PG_VAL(1:PG_L)
+  write(*,*) 'PGPLOT time now: ', PG_VAL(1:PG_L)
 
   !Inquire color index range:
   CALL PGQCIR(PG_C1, PG_C2)
   PG_NC = MAX(0, PG_C2-PG_C1+1)
-  WRITE (*,*) 'Number of color indices used for image: ', PG_NC
+  write(*,*) 'Number of color indices used for image: ', PG_NC
   ! On Yuri's PC: printed --   PG_NC=240
   IF (PG_NC < 8) THEN
-    WRITE (*,*) 'Not enough colors available on this device'
+    write(*,*) 'Not enough colors available on this device'
     STOP
   ELSE
-    WRITE (*,*)
+    write(*,*)
   END IF
 
   return

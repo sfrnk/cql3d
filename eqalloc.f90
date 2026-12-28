@@ -6,6 +6,7 @@ subroutine eqalloc
   use mesh_m
   use surf_m
   use equil_m
+  use mpi_m
   implicit none
   integer :: istat, lndumeq, lnlfield
 
@@ -19,7 +20,7 @@ subroutine eqalloc
 !     A check on allocations is sucessful entering then exiting
 !     the subroutine.
 !..................................................................
-  write(*,*)'eqalloc:  Entering eqalloc'
+  if (lserial) write(*,*)'eqalloc:  Entering eqalloc'
 
   lnlfield=lfield*lrzmax
   lndumeq=4*lnlfield
@@ -49,7 +50,7 @@ subroutine eqalloc
   ! as input in coeff1().
   !Careful - there are other 'work' arrays defined locally in other subroutines
 
-  write(*,*)'eqalloc:  Leaving eqalloc'
+  if (lserial) write(*,*)'eqalloc:  Leaving eqalloc'
 
   return
 end

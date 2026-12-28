@@ -348,7 +348,7 @@ subroutine impavnc0(kopt)
       STOP 'impavnc0/direct: md1abd.lt.(2*ml+mu+1) detected. stop'
     endif
     if(iyjx < inewjx)then
-      write(*,*)'iyjx,inew*jx,inewjx_(l_)=',iyjx,inewjx,inewjx_(l_)
+      if (lserial) write(*,*)'iyjx,inew*jx,inewjx_(l_)=',iyjx,inewjx,inewjx_(l_)
       STOP 'impavnc0/direct: iyjx.lt.inewjx detected. stop'
     endif
     if(size(rhs) < inewjx)then
@@ -1684,7 +1684,7 @@ subroutine impavnc0(kopt)
 !         to compare with actual number:
 !         Check coeff storage:
         if (icoeff > size(a_csr)) then
-          WRITE(*,*)'impavnc0:icoeff.gt.size(a_csr)'
+          write(*,*)'impavnc0:icoeff.gt.size(a_csr)'
           STOP
         endif
       endif  ! on smeth.ne.'direct'
@@ -1743,10 +1743,8 @@ subroutine impavnc0(kopt)
                 icsrijc,jw_ilu,ierr)
       call tmr_stop(kt_tdtranspn)
 
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'impavnc0 aft.aplb: ieq_tot, iyjx*lrz, ierr', &
+      if (lroot) write(*,*)'impavnc0 aft.aplb: ieq_tot, iyjx*lrz, ierr', &
                   ieq_tot,iyjx*lrz,ierr
-!MPIINSERT_ENDIF_RANK
 
       ieqp=54
       i1=1
@@ -1801,7 +1799,7 @@ subroutine impavnc0(kopt)
       call bndcsr(n_rows_A,abd_lapack,nabd,lowd,ml_a,mu_a, &
                   a_csr,ja_csr,ia_csr,icsrij,ierr_csr)
       if (ierr_csr /= 0) then
-        WRITE(*,*)'impavnc0/bndcsr: STOP ierr_csr=',ierr_csr
+        write(*,*)'impavnc0/bndcsr: STOP ierr_csr=',ierr_csr
         stop
       endif
 
@@ -1882,8 +1880,6 @@ subroutine impavnc0(kopt)
           call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0, &
                droptol,alu,jlu,ju,iwk_ilu,w_ilu, &
                jw_ilu,ierr)
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
           do i=1,n_rows_A
             rhs0(i)=rhs(i) !Copy rhs, for input to pgmres since
                            !this input is modified.
@@ -1895,8 +1891,6 @@ subroutine impavnc0(kopt)
           call ilut (n_rows_A,ac_csr,jac_csr,iac_csr,lfil0, &
                droptol,alu,jlu,ju,iwk_ilu,w_ilu, &
                jw_ilu,ierr)
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
           do i=1,n_rows_A
             rhs0(i)=rhs(i) !Copy rhs, for input to pgmres since
                            !this input is modified.
@@ -1908,7 +1902,7 @@ subroutine impavnc0(kopt)
       call cpu_time(tm(1))
       tm1= tm(1) - tm1
       if (ierr /= 0) then
-        WRITE(*,*)'impavnc0 after ilut: ierr=',ierr
+        write(*,*)'impavnc0 after ilut: ierr=',ierr
         STOP 'if ierr=-2 or -3, reduce lfil or increase iwk_ilu'
         ! Try to reduce lfil (say, to 10) or increase iwk_ilu
       endif
@@ -1984,13 +1978,9 @@ subroutine impavnc0(kopt)
                                ! perform soln
                                ! only at last flux surface (l_=lrz).
         if ( ilast_lr == 1 ) then
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
           call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon, &
                maxits,iout,a_csr,ja_csr,ia_csr,alu, &
                jlu,ju,ierr)
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
           do inr = 1,n_rows_A
             rhs(inr)=sol(inr)
             !-> rhs(1:n_rows_A)=sol(1:n_rows_A) results in stack overflow
@@ -2001,13 +1991,9 @@ subroutine impavnc0(kopt)
                                ! only at last flux surface (l_=lrz).
         if ( ilast_lr == 1 ) then
 
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
           call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon, &
                maxits,iout,ac_csr,jac_csr,iac_csr,alu, &
                jlu,ju,ierr)
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
 
           do inr = 1,n_rows_A
             rhs(inr)=sol(inr)
@@ -2020,11 +2006,11 @@ subroutine impavnc0(kopt)
       call cpu_time(tm(1))
       tm1= tm(1) - tm1
       if (ierr /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'impavnc0 after pgmres, ierr=',ierr
-        WRITE(*,*)'ierr=1 converg. not achieved in itmax iterations'
-        WRITE(*,*)' -1 Initial guess seems to be the exact solution'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'impavnc0 after pgmres, ierr=',ierr
+          write(*,*)'ierr=1 converg. not achieved in itmax iterations'
+          write(*,*)' -1 Initial guess seems to be the exact solution'
+        endif
         STOP 'ierr.ne.0, from pgmres'
       endif
 
@@ -2064,9 +2050,9 @@ subroutine impavnc0(kopt)
         endif ! lsparse
         if (info /= 0) then
           if (.not.lsparse) &
-            WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd, &
+            write(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd, &
             sum(abd),sum(ipivot), size(abd),size(ipivot)
-          PRINT *, &
+          print *, &
             'ERR after sgbtrf in impavnc0: n,l_,kopt,icount_ampf,info,factor', &
             n,l_,kopt,icount_ampf,info,factor
           stop 'impavnc0 1'
@@ -2095,7 +2081,7 @@ subroutine impavnc0(kopt)
       endif ! lsparse
 
       if (info /= 0) then
-        PRINT *,' warning after sgbtrs in impavnc0: info = ',info
+        print *,' warning after sgbtrs in impavnc0: info = ',info
         stop 'impavnc0 2'
       endif
 

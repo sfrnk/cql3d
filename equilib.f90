@@ -10,6 +10,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
   use equil_m
   use solver_m
   use work_m
+  use mpi_m
   implicit none
   integer :: index
   real(dp) :: requil, zequil, psiequil, breq, bphieq, bzeq
@@ -219,13 +220,13 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 250   format( (5(e21.14)) )
 251   format(5i5)
 
-      write(*,*)
-      write(*,98) raxis,zaxis,psimag,psilim,qar(1),qar(nnv)
-      write(*,99) rbox,zbox,rboxdst,ymideqd
+      if (lserial) write(*,*)
+      if (lserial) write(*,98) raxis,zaxis,psimag,psilim,qar(1),qar(nnv)
+      if (lserial) write(*,99) rbox,zbox,rboxdst,ymideqd
 98    format('ORIGINAL Eqdsk values [mks units]:                        &
       &raxis,zaxis,psimag,psilim,qar(1),qar(nnv)=',  6(1pe12.4))
 99    format('Eqdsk values: rbox,zbox,rboxdst,ymideqd=',4(1pe12.4))
-      write(*,*)
+      if (lserial) write(*,*)
 
 !.......................................................................
 !     CQL cannot work correctly with B<0 (Lin-Liu)
@@ -238,29 +239,29 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
       endif
       if (btor < 0.) then
         if (rdcmod /= "disabled") then
-          write(*,*) " "
-          write(*,*) " "
-          write(*,*) "   *******************************************"
-          write(*,*) "   **BTOR .lt.0, Check RDC_UPAR_SIGN,      ***"
-          write(*,*) "   **when using rdcmod.  DC coeffs use  -1.***"
-          write(*,*) "   *******************************************"
-          write(*,*) " "
-          write(*,*) " "
+          if (lserial) write(*,*) " "
+          if (lserial) write(*,*) " "
+          if (lserial) write(*,*) "   *******************************************"
+          if (lserial) write(*,*) "   **BTOR .lt.0, Check RDC_UPAR_SIGN,      ***"
+          if (lserial) write(*,*) "   **when using rdcmod.  DC coeffs use  -1.***"
+          if (lserial) write(*,*) "   *******************************************"
+          if (lserial) write(*,*) " "
+          if (lserial) write(*,*) " "
         endif
         if ( bsign < 0. ) then
           btor=bsign * btor
           do ii=1,nnv
             fpsiar(ii)=bsign * fpsiar(ii)
           enddo
-          write(*,*)'equilib: Sign of btor and fpsiar is reversed'
+          if (lserial) write(*,*)'equilib: Sign of btor and fpsiar is reversed'
         else
-          write(*,*) " "
-          write(*,*) " "
-          write(*,*) "   *******************************************"
-          write(*,*) "   ****BTOR .lt.0, Check BSIGN if using urf***"
-          write(*,*) "   *******************************************"
-          write(*,*) " "
-          write(*,*) " "
+          if (lserial) write(*,*) " "
+          if (lserial) write(*,*) " "
+          if (lserial) write(*,*) "   *******************************************"
+          if (lserial) write(*,*) "   ****BTOR .lt.0, Check BSIGN if using urf***"
+          if (lserial) write(*,*) "   *******************************************"
+          if (lserial) write(*,*) " "
+          if (lserial) write(*,*) " "
           stop "BTOR .lt.0, Check BSIGN"
         endif
       endif
@@ -303,7 +304,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
         psimag=-psimag
         psilim=-psilim ! now psimag < psilim
 
-        write(*,1000)
+        if (lserial) write(*,1000)
 1000    format(//,1x,'WARNING: Sign of epsi,psilim,psimag reversed')
 
       endif
@@ -567,7 +568,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           epsi(i,j)=-epsi(i,j)*1.e8  ! reversed !
         end do ! now psimag > psilim;  epsi has min. at edge !
       end do
-      write(*,1000)
+      if (lserial) write(*,1000)
 
       btor=btor*1.e+4
       rbox=rbox*1.e+2
@@ -660,12 +661,12 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
       call eqwrng(10)
     endif
 
-    write(*,*)
-    write(*,598) rmag,zmag,psimag,psilim,qar(1),qar(nnv)
+    if (lserial) write(*,*)
+    if (lserial) write(*,598) rmag,zmag,psimag,psilim,qar(1),qar(nnv)
 598 format('ADJUSTED (possible sign change; rescaled) [cgs]:          &
     &rmag,zmag,psimag,psilim,qar(1),qar(nnv)=',  6(1pe12.4))
-    write(*,'(a,e12.3,2f5.1)')' btor,bsign,cursign',btor,bsign,cursign
-    write(*,*)'equilib/setup: done'
+    if (lserial) write(*,'(a,e12.3,2f5.1)')' btor,bsign,cursign',btor,bsign,cursign
+    if (lserial) write(*,*)'equilib/setup: done'
 
   else                      ! index.ne.0 !==========================
 

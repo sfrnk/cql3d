@@ -269,7 +269,7 @@ subroutine frinitl
   nsourc=1
 !
   if (ke < 3) then
-    WRITE(*,*)'frinitl:  parameter ke needs to be .ge.3'
+    write(*,*)'frinitl:  parameter ke needs to be .ge.3'
     stop
   endif
 !
@@ -293,7 +293,7 @@ subroutine frinitl
     bvdiv(i)   = .45
     ebkev(i)   = 80.0
     if (ke < 3) then
-      WRITE(*,*)'frinitl:  parameter ke needs to be .ge.3'
+      write(*,*)'frinitl:  parameter ke needs to be .ge.3'
       stop
     else
       fbcur(1,i) = .6
@@ -310,7 +310,7 @@ subroutine frinitl
     rpivot(i)  = 270.
     zpivot(i)  = 89.
     if (nap < 2) then
-      WRITE(*,*)'frinitl:  parameter nap needs to be .ge.2'
+      write(*,*)'frinitl:  parameter nap needs to be .ge.2'
       stop
     else
       ashape(1,i)='s-vert'
@@ -349,7 +349,7 @@ subroutine frinitl
     bhdiv(i)=.50
     bvdiv(i)=1.3
     if (ke < 3) then
-      WRITE(*,*)'frinitl:  parameter ke needs to be .ge.3'
+      write(*,*)'frinitl:  parameter ke needs to be .ge.3'
       stop
     else
       fbcur(1,i)=0.7
@@ -369,7 +369,7 @@ subroutine frinitl
     rpivot(i)=286.6
     zpivot(i)=0.0d0
     if (nap < 4) then
-      WRITE(*,*)'frinitl:  parameter nap needs to be .ge.4'
+      write(*,*)'frinitl:  parameter nap needs to be .ge.4'
       stop
     else
       ashape(1,i)='s-rect'

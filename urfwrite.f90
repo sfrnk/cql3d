@@ -14,7 +14,7 @@ subroutine urfwrite
 !     data.
 !..................................................................
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
   krf=0
   if (lh == "enabled") then

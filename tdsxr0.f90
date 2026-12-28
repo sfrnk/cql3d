@@ -13,7 +13,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   use work_m
   implicit none
   integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istat1, istat4, istat5, &
-    istat6, istep, itempp, j, l, mpil_, mpisz, mpitag, nenaa, nn
+    istat6, istep, itempp, j, l, nenaa, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, dedotee, dedotei, den, dotprd, &
     dpsidr, dpsidz, ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, &
     xcomp, xx, ycomp, yy, zcomp, zz
@@ -227,10 +227,8 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
 !BH180207: Needed a few more steps for a difficult case.
       if(istep > (2000/fds).and.istart == 1)  then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) 'Warning: SXR sightline',nn, &
+        if (lroot) write(*,*) 'Warning: SXR sightline',nn, &
                    " missed or didn't reach plasma"
-!MPIINSERT_ENDIF_RANK
         cycle
       endif
       if(rs >= radmin.and.istart == 1)  go to 100
@@ -394,10 +392,8 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
 !BH180207: Needed a few more steps for a difficult case.
 165   if(istep > (2000/fds).and.istart == 1)  then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) 'Warning: SXR sightline',nn, &
+        if (lroot) write(*,*) 'Warning: SXR sightline',nn, &
                    " missed or didn't reach plasma"
-!MPIINSERT_ENDIF_RANK
         cycle
       endif
 
@@ -459,7 +455,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
       ibin1=ibin1+1
       ibin1=min(ibin1,lrzmax) !YuP[2021-11-05] added
       if(ibin1 > lrzmax)then
-        write(*,*)' tdsxr0/170: rs1,rs2=',rs1,rs2, ibin1,ibin2
+        if (lserial) write(*,*)' tdsxr0/170: rs1,rs2=',rs1,rs2, ibin1,ibin2
         stop 'stop 170/ibin1>lrz in tdsxr0'
       endif
       go to 190
@@ -607,9 +603,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 
     if(nen <= nena)  go to 299
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,1000) nen, nena
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,1000) nen, nena
 1000 format("nen = ",i3, "is too large. Reset automatically to ",i5)
     nen=nena
 299 den=(enmax-enmin)/(nen-1.)
@@ -638,11 +632,9 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 
     call bcast(efluxwk(1,1),zero,nen*lrzmax)
-    mpisz= nen ! number of elements in efluxwk(nen,i)
 
     do i=1,lrzmax
-!MPIINSERT_MPIWORKER_I
-!MPIINSERT_IF_RANK_EQ_MPIWORKER
+      if (mpi_worker(i) /= mpirank) cycle
       do j=1,ibin2
         if(sxry(i,j) /= zero)  then
           do ien=1,nen !should be the innermost: setting plegg at ien=1
@@ -655,10 +647,11 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
           enddo ! ien=1,nen
         endif
       enddo ! j=1,ibin2
-!MPIINSERT_ENDIF_RANK
-!MPIINSERT_RECV_EFLUXWK
-!MPIINSERT_SEND_EFLUXWK
     enddo ! i=1,lrzmax
+
+    do i=1,lrzmax ! every rank gets the results of the others
+      call mpi_share_r(efluxwk(1,i),nen,mpi_worker(i))
+    enddo
 
     call bcast(eflux(1,nn),zero,nen)
 
@@ -668,8 +661,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
       enddo ! i=1,lrzmax
     enddo ! ien=1,nen
 
-!MPIINSERT_BARRIER
-!MPIINSERT_BCAST_EFLUX
 
 !.......................................................................
 !     Integrate energy flux spectra from enmin to enmax.

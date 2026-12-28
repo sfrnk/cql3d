@@ -25,7 +25,7 @@ subroutine urfread_(krf,i_)
   io1=0
   io2=0
   read(i_,1) nray(krf),nharm(krf),freqcy(krf)
-  WRITE(*,*)'urfread_:nray,nharm,freqcy=', &
+  write(*,*)'urfread_:nray,nharm,freqcy=', &
              nray(krf),nharm(krf),freqcy(krf)
   omega(krf)=2.*pi*freqcy(krf)
 
@@ -35,7 +35,7 @@ subroutine urfread_(krf,i_)
 
   if (nray(krf) > nrayn) then
     nr=nrayn
-    WRITE(*,200) nray(krf),nr
+    write(*,200) nray(krf),nr
     nray(krf)=nrayn
   endif
 200 format("Ray tracing code provides more rays than CQL parameter",/, &
@@ -149,7 +149,7 @@ subroutine urfread_(krf,i_)
       call urfwrong(6)
     endif
     if (nrayelt(iray,krf) == 0) then
-      WRITE(*,*) 'urfread_: nrayelt(iray,krf)=0, iray,krf= ', &
+      write(*,*) 'urfread_: nrayelt(iray,krf)=0, iray,krf= ', &
                   iray,krf
       cycle
     endif
@@ -236,7 +236,7 @@ subroutine urfread_(krf,i_)
       if (iray == 1) then
         bsign1(krf)=sign(one,sbtot(1,iray,krf))
         if (krf == 1) &
-          WRITE(*,*)'urfread_:eqsource,bsign,bsign1 = ', &
+          write(*,*)'urfread_:eqsource,bsign,bsign1 = ', &
              eqsource,bsign,bsign1(krf)
       endif
       do is=1,nrayelt(iray,krf)
@@ -301,7 +301,7 @@ subroutine urfread_(krf,i_)
         call urfwrong(6)
       endif
       if (nrayelt(iray,krf) == 0) then
-        WRITE(*,*) 'urfread_: nrayelt(iray,krf)=0, iray,krf= ', &
+        write(*,*) 'urfread_: nrayelt(iray,krf)=0, iray,krf= ', &
                     iray,krf
         cycle
       endif
@@ -344,7 +344,7 @@ subroutine urfread_(krf,i_)
         if (iray == 1) then
           bsign1(krf)=sign(one,sbtot(1,iray,krf))
           if (krf == 1) &
-               WRITE(*,*)'urfread_:eqsource,bsign,bsign1 = ', &
+               write(*,*)'urfread_:eqsource,bsign,bsign1 = ', &
                eqsource,bsign,bsign1(krf)
         endif
         do is=1,nrayelt(iray,krf)
@@ -372,7 +372,7 @@ subroutine urfread_(krf,i_)
 
   endif
 
-  WRITE(*,*)'urfread_:iformat1,iformat2,io1,io2=', &
+  write(*,*)'urfread_:iformat1,iformat2,io1,io2=', &
                       iformat1,iformat2,io1,io2
 
 1 format(2i5,1pe16.9)
@@ -449,7 +449,7 @@ subroutine urfread_i(krf,i_)
       skphi(iray,krf)
 
     if (nrayelt(iray,krf) == 0) then
-      WRITE(*,*)'urfread_i in do10: nrayelt(iray,krf)=0,iray,krf=', &
+      write(*,*)'urfread_i in do10: nrayelt(iray,krf)=0,iray,krf=', &
                   iray,krf
       cycle
     endif
@@ -509,7 +509,7 @@ subroutine urfread_i(krf,i_)
         skphi(iray,krf)
 
       if (nrayelt(iray,krf) == 0) then
-        WRITE(*,*)'urfread_i in do110: nrayelt(iray,krf)=0,iray,krf=', &
+        write(*,*)'urfread_i in do110: nrayelt(iray,krf)=0,iray,krf=', &
                      iray,krf
         cycle
       endif
@@ -544,7 +544,7 @@ subroutine urfread_i(krf,i_)
 
   endif ! iformat2=1
 
-  WRITE(*,*)'urfread_i: iformat1,iformat2,io1,io2=', &
+  write(*,*)'urfread_i: iformat1,iformat2,io1,io2=', &
                         iformat1,iformat2,io1,io2
 
 1 format(2i5,1pe16.9)

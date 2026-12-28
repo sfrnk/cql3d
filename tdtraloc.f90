@@ -6,6 +6,7 @@ subroutine tdtraloc
   use mesh_m
   use surf_m
   use trans_m
+  use mpi_m
   implicit none
   integer :: istat, lndum, lnj2, lnjxg18, lnjxng, lnng, lnrz, lnyprsp, lnyrmx, &
     lnyrmxp, lnyrs, lnyxgrz
@@ -34,7 +35,7 @@ subroutine tdtraloc
 !     A check on allocations is sucessful entering then exiting
 !     the subroutine.
 !..................................................................
-  write(*,*)'tdtraloc:  Entering tdtraloc'
+  if (lserial) write(*,*)'tdtraloc:  Entering tdtraloc'
 
   allocate(frn_2(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
   call bcast(frn_2,zero,SIZE(frn_2))
@@ -88,7 +89,7 @@ subroutine tdtraloc
   allocate(fg_(jx,2,lrz),STAT=istat)
   call bcast(fg_,zero,SIZE(fg_))
 
-  write(*,*)'tdtraloc:  Leaving tdtraloc'
+  if (lserial) write(*,*)'tdtraloc:  Leaving tdtraloc'
 
   return
 end

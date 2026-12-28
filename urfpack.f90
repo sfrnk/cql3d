@@ -8,6 +8,7 @@ subroutine urfpack
   use diag_m
   use equil_m
   use urf_m
+  use mpi_m
   implicit none
   integer :: icount_outside_er, icount_outside_ez, ii1, ilwjx, iray, is, iupjx, j, &
     jmax, jmin, k, krf, l, ll, locatn, luf, nray0
@@ -44,7 +45,7 @@ subroutine urfpack
 
   do krf=1,mrfn
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'urfpack: krf(1:mrfn) = ', krf
+      if (lserial) write(*,*)'urfpack: krf(1:mrfn) = ', krf
     endif
 
 !       k is general species to which this krf mode is to be applied:
@@ -139,12 +140,12 @@ subroutine urfpack
             ![so that zbox=ez(nnz)-ez(1)]
             if (icount_outside_ez == 0) then
               if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-                write(*,*)'urfpack: Ray elements outside of ez grid'
+                if (lserial) write(*,*)'urfpack: Ray elements outside of ez grid'
               endif
             endif
             icount_outside_ez=icount_outside_ez+1 !for a printout
             if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-              write(*,*)'urfpack: zray>ez; iray,is,icount_outside_ez', &
+              if (lserial) write(*,*)'urfpack: zray>ez; iray,is,icount_outside_ez', &
                                            iray,is,icount_outside_ez
             endif
             ! Make an adjustment:
@@ -155,12 +156,12 @@ subroutine urfpack
           if(zray < ez(1))then
             if (icount_outside_ez == 0) then
               if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-                write(*,*)'urfpack: Ray elements outside of ez grid'
+                if (lserial) write(*,*)'urfpack: Ray elements outside of ez grid'
               endif
             endif
             icount_outside_ez=icount_outside_ez+1 !for a printout
             if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-              write(*,*)'urfpack: zray<ez; iray,is,icount_outside_ez', &
+              if (lserial) write(*,*)'urfpack: zray<ez; iray,is,icount_outside_ez', &
                                            iray,is,icount_outside_ez
             endif
             ! Similarly, Make an adjustment:
@@ -223,7 +224,7 @@ subroutine urfpack
                   thetapol= pol(lz,lr_) !adjusted
                 endif
                 if(ll > lz) then ! still could not find: stop the run
-                  WRITE(*,*)'urfpack/urfwrong: lr_,ll,Rray,Zray', &
+                  write(*,*)'urfpack/urfwrong: lr_,ll,Rray,Zray', &
                       lr_,ll, rray,zray, &
                       solrz(lz,lr_),  solzz(lz,lr_), &
                       solrz(lz,lr_-1),solzz(lz,lr_-1)
@@ -605,10 +606,10 @@ subroutine urfpack
 
 
   if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-    write(*,*)'URFpacked ifct1 to ifct1_; Sizes=', &
+    if (lserial) write(*,*)'URFpacked ifct1 to ifct1_; Sizes=', &
                size(ifct1),size(ifct1_)
   endif
 
-  write(*,*)'urfpack:  END'
+  if (lserial) write(*,*)'urfpack:  END'
   return
 end

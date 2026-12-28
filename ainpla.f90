@@ -319,11 +319,9 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
     a_imp=   0.d0 ! a_imp(nstates) can be any value.
     bnumb_imp=0.d0 ! Charge number of each kstate
     excit_enrgy=1.0 ! Any number>0
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) &
+    if (lroot) write(*,*) &
       'set_impurity_data/WARNING: No data on this imp_type=', &
       imp_type
-!MPIINSERT_ENDIF_RANK
   END SELECT
 
   !allocate arrays for density and temperature
@@ -377,7 +375,7 @@ subroutine set_gscreen_hesslow !(INPUT: imp_type is in namelist)
   !OUTPUT: gscreen(0:nstates,1:jx), hbethe(0:nstates,1:jx)
 
   !--- Now setup gscreen for the given case from above.
-  write(*,*)'set_gscreen_hesslow: nstates',nstates
+  if (lserial) write(*,*)'set_gscreen_hesslow: nstates',nstates
   allocate(gscreen(0:nstates,1:jx),STAT=istat)
   allocate(hbethe(0:nstates,1:jx),STAT=istat)
   z_imp=bnumb_imp(nstates) !Atomic charge number (as in fully ionized state)
@@ -423,12 +421,12 @@ subroutine set_gscreen_hesslow !(INPUT: imp_type is in namelist)
       !(or at p_n<0.10 for Ar[17+])
       ! [To disable this correction, set imp_bounde_collslow to 0]
     enddo ! j
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'set_gscreen_hesslow: kstate, min/max gscreen=', &
-      kstate, MINVAL(gscreen(kstate,:)),MAXVAL(gscreen(kstate,:))
-    WRITE(*,*)'set_gscreen_hesslow: kstate, min/max hbethe=', &
-      kstate, MINVAL(hbethe(kstate,:)),MAXVAL(hbethe(kstate,:))
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'set_gscreen_hesslow: kstate, min/max gscreen=', &
+        kstate, MINVAL(gscreen(kstate,:)),MAXVAL(gscreen(kstate,:))
+      write(*,*)'set_gscreen_hesslow: kstate, min/max hbethe=', &
+        kstate, MINVAL(hbethe(kstate,:)),MAXVAL(hbethe(kstate,:))
+    endif
   enddo ! kstate
 
   return
@@ -526,27 +524,19 @@ subroutine set_get_ADPAK(kopt,imp_type, &
 
   ! Selection of file name corresponding to our imp_type
     if(imp_type == 1)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'set_get_ADPAK: missing data file Helium.ntau'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'set_get_ADPAK: missing data file Helium.ntau'
       STOP
     endif
     if(imp_type == 7)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'set_get_ADPAK: missing data file Xeon.ntau'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'set_get_ADPAK: missing data file Xeon.ntau'
       STOP
     endif
     if(imp_type == 8)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'set_get_ADPAK: missing data file W.ntau'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'set_get_ADPAK: missing data file W.ntau'
       STOP
     endif
     if(imp_type == 9)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'set_get_ADPAK: missing data file B.ntau'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'set_get_ADPAK: missing data file B.ntau'
       STOP
     endif
     !These are available:
@@ -564,19 +554,17 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     endif
     if(imp_type == 6)then
       fname='./ADPAK_data/Argon.ntau'
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'set_get_ADPAK: For Ar, better use ADC (adpak=disabled)'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'set_get_ADPAK: For Ar, better use ADC (adpak=disabled)'
     endif
 
     !Open this file:
     open(unit=nget,file=fname,form='formatted',iostat=ios, &
       status='old')
     if (ios /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) "--- data file ADPAK_data/*.ntau not found ---"
-      WRITE(*,*) 'In set_get_ADPAK: fname=', fname
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*) "--- data file ADPAK_data/*.ntau not found ---"
+        write(*,*) 'In set_get_ADPAK: fname=', fname
+      endif
       STOP 'In set_get_ADPAK: data file not found'
     endif
 
@@ -593,10 +581,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! 22  =nn= number of ntau intervals (n_e*tau_decay phys.quantity)
     ! Read actual values:
     read(nget,9001) atn, atw, nt, nr, nn !
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'In set_get_ADPAK: atn, atw, nt, nr, nn', &
+    if (lroot) write(*,*)'In set_get_ADPAK: atn, atw, nt, nr, nn', &
                                       atn, atw, nt, nr, nn
-!MPIINSERT_ENDIF_RANK
     !Note: atn and atw are not used in this subroutine.
 
     !allocate storage for arrays
@@ -608,10 +594,10 @@ subroutine set_get_ADPAK(kopt,imp_type, &
       allocate(z1datm(1:nt,1:nr,1:nn),STAT=istat)
       allocate(z2datm(1:nt,1:nr,1:nn),STAT=istat)
     else ! already allocated (should not happen)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'In set_get_ADPAK: Attempt to allocate arrays'
-      WRITE(*,*)'In set_get_ADPAK: which are already allocated'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'In set_get_ADPAK: Attempt to allocate arrays'
+        write(*,*)'In set_get_ADPAK: which are already allocated'
+      endif
       STOP 'In set_get_ADPAK: allocation problem'
     endif
 
@@ -659,16 +645,16 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     delta_log10_ntau= (dlog10_ntau_max-dlog10_ntau_min)/(nn-1) ![sec/cm^3]
 
     !Just to check:
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'In set_get_ADPAK: MIN/MAX of tdatm [keV]:', &
-      MINVAL(tdatm), MAXVAL(tdatm)
-    WRITE(*,*)'In set_get_ADPAK: MIN/MAX of rdatm [n0/ne]:', &
-      MINVAL(rdatm), MAXVAL(rdatm)
-    WRITE(*,*)'In set_get_ADPAK: MIN/MAX of ndatm [ne*tau, sec/cm3]:', &
-      MINVAL(ndatm), MAXVAL(ndatm)
-    WRITE(*,*)'In set_get_ADPAK: MIN/MAX of z1datm:', &
-      MINVAL(z1datm), MAXVAL(z1datm)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'In set_get_ADPAK: MIN/MAX of tdatm [keV]:', &
+        MINVAL(tdatm), MAXVAL(tdatm)
+      write(*,*)'In set_get_ADPAK: MIN/MAX of rdatm [n0/ne]:', &
+        MINVAL(rdatm), MAXVAL(rdatm)
+      write(*,*)'In set_get_ADPAK: MIN/MAX of ndatm [ne*tau, sec/cm3]:', &
+        MINVAL(ndatm), MAXVAL(ndatm)
+      write(*,*)'In set_get_ADPAK: MIN/MAX of z1datm:', &
+        MINVAL(z1datm), MAXVAL(z1datm)
+    endif
 
   else  ! kopt>0
   !------------------------- kopt>0 ----------------------------
@@ -688,18 +674,14 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! If temp_Te is below lowest value in the table, use the lowest value:
     if(dlog10_Te < dlog10_Te_min)then
       dlog10_Te=   dlog10_Te_min
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) &
+      if (lroot) write(*,*) &
         'set_get_ADPAK/WARNING: input value temp_Te<MIN(tdatm) in table'
-!MPIINSERT_ENDIF_RANK
     endif
     ! If temp_Te is above largest value in the table, use the largest value:
     if(dlog10_Te > dlog10_Te_max)then
       dlog10_Te=   dlog10_Te_max
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) &
+      if (lroot) write(*,*) &
         'set_get_ADPAK/WARNING: input value temp_Te>MAX(tdatm) in table'
-!MPIINSERT_ENDIF_RANK
     endif
     jt1= INT( (dlog10_Te-dlog10_Te_min)/delta_log10_Te ) +1
     jt1=max(1,jt1)  !Not lower than 1
@@ -724,10 +706,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! If nD0/ne is above largest value in the table, use the largest value:
     if(dlog10_nD0ne > dlog10_n0ne_max)then
       dlog10_nD0ne=   dlog10_n0ne_max
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) &
+      if (lroot) write(*,*) &
         'set_get_ADPAK/WARNING: input dens_nD0/dens_ne > largest in table'
-!MPIINSERT_ENDIF_RANK
     endif
     jr1= INT((dlog10_nD0ne-dlog10_n0ne_min)/delta_log10_n0ne) +1
     jr1=max(1,jr1)  !Not lower than 1
@@ -742,18 +722,14 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! If ne*tau_r is lower than lowest value in table, use lowest value:
     if(dlog10_netau < dlog10_ntau_min)then
       dlog10_netau=   dlog10_ntau_min
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) &
+      if (lroot) write(*,*) &
         'set_get_ADPAK/WARNING: input dens_ne*tau_r < lowest in table'
-!MPIINSERT_ENDIF_RANK
     endif
     ! If ne*tau_r is above largest value in the table, use the largest value:
     if(dlog10_netau > dlog10_ntau_max)then
       dlog10_netau=   dlog10_ntau_max
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) &
+      if (lroot) write(*,*) &
         'set_get_ADPAK/WARNING: input dens_ne*tau_r > largest in table'
-!MPIINSERT_ENDIF_RANK
     endif
     jn1= INT((dlog10_netau-dlog10_ntau_min)/delta_log10_ntau) +1
     jn1=max(1,jn1)  !Not lower than 1
@@ -794,11 +770,9 @@ subroutine set_get_ADPAK(kopt,imp_type, &
       ! If not, stop the run:
       if( (temp_Te-tdatm(jt1,jr1,jn1) < -accur) .or. &
           (temp_Te-tdatm(jt2,jr2,jn2) > accur)     ) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) &
+        if (lroot) write(*,*) &
           'set_get_ADPAK/WARNING: temp_Te[keV],tdatm(jt1),tdatm(jt2)', &
           temp_Te,tdatm(jt1,jr1,jn1),tdatm(jt2,jr2,jn2), jt1,jt2
-!MPIINSERT_ENDIF_RANK
         STOP 'temp_Te is outside of [jt1;jt2] cell'
       endif
     endif
@@ -809,11 +783,9 @@ subroutine set_get_ADPAK(kopt,imp_type, &
        r_nD0_ne <= rn0ne_max       )then
       if( (r_nD0_ne-rdatm(jt1,jr1,jn1) < -accur) .or. &
           (r_nD0_ne-rdatm(jt2,jr2,jn2) > accur)     ) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) &
+        if (lroot) write(*,*) &
           'set_get_ADPAK/WARNING: dens_nD0/dens_ne,rdatm(jr1),rdatm(jr2)', &
           r_nD0_ne,rdatm(jt1,jr1,jn1),rdatm(jt2,jr2,jn2), jr1,jr2
-!MPIINSERT_ENDIF_RANK
         STOP 'dens_nD0/dens_ne is outside of [jr1;jr2] cell'
       endif
     endif
@@ -824,11 +796,9 @@ subroutine set_get_ADPAK(kopt,imp_type, &
        dens_tau <= taun_max       )then
       if( (dens_tau-ndatm(jt1,jr1,jn1) < -accur) .or. &
           (dens_tau-ndatm(jt2,jr2,jn2) > accur)     ) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,'(a,3e15.8,3i6)') &
+        if (lroot) write(*,'(a,3e15.8,3i6)') &
           'set_get_ADPAK/WARNING: dens_tau,ndatm(jn1),ndatm(jn2)', &
           dens_tau,ndatm(jt1,jr1,jn1),ndatm(jt2,jr2,jn2), jn1,jn2
-!MPIINSERT_ENDIF_RANK
         STOP 'dens_tau is outside of [jn1;jn2] cell'
       endif
     endif
@@ -937,9 +907,7 @@ subroutine get_distr_charge_states(Zatom,z1av,z2av, fz)
     elseif (iz>=z1av+3)then
       fz(iz)= 0.1d0* 3**(-(iz-z1av-3)) !--> 0.1 at iz=z1av+3
     else
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'get_distr_charge_states: Invalid iz. Stopping'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'get_distr_charge_states: Invalid iz. Stopping'
       STOP
     endif
   enddo ! iz
@@ -975,7 +943,6 @@ subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
 ! and the results (<Z> values) are almost same at small
 ! values of nD0/ne. In other words, when nD0~0,
 ! we simply use the lowest values of nD0/ne that are available.
-  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: model_dens_nD0 ! Only one model so far for neutral D0.
@@ -1199,8 +1166,8 @@ subroutine set_get_pellet(kopt, timet, &
       allocate(dMpellet(1:lrfull),STAT=istat)
       allocate(dMpellet_distr(1:lrfull),STAT=istat)
     else ! already allocated (should not happen)
-      WRITE(*,*)'In set_get_pellet: Attempt to allocate arrays'
-      WRITE(*,*)'In set_get_pellet: which are already allocated'
+      write(*,*)'In set_get_pellet: Attempt to allocate arrays'
+      write(*,*)'In set_get_pellet: which are already allocated'
       STOP 'In set_get_pellet: allocation problem'
     endif
 
@@ -1288,7 +1255,7 @@ subroutine set_get_pellet(kopt, timet, &
     !Verified that rfull(ir) is in [rfull-drp; rfull+drp] interval,
     !and those intervals follow each other without gaps:
     do ir=1,lrfull
-      write(*,*)'rfull-drp,rfull,rfull+drp=', &
+      if (lserial) write(*,*)'rfull-drp,rfull,rfull+drp=', &
         ir, rfull(ir)-drfull_p(ir), rfull(ir), rfull(ir)+drfull_m(ir)
     enddo
 
@@ -1354,7 +1321,7 @@ subroutine set_get_pellet(kopt, timet, &
           endif
         enddo ! do ir
         ! For the above run with pellet_Cablation, we got
-        write(*,*)'iter',iter,'(pellet_M0-dMpellet_sum)/pellet_M0=', &
+        if (lserial) write(*,*)'iter',iter,'(pellet_M0-dMpellet_sum)/pellet_M0=', &
           (pellet_M0-dMpellet_sum)/pellet_M0
         pellet_rem_iter= (pellet_M0-dMpellet_sum)/pellet_M0 !This iteration
         ! But the target value is  pellet_fract_rem
@@ -1365,19 +1332,19 @@ subroutine set_get_pellet(kopt, timet, &
       enddo ! do while iter
       if (abs(pellet_fract_rem-pellet_rem_iter) > &
               pellet_iter_accur*pellet_fract_rem       ) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'set_get_pellet: WARNING: NO CONVERGENCE'
-        WRITE(*,*)'  abs(pellet_fract_rem-pellet_rem_iter)=', &
-                     abs(pellet_fract_rem-pellet_rem_iter)
-        WRITE(*,*)'  pellet_iter_accur*pellet_fract_rem=', &
-                     pellet_iter_accur*pellet_fract_rem
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'set_get_pellet: WARNING: NO CONVERGENCE'
+          write(*,*)'  abs(pellet_fract_rem-pellet_rem_iter)=', &
+                       abs(pellet_fract_rem-pellet_rem_iter)
+          write(*,*)'  pellet_iter_accur*pellet_fract_rem=', &
+                       pellet_iter_accur*pellet_fract_rem
+        endif
       endif
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Initial guess:    Cablation0=',Cablation0
-      WRITE(*,*)'After iterations: pellet_Cablation=', &
-                                   pellet_Cablation
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'Initial guess:    Cablation0=',Cablation0
+        write(*,*)'After iterations: pellet_Cablation=', &
+                                     pellet_Cablation
+      endif
 
     elseif (ipellet_method == 2) then
       !--- ipellet_method=2 --> skip the above iterations,
@@ -1387,27 +1354,21 @@ subroutine set_get_pellet(kopt, timet, &
                         (pellet_rp0/0.2)**(3*pellet_pm)
 
     elseif (ipellet_method == 3) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ipellet_method=3: pellet_Cablation=', &
+      if (lroot) write(*,*)'ipellet_method=3: pellet_Cablation=', &
                                    pellet_Cablation
-!MPIINSERT_ENDIF_RANK
       if(pellet_Cablation <= 0.d0)then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) &
+        if (lroot) write(*,*) &
           'ipellet_method=3: pellet_Cablation must be set in namelist'
-!MPIINSERT_ENDIF_RANK
         STOP 'pellet_Cablation must be set in namelist'
       endif
     else
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'set_get_pellet: Wrong ipellet_method'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'set_get_pellet: Wrong ipellet_method'
       STOP 'Wrong ipellet_method'
     endif ! if (ipellet_method) ------------------------------------
 
-    write(*,*)'max(rfull)=', MAXVAL(rfull)
-    write(*,*)'min(rfull)=', MINVAL(rfull)
-    write(*,*)'rfull(lrz),rfull(lrz+1)=',rfull(lrz),rfull(lrz+1)
+    if (lserial) write(*,*)'max(rfull)=', MAXVAL(rfull)
+    if (lserial) write(*,*)'min(rfull)=', MINVAL(rfull)
+    if (lserial) write(*,*)'rfull(lrz),rfull(lrz+1)=',rfull(lrz),rfull(lrz+1)
 
     dMpellet_sum=0.d0 !Reset: To accumulate the ablated material (integral)
     dMpellet_distr(1:lrfull)=0.d0 !Initialize array for accumulation
@@ -1500,7 +1461,7 @@ subroutine set_get_pellet(kopt, timet, &
     !  or [rfull(ir1);rfull(ir0)] R-range.
     ! Just in case, check that ir0 is found:
     if(ir0 == 0)then ! not found
-      WRITE(*,*)'ir0 not found' ! should never print
+      write(*,*)'ir0 not found' ! should never print
       STOP 'ir0 not found'
     endif
     ! Determine corresponding indexes in rya grid:
@@ -1575,7 +1536,7 @@ subroutine set_get_pellet(kopt, timet, &
         ir=irold
         dr= Rold -(rfull(irold)-drfull_p(irold))
         if(dr < 0.d0) then
-          write(*,*)'Rold, rfull, rfull(irold)-drfull_p(irold)', &
+          if (lserial) write(*,*)'Rold, rfull, rfull(irold)-drfull_p(irold)', &
             Rold,rfull(irold),(rfull(irold)-drfull_p(irold))
           STOP '2a. dr<0'
         endif
@@ -1656,16 +1617,16 @@ subroutine set_get_pellet(kopt, timet, &
           ! print when the pellet reached magnetic axis,
           ! just to see the fraction that was ablated so far:
           if(ir == lrz) then
-!MPIINSERT_IF_RANK_EQ_0
-            WRITE(*,*)'Pellet at timet=',timet
-            WRITE(*,*)'Pellet is near magn.axis: Rfull(ir)=',rfull(ir)
-            WRITE(*,*)'(pellet_M0-dMpellet_sum)/pellet_M0=', &
-                       (pellet_M0-dMpellet_sum)/pellet_M0
-            WRITE(*,*) &
-              'Target value(fract of mass remained) pellet_fract_rem=', &
-              pellet_fract_rem
-            WRITE(*,*)'irold,irnew, lrfull=', irold,irnew,lrfull
-!MPIINSERT_ENDIF_RANK
+            if (lroot) then
+              write(*,*)'Pellet at timet=',timet
+              write(*,*)'Pellet is near magn.axis: Rfull(ir)=',rfull(ir)
+              write(*,*)'(pellet_M0-dMpellet_sum)/pellet_M0=', &
+                         (pellet_M0-dMpellet_sum)/pellet_M0
+              write(*,*) &
+                'Target value(fract of mass remained) pellet_fract_rem=', &
+                pellet_fract_rem
+              write(*,*)'irold,irnew, lrfull=', irold,irnew,lrfull
+            endif
           endif
         enddo ! do ir= irold+1 : irnew-1  ! over range in rfull grid
       endif !(irnew.gt.irold+1)
@@ -1835,10 +1796,10 @@ subroutine set_get_pellet(kopt, timet, &
 
     !Sanity check: Compare sum(dMdv_sum*dvol)
     ! with  pellet_M0-Mpellet(t) == dMpellet_sum
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'sum(dMdv_sum*dvol)=',DOT_PRODUCT(dMdv_sum,dvol)
-    WRITE(*,*)'timet, dMpellet_sum=',timet, dMpellet_sum
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'sum(dMdv_sum*dvol)=',DOT_PRODUCT(dMdv_sum,dvol)
+      write(*,*)'timet, dMpellet_sum=',timet, dMpellet_sum
+    endif
     ! They should be same.
 
     irold=irnew !Save this value for the next call of this subroutine
@@ -1863,7 +1824,6 @@ subroutine impurity_update
   use surf_m
   use equil_m
   use impur_m
-  use mpi_m
   use work_m
   implicit none
   integer :: inucz, izatom, kion1, kopt, kstate, ll
@@ -1903,8 +1863,6 @@ subroutine impurity_update
             ipellet_method, pellet_fract_rem, &
             ipellet_iter_max, pellet_iter_accur, pellet_Cablation, &
                Gablation,dMpellet_sum, dMpellet_dvol_sum(1:lrz) )
-!CMPIINSERT_IF_RANK_EQ_0
-!CMPIINSERT_ENDIF_RANK
 
         ! Find and save local rho at pellet position (for plots)
         rloc= Rpellet  ! Local R at pellet position

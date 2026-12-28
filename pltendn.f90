@@ -475,7 +475,7 @@ subroutine plt_fow_cons ! developed for FOW, but can also be used for ZOW
 
   data em33/1.d-33/
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return

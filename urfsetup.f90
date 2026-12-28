@@ -85,80 +85,84 @@ subroutine urfsetup
 ! Other data cannot be read because arrays are not allocated yet.
 1   format(2i5,1pe16.9)
 
-!MPIINSERT_IF_RANK_EQ_0
-    krf=0  !  Counter for wave types.
+    if (lroot) then
+      krf=0  !  Counter for wave types.
 !     irftype is determined in urfinitl.
-    if (irftype == 0) then    !Old type input of wave type
-      if (ech == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(3,krf)
-        else
-          open(unit=23,file='rayech',status='old',IOSTAT=io1)
-          if (io1 == 0) then
-             !-YuP: Part of call urfread_(krf,23)
-            read(23,1) nray(krf),nharm(krf),freqcy(krf)
-            close(unit=23)
+      if (irftype == 0) then    !Old type input of wave type
+        if (ech == "enabled") then
+          krf=krf+1
+          if (rfread == "netcdf") then
+            call netcdfrf(3,krf)
           else
-            WRITE(*,*)'urfread: check that "rayech" file is present'
-            stop
+            open(unit=23,file='rayech',status='old',IOSTAT=io1)
+            if (io1 == 0) then
+               !-YuP: Part of call urfread_(krf,23)
+              read(23,1) nray(krf),nharm(krf),freqcy(krf)
+              close(unit=23)
+            else
+              write(*,*)'urfread: check that "rayech" file is present'
+              stop
+            endif
           endif
-        endif
-      endif ! ech
-      if (fw == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(3,krf)
-        else
-          open(unit=24,file='rayfw',status='old',IOSTAT=io1)
-          if (io1 == 0) then
-             !-YuP: Part of call urfread_(krf,24)
-            read(24,1) nray(krf),nharm(krf),freqcy(krf)
-            close(unit=24)
+        endif ! ech
+        if (fw == "enabled") then
+          krf=krf+1
+          if (rfread == "netcdf") then
+            call netcdfrf(3,krf)
           else
-            WRITE(*,*)'urfread: check that "rayfw" file is present'
-            stop
+            open(unit=24,file='rayfw',status='old',IOSTAT=io1)
+            if (io1 == 0) then
+               !-YuP: Part of call urfread_(krf,24)
+              read(24,1) nray(krf),nharm(krf),freqcy(krf)
+              close(unit=24)
+            else
+              write(*,*)'urfread: check that "rayfw" file is present'
+              stop
+            endif
           endif
-        endif
-      endif ! fw
-      if (lh == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(3,krf)
-        else
-          open(unit=20,file='raylh',status='old',IOSTAT=io1)
-          if (io1 == 0) then
-             !-YuP: Part of call urfread_(krf,20)
-            read(20,1) nray(krf),nharm(krf),freqcy(krf)
-            close(unit=20)
+        endif ! fw
+        if (lh == "enabled") then
+          krf=krf+1
+          if (rfread == "netcdf") then
+            call netcdfrf(3,krf)
           else
-            WRITE(*,*)'urfread: check that "raylh" file is present'
-            stop
+            open(unit=20,file='raylh',status='old',IOSTAT=io1)
+            if (io1 == 0) then
+               !-YuP: Part of call urfread_(krf,20)
+              read(20,1) nray(krf),nharm(krf),freqcy(krf)
+              close(unit=20)
+            else
+              write(*,*)'urfread: check that "raylh" file is present'
+              stop
+            endif
           endif
-        endif
-      endif ! lh
-    endif   ! on irftype.eq.0
+        endif ! lh
+      endif   ! on irftype.eq.0
 
-    if (irftype == 1) then     !New, more general input of wave types.
-      do krf=1,mrf
-        call netcdfrf(3,krf) !get the value of nray(krf)
-      enddo
-    endif  ! on irftype.eq.1
+      if (irftype == 1) then     !New, more general input of wave types.
+        do krf=1,mrf
+          call netcdfrf(3,krf) !get the value of nray(krf)
+        enddo
+      endif  ! on irftype.eq.1
 
 ! Now the values of nray(krf),nharm(krf),freqcy(krf) are known.
 ! Check the largest nray(krf) and set nrayn=max(nray(1:mrf))
 ! nrayn will be used to allocate arrays, mostly in urfalloc.
-    nrayn=1
-    do krf=1,mrf
-      nrayn= max(nrayn,nray(krf))
-      WRITE(*,'(a,2i9,e12.4)')'URFSETUP: nray(krf),nharm(krf),freqcy', &
-        nray(krf),nharm(krf),freqcy(krf)
-    enddo
-    WRITE(*,*)'URFSETUP: nrayn===',nrayn
-!MPIINSERT_ENDIF_RANK
+      nrayn=1
+      do krf=1,mrf
+        nrayn= max(nrayn,nray(krf))
+        write(*,'(a,2i9,e12.4)')'URFSETUP: nray(krf),nharm(krf),freqcy', &
+          nray(krf),nharm(krf),freqcy(krf)
+      enddo
+      write(*,*)'URFSETUP: nrayn===',nrayn
+    endif
 
-!MPIINSERT_BCAST_NRAYN
-!MPIINSERT_BARRIER
+    call mpi_share_n(nrayn,0)
+    call mpi_share_i(nray,nmodsa,0)
+    call mpi_share_i(nharm,nmodsa,0)
+    call mpi_share_r(freqcy,nmodsa,0)
+    call mpi_share_r(omega,nmodsa,0)
+    call mpi_sync
 
 !---> Allocation of arrays with (nrayn,mrfn) size
 !---> is moved here from urfalloc.
@@ -216,85 +220,86 @@ subroutine urfsetup
 !     Check that allocations were OK
 !    (should not happen because (nrayn,mrfn)-size is quite small)
     if (istat_tot /= 0) then
-      WRITE(*,*)'urfsetup.f:  Problem with allocation'
-      WRITE(*,*)'urfsetup.f:  Stopping. istat_tot=', istat_tot
+      write(*,*)'urfsetup.f:  Problem with allocation'
+      write(*,*)'urfsetup.f:  Stopping. istat_tot=', istat_tot
       STOP
     endif
 
 
-!MPIINSERT_IF_RANK_EQ_0
+    if (lroot) then
 !---> Read rays data file again to get nrayelt(1:nrayn,1:mrfn)
-    krf=0  !  Counter for wave types.
-    if (irftype == 0) then    !Old type input of wave type
-      if (ech == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(4,krf)
-        else
-          open(unit=23,file='rayech',status='old',IOSTAT=io1)
-          if (io1 == 0) then
-            call urfread_i(krf,23)
-            close(unit=23)
+      krf=0  !  Counter for wave types.
+      if (irftype == 0) then    !Old type input of wave type
+        if (ech == "enabled") then
+          krf=krf+1
+          if (rfread == "netcdf") then
+            call netcdfrf(4,krf)
           else
-            WRITE(*,*)'urfread: check that "rayech" file is present'
-            stop
+            open(unit=23,file='rayech',status='old',IOSTAT=io1)
+            if (io1 == 0) then
+              call urfread_i(krf,23)
+              close(unit=23)
+            else
+              write(*,*)'urfread: check that "rayech" file is present'
+              stop
+            endif
           endif
-        endif
-      endif ! ech
-      if (fw == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(4,krf)
-        else
-          open(unit=24,file='rayfw',status='old',IOSTAT=io1)
-          if (io1 == 0) then
-            call urfread_i(krf,24)
-            close(unit=24)
+        endif ! ech
+        if (fw == "enabled") then
+          krf=krf+1
+          if (rfread == "netcdf") then
+            call netcdfrf(4,krf)
           else
-            WRITE(*,*)'urfread: check that "rayfw" file is present'
-            stop
+            open(unit=24,file='rayfw',status='old',IOSTAT=io1)
+            if (io1 == 0) then
+              call urfread_i(krf,24)
+              close(unit=24)
+            else
+              write(*,*)'urfread: check that "rayfw" file is present'
+              stop
+            endif
           endif
-        endif
-      endif ! fw
-      if (lh == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(4,krf)
-        else
-          open(unit=20,file='raylh',status='old',IOSTAT=io1)
-          if (io1 == 0) then
-            call urfread_i(krf,20)
-            close(unit=20)
+        endif ! fw
+        if (lh == "enabled") then
+          krf=krf+1
+          if (rfread == "netcdf") then
+            call netcdfrf(4,krf)
           else
-            WRITE(*,*)'urfread: check that "raylh" file is present'
-            stop
+            open(unit=20,file='raylh',status='old',IOSTAT=io1)
+            if (io1 == 0) then
+              call urfread_i(krf,20)
+              close(unit=20)
+            else
+              write(*,*)'urfread: check that "raylh" file is present'
+              stop
+            endif
           endif
-        endif
-      endif ! lh
-    endif   ! on irftype.eq.0
+        endif ! lh
+      endif   ! on irftype.eq.0
 
-    if (irftype == 1) then     !New, more general input of wave types.
-      do krf=1,mrf
-        call netcdfrf(4,krf) !get the values of nrayelt(:,krf)
-      enddo
-    endif  ! on irftype.eq.1
+      if (irftype == 1) then     !New, more general input of wave types.
+        do krf=1,mrf
+          call netcdfrf(4,krf) !get the values of nrayelt(:,krf)
+        enddo
+      endif  ! on irftype.eq.1
 
 ! Now the values of nrayelt(iray,krf) are also known.
 ! Check the largest nrayelt(:,:) and set nrayelts=max(nrayelt(:,:))
 ! nrayelts will be used to allocate arrays, mostly in urfalloc.
-    nrayelts=1
-    do krf=1,mrf
-      do iray=1,nray(krf)
-        nrayelts= max(nrayelts,nrayelt(iray,krf))
-        WRITE(*,'(a,3i9)')'URFSETUP: iray,krf,nrayelt(iray,krf)=', &
-                                     iray,krf,nrayelt(iray,krf)
+      nrayelts=1
+      do krf=1,mrf
+        do iray=1,nray(krf)
+          nrayelts= max(nrayelts,nrayelt(iray,krf))
+          write(*,'(a,3i9)')'URFSETUP: iray,krf,nrayelt(iray,krf)=', &
+                                       iray,krf,nrayelt(iray,krf)
+        enddo
       enddo
-    enddo
-    WRITE(*,*)'URFSETUP: nrayelts===',nrayelts
-!MPIINSERT_ENDIF_RANK
+      write(*,*)'URFSETUP: nrayelts===',nrayelts
+    endif
 
-!MPIINSERT_BCAST_NRAYELTS
-!MPIINSERT_BARRIER
+    call mpi_share_n(nrayelts,0)
+    call mpi_share_i(nrayelt,nrayn*mrfn,0)
+    call mpi_sync
 
 !..................................................................
 !     Allocate arrays
@@ -304,7 +309,7 @@ subroutine urfsetup
     jjx=((jx-1)/ibytes)*ibytes+ibytes
 
     call urfalloc
-!MPIINSERT_BARRIER
+    call mpi_sync
 
     do j=1,jx
       sx(j)=x(j)/gamma(j)

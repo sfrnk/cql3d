@@ -83,13 +83,13 @@ subroutine sourcee
             cosm1(k,m,lr_)=cos(sthm1(k,m)*pi/180.)
             cosm2(k,m,lr_)=scm2(k,m)
             !Note: fions(k) is enorm, when k=kiong
-            write(*,*)'sourcee: sem1',sem1(k,m)
-            write(*,*)'sourcee: xem1,xem2,cosm1,cosm2', &
+            if (lserial) write(*,*)'sourcee: sem1',sem1(k,m)
+            if (lserial) write(*,*)'sourcee: xem1,xem2,cosm1,cosm2', &
               xem1(k,m,lr_),xem2(k,m,lr_),cosm1(k,m,lr_),cosm2(k,m,lr_)
           endif
           zm1(k,m,lr_)=zmax(lr_)*szm1(k,m)
           zm2(k,m,lr_)=(zmax(lr_)*szm2(k,m))**2
-          write(*,'(a,1p4e12.5)')'sourcee: zm1,zm2,z(lz),zmax=', &
+          if (lserial) write(*,'(a,1p4e12.5)')'sourcee: zm1,zm2,z(lz),zmax=', &
             zm1(k,m,lr_),zm2(k,m,lr_),z(lz,lr_),zmax(lr_)
         end do
       end do
@@ -156,7 +156,7 @@ subroutine sourcee
 !     Compute the source power.
 !..................................................................
   do k=1,ngen
-    write(*,*)'sourcee: l_,max(source)=',l_,maxval(source(:,:,k,l_))
+    if (lserial) write(*,*)'sourcee: l_,max(source)=',l_,maxval(source(:,:,k,l_))
     call sourcpwr(k) ! From source() array [may include NBI or KO]
   enddo
   return

@@ -7,6 +7,7 @@ subroutine wpavg
   use cqlp_m
   use diag_m
   use equil_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: ilr, ksp, l
@@ -50,7 +51,7 @@ subroutine wpavg
   zeleavg=zeleavg/z1oravg
   dens_flxavg= dens_flxavg/zflxavg != Integral(denpar*ds/B)/Integral(ds/B)
 
-  write(6,'(/" surface averages:", /                                &
+  if (lserial) write(6,'(/" surface averages:", /                                &
   &  " <denpar>=Integral(denpar*ds/B)/Integral(ds/B)= ",1pe17.8,/    &
   &  "                    <j_par/R>/<1/R>= ",1pe13.4,/               &
   &  "                    <E_par/R>/<1/R>= ",1pe13.4,/               &

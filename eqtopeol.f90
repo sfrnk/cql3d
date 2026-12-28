@@ -9,6 +9,7 @@ subroutine eqtopeol
   use equil_m
   use solver_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, i1, ii, iin, ilen, imin, iout, j, j1, jj, jq, mstep, na
   real(dp) :: amin, convert, dpsi_, drint, drint2, dzint, dzint2, fac, hundred, &
@@ -42,13 +43,13 @@ subroutine eqtopeol
 !
   read(10,2) char
   read(10,*) nnr,nnz
-  write(*,*)
-  write(*,*)'eqtopeol: nnr,nnz =', nnr,nnz
-  write(*,*)
+  if (lserial) write(*,*)
+  if (lserial) write(*,*)'eqtopeol: nnr,nnz =', nnr,nnz
+  if (lserial) write(*,*)
 3 format(2i5)
   read(10,2) char
   read(10,*) rmincon,rmaxcon
-  write(*,*) 'eqtopeol: rmincon,rmaxcon =',rmincon,rmaxcon
+  if (lserial) write(*,*) 'eqtopeol: rmincon,rmaxcon =',rmincon,rmaxcon
   read(10,2) char
   read(10,1) (er(i),i=1,nnr)
 1 format(8(1pe15.8))
@@ -223,7 +224,7 @@ subroutine eqtopeol
   rmag=radmaj
   zmag=0.                 ! Up-down symmetry
 
-  write(*,*)'eqtopeol: rbox,zbox,radmaj,rboxdst,ymideqd,btor =', &
+  if (lserial) write(*,*)'eqtopeol: rbox,zbox,radmaj,rboxdst,ymideqd,btor =', &
                        rbox,zbox,radmaj,rboxdst,ymideqd,btor
 
 !..................................................................
@@ -233,7 +234,7 @@ subroutine eqtopeol
 
   psimag_=psiar_(jq)
   psilim_=psiar_(1)
-  write(*,*)'eqtopeol,  AT exit: radmaj,psimag,psilim =', &
+  if (lserial) write(*,*)'eqtopeol,  AT exit: radmaj,psimag,psilim =', &
                                  radmaj,psimag_,psilim_
   dpsi_=(psimag_-psilim_)/(nnr-1)
   do i=1,nnr

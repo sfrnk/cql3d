@@ -94,8 +94,8 @@ subroutine tdtry
       if (iu == 0) iu=iyh
       itl=iu
     else
-      WRITE(*,*)'tdtry:  ipacktp =',ipacktp
-      WRITE(*,*)'STOP in tdtry:  Check ipacktp'
+      write(*,*)'tdtry:  ipacktp =',ipacktp
+      write(*,*)'STOP in tdtry:  Check ipacktp'
       stop
     endif
     itl_(l_)=itl
@@ -129,8 +129,8 @@ subroutine tdtry
       if (iu == 0) iu=iyh
       itl=iu
     else
-      WRITE(*,*)'tdtry:  ipacktp =',ipacktp
-      WRITE(*,*)'STOP in tdtry:  Check ipacktp'
+      write(*,*)'tdtry:  ipacktp =',ipacktp
+      write(*,*)'STOP in tdtry:  Check ipacktp'
       stop
     endif
 

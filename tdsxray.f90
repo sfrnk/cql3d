@@ -7,6 +7,7 @@ subroutine tdsxray(icall,iplotsxr)
   use surf_m
   use equil_m
   use work_m
+  use mpi_m
   implicit none
   integer :: l
 
@@ -24,7 +25,7 @@ subroutine tdsxray(icall,iplotsxr)
 !BH081106:  circ plasma model, or the eqmod.eq."enabled" eqdsk
 !BH081106:  equilibria.
   if (eqmod /= 'enabled') then
-    if (radcoord /= 'sqtorflx') &
+    if (lserial .and. radcoord /= 'sqtorflx') &
        write(*,*)'tdsxray: WARNING, check our radial coord further'
     call tdsxr0(rrz(0:lrzmax),tr1(1:lrzmax),icall,iplotsxr)
     !YuP[2021-11-03] added (0:lrz)

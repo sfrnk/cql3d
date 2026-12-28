@@ -10,7 +10,6 @@ SUBROUTINE ADCE(ZTE,ZNE,ZTA,ZNA)
 !
 
   use adc_m
-  use mpi_m
   use param_m, only: dp
   implicit none
   real(dp) :: zte, zne, zta, zna
@@ -75,8 +74,6 @@ SUBROUTINE ADCE(ZTE,ZNE,ZTA,ZNA)
   DO J = 1,II
     JQ = II - J + 1
     CEFRAC(JQ) = CEFRAC(JQ+1) * ZRECT(JQ+1) / ZIONT(JQ)
-!--CMPIINSERT_IF_RANK_EQ_0
-!--CMPIINSERT_ENDIF_RANK
     IF(CEFRAC(JQ) < 1.E-10*CEFRAC(ICNTR)) GO TO 42
   end do
 !

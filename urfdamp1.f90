@@ -17,9 +17,8 @@ subroutine urfdamp1(krf)
   use work_m
   implicit none
   integer :: krf
-  integer :: i, i1, i2, im1, indx, ip1, iray, irayis, iraykrf, is, j, jm1, jmax, &
-    jmax0, jmin, jp1, k, l, ll, locatn, lrloc, mpikrf, mpiray, mpisz, mpisz5, mpitag, &
-    nray0, nrayis
+  integer :: i, i1, i2, im1, indx, ip1, iray, is, j, jm1, jmax, jmax0, jmin, jp1, k, &
+    l, ll, locatn, lrloc, nray0
   real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
     arg_bssl, b_loc, bray, coss_, coss_sinn, dbij, dcij, del_pwr, div, dnpar, ggfij, &
     o65535, prf_ray_sum, prf_rayel, qmc, qmca, r_loc, rr, rrr, scal_urf, signe, signi, &
@@ -39,7 +38,6 @@ subroutine urfdamp1(krf)
 
   complex(dp) :: cwz,cwxyp,cwxym,cei
 
-  integer(byte1) :: ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1)
                            ! that a ray element contributed any power
 
   data nray0 /1/
@@ -95,9 +93,7 @@ subroutine urfdamp1(krf)
 !..................................................................
 
   do iray=nray0,nray(krf)
-    ipwr=0 ! For MPI: initialize
-!MPIINSERT_MPIWORKER_IRAYKRF
-!MPIINSERT_IF_RANK_EQ_MPIWORKER
+    if (mpi_worker(iray+nrayn*(krf-1)) /= mpirank) cycle
     prf_ray_sum=0.d0 !For print-out only: sum of prf_rayel over rayel
 
 !..................................................................
@@ -297,7 +293,6 @@ subroutine urfdamp1(krf)
 
       prf_ray_sum= prf_ray_sum+prf_rayel ! For print-out only.
 
-      if(prf_rayel /= 0.d0) ipwr(is)=1 ! For MPI
 
 
 !         See scaleurf in cqlinput_help for explanation of following
@@ -313,7 +308,6 @@ subroutine urfdamp1(krf)
         urfpwr(is,iray,krf)= urfp1*scal_urf
         urfpwrc(is,iray,krf)=urfp2*scal_urf
         urfpwrl(is,iray,krf)=urfp3*scal_urf
-        ipwr(is)=1 ! For MPI
       endif
 
 !.............................................................
@@ -327,22 +321,18 @@ subroutine urfdamp1(krf)
         else
           salphac(is,iray,krf)=urfpwr(is,iray,krf)/slngth
         endif
-        ipwr(is)=1 ! For MPI
       endif
 
     end do ! do is=1,nrayelt(iray,krf)
 
-!MPIINSERT_IF_RANK_EQ_0
-    if(prf_ray_sum > 0.1)then
-      WRITE(*,'(a,3i4,e17.9)')'URFDAMP1: n,iray,krf, prf_ray_sum=', &
-                           n,iray,krf, prf_ray_sum
+    if (lroot) then
+      if(prf_ray_sum > 0.1)then
+        write(*,'(a,3i4,e17.9)')'URFDAMP1: n,iray,krf, prf_ray_sum=', &
+                             n,iray,krf, prf_ray_sum
+      endif
     endif
-!MPIINSERT_ENDIF_RANK
 
 
-!MPIINSERT_SEND_URFPWR
-!MPIINSERT_ENDIF_RANK
-!MPIINSERT_RECV_URFPWR
   end do ! do iray=nray0,nray(krf)
 
 

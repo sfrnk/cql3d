@@ -7,6 +7,7 @@ subroutine wpmshchk
   use surf_m
   use cqlp_m
   use solver_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, ii, l
@@ -22,23 +23,23 @@ subroutine wpmshchk
 !.......................................................................
 !l    1. compare sin(th)dth with Bdmu
 !
-  print *," for each i, coss(i,l)*cynt2(i,l)/psis(l),l=1,l_upper(i)"
+  if (lserial) print *," for each i, coss(i,l)*cynt2(i,l)/psis(l),l=1,l_upper(i)"
   do i=1,iymax/2
-    write(6,9101) i,(cynt2(i,l)/psis(l)*coss(i,l) &
+    if (lserial) write(6,9101) i,(cynt2(i,l)/psis(l)*coss(i,l) &
       ,l=1,l_upper(i))
     if (l_upper(i) < lrors) then
-      write(6,9101) i,(cynt2(i,l)/psis(l)*coss(i,l) &
+      if (lserial) write(6,9101) i,(cynt2(i,l)/psis(l)*coss(i,l) &
         ,l=lrors-l_upper(i)+2,lrors+1)
     endif
   end do
-  print *,' i coss(i,l) sin(thp)*dthp*bbpsi*cos(thp)/sin(th)/dth  ', &
+  if (lserial) print *,' i coss(i,l) sin(thp)*dthp*bbpsi*cos(thp)/sin(th)/dth  ', &
     'sqrt(1-bbpsi*sin(thp)**2)'
   do i=1,iymax/2
-    write(6,9102) i,(coss(i,l),cynt2(i,1)*psis(l)*coss(i,1) &
+    if (lserial) write(6,9102) i,(coss(i,l),cynt2(i,1)*psis(l)*coss(i,1) &
       /cynt2(i,l) &
       ,sqrt(1.-psis(l)*sinn(i,1)**2),l=1,l_upper(i))
   end do
-  print *,'  l',' sin*dth','  (dthp)'
+  if (lserial) print *,'  l',' sin*dth','  (dthp)'
   do l=1,ls
     zsum0=0.
     zsums=0.
@@ -46,16 +47,16 @@ subroutine wpmshchk
       zsum0=zsum0+cynt2(i,1)*psis(l)*coss(i,1)/coss(i,l)
       zsums=zsums+cynt2(i,l)
       if (l == 2) then
-        print *,cynt2(i,l),cynt2(i,1)*psis(l)*coss(i,1)/coss(i,l)
+        if (lserial) print *,cynt2(i,l),cynt2(i,1)*psis(l)*coss(i,1)/coss(i,l)
       endif
     end do
-    write(6,'(i3,1p2e12.3)') l,zsums,zsum0
+    if (lserial) write(6,'(i3,1p2e12.3)') l,zsums,zsum0
   end do
 
   if (ls > 10 .or. cqlpmod /= "enabled" .or. transp /= "enabled") &
     go to 999
 
-  print *,' dy adjusted and dy at iyh'
+  if (lserial) print *,' dy adjusted and dy at iyh'
   zsum0=0.0
   do i=1,iyh_(1)
     zsum0=zsum0+cynt2(i,1)
@@ -66,11 +67,11 @@ subroutine wpmshchk
       zsum1=zsum1+cynt2(i,l)
     end do
     zzdyh=(zsum0-zsum1)/twopi/sinn(i,l)
-    print *,zzdyh,dy(iyh_(l),l),(zzdyh-dy(iyh_(l),l))/dy(iyh_(l),l) &
+    if (lserial) print *,zzdyh,dy(iyh_(l),l),(zzdyh-dy(iyh_(l),l))/dy(iyh_(l),l) &
       *100.
   end do
   l=1
-  write(6,'(/," y(i+1)-y(i)(l),dyp5(l); l=",i3,/,(1p10e12.4))') &
+  if (lserial) write(6,'(/," y(i+1)-y(i)(l),dyp5(l); l=",i3,/,(1p10e12.4))') &
     l,(y(i+1,l)-y(i,l),dyp5(i,l),i=1,iyh_(l))
   do l=2,ls
     do i=2,iyh_(l)
@@ -94,11 +95,11 @@ subroutine wpmshchk
     dyp5(iy,l)=0.0
     dy(iy,l)=0.5*dyp5(iy,l)
     cynt2(iy,l)=psis(l)*cynt2(iy,1)
-    write(6,'(/," y(i+1)-y(i)(l),dyp5(l); l=",i3,/,(1p10e12.4))') &
+    if (lserial) write(6,'(/," y(i+1)-y(i)(l),dyp5(l); l=",i3,/,(1p10e12.4))') &
       l,(y(i+1,l)-y(i,l),dyp5(i,l),i=1,iyh_(l))
   end do
-  print *,' '
-  print *,'  l',' sum(2*pi*sin*dth)(l)',' sum (dth0) with new dy(l)'
+  if (lserial) print *,' '
+  if (lserial) print *,'  l',' sum(2*pi*sin*dth)(l)',' sum (dth0) with new dy(l)'
   do l=1,ls
     zsum0=0.
     zsums=0.
@@ -106,10 +107,10 @@ subroutine wpmshchk
       zsum0=zsum0+cynt2(i,1)*psis(l)*coss(i,1)/coss(i,l)
       zsums=zsums+cynt2(i,l)
       if (l == 2 .and. i <= iyh_(2)) then
-        print *,cynt2(i,l),cynt2(i,1)*psis(l)*coss(i,1)/coss(i,l)
+        if (lserial) print *,cynt2(i,l),cynt2(i,1)*psis(l)*coss(i,1)/coss(i,l)
       endif
     end do
-    write(6,'(i3,1p2e12.3)') l,zsums,zsum0
+    if (lserial) write(6,'(i3,1p2e12.3)') l,zsums,zsum0
   end do
 
 9100 format(" i ","[sin/sqrt(bbpsi);cos*dth/sqrt(ps)], l=1,l_upper(i)")

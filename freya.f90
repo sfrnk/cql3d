@@ -371,10 +371,10 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
     nbeams=1
     mb=1
     if (codeid == 'onedee') then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Freya: nubeam list not setup for this codeid'
-      WRITE(*,*)'STOP'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'Freya: nubeam list not setup for this codeid'
+        write(*,*)'STOP'
+      endif
       STOP
     endif
   endif
@@ -469,15 +469,13 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !        are birth points for particle guiding centers.
     ncalls=ncalls+1
     if (ncalls > nbirth_pts_files) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'FREYA WARNING: Insufficient birth_pts_files'
-      WRITE(*,*)'FREYA WARNING: Stepping back to last file'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'FREYA WARNING: Insufficient birth_pts_files'
+        write(*,*)'FREYA WARNING: Stepping back to last file'
+      endif
       ncalls=ncalls-1
     else
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Freya: read_birth_pts case, ncalls=',ncalls
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Freya: read_birth_pts case, ncalls=',ncalls
     endif
     filenm=trim(birth_pts_files(ncalls))
     call read_nubeam_data(filenm,nbirth_pts,atwb, &
@@ -552,19 +550,19 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
     enddo
 
 !
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) 'iexcit = ',iexcit
-    WRITE(*,*) 'zti(flux zone=1):'
-    WRITE(*,'(5(2x,1pe14.5))') (zti(j),j=1,1) !j is radial zone here
-    WRITE(*,*) 'zne:'
-    WRITE(*,'(5(2x,1pe14.5))') (zne(j),j=1,1) !zne(mfm1) (cm**-3)
-    WRITE(*,*) 'zni(j,1):'
-    WRITE(*,'(5(2x,1pe14.5))') (znis(j,1),j=1,1)
-    WRITE(*,*) 'zni(j,2):'
-    WRITE(*,'(5(2x,1pe14.5))') (znis(j,2),j=1,1)
-    WRITE(*,*) 'zni(j,3):'
-    WRITE(*,'(5(2x,1pe14.5))') (znis(j,3),j=1,1)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*) 'iexcit = ',iexcit
+      write(*,*) 'zti(flux zone=1):'
+      write(*,'(5(2x,1pe14.5))') (zti(j),j=1,1) !j is radial zone here
+      write(*,*) 'zne:'
+      write(*,'(5(2x,1pe14.5))') (zne(j),j=1,1) !zne(mfm1) (cm**-3)
+      write(*,*) 'zni(j,1):'
+      write(*,'(5(2x,1pe14.5))') (znis(j,1),j=1,1)
+      write(*,*) 'zni(j,2):'
+      write(*,'(5(2x,1pe14.5))') (znis(j,2),j=1,1)
+      write(*,*) 'zni(j,3):'
+      write(*,'(5(2x,1pe14.5))') (znis(j,3),j=1,1)
+    endif
 !
 !     calculate macroscopic cross sections
 !
@@ -572,7 +570,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
       ibion_ib=ibion(ib) ! Input (corrected below: ibion->ibion_ib)
       ! Input ibion_ib is a scalar !
       atwb= atw(ibion_ib) ! atwb==atw_beam is the input
-      write(*,*) 'calling nbsgxn ... with ibion_ib=',ibion_ib, &
+      if (lserial) write(*,*) 'calling nbsgxn ... with ibion_ib=',ibion_ib, &
                   '  atw(ibion_ib)=',atw(ibion_ib),'  ne_tk=',ne_tk
       call nbsgxn(iexcit,namep(1:kprim),namei(1:kimp), &
            mb,mfm1,ne_tk,nprim, &
@@ -593,13 +591,9 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !     calculate total plasma volume
   volume = 0.
   do i=1,mfm1
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
     volume = volume + psivol(i)
   enddo
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'freya: volume(sum of psivol)=',volume
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'freya: volume(sum of psivol)=',volume
   !Note: psivol is based on eqvol() which is calc-ed by subr.eqvolpsi.
   !Can be a little different from alternative definition
   ! of flux surface volume as setup in subr.tdrmshst.
@@ -653,8 +647,6 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
         if(ashape(i,ib) == 'b-vert')  iatype(i,ib)=7
         if(ashape(i,ib) == 'b-horiz') iatype(i,ib)=8
         if(ashape(i,ib) == 'b-d3d')   iatype(i,ib)=9
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
       end do
 !
 !     Some angles for subroutine rotate
@@ -779,9 +771,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
             ii=ii+1
             if (ie_nub(ii) == ie) exit
             if (ii > npart) then
-!MPIINSERT_IF_RANK_EQ_0
-              WRITE(*,*)'Freya: Nubeam list inconsistency'
-!MPIINSERT_ENDIF_RANK
+              if (lroot) write(*,*)'Freya: Nubeam list inconsistency'
               STOP
             endif
           enddo
@@ -917,12 +907,12 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
         newpar = 0
       end do !ipar=1,npar
 
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) '  freya: ie,ib,npar = ',ie,ib,npar
-      !npar is different for each {ie,ib}: npar=(bneut(ie,ib)/bntot)*npart
-      WRITE(*,*) '  freya: ipts,iskip=',ipts,iskip
-      ! ipts is accumulated over all ie=1:3 and all ib
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*) '  freya: ie,ib,npar = ',ie,ib,npar
+        !npar is different for each {ie,ib}: npar=(bneut(ie,ib)/bntot)*npart
+        write(*,*) '  freya: ipts,iskip=',ipts,iskip
+        ! ipts is accumulated over all ie=1:3 and all ib
+      endif
 
 !
 !... normalize average pitch angle cosine. normalize momentum and birth
@@ -1001,8 +991,6 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !
   if (read_birth_pts /= "enabled") then
 !
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
 !
 !... renormalize currents and powers to bptor
 !
@@ -1045,11 +1033,11 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !       (in the future) to adjust the calculation of izone, perhaps
 !       to base it on the rho coordinate and rotsid,  and to
 !       fill in the rotsid() array.
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*) 'fap(ie=1:3)',(fap(i,1),i=1,3)
-  WRITE(*,*) 'fwall(ie=1:3)',(fwall(i,1),i=1,3)
-  WRITE(*,*) 'forb(ie=1:3)',(forb(i,1),i=1,3)
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*) 'fap(ie=1:3)',(fap(i,1),i=1,3)
+    write(*,*) 'fwall(ie=1:3)',(fwall(i,1),i=1,3)
+    write(*,*) 'forb(ie=1:3)',(forb(i,1),i=1,3)
+  endif
 !
 !     calculate neutral beam deposition density on (r,w) grid
   if (inubpat == 1 .and. codeid /= 'onedee') then !Normally inubpat=0
@@ -1069,6 +1057,7 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
                    vx_nub,vy_nub,vz_nub,v_nub,en_nub,ie_nub, &
                    birth_rate_cmpts_nub,en_avg_cmpts_nub, &
                    pabs_cmpts_nub)
+  use mpi_m
 !
 !     Read NUBEAM data file
 !
@@ -1113,7 +1102,7 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
   iunit=14
   open(unit=iunit,file=filenm,status='old',iostat=kode)
   if (kode /= 0) then
-    WRITE(*,*) &
+    write(*,*) &
          'NUBEAM file', filenm,' cannot be opened'
     STOP
   endif
@@ -1133,9 +1122,9 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
 
 !     Check n_birth_pts_nub against namelist value
   if (nbirth_pts_nub /= nbirth_pts) then
-    WRITE(*,*)'STOP: inconsistency with NUBEAM file n_birth_pts'
-    WRITE(*,*)'Namelist n_birth_pts =',nbirth_pts
-    WRITE(*,*)'NUBEAM   n_birth_pts =',nbirth_pts_nub
+    write(*,*)'STOP: inconsistency with NUBEAM file n_birth_pts'
+    write(*,*)'Namelist n_birth_pts =',nbirth_pts
+    write(*,*)'NUBEAM   n_birth_pts =',nbirth_pts_nub
     STOP
   endif
 
@@ -1212,11 +1201,11 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
   enddo
 
 !     printout birth_rates, as check for consistency
-  write(*,*)
-  write(*,*)'birth rate(particles/sec) for each cmpt based on'
-  write(*,*)' cmpt   total power    total birth rate'
+  if (lserial) write(*,*)
+  if (lserial) write(*,*)'birth rate(particles/sec) for each cmpt based on'
+  if (lserial) write(*,*)' cmpt   total power    total birth rate'
   do i=1,3
-    write(*,106) i,birth_rate_cmpts_nub(i),birth_rate_cmpts_nub1(i)
+    if (lserial) write(*,106) i,birth_rate_cmpts_nub(i),birth_rate_cmpts_nub1(i)
   enddo
 106 format(i3,5x,e13.6,5x,e13.6)
 

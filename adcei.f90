@@ -92,7 +92,6 @@ SUBROUTINE ADCXECI(PTE, PNE)
 !
 !
   use adc_m
-  use mpi_m
   use param_m, only: dp
   implicit none
   real(dp) :: pte, pne
@@ -153,8 +152,6 @@ SUBROUTINE ADCXECI(PTE, PNE)
 !
 !
   end do
-!--CMPIINSERT_IF_RANK_EQ_0
-!--CMPIINSERT_ENDIF_RANK
 !
 !
   RCLION(NUCZ + 1) = 0.

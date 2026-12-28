@@ -11,6 +11,7 @@ subroutine tdeqdsk
   use equil_m
   use solver_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, ilr, ipestg, j, k, ku, l, ll, mode, ne, nfp_, nimp, nion, nit, nn, &
     nprim, nti
@@ -283,7 +284,7 @@ subroutine tdeqdsk
 !..................................................................
 
     nprim=nspc
-    write(6,'(/A/)') ' WARNING: nimp not defined in comm.h'
+    if (lserial) write(6,'(/A/)') ' WARNING: nimp not defined in comm.h'
     nion=nprim+nimp
   else if (eqsource == "eqdsk" .or. eqsource == "topeol") then
     ku=0
@@ -384,7 +385,7 @@ subroutine tdeqdsk
     write(17,250) (cvac(i),i=1,9)
   endif
   if (partner /= "selene") then
-    write(*,*) &
+    if (lserial) write(*,*) &
       'tdeqdsk: work reqd to write xcontr,ycontr,xlimiter,ylimiter'
 
 !..................................................................

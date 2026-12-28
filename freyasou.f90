@@ -95,7 +95,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   ipts=iqts*ma
   mrans=ipts*3
 
-  write(*,*)'freyasou: allocating ipts 6 times, ipts=',ipts
+  if (lserial) write(*,*)'freyasou: allocating ipts 6 times, ipts=',ipts
   allocate(px(ipts),STAT=istat)
   call bcast(px,zero,SIZE(px))
   allocate(py(ipts),STAT=istat)
@@ -143,7 +143,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   endif  !on multiply
   if (nso <= 0) stop 'freyasou: a beam needs nso=1'
   allocate(srck(0:iy+1,0:jx+1))
-  write(*,*)'freyasou: After allocate'
+  if (lserial) write(*,*)'freyasou: After allocate'
 
 !..................................................................
 !     Mark birth particles according to their birth flux surface bin.
@@ -438,7 +438,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
 !         Allowing for some tolerance, these cases are adjusted.
       if (bratio < 1.) then
         bratio=1.0
-        if (bratio < 0.99) &
+        if (lserial .and. bratio < 0.99) &
           write(*,*)'freyasou: bratio=[should be=1, else stop]',bratio
       endif
       tmdplne=asin(sqrt((1.-cospitch**2)/bratio))
@@ -458,7 +458,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
       if (j > jx) cycle
       i=luf_bin(tmdplne,ymid(1,l_),iy)
       if (i > iy) then
-        write(*,*)'freyasou: ll,i,j,iy,ipar,tmdplne=', &
+        if (lserial) write(*,*)'freyasou: ll,i,j,iy,ipar,tmdplne=', &
              ll,i,j,iy,ipar,tmdplne
         call frwrong(5)
       endif
@@ -530,10 +530,8 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
 
   call frsmooth(k,curnorm)
   if(curnorm <= 0.d0)then !YuP[2022-12] added warning
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a,1pe11.3)')' freyasou(565) WARNING: curnorm=', &
+    if (lroot) write(*,'(a,1pe11.3)')' freyasou(565) WARNING: curnorm=', &
       curnorm
-!MPIINSERT_ENDIF_RANK
   endif
 
 !..................................................................
@@ -544,10 +542,8 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
 !..................................................................
 
   scalfact=curdep/curnorm
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,1p3e11.3)')' freyasou(580) scalfact,curdep,curnorm=', &
+  if (lroot) write(*,'(a,1p3e11.3)')' freyasou(580) scalfact,curdep,curnorm=', &
     scalfact,curdep,curnorm
-!MPIINSERT_ENDIF_RANK
 
 !..................................................................
 !     Scale all the sources (at each flux surface) by scalfact*tr3.
@@ -573,7 +569,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
           sum_s=sum_s+source(ii,jj,k,ll)
         enddo
       enddo
-      WRITE(*,'(a,i3,1pe12.4)') &
+      write(*,'(a,i3,1pe12.4)') &
         'freyasou_end. lr,sum_ij(source)=',ll,sum_s
     endif ! lown_
     call tdtoaray

@@ -37,10 +37,10 @@ subroutine ainalloc
 !     a code stopping fault (e.g. Segmentation fault). See istat_tot
 !     comments below.
 !..................................................................
-  write(*,*)'ainalloc: Entering ainalloc.'
-  write(*,*)'  lz,lrz,lrors,lrzmax,lsmax=' &
+  if (lserial) write(*,*)'ainalloc: Entering ainalloc.'
+  if (lserial) write(*,*)'  lz,lrz,lrors,lrzmax,lsmax=' &
      ,lz,lrz,lrors,lrzmax,lsmax
-  write(*,*)'ainalloc:  lfield=',lfield
+  if (lserial) write(*,*)'ainalloc:  lfield=',lfield
 
   ! YuP-101220: Moved allocation of cqlb()-cqlf() to vlh and vlf
 
@@ -242,7 +242,7 @@ subroutine ainalloc
     allocate(temp_max(nmaxw_sp))
     allocate(cfpm(3,nmaxw_sp,ntemp,jx),STAT=istat1)
     if (istat1 /= 0) then
-      WRITE(*,*) &
+      write(*,*) &
         'ainalloc/cfpm, for cfp_integrals_maxw: allocation problem'
       STOP
     endif
@@ -384,7 +384,7 @@ subroutine ainalloc
   allocate(nefiter_(lrors),STAT=istat) ! counts iterations of el.field for each flux surface
   !YuP[2021-04-09] Now pointer
   nefiter_(:)=0
-  write(*,*)' shape(nefiter_)=', shape(nefiter_)
+  if (lserial) write(*,*)' shape(nefiter_)=', shape(nefiter_)
 
   allocate(jchang(ngen,lrors),STAT=istat)
   allocate(currm(ngen,lrors),STAT=istat)
@@ -403,7 +403,7 @@ subroutine ainalloc
   curra=0.d0
   fdenra=0.d0
   fcurra=0.d0
-  write(*,*)' shape(jxcrit)=', shape(jxcrit)
+  if (lserial) write(*,*)' shape(jxcrit)=', shape(jxcrit)
 
   !YuP[2021-03-30] made tauee,taueeh,starnue as pointers.
   !It seems the only reason why we need them
@@ -428,7 +428,7 @@ subroutine ainalloc
   starnue(:)=0.0
   zeff(:)=0.d0
   zeff4(:)=0.d0
-  write(*,*)' shape(zeff)=', shape(zeff)
+  if (lserial) write(*,*)' shape(zeff)=', shape(zeff)
 
   do l=1,lrors ! FPE grid (can be smaller than full grid)
     consn(l)=0.0
@@ -449,7 +449,7 @@ subroutine ainalloc
   currm(:,:)=0.0
   energym(:,:)=0.0
   !YuP[2021-03-18] done
-  write(*,*)' shape(jchang)=', shape(jchang)
+  if (lserial) write(*,*)' shape(jchang)=', shape(jchang)
 
 
   !---- (lz,lrzmax) arrays (at pol. angle grid) ---!
@@ -460,23 +460,23 @@ subroutine ainalloc
   istat_tot=istat_tot+istat
   call bcast(dz,zero,SIZE(dz))
   allocate(pol(lz+1,lrzmax),STAT=istat) !YuP[2021-04-09] lz-->lz+1
-  write(*,*)' shape(pol)=', shape(pol)
+  if (lserial) write(*,*)' shape(pol)=', shape(pol)
   istat_tot=istat_tot+istat
   call bcast(pol,zero,SIZE(pol))
   allocate(solrz(lz,lrzmax),STAT=istat)
-  write(*,*)' shape(solrz)=', shape(solrz)
+  if (lserial) write(*,*)' shape(solrz)=', shape(solrz)
   istat_tot=istat_tot+istat
   call bcast(solrz,zero,SIZE(solrz))
   allocate(solzz(lz,lrzmax),STAT=istat)
-  write(*,*)' shape(solzz)=', shape(solzz)
+  if (lserial) write(*,*)' shape(solzz)=', shape(solzz)
   istat_tot=istat_tot+istat
   call bcast(solzz,zero,SIZE(solzz))
   allocate(thtab(lz,lrzmax),STAT=istat)
-  write(*,*)' shape(thtab)=', shape(thtab)
+  if (lserial) write(*,*)' shape(thtab)=', shape(thtab)
   istat_tot=istat_tot+istat
   call bcast(thtab,zero,SIZE(thtab))
   allocate(z(lz+1,lrzmax),STAT=istat) !YuP[2021-04-09] lz-->lz+1
-  write(*,*)' shape(z)=', shape(z)
+  if (lserial) write(*,*)' shape(z)=', shape(z)
   !YuP[2021-04-09] See wploweq: lz+1 can get to lz+1
   istat_tot=istat_tot+istat
   call bcast(z,zero,SIZE(z))
@@ -484,7 +484,7 @@ subroutine ainalloc
   istat_tot=istat_tot+istat
   call bcast(zmid,zero,SIZE(zmid))
   allocate(bbpsi(lz+1,lrzmax),STAT=istat) !YuP[2021-04-09] lz-->lz+1
-  write(*,*)' shape(bbpsi)=', shape(bbpsi)
+  if (lserial) write(*,*)' shape(bbpsi)=', shape(bbpsi)
   istat_tot=istat_tot+istat
   call bcast(bbpsi,zero,SIZE(bbpsi))
   allocate(bpolz(lz,lrzmax),STAT=istat)
@@ -503,7 +503,7 @@ subroutine ainalloc
 
 !BH120315: Prevent out of bounds reference:
   allocate(sptzrp(nonch,max(lrors,lrzmax)),STAT=istat)
-  write(*,*)' shape(sptzrp)=', shape(sptzrp)
+  if (lserial) write(*,*)' shape(sptzrp)=', shape(sptzrp)
   istat_tot=istat_tot+istat
   call bcast(sptzrp,zero,SIZE(sptzrp))
 
@@ -1243,11 +1243,11 @@ subroutine ainalloc
 
 !     Check that allocations were OK
   if (istat_tot /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainalloc.f:  Problem with allocation'
-    WRITE(*,*)'ainalloc.f:  Reduce param.h paramaters?'
-    WRITE(*,*)'ainalloc.f:  Stopping'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'ainalloc.f:  Problem with allocation'
+      write(*,*)'ainalloc.f:  Reduce param.h paramaters?'
+      write(*,*)'ainalloc.f:  Stopping'
+    endif
     STOP
   endif
 
@@ -1257,7 +1257,7 @@ subroutine ainalloc
 !..................................................................
 !     Sucessful ainalloc
 !..................................................................
-  write(*,*)'ainalloc:  Leaving ainalloc'
+  if (lserial) write(*,*)'ainalloc:  Leaving ainalloc'
 
   return
 end

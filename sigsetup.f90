@@ -28,7 +28,7 @@ subroutine sigsetup
 !     Presently , up to msig=4 nuclear rxs plus simple impact and CX
 !     are treated.  Storage only setup for any 4 of these processes.
   if (msig > 4) then
-    write(*,1000)
+    if (lserial) write(*,1000)
 1000 format('Need to check code for msig.gt.4, resetting sigmamod')
     sigmamod="disabled"
     return
@@ -140,20 +140,20 @@ subroutine sigsetup
   end do
 
 !.......................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'sigsetup: Fusion Reactants in four types of reactions:'
-  WRITE(*,'(a,4i3)') &
-    'sigsetup: 1st reactant (D,D,D,D)   igenrl(1,1:4)= ',igenrl(1,1:4)
-  WRITE(*,'(a,4i3)') &
-    'sigsetup: 2nd reactant (T,He3,D,D) igenrl(2,1:4)= ',igenrl(2,1:4)
-  WRITE(*,'(a,4i3)') &
-    'sigsetup: 1st reactant (D,D,D,D)   imaxwln(1,1:4)=',imaxwln(1,:)
-  WRITE(*,'(a,4i3)') &
-    'sigsetup: 2nd reactant (T,He3,D,D) imaxwln(2,1:4)=',imaxwln(2,:)
-  !----------------------------------------------------------------
-  WRITE(*,*)'sigsetup: indicator of calc. of reaction rates:'
-  WRITE(*,'(a,4i3)')'sigsetup: isigmas(1:4)=', isigmas(1:4)
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)'sigsetup: Fusion Reactants in four types of reactions:'
+    write(*,'(a,4i3)') &
+      'sigsetup: 1st reactant (D,D,D,D)   igenrl(1,1:4)= ',igenrl(1,1:4)
+    write(*,'(a,4i3)') &
+      'sigsetup: 2nd reactant (T,He3,D,D) igenrl(2,1:4)= ',igenrl(2,1:4)
+    write(*,'(a,4i3)') &
+      'sigsetup: 1st reactant (D,D,D,D)   imaxwln(1,1:4)=',imaxwln(1,:)
+    write(*,'(a,4i3)') &
+      'sigsetup: 2nd reactant (T,He3,D,D) imaxwln(2,1:4)=',imaxwln(2,:)
+    !----------------------------------------------------------------
+    write(*,*)'sigsetup: indicator of calc. of reaction rates:'
+    write(*,'(a,4i3)')'sigsetup: isigmas(1:4)=', isigmas(1:4)
+  endif
 
 !     If there is no general species, D, T or He3,
 !     or Maxwellian species that can react with general or Maxwellian, then
@@ -172,12 +172,12 @@ subroutine sigsetup
   enddo
 
   if (iigenrl == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) 'sigsetup:  No nuclear fusion species'
-    WRITE(*,*) 'sigsetup:  Setting sigmamod=disabled'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) 'sigsetup:  No nuclear fusion species'
+      write(*,*) 'sigsetup:  Setting sigmamod=disabled'
+      write(*,*)
+    endif
     sigmamod='disabled'
   endif
 

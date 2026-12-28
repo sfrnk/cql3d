@@ -3,6 +3,7 @@
 subroutine aindflt
   use param_m
   use input_m
+  use mpi_m
   implicit none
   integer :: i, i1, i2, ib, ii, k, l, ll, m, nn
   real(dp) :: drya, ep100, one, pi, zero

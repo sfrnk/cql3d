@@ -7,6 +7,7 @@ subroutine wpinitl
   use cqlp_m
   use dist_m
   use solver_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, ii, illend, j, k, l
@@ -143,11 +144,11 @@ subroutine wpinitl
   do i=itl_(1)+1,iyh_(1) ! it is "one" in (1)
     if (l_upper(min(i+1,iyh_(1))) /= l_upper(i)) then
       if (i /= iyh_(l_upper(i))) then
-        write(*,*)'wpinitl: i, iyh_(l_upper(i))=',i,iyh_(l_upper(i))
+        if (lserial) write(*,*)'wpinitl: i, iyh_(l_upper(i))=',i,iyh_(l_upper(i))
         call wpwrng(14)
       endif
       if (iy_(l_upper(i))+1-i /= iyh_(l_upper(iy_(1)+1-i))+1) then
-        write(*,*) &
+        if (lserial) write(*,*) &
           'wpinitl iy_(l_upper(i))+1-i, iyh_(l_upper(iy_(1)+1-i))+1', &
                  iy_(l_upper(i))+1-i, iyh_(l_upper(iy_(1)+1-i))+1
         call wpwrng(14)

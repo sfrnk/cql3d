@@ -102,10 +102,10 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
 
           if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
             if ( l == 0) then
-              write(*,*)'tdtrdfus: enerkev', &
+              if (lserial) write(*,*)'tdtrdfus: enerkev', &
                 (enerkev(j,k),j=1,jx) !YuP[2018-01-08] added 2nd index (k)
-              write(*,*)'tdtrdfus: d_rr',(d_rr(iyh,j,k,ilr),j=1,jx)
-              write(*,*) &
+              if (lserial) write(*,*)'tdtrdfus: d_rr',(d_rr(iyh,j,k,ilr),j=1,jx)
+              if (lserial) write(*,*) &
                 'tdtrdfus: jkev,d_rr(iyh,1,k,ilr),d_rr(iyh,jkev,k,ilr) ' &
                 ,jkev,d_rr(iyh,1,k,ilr),d_rr(iyh,jkev,k,ilr)
             endif
@@ -161,10 +161,8 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
               rshape1=0.
             endif
           endif
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,'(a,1p3e12.3)')'tdtrdfus, rshape,rshape1,difusr1:', &
+          if (lroot) write(*,'(a,1p3e12.3)')'tdtrdfus, rshape,rshape1,difusr1:', &
                                             rshape,rshape1,difusr1
-!MPIINSERT_ENDIF_RANK
           if (l /= 0) call tdtrvshape(k,l) !Returns shape in temp1
           do j=1,jx
             if (l == 0 .or. icnst == 0) then
@@ -183,13 +181,13 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
             endif
           enddo  !On j
 
-!MPIINSERT_IF_RANK_EQ_0
-          do j=1,jx,60
-            do i=1,iyh,8
-              WRITE(*,*)'tdtrdfus: l,j,i, d_rr(i,j,l)', l,j,i, d_rr(i,j,k,l)
+          if (lroot) then
+            do j=1,jx,60
+              do i=1,iyh,8
+                write(*,*)'tdtrdfus: l,j,i, d_rr(i,j,l)', l,j,i, d_rr(i,j,k,l)
+              enddo
             enddo
-          enddo
-!MPIINSERT_ENDIF_RANK
+          endif
 
         enddo  ! on l
 
@@ -526,10 +524,10 @@ subroutine diffus_io(kopt)
 
 !     Only rank 0 writes. With it3drv it is the only one with d_r.
   if (kopt <= 2) then
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
   endif
 
-  WRITE(*,*) 'In diffus_io, kopt=',kopt
+  write(*,*) 'In diffus_io, kopt=',kopt
 
 !     Maximum iy as function of radius:
   iymx=0
@@ -902,7 +900,7 @@ subroutine diffus_io(kopt)
 
     istatus=NF_OPEN(t_,NF_NOWRITE,ncid)
     if (istatus /= NF_NOERR) then
-      WRITE(*,*)'   ***   Problem opening d_rr .nc data file   ***'
+      write(*,*)'   ***   Problem opening d_rr .nc data file   ***'
       Stop
     endif
 

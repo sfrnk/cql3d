@@ -34,7 +34,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   if (lrz == 1) then
     ranseed=dble(7**7) !YuP[2021-01-10] Added dble
     read(2,frsetup)
-    if (nmlstout == "enabled") write(6,frsetup)
+    if (lserial .and. nmlstout == "enabled") write(6,frsetup)
     dummy=RANDOM_my(ranseed)
     goto 300 !-> allocate vars. and return
   endif
@@ -66,7 +66,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 !..................................................................
 
   read(2,frsetup)
-  if (nmlstout == "enabled") write(6,frsetup)
+  if (lserial .and. nmlstout == "enabled") write(6,frsetup)
 
   if (frmod == "disabled") return
 
@@ -82,9 +82,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 !even when nprim is set to 1 in cqlinput (by mistake).
 
   if (nprim > ngen) then !YuP[2023-01-09] added this basic check
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frset: Check nprim in cqlinput. Should not exceed ngen'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'frset: Check nprim in cqlinput. Should not exceed ngen'
     STOP 'nprim>ngen  Check cqlinput'
   endif
 
@@ -96,31 +94,29 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
       endif
     enddo
   enddo
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'frset: Number of primary ionic species nprim=',nprim
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'frset: Number of primary ionic species nprim=',nprim
 
 !     Check nbeams not too large.
   if (nbeams > kb) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'Namelist nbeams.gt.kb:  increase parameter kb'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'Namelist nbeams.gt.kb:  increase parameter kb'
+    endif
     stop 'frset: increase kb in param.h'
   endif
 
   if (multiply /= "disabled".and.multiplyn == 0) then
-    WRITE(*,214)
+    write(*,214)
 214 format(//,'Must set multiplyn, if multiply.ne.disabled',//)
     stop 'frset: Must set multiplyn'
   endif
 
   if((ne_tk /= 0) .and. (ksge <= 2))then !YuP[2023-01-24] added check/stop
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) &
-      'frset: For ne_tk>0 (tor.rotation) increase ksge to 20 or more'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) &
+        'frset: For ne_tk>0 (tor.rotation) increase ksge to 20 or more'
+    endif
     stop 'frset: ksge is too low'
   endif
 
@@ -173,27 +169,27 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   if (read_birth_pts == "enabled") npart=nbirth_pts
 
 
-!MPIINSERT_IF_RANK_EQ_0
-  ! make plots on mpirank.eq.0 only
-  if (noplots /= "enabled1") then
-  !YuP[2021-01-10] No need to call PGPAGE.
-  !Continue on same page as "PARAMETER VALUES"
-    write(t_,1000)
+  if (lroot) then
+    ! make plots on mpirank.eq.0 only
+    if (noplots /= "enabled1") then
+    !YuP[2021-01-10] No need to call PGPAGE.
+    !Continue on same page as "PARAMETER VALUES"
+      write(t_,1000)
 1000 format("FR (freya beam deposition) model parameters:")
-    RILIN=11.
-    CALL PGMTXT('T',-RILIN,R40,R40,t_)
+      RILIN=11.
+      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-    write(t_,1001)
+      write(t_,1001)
 1001 format("npart is the number of ions launched")
-    RILIN=12.
-    CALL PGMTXT('T',-RILIN,R40,R40,t_)
+      RILIN=12.
+      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-    write(t_,1002) npart
+      write(t_,1002) npart
 1002 format("====>npart = ",i7)
-    RILIN=13.
-    CALL PGMTXT('T',-RILIN,R40,R40,t_)
+      RILIN=13.
+      CALL PGMTXT('T',-RILIN,R40,R40,t_)
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
 
 !..................................................................
@@ -208,31 +204,31 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   pi=atan2(zero,-one)
 
   allocate(rpts(npart),STAT=istat)
-  write(*,*)'frset  rpts: istat=',istat
+  if (lserial) write(*,*)'frset  rpts: istat=',istat
   if(istat == 0) call bcast(rpts,zero,npart)
 
   allocate(xpts(npart),STAT=istat)
-  write(*,*)'frset  xpts: istat=',istat
+  if (lserial) write(*,*)'frset  xpts: istat=',istat
   if(istat == 0) call bcast(xpts,zero,npart)
 
   allocate(ypts(npart),STAT=istat)
-  write(*,*)'frset  ypts: istat=',istat
+  if (lserial) write(*,*)'frset  ypts: istat=',istat
   if(istat == 0) call bcast(ypts,zero,npart)
 
   allocate(zpts(npart),STAT=istat)
-  write(*,*)'frset  zpts: istat=',istat
+  if (lserial) write(*,*)'frset  zpts: istat=',istat
   if(istat == 0) call bcast(zpts,zero,npart)
 
   allocate(vx(npart),STAT=istat)
-  write(*,*)'frset  vx: istat=',istat
+  if (lserial) write(*,*)'frset  vx: istat=',istat
   if(istat == 0) call bcast(vx,zero,npart)
 
   allocate(vy(npart),STAT=istat)
-  write(*,*)'frset  vy: istat=',istat
+  if (lserial) write(*,*)'frset  vy: istat=',istat
   if(istat == 0) call bcast(vy,zero,npart)
 
   allocate(vz(npart),STAT=istat)
-  write(*,*)'frset  vz: istat=',istat
+  if (lserial) write(*,*)'frset  vz: istat=',istat
   if(istat == 0) call bcast(vz,zero,npart)
 
   return

@@ -34,7 +34,7 @@ subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (wa
 !     which the calculations are done.
 !..................................................................
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   pltrays="enabled" ! for plotting rays over cross-sectional view.
@@ -74,9 +74,9 @@ subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (wa
     ztop=.95
     solz_min=MINVAL(solzs)
     solz_max=MAXVAL(solzs)
-    write(*,*)'tdplteq: solzs_min,solzs_max [cm]=', &
+    if (lserial) write(*,*)'tdplteq: solzs_min,solzs_max [cm]=', &
         solz_min,  solz_max
-    write(*,*)'tdplteq: solrs_min,solrs_max [cm]=', &
+    if (lserial) write(*,*)'tdplteq: solrs_min,solrs_max [cm]=', &
         MINVAL(solrs(1:ls)),  MAXVAL(solrs(1:ls))
   endif
 
@@ -121,7 +121,7 @@ subroutine tdplteq(krf) !YuP[2020-10-19] now it is called for each wave type (wa
 
   IF (LRZMAX > 200) then
     !YuP[2021]Do not stop, just use textt(min(l,200)) below.
-    write(*,*) &
+    if (lserial) write(*,*) &
       'TDPLTEQ/WARNING: DIM OF TEXTT(200) is smaller than lrzmax'
   endif
 

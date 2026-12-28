@@ -22,9 +22,7 @@ subroutine urfalloc
 !     comments below.
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc:  Entering urfalloc'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc:  Entering urfalloc'
 
 !.......................................................................
 !     Allocate allocatable arrays for rf modules
@@ -50,9 +48,7 @@ subroutine urfalloc
 
     !subr. pack16() is not used by urfb_version.eq.2
     !so - no need to define pack16 and to print this out.
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc: ipack16_,mrfn=',ipack16_,mrfn
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc: ipack16_,mrfn=',ipack16_,mrfn
 
 !...................................................................
 !     Note three complex*16 arrays, cosz1, sinz1, sinz2
@@ -168,9 +164,7 @@ subroutine urfalloc
   if(istat == 0) call bcast(urfpwrl,zero,SIZE(urfpwrl))
   allocate(jminray(nrayelts,nrayn,mrfn),STAT=istat)
   istat_tot=istat_tot+istat
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc: urfpwr* allocated'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc: urfpwr* allocated'
 
   if(istat == 0) call ibcast(jminray,0,SIZE(jminray))
   allocate(jmaxray(nrayelts,nrayn,mrfn),STAT=istat)
@@ -252,26 +246,18 @@ subroutine urfalloc
   !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
   !and allocation - accordingly.
   istat_tot=istat_tot+istat
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc  ilowp: istat=',istat
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc  ilowp: istat=',istat
   allocate(iupp(ipack16_,nrayn,mrfn),STAT=istat)
   !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
   !and allocation - accordingly.
   istat_tot=istat_tot+istat
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc   iupp: istat=',istat
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc   iupp: istat=',istat
   allocate(ifct1_(ipack16_,nrayn,mrfn),STAT=istat)
   istat_tot=istat_tot+istat
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc  ifct1_: istat=',istat
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc  ifct1_: istat=',istat
   allocate(ifct2_(ipack16_,nrayn,mrfn),STAT=istat)
   istat_tot=istat_tot+istat
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc  ifct2_: istat=',istat
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc  ifct2_: istat=',istat
   ! istat=41 means not enough memory for allocation
   call ibcast(ilowp,0,SIZE(ilowp))
   call ibcast(iupp,0,SIZE(iupp))
@@ -280,20 +266,18 @@ subroutine urfalloc
 
 !     Check that allocations were OK
   if (istat_tot /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'urfalloc.f:  Problem with allocation'
-    WRITE(*,*)'urfalloc.f:  Reduce param.h paramaters?'
-    WRITE(*,*)'urfalloc.f:  Stopping'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'urfalloc.f:  Problem with allocation'
+      write(*,*)'urfalloc.f:  Reduce param.h paramaters?'
+      write(*,*)'urfalloc.f:  Stopping'
+    endif
     STOP
   endif
 
 !..................................................................
 !     Sucessful allocation
 !..................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'urfalloc:  Leaving urfalloc'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'urfalloc:  Leaving urfalloc'
 
   return
 end

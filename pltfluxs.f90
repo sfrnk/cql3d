@@ -12,6 +12,7 @@ subroutine pltfluxs
   use fpcoef_m
   use trans_m
   use work_m
+  use mpi_m
   use param_m, only: dp, sp
   implicit none
   integer :: i, iii, iu, j, jxq, k, kk, kkk, kmax, kmin, luf, midtrp
@@ -85,7 +86,7 @@ subroutine pltfluxs
 
         call coefrfad(k,xrf)
         if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          write(*,'(a,2i6,e12.2)')'pltfluxs->coefrfad: n,lr_,sum(dbb)=', &
+          if (lserial) write(*,'(a,2i6,e12.2)')'pltfluxs->coefrfad: n,lr_,sum(dbb)=', &
             n,lr_,sum(dbb)
         endif
 

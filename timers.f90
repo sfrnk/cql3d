@@ -1,158 +1,8 @@
 !
 !
-!     Wall-clock timers. [SF, 2026-12-27]
-!
-!     timers.h.  Timers nest: time inside an inner timer is counted in
-!     the inclusive but not in the exclusive time of the outer one, so
-!     exclusive times add up to the time of kt_total.
-!     If code jumps out of a timed block, the next tmr_stop of an outer
-!     timer also closes the inner one, and the event is counted and
-!     reported by tmr_report.
-!     tmr_report writes <mnemonic>_timing.csv, one line per timer and
-!     MPI rank, with the peak memory of the rank.  audit/timing_report.py summarizes it.
-!
-subroutine tmr_init
-  use timers_m
-  use param_m, only: i8
-  implicit none
-  integer(i8) :: now
-  tmr_excl=0.d0
-  tmr_incl=0.d0
-  tmr_flop=0.d0
-  tmr_ncal=0.d0
-  ktmr_deep=0
-  ktmr_bad=0
-  call system_clock(now,ktmr_rate)
-  ktmr_last=now
-  return
-end
-!
-!
-subroutine tmr_start(id)
-  use timers_m
-  use param_m, only: i8
-  implicit none
-  integer :: id, ko
-  integer(i8) :: now, krate
-  call system_clock(now,krate)
-  if (ktmr_deep > 0) then
-    ko=ktmr_stk(ktmr_deep)
-    tmr_excl(ko)=tmr_excl(ko)+dble(now-ktmr_last)/dble(krate)
-  endif
-  if (ktmr_deep >= ntmrstk) stop 'tmr_start: increase ntmrstk'
-  ktmr_deep=ktmr_deep+1
-  ktmr_stk(ktmr_deep)=id
-  ktmr_tick(ktmr_deep)=now
-  ktmr_last=now
-  tmr_ncal(id)=tmr_ncal(id)+1.d0
-  return
-end
-!
-!
-subroutine tmr_stop(id)
-  use timers_m
-  use param_m, only: i8
-  implicit none
-  integer :: id, ko, i, ifound
-  integer(i8) :: now, krate
-  call system_clock(now,krate)
-  ifound=0
-  do i=ktmr_deep,1,-1
-    if (ktmr_stk(i) == id) then
-      ifound=i
-      exit
-    endif
-  enddo
-  if (ifound == 0) then  ! never started: ignore, but count it
-    ktmr_bad=ktmr_bad+1
-    return
-  endif
-  if (ifound /= ktmr_deep) ktmr_bad=ktmr_bad+1
-  ko=ktmr_stk(ktmr_deep)
-  tmr_excl(ko)=tmr_excl(ko)+dble(now-ktmr_last)/dble(krate)
-  do i=ktmr_deep,ifound,-1
-    ko=ktmr_stk(i)
-    tmr_incl(ko)=tmr_incl(ko)+dble(now-ktmr_tick(i))/dble(krate)
-  enddo
-  ktmr_deep=ifound-1
-  ktmr_last=now
-  return
-end
-!
-!
-subroutine tmr_flops(id,flops)
-!     Add flops operations to timer id.
-  use timers_m
-  use param_m, only: dp
-  implicit none
-  integer :: id
-  real(dp) :: flops
-  tmr_flop(id)=tmr_flop(id)+flops
-  return
-end
-!
-!
-subroutine tmr_flops_gbtrf(id,n,kl,ku,ipiv)
-!     Operations done by dgbtrf, from the pivots it returned.
-  use param_m, only: dp
-  implicit none
-  integer :: id, n, kl, ku, ipiv(n), j, ju, km
-  real(dp) :: flops
-  flops=0.d0
-  ju=1
-  do j=1,n
-    km=min(kl,n-j)
-    ju=max(ju,min(ipiv(j)+ku,n))
-    flops=flops+dble(km)*(1.d0+2.d0*dble(ju-j))
-  enddo
-  call tmr_flops(id,flops)
-  return
-end
-!
-!
-!     Start/stop for the MPI blocks in mpi/mpins_par.f, which cannot
-!     rely on timers.h being included where they are inserted.
-subroutine tmr_on_bcast
-  use timers_m
-  implicit none
-  call tmr_start(kt_mpibcast)
-end
-subroutine tmr_off_bcast
-  use timers_m
-  implicit none
-  call tmr_stop(kt_mpibcast)
-end
-subroutine tmr_on_send
-  use timers_m
-  implicit none
-  call tmr_start(kt_mpisend)
-end
-subroutine tmr_off_send
-  use timers_m
-  implicit none
-  call tmr_stop(kt_mpisend)
-end
-subroutine tmr_on_recv
-  use timers_m
-  implicit none
-  call tmr_start(kt_mpirecv)
-end
-subroutine tmr_off_recv
-  use timers_m
-  implicit none
-  call tmr_stop(kt_mpirecv)
-end
-subroutine tmr_on_barr
-  use timers_m
-  implicit none
-  call tmr_start(kt_mpibarr)
-end
-subroutine tmr_off_barr
-  use timers_m
-  implicit none
-  call tmr_stop(kt_mpibarr)
-end
-!
+!     Report of the timers (timers_m.f90): tmr_report writes
+!     <mnemonic>_timing.csv, one line per timer and MPI rank, with the peak
+!     memory of the rank. audit/timing_report.py summarizes it.
 !
 real(dp) function peak_gb()
 !     Largest memory use of this process so far, in GB, or 0 if the
@@ -186,7 +36,7 @@ subroutine tmr_report
   use timers_m
   use param_m, only: dp
   implicit none
-  integer :: i, ir, myrank, nranks
+  integer :: i, ir
   character(9) :: tmr_names(ntimers)
   real(dp) :: buf(5,ntimers),peak_gb
   real(dp), allocatable :: bufall(:,:,:)
@@ -203,10 +53,7 @@ subroutine tmr_report
     'sxr'      , 'npa'      , 'plots'    , 'output'   , 'netcdf'   , &
     'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'  , &
     'lusymb'   /
-  nranks=1
-  myrank=0
-!MPIINSERT_TIMER_RANK
-  allocate(bufall(5,ntimers,nranks))
+  allocate(bufall(5,ntimers,mpisize))
   do i=1,ntimers
     buf(1,i)=tmr_ncal(i)
     buf(2,i)=tmr_incl(i)
@@ -217,22 +64,22 @@ subroutine tmr_report
   buf(5,1)=dble(ktmr_bad)
   buf(5,2)=peak_gb()
   bufall(:,:,1)=buf
-!MPIINSERT_TIMER_GATHER
-  if (myrank == 0) then
-    WRITE(*,'(a,i4,a,f9.3,a,3f8.3)') ' ranks:',nranks, &
+  call mpi_gather_r(buf,5*ntimers,bufall)
+  if (lroot) then
+    write(*,'(a,i4,a,f9.3,a,3f8.3)') ' ranks:',mpisize, &
       '  time (s):',tmr_incl(kt_total), &
       '  peak memory (GB), least, most, sum over ranks:', &
       minval(bufall(5,2,:)),maxval(bufall(5,2,:)), &
       sum(bufall(5,2,:))
     open(unit=57,file=trim(mnemonic)//'_timing.csv', &
       status='replace')
-    WRITE(57,'(a)') &
+    write(57,'(a)') &
       'rank,timer,calls,inclusive_s,exclusive_s,flops,mismatches,'// &
       'peak_gb'
-    do ir=1,nranks
+    do ir=1,mpisize
       do i=1,ntimers
         if (bufall(1,i,ir) > 0.d0) then
-          WRITE(57,100) ir-1,trim(tmr_names(i)),bufall(1,i,ir), &
+          write(57,100) ir-1,trim(tmr_names(i)),bufall(1,i,ir), &
             bufall(2,i,ir),bufall(3,i,ir),bufall(4,i,ir), &
             nint(bufall(5,1,ir)),bufall(5,2,ir)
         endif

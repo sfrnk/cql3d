@@ -197,7 +197,7 @@ subroutine profiles
               ! Drr= pi*qs*R*|Vpar|*(dB/B)^2
             enddo !i
           enddo !j
-          write(*,'(a,3i5,1p4e10.3)') &
+          if (lserial) write(*,'(a,3i5,1p4e10.3)') &
             'n,ll,iytr(ll),dbb2,l_autocorr,lambda_mfp, Drr_max(j_th)', &
             n,ll,iytr(ll),dbb2(ll),l_autocorr,lambda_mfp, drr_max
         enddo ! ll
@@ -359,10 +359,10 @@ subroutine profiles
         do ll=0,lrzmax
           temp(k,ll)=tr(ll)
           if(temp(k,ll) <= 0.001)then ! rarely happens
-!MPIINSERT_IF_RANK_EQ_0
-            WRITE(*,*)'WARNING: temp<0.001.  tmpt(1:njene)=',tmpt
-            WRITE(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
-!MPIINSERT_ENDIF_RANK
+            if (lroot) then
+              write(*,*)'WARNING: temp<0.001.  tmpt(1:njene)=',tmpt
+              write(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
+            endif
           endif
         end do ! ll
       endif
@@ -430,7 +430,7 @@ subroutine profiles
   do k=1,ntotal
     do l=1,lrzmax
       if (temp(k,l) <= zero) then
-        WRITE(*,*) "profiles.f: temp(k,l)<0 at k,l=",k,l
+        write(*,*) "profiles.f: temp(k,l)<0 at k,l=",k,l
         STOP
       endif
     enddo ! l
@@ -456,10 +456,10 @@ subroutine profiles
   !over thermal part of the distribution (at least 3 points).
   ! If not, print warning.
   if(n > 0)then ! skip it at n=0 (x(j) not defined yet)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a)')"==============================================="
-    WRITE(*,*)'profiles.f: time step n, timet=',n,timet
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,'(a)')"==============================================="
+      write(*,*)'profiles.f: time step n, timet=',n,timet
+    endif
     do k=1,ngen
       do l=1,lrzmax
         j_thermal=1 ! to initialize
@@ -468,20 +468,20 @@ subroutine profiles
             j_thermal=j !it is such j that v(j_thermal) is just below vth()
           endif
         enddo
-!MPIINSERT_IF_RANK_EQ_0
-        if(l == 1 .or. l == lrzmax)then
-          WRITE(*,'(a,3i4,3f16.11)') &
-            "profiles: k,lr, j_thermal, x(j_thermal), vth/vnorm, temp =", &
-                k, l, j_thermal, x(j_thermal), vth(k,l)/vnorm, temp(k,l)
+        if (lroot) then
+          if(l == 1 .or. l == lrzmax)then
+            write(*,'(a,3i4,3f16.11)') &
+              "profiles: k,lr, j_thermal, x(j_thermal), vth/vnorm, temp =", &
+                  k, l, j_thermal, x(j_thermal), vth(k,l)/vnorm, temp(k,l)
+          endif
+          if(j_thermal < 3)then
+            write(*,'(a)')" WARNING(profiles.f): V-grid is too coarse."
+            write(*,'(a)')" Thermal part of distrib. is covered by only"
+            write(*,'(a,i5,a)')"    j=", j_thermal," points."
+            write(*,'(a)')" The solution may become unstable."
+            write(*,'(a)')" Consider increasing jx or setting xfac<1."
+          endif
         endif
-        if(j_thermal < 3)then
-          WRITE(*,'(a)')" WARNING(profiles.f): V-grid is too coarse."
-          WRITE(*,'(a)')" Thermal part of distrib. is covered by only"
-          WRITE(*,'(a,i5,a)')"    j=", j_thermal," points."
-          WRITE(*,'(a)')" The solution may become unstable."
-          WRITE(*,'(a)')" Consider increasing jx or setting xfac<1."
-        endif
-!MPIINSERT_ENDIF_RANK
       enddo ! l=1,lrzmax
     enddo ! k=1,ngen
   endif ! n>0
@@ -735,14 +735,10 @@ subroutine profiles
          !But then sub.profiles is called again at n=0,
          ! from tdchief[Line~575], just before call_achiefn(0).
          !At the latter call, darea is defined.
-!--CMPIINSERT_IF_RANK_EQ_0
 !--             WRITE(*,*)'profiles: n,ll,currxj(ll),currxjtot',
 !--     &        n,ll,currxj(ll),currxjtot
-!--CMPIINSERT_ENDIF_RANK
         enddo ! ll
-!--CMPIINSERT_IF_RANK_EQ_0
 !--            WRITE(*,*)'profiles: n, Target current totcurtt=',n,totcurtt
-!--CMPIINSERT_ENDIF_RANK
         ! At this point, currxjtot includes current from FPE and delta_sigma*E.
         ! Add BS current, for consistensy with target current totcurtt :
         currxjtot=currxjtot+bscurr_tot
@@ -803,8 +799,6 @@ subroutine profiles
           !the value of currxjtot would be totcurtt, and then
           !renorm=1, so that zeff() would NOT be rescaled again.
           enddo
-!CMPIINSERT_IF_RANK_EQ_0
-!CMPIINSERT_ENDIF_RANK
         endif ! currxjtot.ne.zero
       endif ! totcrt(1).ne.zero
       ! The question now is - How to deal with densities?
@@ -885,10 +879,8 @@ subroutine profiles
     enddo
     do ll=1,lrzmax
       if(zeff(ll) > fmaxx .or. zeff(ll) < fminn) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'profiles.f: ', &
+        if (lroot) write(*,*)'profiles.f: ', &
           'Adjust bnumb(kion) for compatibility with zeff=',zeff(ll)
-!MPIINSERT_ENDIF_RANK
         zeff(ll)=min(zeff(ll),fmaxx) !YuP[2020-10-30] reset to max value
       endif
     end do
@@ -1162,7 +1154,7 @@ subroutine profiles
                    /(bctime(itme1)-bctime(itme)) &
                    *(timet-bctime(itme))
             enddo
-            write(*,*)'profiles: n,nch,timet,E',n,nch(1),timet,tmpt(1)
+            if (lserial) write(*,*)'profiles: n,nch,timet,E',n,nch(1),timet,tmpt(1)
           else
             do l=1,njene
               tmpt(l)=elecin_t(l,nbctime) ! V/cm
@@ -1414,10 +1406,10 @@ subroutine profiles
   endif  ! iprovphi.eq."spline-t"
 
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)
-  WRITE(*,*)'profiles: time step n, timet=',n,timet
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)
+    write(*,*)'profiles: time step n, timet=',n,timet
+  endif
 
 !     From tdoutput.f:
 !.......................................................................
@@ -1441,54 +1433,54 @@ subroutine profiles
 
 !dir$ nextscalar
 !
-!MPIINSERT_IF_RANK_EQ_0
-  do jk=1,ntotal
-    if(n > 0)then
-      ! At n=0, profiles() is called before aingeom(),
-      ! and so bthr(ll) is not defined yet.
-      ! Then, rban_vth=NaN
-      do ll=1,lrzmax
-        qb_mc=bnumb(jk)*charge*bthr(ll)/(fmass(jk)*clight)
-        ! Banana width (for v=vthermal, at t-p bndry):
-        ! BH171230: For lrzdiff=enabled, lrz<lrzmax, the default
-        ! values of itl_(ll>lrz) can cause out-of-bounds coss.
-        if (ll <= lrz) then
-          rban_vth(ll)= abs(vth(jk,ll)*coss(itl_(ll),ll)/qb_mc) ! cm
+  if (lroot) then
+    do jk=1,ntotal
+      if(n > 0)then
+        ! At n=0, profiles() is called before aingeom(),
+        ! and so bthr(ll) is not defined yet.
+        ! Then, rban_vth=NaN
+        do ll=1,lrzmax
+          qb_mc=bnumb(jk)*charge*bthr(ll)/(fmass(jk)*clight)
+          ! Banana width (for v=vthermal, at t-p bndry):
+          ! BH171230: For lrzdiff=enabled, lrz<lrzmax, the default
+          ! values of itl_(ll>lrz) can cause out-of-bounds coss.
+          if (ll <= lrz) then
+            rban_vth(ll)= abs(vth(jk,ll)*coss(itl_(ll),ll)/qb_mc) ! cm
+          else
+            rban_vth(ll)= zero
+          endif
+        enddo
+      else ! n=0
+        rban_vth=0.d0 ! not defined yet
+        ! Not a big problem (just for a print-out,
+        ! and also printed by tdoutput,
+      endif
+      if (ipronn == "disabled".or.jk /= nnspec) then
+        if(kspeci(2,jk) == 'general' .and. &
+                    iprovphi /= 'disabled') then
+          write(6,9126) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9127) (il,ztr(il),reden(jk,il),temp(jk,il), &
+               vth(jk,il),energy(jk,il),vphipl(il),il=1,lrzmax)
         else
-          rban_vth(ll)= zero
+          write(6,9120) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9121) (il,ztr(il),reden(jk,il),temp(jk,il), &
+               vth(jk,il),energy(jk,il),rban_vth(il), il=1,lrzmax)
         endif
-      enddo
-    else ! n=0
-      rban_vth=0.d0 ! not defined yet
-      ! Not a big problem (just for a print-out,
-      ! and also printed by tdoutput,
-    endif
-    if (ipronn == "disabled".or.jk /= nnspec) then
-      if(kspeci(2,jk) == 'general' .and. &
-                  iprovphi /= 'disabled') then
-        WRITE(6,9126) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-        WRITE(6,9127) (il,ztr(il),reden(jk,il),temp(jk,il), &
-             vth(jk,il),energy(jk,il),vphipl(il),il=1,lrzmax)
-      else
-        WRITE(6,9120) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-        WRITE(6,9121) (il,ztr(il),reden(jk,il),temp(jk,il), &
-             vth(jk,il),energy(jk,il),rban_vth(il), il=1,lrzmax)
+      elseif (nnspec == jk) then
+        if(kspeci(2,jk) == 'general' .and. &
+                    iprovphi /= 'disabled') then
+          write(6,9128) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9129) (il,ztr(il),reden(jk,il),temp(jk,il), &
+               vth(jk,il),energy(jk,il),enn(il,1),vphipl(il), &
+               il=1,lrzmax)
+        else
+          write(6,9122) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9123) (il,ztr(il),reden(jk,il),temp(jk,il), &
+               vth(jk,il),energy(jk,il),enn(il,1),il=1,lrzmax)
+        endif
       endif
-    elseif (nnspec == jk) then
-      if(kspeci(2,jk) == 'general' .and. &
-                  iprovphi /= 'disabled') then
-        WRITE(6,9128) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-        WRITE(6,9129) (il,ztr(il),reden(jk,il),temp(jk,il), &
-             vth(jk,il),energy(jk,il),enn(il,1),vphipl(il), &
-             il=1,lrzmax)
-      else
-        WRITE(6,9122) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-        WRITE(6,9123) (il,ztr(il),reden(jk,il),temp(jk,il), &
-             vth(jk,il),energy(jk,il),enn(il,1),il=1,lrzmax)
-      endif
-    endif
-  end do
-!MPIINSERT_ENDIF_RANK
+    end do
+  endif
 
 9120 format(/" species no. ",i3,2x,a,a8,"    charge number: ",f6.2 &
     ,/,1x,15("="),//,"  l",4x,a8,5x,"density",4x, &
@@ -1510,11 +1502,11 @@ subroutine profiles
     "tor vel(cm/s)")
 9129 format(i3,1p7e13.5)
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)
-  WRITE(*,*)'profiles: zeff(1:lrzmax)=',(zeff(il), il=1,lrzmax)
-  WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)
+    write(*,*)'profiles: zeff(1:lrzmax)=',(zeff(il), il=1,lrzmax)
+    write(*,*)
+  endif
 
 !
 

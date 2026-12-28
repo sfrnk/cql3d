@@ -7,6 +7,7 @@ subroutine soucrit
   use species_m
   use surf_m
   use diag_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: k, luf
@@ -26,7 +27,7 @@ subroutine soucrit
     eoe0(k,lr_)=fack
 
     if((fack-1.) == zero)then
-      write(*,*)'soucrit: (fack-1.)=0=',(fack-1.)
+      if (lserial) write(*,*)'soucrit: (fack-1.)=0=',(fack-1.)
     endif
 
     fack1=1./(fack-1.) ! ~ Ec/E

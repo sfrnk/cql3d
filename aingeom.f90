@@ -8,6 +8,7 @@ subroutine aingeom
   use diag_m
   use equil_m
   use work_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: niter, nn
@@ -77,7 +78,7 @@ subroutine aingeom
       call equilib(dum,dum,0,dum,dum,dum,dum) ! setup
       ! Called with index=0 for setup.
     else
-      WRITE(*,*)'aingeom: wrong eqsource? eqsource=',eqsource
+      write(*,*)'aingeom: wrong eqsource? eqsource=',eqsource
       stop
     endif
 
@@ -332,9 +333,9 @@ subroutine aingeom
     endif ! (psimodel.eq."smith")
 
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'aingeom/psimodel=smith : gsb,gszb,gsnm=', &
+      if (lserial) write(*,*)'aingeom/psimodel=smith : gsb,gszb,gsnm=', &
           gsb,gszb,gsnm
-      write(*,*)'aingeom/psimodel=smith : ez(1),ez(nnz)=', &
+      if (lserial) write(*,*)'aingeom/psimodel=smith : ez(1),ez(nnz)=', &
           ez(1),ez(nnz)
     endif
 

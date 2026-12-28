@@ -15,7 +15,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   implicit none
   integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, &
     iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, &
-    mpil_, mpisz, mpitag, nenaa, nn
+    nenaa, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, den, dotprd, dpsidr, dpsidz, &
     ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, xcomp, xx, ycomp, &
     yy, zcomp, zz
@@ -108,15 +108,13 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   integer :: jj
   real(dp), allocatable, dimension(:) :: tempp4,tempp5,tempp6
 
-  print*, 'tdnpa0::Doing NPA diagnostic, CQL at step', n
+  if (lserial) print*, 'tdnpa0::Doing NPA diagnostic, CQL at step', n
   eflux_npa(:,:)=0.
 
   if(nv_npa > nva) stop 'nv_npa.gt.nva in tdnpa0'
 
   if(nen_npa > nena) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE (*,1000) nen_npa, nena
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,1000) nen_npa, nena
 1000 format("nen_npa = ",i3, "is too large. Reset to ",i5)
     nen_npa=nena
   endif
@@ -184,7 +182,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       xs_(1)=x_npa(nn)
       xs_(3)=z_npa(nn)
     endif
-    print*,'tdnpa0: starting x,y,z',xs_(1),xs_(2),xs_(3)
+    if (lserial) print*,'tdnpa0: starting x,y,z',xs_(1),xs_(2),xs_(3)
 
 !.......................................................................
 !     Calculate viewing cosines.
@@ -287,11 +285,11 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
     if (eqmod /= "enabled")  then
 
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'tdnpa0:CAUTION: Circular SXR NOT ADJUSTED FOR NPA'
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'tdnpa0:CAUTION: Circular SXR NOT ADJUSTED FOR NPA'
+        write(*,*)
+      endif
 
 !.......................................................................
 !     Minor radius of source point
@@ -306,10 +304,8 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 
       if(istep > (1000/fds_npa).and.istart == 1)  then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) 'Warning: NPA sightline',nn, &
+        if (lroot) write(*,*) 'Warning: NPA sightline',nn, &
                    " missed or didn't reach plasma"
-!MPIINSERT_ENDIF_RANK
         cycle
       endif
       if(rs >= radmin.and.istart == 1)  go to 100
@@ -468,10 +464,8 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 
 165   if(istep > (1000/fds_npa).and.istart == 1)  then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) 'Warning: npa sightline',nn, &
+        if (lroot) write(*,*) 'Warning: npa sightline',nn, &
                    " missed or didn't reach plasma"
-!MPIINSERT_ENDIF_RANK
         cycle
       endif
       if(((iongrid == 0).or.(ppsi <= psilim)).and. &
@@ -534,7 +528,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       !Correction, similar to YuP[2021-11-05] in tdsxr0:
       ibin1=min(ibin1,lrzmax) !YuP[2023-08-10] added
       if(ibin1 > lrzmax)then
-        write(*,*)' tdnpa0/170: rs1,rs2=',rs1,rs2, ibin1,ibin2
+        if (lserial) write(*,*)' tdnpa0/170: rs1,rs2=',rs1,rs2, ibin1,ibin2
         stop 'stop 170/ibin1>lrz in tdnpa0'
       endif
 
@@ -726,7 +720,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
     call bcast(emitnpa,zero,nen_npa*npaproc)
     call bcast(efluxwk(1,1),zero,nen_npa*lrzmax)
-    mpisz= nen_npa ! number of elements in efluxwk(:,i)
 
 !       set atten bins that will be double counted to some
 !       very high attenuation
@@ -736,8 +729,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
     atten(1,4,:)=100
 
     do i=1,lrzmax   !lrzmax
-!MPIINSERT_MPIWORKER_I
-!MPIINSERT_IF_RANK_EQ_MPIWORKER
+      if (mpi_worker(i) /= mpirank) cycle
       do j=1,ibin2  ! Radial bin class, ibin2.le.4
         if(sxry(i,j) == zero)  go to 311
 !     Obtain neutral emittance emitnpa (#/sec*cm**3*ster*eV),
@@ -771,10 +763,11 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
 311     continue
       enddo ! j=1,ibin2
-!MPIINSERT_ENDIF_RANK
-!MPIINSERT_RECV_EFLUXWK
-!MPIINSERT_SEND_EFLUXWK
     enddo ! i=1,lrzmax
+
+    do i=1,lrzmax ! every rank gets the results of the others
+      call mpi_share_r(efluxwk(1,i),nen_npa,mpi_worker(i))
+    enddo
 
     call bcast(eflux_npa(1,nn),zero,nen_npa)
 
@@ -784,8 +777,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       enddo ! i=1,lrzmax
     enddo ! ien=1,nen
 
-!MPIINSERT_BARRIER
-!MPIINSERT_BCAST_EFLUX_NPA
 
 
 

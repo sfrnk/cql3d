@@ -11,6 +11,7 @@ subroutine urfdamp0(irfpwr,kopt)
   use timers_m
   use urf_m
   implicit none
+  integer :: iown, nel
   integer :: irfpwr, kopt
   integer :: iray, is, ism, itme, itme1, jtm, kk, kkk, krf, krfmode, ktype, l, lk, &
     lrl, maxmodes
@@ -87,9 +88,21 @@ subroutine urfdamp0(irfpwr,kopt)
     end do ! krfmode=1,mrfn ! loop over wave modes.
   endif
 
-!MPIINSERT_BARRIER
-!MPIINSERT_BCAST_URFPWR
-
+!     Each ray was done by one rank (urfdamp1, urfdamp2). Every rank gets
+!     the results of the others.
+  if (n >= nondamp .and. mpisize > 1) then
+    do krf=1,mrfn
+      do iray=1,nray(krf)
+        iown=mpi_worker(iray+nrayn*(krf-1))
+        nel=nrayelt(iray,krf)
+        call mpi_share_r(urfpwr(1,iray,krf),nel,iown)
+        call mpi_share_r(urfpwrc(1,iray,krf),nel,iown)
+        call mpi_share_r(urfpwrl(1,iray,krf),nel,iown)
+        call mpi_share_r(scalurf(1,iray,krf),nel,iown)
+        call mpi_share_r(salphac(1,iray,krf),nel,iown)
+      enddo
+    enddo
+  endif
 
 !..................................................................
 !

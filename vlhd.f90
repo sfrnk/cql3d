@@ -6,6 +6,7 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
   use mesh_m
   use species_m
   use surf_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: nmod
@@ -27,7 +28,7 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
     xvpr=0.
   endif
   if (vdalp < 1.e-8) then
-    write(*,*)'vlhd: ***WARNING***  vdalp.lt.1.e-8, reset to 0.03'
+    if (lserial) write(*,*)'vlhd: ***WARNING***  vdalp.lt.1.e-8, reset to 0.03'
     vdalp=.03
   endif
 !

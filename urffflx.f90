@@ -8,6 +8,7 @@ subroutine urffflx
   use equil_m
   use urf_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, icount_outside_er, icount_outside_ez, icount_outside_lim, iray, is, &
     krf, l, luf
@@ -54,12 +55,12 @@ subroutine urffflx
           ![so that zbox=ez(nnz)-ez(1)]
           if (icount_outside_ez == 0) then
             if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-              write(*,*)'urffflx: Ray elements outside of ez grid'
+              if (lserial) write(*,*)'urffflx: Ray elements outside of ez grid'
             endif
           endif
           icount_outside_ez=icount_outside_ez+1 !for a printout
           if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-            write(*,'(a,i4,2i7)') &
+            if (lserial) write(*,'(a,i4,2i7)') &
               'urffflx: zray>ez; iray,is,icount_outside_ez', &
                                  iray,is,icount_outside_ez
           endif
@@ -71,12 +72,12 @@ subroutine urffflx
         if(zray < ez(1))then
           if (icount_outside_ez == 0) then
             if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-              write(*,*)'urffflx: Ray elements outside of ez grid'
+              if (lserial) write(*,*)'urffflx: Ray elements outside of ez grid'
             endif
           endif
           icount_outside_ez=icount_outside_ez+1 !for a printout
           if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-            write(*,'(a,i4,2i7)') &
+            if (lserial) write(*,'(a,i4,2i7)') &
               'urffflx: zray<ez; iray,is,icount_outside_ez', &
                                  iray,is,icount_outside_ez
           endif
@@ -107,12 +108,12 @@ subroutine urffflx
         if (l > lrzmax) then
           if (icount_outside_lim == 0) then
             if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-              write(*,*)'urffflx: Ray elements outside of rho=1'
+              if (lserial) write(*,*)'urffflx: Ray elements outside of rho=1'
             endif
           endif
           icount_outside_lim=icount_outside_lim+1 !for a printout
           if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-            write(*,'(a,i4,2i7)') &
+            if (lserial) write(*,'(a,i4,2i7)') &
                 'urffflx:l>lrzmax; iray,is,icount_outside_lim', &
                                    iray,is,icount_outside_lim
           endif

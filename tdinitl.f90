@@ -109,23 +109,23 @@ subroutine tdinitl ! called only at n=0
 
   if (nmlstout == "enabled") then
     open(unit=2,file='cqlinput',delim='apostrophe',status='old')
-    write(6,*)'  In tdinitl: '
-    write(6,setup0)
-    write(6,setup)
-    write(6,trsetup)
-    write(6,sousetup)
-    write(6,eqsetup)
-    write(6,rfsetup)
+    if (lserial) write(6,*)'  In tdinitl: '
+    if (lserial) write(6,setup0)
+    if (lserial) write(6,setup)
+    if (lserial) write(6,trsetup)
+    if (lserial) write(6,sousetup)
+    if (lserial) write(6,eqsetup)
+    if (lserial) write(6,rfsetup)
     close(2)
   elseif (nmlstout == "trnscrib") then
-    write(6,*)'  In tdinitl: '
+    if (lserial) write(6,*)'  In tdinitl: '
     call ain_transcribe("cqlinput")
   else
-    write(6,*)
-    write(6,*) 'mnemonic = ',mnemonic
-    write(6,*)
+    if (lserial) write(6,*)
+    if (lserial) write(6,*) 'mnemonic = ',mnemonic
+    if (lserial) write(6,*)
   endif
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !..................................................................
 !     Call the initialization routines for the appended modules..
@@ -137,7 +137,7 @@ subroutine tdinitl ! called only at n=0
   call frset(lrz,noplots,nmlstout,ngen,kfrsou(1:kb))   ! Uses unit 2
   !It reads &frsetup, saves frmod,etc., into frname_decl.h
   close(2)
-!MPIINSERT_BARRIER
+  call mpi_sync
 
   if (machine /= "toroidal") call tdwrng(1)
   !YuP[2024-02-27] Here, frmodp is not set yet,
@@ -148,7 +148,7 @@ subroutine tdinitl ! called only at n=0
 !.....................................................................
 
   call tdtrmuy
-  write(*,*)'aft. tdtrmuy: iymax=',iymax
+  if (lserial) write(*,*)'aft. tdtrmuy: iymax=',iymax
 
 !.....................................................................
 !     Call routine which initializes certain arrays using input
@@ -157,7 +157,7 @@ subroutine tdinitl ! called only at n=0
 !.....................................................................
 
   if(lrzmax > 1) call tdxinitl
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !.....................................................................
 !     Call routines to initialize any time-dependent (parabolic,...)
@@ -174,14 +174,14 @@ subroutine tdinitl ! called only at n=0
     endif  !On nlrestrt.eq."ncdfdist"
     !YuP[2020-02-11] Moved this part from profiles to tdinitl
   endif
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !.....................................................................
 !     Determine mesh normalization constant vnorm.
 !.....................................................................
 
   call ainvnorm
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !.......................................................................
 !l    1.1 Loop over all radial mesh points lr=1,..,lrzmax to determine
@@ -234,12 +234,12 @@ subroutine tdinitl ! called only at n=0
   end do ! ll=lrzmax,1,-1
   call tmr_stop(kt_iniequil)
 
-!MPIINSERT_IF_RANK_EQ_0
-  do ir=1,lrz
-    WRITE(*,'(a,i3,4e13.5)')'ir,rya,rpcon,rmcon,equilpsi=', &
-                 ir,rya(ir),rpcon(ir),rmcon(ir),equilpsi(ir)
-  enddo
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    do ir=1,lrz
+      write(*,'(a,i3,4e13.5)')'ir,rya,rpcon,rmcon,equilpsi=', &
+                   ir,rya(ir),rpcon(ir),rmcon(ir),equilpsi(ir)
+    enddo
+  endif
 
 
   !-----------------------------------------------------------------
@@ -259,13 +259,13 @@ subroutine tdinitl ! called only at n=0
       if(ipresent == 1)then ! File is found
         jtmm=jtmm+1
         bctime(jtmm)=t_data ![sec], from reading 1st line in data file
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'Done jtm,jtmm,read_data_filenames=', &
-          jtm,jtmm, &
-          TRIM(read_data_filenames(jtmm)), &
-          '  bctime[s]=',bctime(jtmm), '  E(r=0)=',elecin_t(1,jtm)
-        WRITE(*,*)'  '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'Done jtm,jtmm,read_data_filenames=', &
+            jtm,jtmm, &
+            TRIM(read_data_filenames(jtmm)), &
+            '  bctime[s]=',bctime(jtmm), '  E(r=0)=',elecin_t(1,jtm)
+          write(*,*)'  '
+        endif
       endif
     enddo ! jtm
   endif ! read_data
@@ -287,7 +287,7 @@ subroutine tdinitl ! called only at n=0
     lz=2*(lz-1)
     lsmax=2*(lsmax-1)
     ls=2*(ls-1)
-    write(*,*)'tdinitl before wploweq: lz,ls,lsmax=', lz,ls,lsmax
+    if (lserial) write(*,*)'tdinitl before wploweq: lz,ls,lsmax=', lz,ls,lsmax
     call wploweq
   endif
 
@@ -354,7 +354,7 @@ subroutine tdinitl ! called only at n=0
       call wpchgdy ! called for each l_
     end do
   endif
-  write(*,*)'iymax=',iymax
+  if (lserial) write(*,*)'iymax=',iymax
   ! YuP[Sept-2014] moved this part outside of ainitial:
   ! needed for proper work of FOW-logic.
   do ll=lrors,1,-1
@@ -384,7 +384,7 @@ subroutine tdinitl ! called only at n=0
 !     Set some more radial mesh quantities.
   call tmr_stop(kt_inimesh)
   call tdrmshst !must be called AFTER: aingeom,tdtoarad,micxinit,micxinil
-  write(*,*)'aft tdrmshst 1'
+  if (lserial) write(*,*)'aft tdrmshst 1'
 !....................................................................
 
 !BH160530
@@ -457,7 +457,7 @@ subroutine tdinitl ! called only at n=0
 
   end do !ll
   call tmr_stop(kt_inisurf)
-!MPIINSERT_BARRIER
+  call mpi_sync
 
 !----------------------------------------------------------------------
 
@@ -580,12 +580,12 @@ subroutine tdinitl ! called only at n=0
   call ainsetva(2) ![2024-02-27] To verify FREYA-related vars.
   if (frmodp == "enabled") then !YuP[2025-12-12] added if
   !Note: frmodp is set in frnfreya(frmodp,....)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'tdinitl/aft.frnfreya: mfm1, nbeamsp,src_nbi_ep=', &
-      mfm1p,nbeamsp,src_nbi_ep
-    WRITE(*,*)'tdinitl/aft.frnfreya: kfrsou(1:nbeamsp)=', &
-      kfrsou(1:nbeamsp)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'tdinitl/aft.frnfreya: mfm1, nbeamsp,src_nbi_ep=', &
+        mfm1p,nbeamsp,src_nbi_ep
+      write(*,*)'tdinitl/aft.frnfreya: kfrsou(1:nbeamsp)=', &
+        kfrsou(1:nbeamsp)
+    endif
   endif !(frmodp.eq."enabled") !YuP[2025-12-12] added if
 !
 !     Initialize ibeampon/ibeamponp (present and previous time step)
@@ -655,7 +655,7 @@ subroutine tdinitl ! called only at n=0
 
     !---> For pellet propagation/ablation model:
     if(imp_depos_method == 'pellet') then
-      write(*,*)'--- CALLING set_get_pellet(kopt=0...) ---'
+      if (lserial) write(*,*)'--- CALLING set_get_pellet(kopt=0...) ---'
       kopt=0 ! to setup some arrays and calc. pellet_Cablation
       pellet_rho=2.0 !For plots, will be found at t>pellet_tstart.
       pellet_Mrem=pellet_M0 !For plots, remaining mass; here: t=0
@@ -676,11 +676,11 @@ subroutine tdinitl ! called only at n=0
       ! where atw is the atomic weight (40 g/mol for Argon), or simply
       ! (Avogadro*proton)/(atw*proton) = 1.0/fmass_imp
       ! where fmass_imp=atw*proton (in comm.h)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'--- just after set_get_pellet(kopt=0...) ---'
-      WRITE(*,*)'timet=',timet, ' Raxis,rmag=',Raxis,rmag
-      WRITE(*,*)'pellet_Cablation=',pellet_Cablation
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'--- just after set_get_pellet(kopt=0...) ---'
+        write(*,*)'timet=',timet, ' Raxis,rmag=',Raxis,rmag
+        write(*,*)'pellet_Cablation=',pellet_Cablation
+      endif
       ! Note: At given instant t=timet, pellet is at
       ! Rpellet(t)= pellet_Rstart -pellet_V*(timet-pellet_tstart)
       ! It means that a given flux surface at R=rpcon(lr)
@@ -697,10 +697,8 @@ subroutine tdinitl ! called only at n=0
                      (pellet_Rstart-rpcon(ll))/pellet_V
           temp_expt_T1(:,ll)=temp(:,ll) ! save the initial T
           !for the start of fast drop. It will be reset in profiles.f
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*)'ll,temp_expt_tstart(ll)', &
+          if (lroot) write(*,*)'ll,temp_expt_tstart(ll)', &
             ll,temp_expt_tstart(ll)
-!MPIINSERT_ENDIF_RANK
         endif
       enddo
       ! Note that we DO NOT consider the region of R

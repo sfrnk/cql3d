@@ -8,6 +8,7 @@ subroutine tdtrflg ! CQL3D only (not CQLP)
   use diag_m
   use plot_m
   use trans_m
+  use mpi_m
   implicit none
   integer :: i, ii, l
 
@@ -61,9 +62,9 @@ subroutine tdtrflg ! CQL3D only (not CQLP)
   end do
 
   if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
-    write(*,*)'tdtrflg:  iytr(1:lrors)=',iytr(1:lrors)
-    write(*,*)'tdtrflg:  l_lower(1:iytr)=',l_lower(1:iytr(lrors))
-    write(*,*)'tdtrflg:  lpt(1:iytr)=',lpt(1:iytr(lrors))
+    if (lserial) write(*,*)'tdtrflg:  iytr(1:lrors)=',iytr(1:lrors)
+    if (lserial) write(*,*)'tdtrflg:  l_lower(1:iytr)=',l_lower(1:iytr(lrors))
+    if (lserial) write(*,*)'tdtrflg:  lpt(1:iytr)=',lpt(1:iytr(lrors))
   endif
 !.......................................................................
 !     initialize coefficients for v to r velocity meshes transformation

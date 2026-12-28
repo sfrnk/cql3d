@@ -10,6 +10,7 @@ subroutine tdtranspn
   use solver_m
   use source_m
   use trans_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &

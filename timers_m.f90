@@ -1,12 +1,16 @@
-! Timers: numbers of the parts of the code that are timed, and their times (timers.f90).
+! Wall-clock timers. [SF, 2026-12-27]
+!
+! Timers nest: time inside an inner timer is counted in the inclusive but not in
+! the exclusive time of the outer one, so exclusive times add up to the time of
+! kt_total. If code jumps out of a timed block, the next tmr_stop of an outer
+! timer also closes the inner one, and the event is counted and reported by
+! tmr_report (timers.f90).
 module timers_m
   use param_m
   implicit none
 
-  !     timers.h
-  !     IDs and storage for the wall-clock timers in timers.f.
   !     To add a timer: add a kt_ name here, raise ntimers, and give
-  !     its label in the same position in tmr_names in timers.f.
+  !     its label in the same position in tmr_names in timers.f90.
 
   integer, parameter :: ntimers = 55, ntmrstk = 40
   integer, parameter :: kt_total = 1  ! whole run, abchief
@@ -71,4 +75,82 @@ module timers_m
   integer :: ktmr_stk(ntmrstk), ktmr_deep, ktmr_bad
   real(dp) :: tmr_excl(ntimers), tmr_incl(ntimers), tmr_flop(ntimers), &
     tmr_ncal(ntimers)
+
+contains
+
+subroutine tmr_init
+  integer(i8) :: now
+  tmr_excl=0.d0
+  tmr_incl=0.d0
+  tmr_flop=0.d0
+  tmr_ncal=0.d0
+  ktmr_deep=0
+  ktmr_bad=0
+  call system_clock(now,ktmr_rate)
+  ktmr_last=now
+end subroutine tmr_init
+
+subroutine tmr_start(id)
+  integer :: id, ko
+  integer(i8) :: now, krate
+  call system_clock(now,krate)
+  if (ktmr_deep > 0) then
+    ko=ktmr_stk(ktmr_deep)
+    tmr_excl(ko)=tmr_excl(ko)+dble(now-ktmr_last)/dble(krate)
+  endif
+  if (ktmr_deep >= ntmrstk) stop 'tmr_start: increase ntmrstk'
+  ktmr_deep=ktmr_deep+1
+  ktmr_stk(ktmr_deep)=id
+  ktmr_tick(ktmr_deep)=now
+  ktmr_last=now
+  tmr_ncal(id)=tmr_ncal(id)+1.d0
+end subroutine tmr_start
+
+subroutine tmr_stop(id)
+  integer :: id, ko, i, ifound
+  integer(i8) :: now, krate
+  call system_clock(now,krate)
+  ifound=0
+  do i=ktmr_deep,1,-1
+    if (ktmr_stk(i) == id) then
+      ifound=i
+      exit
+    endif
+  enddo
+  if (ifound == 0) then  ! never started: ignore, but count it
+    ktmr_bad=ktmr_bad+1
+    return
+  endif
+  if (ifound /= ktmr_deep) ktmr_bad=ktmr_bad+1
+  ko=ktmr_stk(ktmr_deep)
+  tmr_excl(ko)=tmr_excl(ko)+dble(now-ktmr_last)/dble(krate)
+  do i=ktmr_deep,ifound,-1
+    ko=ktmr_stk(i)
+    tmr_incl(ko)=tmr_incl(ko)+dble(now-ktmr_tick(i))/dble(krate)
+  enddo
+  ktmr_deep=ifound-1
+  ktmr_last=now
+end subroutine tmr_stop
+
+subroutine tmr_flops(id,flops)
+!     Add flops operations to timer id.
+  integer :: id
+  real(dp) :: flops
+  tmr_flop(id)=tmr_flop(id)+flops
+end subroutine tmr_flops
+
+subroutine tmr_flops_gbtrf(id,n,kl,ku,ipiv)
+!     Operations done by dgbtrf, from the pivots it returned.
+  integer :: id, n, kl, ku, ipiv(n), j, ju, km
+  real(dp) :: flops
+  flops=0.d0
+  ju=1
+  do j=1,n
+    km=min(kl,n-j)
+    ju=max(ju,min(ipiv(j)+ku,n))
+    flops=flops+dble(km)*(1.d0+2.d0*dble(ju-j))
+  enddo
+  call tmr_flops(id,flops)
+end subroutine tmr_flops_gbtrf
+
 end module timers_m

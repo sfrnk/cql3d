@@ -36,12 +36,12 @@ subroutine ainvnorm
     xpctlwr=.65
     xmdl=1.
     xpctmdl=.35
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)' WARNING/ainvnorm: For tandem=enabled,               &
-    &   xfac,xlwr,xpctlwr,xmdl,xpctmdl are reset'
-    WRITE(*,*)' ainvnorm: xfac,xlwr,xpctlwr,xmdl,xpctmdl=', &
-                          xfac,xlwr,xpctlwr,xmdl,xpctmdl
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)' WARNING/ainvnorm: For tandem=enabled,               &
+      &   xfac,xlwr,xpctlwr,xmdl,xpctmdl are reset'
+      write(*,*)' ainvnorm: xfac,xlwr,xpctlwr,xmdl,xpctmdl=', &
+                            xfac,xlwr,xpctlwr,xmdl,xpctmdl
+    endif
 
   elseif((kenorm >= 1).and.(kenorm <= ngen).and.(enorm > 0.)) then
     icase=2

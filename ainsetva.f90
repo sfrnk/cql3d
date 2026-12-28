@@ -45,10 +45,10 @@ subroutine ainsetva(kopt)
 !     0. Check for consistency of some parameter settings
 !        (in param.h).
 !......................................................................
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)''
-  WRITE(*,*)'In ainsetva.  kopt=',kopt
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)''
+    write(*,*)'In ainsetva.  kopt=',kopt
+  endif
 
 
   if(kopt == 2) goto 222 ![2024-02-27] added kopt=1/2 logic
@@ -72,7 +72,7 @@ subroutine ainsetva(kopt)
     cqlpmod /= "enabled") call diagwrng(17)
   if (lsdiff == "enabled" .and.  transp == "enabled" .and. &
     cqlpmod == "enabled") call wpwrng(4)
-  if (lrzdiff == "enabled" .and. partner == "selene") WRITE(*, &
+  if (lrzdiff == "enabled" .and. partner == "selene") write(*, &
     '("WARNING: partner=selene and lrzdiff=enabled not checked")')
 
   if (urfmod /= "disabled" .and. meshy == "fixed_mu") &
@@ -89,21 +89,17 @@ subroutine ainsetva(kopt)
 !     lrz.gt.lz
   if ((pltprpp == "enabled" .or.  knockon /= "disabled") .and. &
        lrz > lz) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva/pltprpp:  lrz=', lrz, ' lz=', lz
-    WRITE(*,*)'Need lrz.le.lz for pltprpp or knockon enabled'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'ainsetva/pltprpp:  lrz=', lrz, ' lz=', lz
+      write(*,*)'Need lrz.le.lz for pltprpp or knockon enabled'
+    endif
     lz=lrz
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: lz is reset to lrz=', lrz
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'WARNING: lz is reset to lrz=', lrz
   endif
 
 
   if ((iy/2)*2 /= iy) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,220)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,220)
 220 format(//,'WARNING:  Making iy even, increasing by 1',//)
     iy=iy+1
   endif
@@ -119,48 +115,40 @@ subroutine ainsetva(kopt)
 
 
   if (ndeltarho /= "disabled".and. (nt_delta/2)*2 /= nt_delta) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,223)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,223)
 223 format(//,'WARNING:  Making nt_delta even, increasing by 1',//)
     nt_delta=nt_delta+1
   endif
 
 
   if (ndeltarho /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,224)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,224)
 224 format(//,'WARNING: ndeltarho.ne."disabled"',/ &
               '         Remember that baviorbt (taunew=enabled)',/ &
               '         is setup with nii=1. Consider nii.gt.1',//)
   endif
 
   if (ndeltarho /= "disabled".and. taunew /= "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,225)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,225)
 225 format(//,'ERROR:  Presently ndeltarho calls are only setup',/ &
               '        for taunew=enabled',//)
     STOP
   endif
 
   if (ndeltarho /= "disabled".and. lrzdiff /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,226)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,226)
 226 format(//,'ERROR:  ndeltarho feature not setup for setup',/ &
               '        for lrzdiff.ne."disabled"',//)
     STOP
   endif
 
   if (ndeltarho /= "disabled".and. urfdmp == "secondd") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,227)
+    if (lroot) then
+      write(*,227)
 227 format(//,'ERROR:  Presently ndeltarho calls are only setup',/ &
-              '        for urfdmp.ne.disabled',//)
-    WRITE(*,228)
-!MPIINSERT_ENDIF_RANK
+                '        for urfdmp.ne.disabled',//)
+      write(*,228)
+    endif
 228 format(//,'ERROR:  Resetting urfdmp="firstd"',/ &
               '         See cqlinput_help',//)
     urfdmp="firstd"
@@ -170,10 +158,6 @@ subroutine ainsetva(kopt)
 
   if (ngen > ngena .or. nmax > nmaxa) call diagwrng(12)
 
-!BH110330CMPIINSERT_IF_RANK_EQ_0
-!BH110330CMPIINSERT_ENDIF_RANK
-!BH110331CMPIINSERT_IF_RANK_EQ_0
-!BH110331CMPIINSERT_ENDIF_RANK
   mxp1=mx+1
   if (njene > njenea) call diagwrng(16)
 
@@ -210,9 +194,7 @@ subroutine ainsetva(kopt)
     if (nondtr1(i) >= 0) then
       if (mod(nondtr1(i),nrstrt) /= 0) then
         nondtr1(i)=(mod(nondtr1(i),nrstrt)+1)*nrstrt
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,101) nondtr1(i),i
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,101) nondtr1(i),i
 101     format('WARNING: nondtr1(i) reset to ',i5,'  i=',i2)
       endif
     endif
@@ -229,9 +211,7 @@ subroutine ainsetva(kopt)
     endif
     do k=1,ngen
       if (difus_type(k) == "neo_smpl" .and. k == kelecg) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)"STOP: Not sensible to use ion neocl for e's"
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)"STOP: Not sensible to use ion neocl for e's"
         STOP
       endif
     enddo
@@ -249,9 +229,7 @@ subroutine ainsetva(kopt)
   endif
 
   if (ndifus_io_t > nbctimea) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)"STOP: ndifus_io_t.gt.nbctimea"
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)"STOP: ndifus_io_t.gt.nbctimea"
     STOP
   endif
 
@@ -260,15 +238,15 @@ subroutine ainsetva(kopt)
   if(pellet == 'enabled')then !for backward compatibility
     imp_depos_method='pellet' !YuP[2019-12-05]
     tstart_imp= pellet_tstart
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)"WARNING: Instead of pellet='enabled'/'disabled' use"
-    WRITE(*,*)" imp_depos_method='pellet'/'instant'/'disabled'. "
-    WRITE(*,*)" Setting imp_depos_method=",imp_depos_method
-    WRITE(*,*)"WARNING: Instead of setting pellet_tstart value, "
-    WRITE(*,*)" set tstart_imp value (in cqlinput)."
-    WRITE(*,*)" Setting tstart_imp to pellet_tstart=",tstart_imp
-    WRITE(*,*)"WARNING: imp_ne_method is set to ",imp_ne_method
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)"WARNING: Instead of pellet='enabled'/'disabled' use"
+      write(*,*)" imp_depos_method='pellet'/'instant'/'disabled'. "
+      write(*,*)" Setting imp_depos_method=",imp_depos_method
+      write(*,*)"WARNING: Instead of setting pellet_tstart value, "
+      write(*,*)" set tstart_imp value (in cqlinput)."
+      write(*,*)" Setting tstart_imp to pellet_tstart=",tstart_imp
+      write(*,*)"WARNING: imp_ne_method is set to ",imp_ne_method
+    endif
   endif
   !--------------------------------------------------------------
 
@@ -286,10 +264,10 @@ subroutine ainsetva(kopt)
     !YuP[2020-06-24] Changed (gamafac.eq."hesslow") to (imp_depos_method.ne.'disabled')
     !   [a more general logic]
       iprozeff='disabled'
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ainsetva: For (imp_depos_method.ne."disabled") '
-      WRITE(*,*)'   and (kelec.ne.0), iprozeff is reset to',iprozeff
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'ainsetva: For (imp_depos_method.ne."disabled") '
+        write(*,*)'   and (kelec.ne.0), iprozeff is reset to',iprozeff
+      endif
         !YuP[2019-09-18] Density of electrons and Zeff
         ! will be calculated consistently:
         ! ne will be found from reden() of ions(kion) and from
@@ -367,20 +345,20 @@ subroutine ainsetva(kopt)
           tempb(jtm,kionm(nionm))=tempb(jtm,kionm(nionm)-1)
         enddo
       endif
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ainsetva: Impurity species added, k=',k
-      WRITE(*,*)'ainsetva: bnumb=',bnumb(kionm(nionm))
-      WRITE(*,*)'ainsetva: fmass/proton_mass=', &
-                           fmass(kionm(nionm))/proton
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'ainsetva: Impurity species added, k=',k
+        write(*,*)'ainsetva: bnumb=',bnumb(kionm(nionm))
+        write(*,*)'ainsetva: fmass/proton_mass=', &
+                             fmass(kionm(nionm))/proton
+      endif
       call ainspec_same !Reset km_same,kg_same !SF[2026-12-27]
     elseif (ndif_bnumb == 2) then
       continue
     else ! ndif_bnumb ne.1, ne.2
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ainsetva: iprozeff=', iprozeff
-      WRITE(*,*)'ainsetva: ndif_bnumb=',ndif_bnumb
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'ainsetva: iprozeff=', iprozeff
+        write(*,*)'ainsetva: ndif_bnumb=',ndif_bnumb
+      endif
       stop 'ainsetva: ion species problem. ndif_bnumb'
     endif
 
@@ -400,7 +378,7 @@ subroutine ainsetva(kopt)
     if(iprote == 'prbola-t' .or. iprote == 'spline-t')then
       do it=1,nbctime
         if (tempc(it,kelec) <= zero .and. tein_t(1,it) <= zero) then
-          WRITE(*,*) "Time-dependent Te profile input problem at it=",it
+          write(*,*) "Time-dependent Te profile input problem at it=",it
           STOP 'Te<0'
         endif
       enddo
@@ -409,7 +387,7 @@ subroutine ainsetva(kopt)
     if(iproti == 'prbola-t' .or. iproti == 'spline-t')then
       do it=1,nbctime
         if (tempc(it,kionn) <= zero .and. tiin_t(1,it) <= zero) then
-          WRITE(*,*) "Time-dependent Ti profile input problem at it=",it
+          write(*,*) "Time-dependent Ti profile input problem at it=",it
           STOP 'Ti<0'
         endif
       enddo ! [2019-09-18]
@@ -420,60 +398,46 @@ subroutine ainsetva(kopt)
        .or.iproelec == "parabola" .or. iprovphi == "parabola" &
        .or. iprocur == "parabola"   ) then
        !YuP[2018-01-02] Added iprocur in the above if()then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'------------------------------------------------'
-      WRITE(*,*) 'ainsetva: nbctime=',nbctime
-      WRITE(*,*) 'If nbctime.ne.0: CHECK ipro*** settings.'
-      WRITE(*,*) 'Some of them (or all) are set to "parabola" .'
-      WRITE(*,*) 'Resetting those to time-dependent "prbola-t" '
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'------------------------------------------------'
+        write(*,*) 'ainsetva: nbctime=',nbctime
+        write(*,*) 'If nbctime.ne.0: CHECK ipro*** settings.'
+        write(*,*) 'Some of them (or all) are set to "parabola" .'
+        write(*,*) 'Resetting those to time-dependent "prbola-t" '
+        write(*,*)
+      endif
       ! BH,YuP[2018-01-02] Added resetting of ipro*** values
       ! to "prbola-t", in case when the run
       ! is done with nbctime>0 (time-dependent profiles),
       ! but ipro*** values are set to "parabola".
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
       if(iprote == "parabola") then
         iprote="prbola-t"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'iprote is reset to "prbola-t" '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'iprote is reset to "prbola-t" '
       endif
       if(iproti == "parabola") then
         iproti="prbola-t"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'iproti is reset to "prbola-t" '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'iproti is reset to "prbola-t" '
       endif
       if(iprozeff == "parabola") then
         iprozeff="prbola-t"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'iprozeff is reset to "prbola-t" '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'iprozeff is reset to "prbola-t" '
       endif
       if(iproelec == "parabola") then
          !YuP[2020-04-13] No need to reset:   iproelec="prbola-t"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'WARNING: nbctime>0 but iproelec.eq."parabola"'
-        !YuP[2020-04-13] No need to reset: WRITE(*,*)'iproelec is reset to "prbola-t" '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'WARNING: nbctime>0 but iproelec.eq."parabola"'
+          !YuP[2020-04-13] No need to reset: WRITE(*,*)'iproelec is reset to "prbola-t" '
+        endif
       endif
       if(iprocur == "parabola") then
         iprocur="prbola-t"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'iprocur is reset to "prbola-t" '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'iprocur is reset to "prbola-t" '
       endif
       if(iprovphi == "parabola") then
         iprovphi="prbola-t"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'iprovphi is reset to "prbola-t" '
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'iprovphi is reset to "prbola-t" '
       endif
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'------------------------------------------------'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'------------------------------------------------'
     endif
     ! Note that if(iprote.eq.'prb-expt' or 'spl-expt'), the above logic
     ! will NOT reset iprote to "prbola-t", and so
@@ -488,13 +452,13 @@ subroutine ainsetva(kopt)
       do k=1,ntotal
         reden(k,0)=redenc(1,k)
         reden(k,1)=redenb(1,k)
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'ainsetva WARN: nbctime>0, but iprone=parabola.'
-        WRITE(*,*)'Setting reden(k,0) profiles from redenc(1,k)'
-        WRITE(*,*)'Setting reden(k,1) profiles from redenb(1,k)'
-        WRITE(*,*)'ainsetva: k,reden(k,0:1)=', &
-                             k,reden(k,0),reden(k,1)
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'ainsetva WARN: nbctime>0, but iprone=parabola.'
+          write(*,*)'Setting reden(k,0) profiles from redenc(1,k)'
+          write(*,*)'Setting reden(k,1) profiles from redenb(1,k)'
+          write(*,*)'ainsetva: k,reden(k,0:1)=', &
+                               k,reden(k,0),reden(k,1)
+        endif
       enddo
     endif
     if (iprote == 'parabola') then
@@ -570,8 +534,6 @@ subroutine ainsetva(kopt)
         !  rycq020000.dat, rycq020500.dat, rycq021500.dat, ...
         !so that not all rycq0***00.dat will be present.
         if(ipresent == 0)then !could not find the file
-!CMPIINSERT_IF_RANK_EQ_0
-!CMPIINSERT_ENDIF_RANK
           continue
         else ! ipresent=1, which means: file is found
           n_files= n_files+1 ! Counter of data files.
@@ -582,66 +544,58 @@ subroutine ainsetva(kopt)
       endif
     enddo ! i
     if(n_files == 0)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'read_data=',read_data,'  N. of data files=0'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'read_data=',read_data,'  N. of data files=0'
       STOP 'Set read_data_filenames(i) in cqlinput'
     else ! at least one file is found; Print the list:
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)' --- For read_data= ', TRIM(read_data)
-      do i=1,n_files
-        WRITE(*,*) &
-          'i, read_data_filenames(i)=',i,TRIM(read_data_filenames(i))
-      enddo
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)' --- For read_data= ', TRIM(read_data)
+        do i=1,n_files
+          write(*,*) &
+            'i, read_data_filenames(i)=',i,TRIM(read_data_filenames(i))
+        enddo
+      endif
     endif
     if(n_files > nbctimea)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'read_data=',read_data,'  N. of data files=',n_files
-      WRITE(*,*)'STOP: n_files > nbctimea. '
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'read_data=',read_data,'  N. of data files=',n_files
+        write(*,*)'STOP: n_files > nbctimea. '
+      endif
       STOP 'Increase nbctimea in param.h'
     endif
     if(njene <= 1)then ! either no data found, or found data
       !with only one radial point (should have at least two?)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'read_data=',read_data, &
-        ' Found size of radial grid from data: njene=',njene
-      WRITE(*,*)'STOP: njene is too small'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'read_data=',read_data, &
+          ' Found size of radial grid from data: njene=',njene
+        write(*,*)'STOP: njene is too small'
+      endif
       STOP 'Check data in read_data_filenames(i)'
     endif
     if(njene > njenea)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'read_data=',read_data, &
-        ' Found size of radial grid from data: njene=',njene
-      WRITE(*,*)'STOP: njene > njenea. '
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'read_data=',read_data, &
+          ' Found size of radial grid from data: njene=',njene
+        write(*,*)'STOP: njene > njenea. '
+      endif
       STOP 'Increase njenea in param.h'
     endif
     !Check that electrons is the general species
     if (kelecg == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For read_data=',read_data, &
+      if (lroot) write(*,*)'For read_data=',read_data, &
         ' need general species = electrons'
-!MPIINSERT_ENDIF_RANK
       STOP 'Need electron general species'
     endif
     !Check that there is one maxwellian ion, and it is D+.
     !NIMROD data has only one "main" ion species, D+.
     if (nionm == 0 .or. nionm >= 2) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For read_data=',read_data, &
+      if (lroot) write(*,*)'For read_data=',read_data, &
         ' need one ionic Maxwellian species = D+'
-!MPIINSERT_ENDIF_RANK
       STOP 'ainsetva: need one maxwellian ion species'
     endif
     if ((kspeci(1,kionm(1)) /= 'd').and. &
         (kspeci(1,kionm(1)) /= 'D')      ) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For read_data=',read_data, &
+      if (lroot) write(*,*)'For read_data=',read_data, &
         ' need one ionic Maxwellian species = D+'
-!MPIINSERT_ENDIF_RANK
       STOP 'ainsetva: need D+ maxwellian species'
     endif
     !If basic tests are passed, reset some of variables:
@@ -667,9 +621,7 @@ subroutine ainsetva(kopt)
     if((radcoord == 'rminmax').or. &
        (radcoord == 'polflx').or. &
        (radcoord == 'sqpolflx')    )then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For read_data: radcoord=',radcoord
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'For read_data: radcoord=',radcoord
     else
       stop 'read_data: use radcoord=rminmax or polflx or sqpolflx'
       !Before [2024-07-25] The only option: radcoord='rminmax'
@@ -686,37 +638,37 @@ subroutine ainsetva(kopt)
       !For setting of pinch, we should avoid "simple" and "case1","case1n"
       if(pinch == "simple" .or. pinch == "case1" &
                            .or. pinch == "case1n" )then
-        WRITE(*,*)'WARNING: For read_data=',read_data
-        WRITE(*,*) &
+        write(*,*)'WARNING: For read_data=',read_data
+        write(*,*) &
           '  pinch can only be disabled,case2,case2n,case3,case3n'
         !YuP[2021-08] Still needs testing
         STOP 'ainsetva/wrong pinch setting'
       endif
     endif !transp
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)' ----------------------------------------- '
-    WRITE(*,*)'WARNING: For read_data=',read_data
-    WRITE(*,*) &
-      ' values of iprone,iprote,iproti,iproelec are reset to spline-t'
-    WRITE(*,*)'  efflag is set to   ',efflag
-    WRITE(*,*)'  iprozeff is set to ',iprozeff
-    WRITE(*,*)'  radcoord is set to ',radcoord
-    WRITE(*,*) &
-      'WARNING: Be sure imp_type is set to match NIMROD data',imp_type
-    WRITE(*,*) &
-      'Based on the list of data files [read_data_filenames]:'
-    WRITE(*,*)'     nbctime is set to ',nbctime
-    WRITE(*,*)'     njene is set to   ',njene
-    WRITE(*,*)' ----------------------------------------- '
-    WRITE(*,*)' '
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)' ----------------------------------------- '
+      write(*,*)'WARNING: For read_data=',read_data
+      write(*,*) &
+        ' values of iprone,iprote,iproti,iproelec are reset to spline-t'
+      write(*,*)'  efflag is set to   ',efflag
+      write(*,*)'  iprozeff is set to ',iprozeff
+      write(*,*)'  radcoord is set to ',radcoord
+      write(*,*) &
+        'WARNING: Be sure imp_type is set to match NIMROD data',imp_type
+      write(*,*) &
+        'Based on the list of data files [read_data_filenames]:'
+      write(*,*)'     nbctime is set to ',nbctime
+      write(*,*)'     njene is set to   ',njene
+      write(*,*)' ----------------------------------------- '
+      write(*,*)' '
+    endif
     !Value of imp_type should match NIMROD data files. Select from:
     !imp_type: 1->He,2->Be,3->C,4->N,5->Ne,6->Ar,7->Xe,8->W,9->B
   else !No other options, for now, but can be added later.
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING:  read_data=',read_data
-    WRITE(*,*)'STOP: read_data can only be "disabled" or "nimrod" '
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'WARNING:  read_data=',read_data
+      write(*,*)'STOP: read_data can only be "disabled" or "nimrod" '
+    endif
     STOP 'namelist var. read_data  has wrong value'
   endif  ! read_data.eq.***
   !-----------------------------------------------------------------
@@ -733,9 +685,7 @@ subroutine ainsetva(kopt)
        .or. iprocur == "spline-t" &
        .or. iprovphi == "spline-t") then
       if (tmdmeth /= "method1") then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'Warning:  Re-setting tmdmeth=method1'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'Warning:  Re-setting tmdmeth=method1'
         tmdmeth="method1"
       endif
     endif
@@ -827,18 +777,14 @@ subroutine ainsetva(kopt)
         !Probably CQLP settings should be adjusted,
         !to have iy/2 > ls-1 ?
         !For now, just print a warning
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'WARNING: For CQLP, advised to have iy/2 > ls-1'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'WARNING: For CQLP, advised to have iy/2 > ls-1'
       endif
     endif ! transp in CQLP
 
 !     flags for options not yet valid with CQLP
     if (colmodl == 4) call wpwrng(1)
     if (eoved /= 0.0) then !(default is -0.01)
-!MPIINSERT_IF_RANK_EQ_0
-      PRINT *,'CQLP: eoved changed to 0.0 (disabled)'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) print *,'CQLP: eoved changed to 0.0 (disabled)'
       eoved=0.d0 !CQLP case
     endif
     implct="enabled"
@@ -864,9 +810,7 @@ subroutine ainsetva(kopt)
     end do
 
     if(taunew == 'enabled')then !YuP[2021-03-10] added
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'WARNING: For CQLP, only taunew="disabled" is ready'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'WARNING: For CQLP, only taunew="disabled" is ready'
       STOP 'CQLP: Use taunew="disabled" '
       !It will use subr.baviorbto
       ![to compute tau(i,lr_) and dtau(i,l,lr_) ]
@@ -881,13 +825,13 @@ subroutine ainsetva(kopt)
 !.......................................................................
 
   if (nstop > 99999) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) 'If nstop greater than i5 format, then can'
-    WRITE(*,*) 'obtain incorrect results from the code.'
-    WRITE(*,*) 'Recode output of time step n for greater values.'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) 'If nstop greater than i5 format, then can'
+      write(*,*) 'obtain incorrect results from the code.'
+      write(*,*) 'Recode output of time step n for greater values.'
+      write(*,*)
+    endif
     stop
   endif
 
@@ -896,12 +840,12 @@ subroutine ainsetva(kopt)
 !     finite-orbit-width FOW effects included.  We keep fow
 !     related namelist names for backward compatibility.
   if (fow /= 'disabled') then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*) "This is a ZOW version of cql3d."
-    WRITE(*,*) "fow reset to 'disabled'"
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*) "This is a ZOW version of cql3d."
+      write(*,*) "fow reset to 'disabled'"
+      write(*,*)
+    endif
   endif
   fow='disabled' ! just in case, reset anyway
 
@@ -910,11 +854,11 @@ subroutine ainsetva(kopt)
     if(lossmode(k) == 'simplban' .or. &
        lossmode(k) == 'simplbn1' .or. &
        lossmode(k) == 'simplbn2'     ) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For lossmode(k) banana losses, with NB it is '// &
-        'ADVISEABLE to consistently use ndeltarho = enabled or freya'
-      WRITE(*,*)'Check cqlinput_help for updates on this'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'For lossmode(k) banana losses, with NB it is '// &
+          'ADVISEABLE to consistently use ndeltarho = enabled or freya'
+        write(*,*)'Check cqlinput_help for updates on this'
+      endif
     endif
     !YuP[01-2017] Adjusted/disabled simplbn1 and simplbn2
     !These new options do not work properly yet.
@@ -924,19 +868,17 @@ subroutine ainsetva(kopt)
     !As a temporary measure, reset to simplban:
     if(lossmode(k) == 'simplbn1' .or. &
        lossmode(k) == 'simplbn2' ) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'lossmode(k)=simplbn1 or simplbn2 are not ready'
-      WRITE(*,*)'--------- Resetting to simplban --------------'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'lossmode(k)=simplbn1 or simplbn2 are not ready'
+        write(*,*)'--------- Resetting to simplban --------------'
+      endif
       lossmode(k)='simplban'
     endif ! YuP
   enddo ! k
 
 !     Need to set tavg if f4d_out="tavg"
   if (f4d_out == "tavg" .and. tavg == "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'f4d_out=tavg, but tavg=disabled'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'f4d_out=tavg, but tavg=disabled'
     stop 'Need to set tavg values'
   endif
 
@@ -958,18 +900,16 @@ subroutine ainsetva(kopt)
 
   ntotal=ngen+nmax
   if (eqmod /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,399)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,399)
 399 format(' WARNING: psimodel set =spline, for eqmod.ne.disabled')
     psimodel="spline"
   endif
   !YuP[2020-01-29] Added , for eqmod="disabled"
   if (eqmod == "disabled" .and. (psimodel /= "spline")) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'For eqmod=', eqmod
-    WRITE(*,399)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'For eqmod=', eqmod
+      write(*,399)
+    endif
 3999 format(' WARNING: Strongly recommended to use psimodel=spline')
     !For example, Some arrays that are used in ampfmod calculations
     !in case of eqmod="disabled" are only setup when psimodel="spline"
@@ -977,18 +917,14 @@ subroutine ainsetva(kopt)
 
 
   if (yreset == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,400)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,400)
 400 format(' WARNING: yreset set disabled, Needs recommissioning')
     yreset="disabled"
   endif
   if (transp == "enabled" .and. soln_method /= "direct" .and. &
       tfac >= 0.) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING:  Resetting tfac=-1. for transp=enabled/' &
+    if (lroot) write(*,*)'WARNING:  Resetting tfac=-1. for transp=enabled/' &
               //'soln_method not =direct'
-!MPIINSERT_ENDIF_RANK
     tfac=-1.
   endif
   if (qsineut == "enabled") locquas="disabled"
@@ -1001,23 +937,17 @@ subroutine ainsetva(kopt)
      ! We need meshy=fixed_mu in case of CQLP run,
      ! and during such run we have lrzmax=1
     meshy="free"
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(/"  WARNING: meshy has been changed to ""free"" ",    &
+    if (lroot) write(*,'(/"  WARNING: meshy has been changed to ""free"" ",    &
     &    "as lrzmax=1 (does not work otherwise)"/)')
-!MPIINSERT_ENDIF_RANK
   endif
 
   if (soln_method == "it3drv".and. meshy /= "fixed_y") then
     meshy="fixed_y"
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(/"  WARNING: meshy has been changed to ""fixed_y"" ", &
+    if (lroot) write(*,'(/"  WARNING: meshy has been changed to ""fixed_y"" ", &
     &    "as soln_method=it3drv (does not work otherwise)"/)')
-!MPIINSERT_ENDIF_RANK
   endif
   if (zero < rovera(1) .and. rovera(1) < 1.e-8) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,398)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,398)
 398 format(' WARNING: Resetting rovera(1) to minumum 1.e-8')
     rovera(1)=1.e-8
   endif
@@ -1028,14 +958,12 @@ subroutine ainsetva(kopt)
   endif
 
   if (eqmod == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    if (psimodel == "axitorus") WRITE(*,403)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      if (psimodel == "axitorus") write(*,403)
+    endif
 403 format('WARNING: psimodel.eq.""axitorus"", see cqlinput_help')
     if (psimodel /= "spline") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,401)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,401)
 401   format(' WARNING: psimodel set =""spline"" '// &
                         ' for eqmod=""enabled"" ')
       psimodel="spline"
@@ -1046,9 +974,7 @@ subroutine ainsetva(kopt)
           stop 'set sigmamod=disabled'
 
   if (sigmamod == "enabled" .and. tandem == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,402)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,402)
 402 format('WARNING:sigmamod set disabled,Commission tandem case')
     sigmamod="disabled"
   endif
@@ -1067,9 +993,7 @@ subroutine ainsetva(kopt)
 
   if(iprozeff == "curr_fit")then !YuP[2019-10-29]added check
     if(totcrt(1) == zero)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'For iprozeff=curr_fit, should have totcrt(1).ne.0.'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'For iprozeff=curr_fit, should have totcrt(1).ne.0.'
       stop 'iprozeff=curr_fit but totcrt(1).eq.zero'
     endif
   endif
@@ -1092,18 +1016,14 @@ subroutine ainsetva(kopt)
   do k=1,ngen
     if (lbdry(k) == "scale")  then
       lbdry(k)="consscal"
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,404) !YuP[2020-12-22] print only when resetting
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,404) !YuP[2020-12-22] print only when resetting
     endif
   enddo
 404 format('WARNING:reset (as of 170630) lbdry="scale" to "consscal"')
   if (kelecg /= 0) then
     if (redenc(1,kelecg) /= zero .and. &
       lbdry(kelecg) /= "scale") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,203)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,203)
     endif
 203 format('WARNING:lbdry(kelecg).ne.scale,'// &
          ' redenc(1,kelecg).ne.0.?')
@@ -1122,43 +1042,33 @@ subroutine ainsetva(kopt)
            stop 'Check nso and nsoa'
 
   if (efiter == "enabled" .and. efswtch == "method1") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,204)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,204)
     efiter="disabled" !The only option for efswtch.eq."method1"
   endif
 204 format('WARNING: reset efiter=disabled, consistent with efswtch')
 
   if (efiter == "enabled" .and. efswtch == "method4") then
      !YuP[2019-10-29] Added, for method4, setting efiter to disabled. ok???
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,204)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,204)
     efiter="disabled" !The only option for efswtch.eq."method4"
   endif
 
   if (efswtch == "method6") then
     if (efiter == "enabled" ) then
       !YuP[2022-03-10] Added, for method6, no need in iterations
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,204)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,204)
       efiter="disabled" !The only option for efswtch.eq."method6"
     endif
     if (iproelec == 'spline-t' .or. iproelec == 'prbola-t')then
     !YuP[2022-03-10] Don't use time-dependent profiles for method6
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'efswtch.eq."method6" use iproelec=parabola or spline'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'efswtch.eq."method6" use iproelec=parabola or spline'
       STOP
     endif
   endif ! efswtch.eq."method6"
 
   if (noncntrl /= 0 .and. (efswtch /= "method2" .and. &
        efswtch /= "method3")) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,205)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,205)
     noncntrl=0
   endif
 205 format('WARNING: resetting noncntrl=0, for efswtch as specified')
@@ -1167,9 +1077,7 @@ subroutine ainsetva(kopt)
      !SF[2026-12-27] The local electron density used by locquas is
      !in densz(,,negyrg,), last energy bin, which is for all
      !energies. With negyrg=0 [default], it was not calculated.
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: resetting negyrg=1, for locquas=enabled'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'WARNING: resetting negyrg=1, for locquas=enabled'
     negyrg=1
   endif
   if (negyrg > negyrga) stop 'check negyrg'
@@ -1178,17 +1086,13 @@ subroutine ainsetva(kopt)
 
   if (scatmod == "disabled".and.scatfrac /= 1.) then
     scatfrac=1.
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,206)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,206)
   endif
 206 format('WARNING: scatfrac set =1., for scatmod.eq.disabled')
 
   if (jfl > jx) then
     jfl=jx ! if jfl>jx, reset
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,207)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,207)
   endif
 207 format('WARNING: check jfl too big. Had to reset to jx (or jx-1)')
 
@@ -1200,42 +1104,34 @@ subroutine ainsetva(kopt)
      !but effectively it is disabled because of large
      !value of nonko=10000 (example).
     if (jfl /= jx) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,230)
+      if (lroot) then
+        write(*,230)
 230   format(//,'WARNING for knockon calc: Need jfl=jx in fle',//)
-!MPIINSERT_ENDIF_RANK
+      endif
       jfl=jx
     endif
   endif
   !YuP[2020-12-22] Moved adjustment of jfl to odd value here:
   if (mod(jfl,2) == 0) jfl=jfl-1
   ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'ainsetva: jfl=', jfl
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'ainsetva: jfl=', jfl
 
 
 
   if (pltra /= "disabled" .and. knockon /= "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,208)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,208)
   endif
 208 format('WARNING: Could have pltra problem, knockon.ne."enabled"')
 
   if (tandem == "enabled" .and. pltlim /= 'x') then
     pltlim='x'
     pltlimm=1.0
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,209)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,209)
   endif
 209 format('WARNING: Resetting pltlim=x, for tandem=enabled')
 
   if (trapmod == "enabled" .and. trapredc > 0.95) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,210)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,210)
   endif
 210 format('WARNING:  Have had problems for trapredc.lt.0.99')
 
@@ -1250,36 +1146,36 @@ subroutine ainsetva(kopt)
      !are consistent with certain settings of ampfadd.
       if(bootst /= "enabled")then
         bootst="enabled"
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'WARNING: For ampfadd=',ampfadd
-        WRITE(*,*)'  Need bootst="enabled" and jhirsh=99; Resetting'
-        WRITE(*,*)'  bootst=',bootst
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'WARNING: For ampfadd=',ampfadd
+          write(*,*)'  Need bootst="enabled" and jhirsh=99; Resetting'
+          write(*,*)'  bootst=',bootst
+        endif
       endif
       if(jhirsh == 0)then ! Maybe better check that jhirsh.ne.99 ?
         jhirsh=99 !Note: tdboothi works for jhirsh=99 or 88
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'WARNING: For ampfadd=',ampfadd
-        WRITE(*,*)'  Need bootst="enabled" and jhirsh=99; Resetting'
-        WRITE(*,*)'  jhirsh=',jhirsh
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'WARNING: For ampfadd=',ampfadd
+          write(*,*)'  Need bootst="enabled" and jhirsh=99; Resetting'
+          write(*,*)'  jhirsh=',jhirsh
+        endif
       endif
     endif !YuP[2019-12-26] done checking ampfadd
 
     if(soln_method == 'it3drv' .or. &
        soln_method == 'it3dv'      ) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Warning: Setting soln_method=direct: for ampfmod'
-      WRITE(*,*)'      Code not presently set up for it3dv/it3drv'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'Warning: Setting soln_method=direct: for ampfmod'
+        write(*,*)'      Code not presently set up for it3dv/it3drv'
+      endif
       soln_method='direct'
     endif
     if (lrz /= lrzmax) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'STOP/ampfmod: Not good to use lrz.ne.lrzmax'
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'STOP/ampfmod: Not good to use lrz.ne.lrzmax'
+        write(*,*)
+      endif
       stop
     endif
 !BH131104:  NEED to increase boundary options/include t-dep Vphib.
@@ -1289,69 +1185,61 @@ subroutine ainsetva(kopt)
       if (efswtch == "method1".and.tmdmeth == "method1") then
         continue
       else
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'ampfmod case only setup for efswtch=method1'
-        WRITE(*,*)'STOP1: Incorrectly specd boundary elec fld'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) then
+          write(*,*)'ampfmod case only setup for efswtch=method1'
+          write(*,*)'STOP1: Incorrectly specd boundary elec fld'
+        endif
         stop 'STOP1/ampfmod'
       endif
     else
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ampfmod setup for iproelec=parabola,spline,prbola-t'
-      WRITE(*,*)'STOP2: Incorrectly specd boundary elec fld'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'ampfmod setup for iproelec=parabola,spline,prbola-t'
+        write(*,*)'STOP2: Incorrectly specd boundary elec fld'
+      endif
       stop 'STOP2/ampfmod'
     endif
 
     if (iproelec == 'spline' .or.iproelec == 'spline-t') then
       if (abs(ryain(1)) > em10.or. &
           abs(ryain(njene)-1.d0) > em10) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'STOP Incorrectly specd ryain for ampfar case'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'STOP Incorrectly specd ryain for ampfar case'
         stop
       endif
     endif
 
     if (efflag /= "toroidal") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'STOP: AmpFar assumes toroidal elec fld calc'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'STOP: AmpFar assumes toroidal elec fld calc'
       stop
     endif
 
     if (nlrestrt == "ncdfdist" .and. elecscal /= one) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'STOP: AmpFar restart assumes elecscal=1.'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'STOP: AmpFar restart assumes elecscal=1.'
       stop
     endif
 
     if (nlrestrt == "ncdfdist" .and. nonampf /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'WARNING: AmpFar restart assumes nonampf=0'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'WARNING: AmpFar restart assumes nonampf=0'
       nonampf=0
     endif
 
   endif  !On ampfmod
 
   if (ampfmod == "enabled".and.cqlpmod == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'STOP: ampfmod.ne.enabled with cqlpmod.eq.enabled'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'STOP: ampfmod.ne.enabled with cqlpmod.eq.enabled'
+      write(*,*)
+    endif
     stop
   endif
 
   if (nlrestrt == "ncdfdist" .or. nlrestrt == "ncregrid") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'WARNING: Check that did not have netcdfshort='
-    WRITE(*,*)'         longer_f or lngshrtf'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'WARNING: Check that did not have netcdfshort='
+      write(*,*)'         longer_f or lngshrtf'
+      write(*,*)
+    endif
   endif
 
   if(nlrestrt /= "disabled")then
@@ -1370,13 +1258,13 @@ subroutine ainsetva(kopt)
      !For chang="enabled", the values of jchang are all =jx.
     if(chang == "noneg")then
       chang="enabled" ! Reset, for restart runs
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'chang=noneg is not compatible with restart option'
-      WRITE(*,*)'Resetting to enabled'
-      WRITE(*,*)'Make sure that all initial runs also had same chang'
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'chang=noneg is not compatible with restart option'
+        write(*,*)'Resetting to enabled'
+        write(*,*)'Make sure that all initial runs also had same chang'
+        write(*,*)
+      endif
     endif
     !----------
     !YuP[2019-07-15] Check/reset urfdmp suitable for a restart run.
@@ -1389,37 +1277,37 @@ subroutine ainsetva(kopt)
     ! then this subr. is not called.
     if(urfdmp == "secondd")then
       urfdmp="firstd" ! Reset, for restart runs
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'urfdmp=secondd is incompatible with restart option'
-      WRITE(*,*)'Resetting to firstd'
-      WRITE(*,*)'Make sure all initial runs also had urfdmp=firstd '
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'urfdmp=secondd is incompatible with restart option'
+        write(*,*)'Resetting to firstd'
+        write(*,*)'Make sure all initial runs also had urfdmp=firstd '
+        write(*,*)
+      endif
     endif
   endif
 
   if (nlwritf /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'WARNING: If this run to be restarted, ensure that'
-    WRITE(*,*)'         netcdfshort .ne. longer_f or lngshrtf.'
-    WRITE(*,*)'         Only save f at last time step'
-    WRITE(*,*)'WARNING: Also, chang=noneg is incompatible '
-    WRITE(*,*)'         with restart option.  Use chang=enabled '
-    WRITE(*,*)'WARNING: Also, urfdmp=secondd is incompatible '
-    WRITE(*,*)'         with restart option.  Use urfdmp=firstd '
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'WARNING: If this run to be restarted, ensure that'
+      write(*,*)'         netcdfshort .ne. longer_f or lngshrtf.'
+      write(*,*)'         Only save f at last time step'
+      write(*,*)'WARNING: Also, chang=noneg is incompatible '
+      write(*,*)'         with restart option.  Use chang=enabled '
+      write(*,*)'WARNING: Also, urfdmp=secondd is incompatible '
+      write(*,*)'         with restart option.  Use urfdmp=firstd '
+      write(*,*)
+    endif
     if (netcdfshort == "longer_f") netcdfshort="disabled"
     if (netcdfshort == "lngshrtf") netcdfshort="disabled"
   endif
 
   if (eseswtch == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'STOP: eseswtch="enabled" is no longer in cql3d.'
-    WRITE(*,*)'      cql3d-m has this option.'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'STOP: eseswtch="enabled" is no longer in cql3d.'
+      write(*,*)'      cql3d-m has this option.'
+    endif
     stop 'ainsetva: eseswtch="enabled" is not available'
   endif
 
@@ -1430,16 +1318,12 @@ subroutine ainsetva(kopt)
   if (efswtch == "method5") then
     if (eqmod /= "enabled") stop 'Efswtch=method5,eqmod.ne.enabled'
     if (eqsource /= "eqdsk") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,216)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,216)
 216   format('WARNING: efswtch=method5 with eqsource.ne.eqdsk',/, &
            'Not checked out')
     endif
     if (efflag /= "parallel") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,219)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,219)
 219   format('WARNING: efswtch=method5 with efflag.ne.parallel',/, &
            'Could cause problems with RFP.  See cqlinput_help.')
     endif
@@ -1447,9 +1331,7 @@ subroutine ainsetva(kopt)
 
   if (.not.(eqmod == "enabled" .and. eqsource == "eqdsk"))  then
     if (eqsym == "none") then
-!MPIINSERT_IF_RANK_EQ_0
     !YuP[2020] the above message is obsolete; Now can handle any eqsym
-!MPIINSERT_ENDIF_RANK
     endif
   endif
 
@@ -1463,93 +1345,79 @@ subroutine ainsetva(kopt)
   if (eqsource == "miller")  then
 
     if(eqmod /= "enabled")then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'For Miller equilibr.: Set eqmod="enabled" '
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'For Miller equilibr.: Set eqmod="enabled" '
+      endif
       stop
     endif
 
     if(fpsimodl /= "constant") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'For Miller equilibr.: Set fpsimodl="constant" '
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'For Miller equilibr.: Set fpsimodl="constant" '
+      endif
       stop
     endif
 
     if(eqsym /= "none") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'For Miller equilibr.: Set eqsym="none" '
-      ! YuP: Need to check, maybe eqsym='avg_zmag' is also ok?
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'For Miller equilibr.: Set eqsym="none" '
+        ! YuP: Need to check, maybe eqsym='avg_zmag' is also ok?
+      endif
       stop
     endif
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'eq_miller_rmag=',eq_miller_rmag ! Magnetic axis: major radius coord [cm]
-    WRITE(*,*)'eq_miller_zmag=',eq_miller_zmag ! Magnetic axis: vertical coord [cm]
-    WRITE(*,*)'eq_miller_btor=',eq_miller_btor ! Tor field at Geom. center of LCFS [Gauss]
-    WRITE(*,*)'eq_miller_radmin=',eq_miller_radmin   ! Plasma minor radius [cm]
-    WRITE(*,*)'eq_miller_cursign=',eq_miller_cursign  ! Sign of Plasma Current [+1. or -1.]
-    WRITE(*,*)'eq_miller_psimag=',eq_miller_psimag ! Pol.flux at magn.axis [cgs] Set as positive
-    WRITE(*,*)'eq_miller_psilim=',eq_miller_psilim ! Pol.flux at LCFS
-    WRITE(*,*)'eq_miller_psi_n=',eq_miller_psi_n ! n and m powers for PSI(r) profile as in
-    WRITE(*,*)'eq_miller_psi_m=',eq_miller_psi_m ! PSI(r)= psilim + (psimag-psilim)*(1-(r/a)^n)^m
-    WRITE(*,*)'eq_miller_deltaedge=',eq_miller_deltaedge ! Triangularity of LCFS (at r=radmin)
-    WRITE(*,*)'eq_miller_kappa=',eq_miller_kappa  ! Vertical elongation (const for all surfaces)
-    WRITE(*,*)'eq_miller_drr0=',eq_miller_drr0  ! dR0/dr  we assume Shafr.shift=-drr0*r
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'eq_miller_rmag=',eq_miller_rmag ! Magnetic axis: major radius coord [cm]
+      write(*,*)'eq_miller_zmag=',eq_miller_zmag ! Magnetic axis: vertical coord [cm]
+      write(*,*)'eq_miller_btor=',eq_miller_btor ! Tor field at Geom. center of LCFS [Gauss]
+      write(*,*)'eq_miller_radmin=',eq_miller_radmin   ! Plasma minor radius [cm]
+      write(*,*)'eq_miller_cursign=',eq_miller_cursign  ! Sign of Plasma Current [+1. or -1.]
+      write(*,*)'eq_miller_psimag=',eq_miller_psimag ! Pol.flux at magn.axis [cgs] Set as positive
+      write(*,*)'eq_miller_psilim=',eq_miller_psilim ! Pol.flux at LCFS
+      write(*,*)'eq_miller_psi_n=',eq_miller_psi_n ! n and m powers for PSI(r) profile as in
+      write(*,*)'eq_miller_psi_m=',eq_miller_psi_m ! PSI(r)= psilim + (psimag-psilim)*(1-(r/a)^n)^m
+      write(*,*)'eq_miller_deltaedge=',eq_miller_deltaedge ! Triangularity of LCFS (at r=radmin)
+      write(*,*)'eq_miller_kappa=',eq_miller_kappa  ! Vertical elongation (const for all surfaces)
+      write(*,*)'eq_miller_drr0=',eq_miller_drr0  ! dR0/dr  we assume Shafr.shift=-drr0*r
+      write(*,*)
+    endif
 
     if(abs(eq_miller_rmag) >= 1.d99) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_rmag in cqlinput'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_rmag in cqlinput'
       stop  ! stop at all cores
     endif
 
     if(eq_miller_psimag <= eq_miller_psilim)then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_psimag > eq_miller_psilim'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_psimag > eq_miller_psilim'
       stop  ! stop at all cores
     endif
 
     if(abs(eq_miller_btor) >= 1.d99) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_btor in cqlinput'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_btor in cqlinput'
       stop  ! stop at all cores
     endif
 
     if(abs(eq_miller_radmin) >= 1.d99) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_radmin in cqlinput'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_radmin in cqlinput'
       stop  ! stop at all cores
     endif
 
     if(abs(eq_miller_psimag) >= 1.d99) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_psimag in cqlinput'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_psimag in cqlinput'
       stop  ! stop at all cores
     endif
 
     if(abs(eq_miller_psilim) >= 1.d99) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_psilim in cqlinput'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_psilim in cqlinput'
       stop  ! stop at all cores
     endif
 
     if(eq_miller_drr0 > 0.d0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'Set eq_miller_drr0 as a negative value'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'Set eq_miller_drr0 as a negative value'
       stop  ! stop at all cores
     endif
 
@@ -1575,9 +1443,7 @@ subroutine ainsetva(kopt)
   endif
 
   if (transp == "enabled" .and. relaxden /= 1.) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,217)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,217)
 217 format('WARNING: transp.eq.enabled .and. relaxden.ne.1.',/, &
        '     relaxden defn changed from divisor to multiplier,',/, &
        '     BH: April 23, 2001')
@@ -1595,20 +1461,18 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-!MPIINSERT_IF_RANK_EQ_0
-  if (transp == "enabled" .and. &
-     (pinch /= "simple"  .or. pinch /= "simplen" .or. &
-     pinch /= "case1"  .or. pinch /= "case1n" .or. &
-     pinch /= "case2"  .or. pinch /= "case2n" .or. &
-     pinch /= "case3"  .or. pinch /= "case3n" )) WRITE(*,218)
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    if (transp == "enabled" .and. &
+       (pinch /= "simple"  .or. pinch /= "simplen" .or. &
+       pinch /= "case1"  .or. pinch /= "case1n" .or. &
+       pinch /= "case2"  .or. pinch /= "case2n" .or. &
+       pinch /= "case3"  .or. pinch /= "case3n" )) write(*,218)
+  endif
 218 format('WARNING: transp=enabled, Check settings of pinch')
 
   if (transp == "enabled" .and. radcoord /= "sqtorflx") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: transp=enabled not setup for '// &
+    if (lroot) write(*,*)'WARNING: transp=enabled not setup for '// &
                     'radcoord.ne.sqtorflx'
-!MPIINSERT_ENDIF_RANK
   endif
 
 
@@ -1616,10 +1480,8 @@ subroutine ainsetva(kopt)
       soln_method == 'it3dv'.or. soln_method == 'it3drv') then
     if (cqlpmod == 'enabled' .or. &
         symtrap /= 'enabled' ) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'ainsetva: Check/re-configure itsol storage'// &
+      if (lroot) write(*,*)'ainsetva: Check/re-configure itsol storage'// &
                 ' for cqlpmod/symtrap/nadjoint.ne.0 cases'
-!MPIINSERT_ENDIF_RANK
       STOP
     endif
   endif
@@ -1627,27 +1489,23 @@ subroutine ainsetva(kopt)
   !SF[2026-12-27] The matrix for all surfaces is for one species.
   if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
       soln_method == 'it3drv')) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva: soln_method=it3dv, it3drv need ngen=1.'
-    WRITE(*,*)'ainsetva: Use direct or itsol.'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'ainsetva: soln_method=it3dv, it3drv need ngen=1.'
+      write(*,*)'ainsetva: Use direct or itsol.'
+    endif
     STOP 'ainsetva: soln_method it3dv or it3drv with ngen>1'
   endif
 
 !     Preconditioner for the iterative solvers !SF[2026-12-27]
   if (precond /= "auto" .and. precond /= "ilut" .and. &
       precond /= "lu") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva: precond should be auto, lu or ilut'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'ainsetva: precond should be auto, lu or ilut'
     STOP 'ainsetva: wrong precond'
   endif
   if (precond == "lu" .and. soln_method /= "direct" .and. &
       lusphave() == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: compiled without UMFPACK. Resetting '// &
+    if (lroot) write(*,*)'WARNING: compiled without UMFPACK. Resetting '// &
               'precond lu ==> ilut'
-!MPIINSERT_ENDIF_RANK
     precond="ilut"
   endif
   if (precond == "auto") then
@@ -1656,33 +1514,25 @@ subroutine ainsetva(kopt)
   endif
   if (precond == "ilut" .and. soln_method /= "direct" .and. &
       gmres_tol > 1.d-8) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: with precond=ilut and gmres_tol above '// &
+    if (lroot) write(*,*)'WARNING: with precond=ilut and gmres_tol above '// &
               '1.e-8, currents can be wrong by 50 percent.'
-!MPIINSERT_ENDIF_RANK
   endif
   if (adimeth == "enabled" .and. transp == "enabled" .and. &
       (soln_method == 'it3dv' .or. soln_method == 'it3drv')) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva: adimeth=enabled needs the new f of each'// &
+    if (lroot) write(*,*)'ainsetva: adimeth=enabled needs the new f of each'// &
               ' surface in turn: not with it3dv, it3drv.'
-!MPIINSERT_ENDIF_RANK
     STOP 'ainsetva: adimeth with it3dv or it3drv'
   endif
 
 !     LU solver for soln_method="direct" !SF[2026-12-27]
   if (lu_method /= "auto" .and. lu_method /= "umfpack" .and. &
       lu_method /= "lapack") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva: lu_method should be auto, umfpack, lapack'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'ainsetva: lu_method should be auto, umfpack, lapack'
     STOP 'ainsetva: wrong lu_method'
   endif
   if (lu_method == "umfpack" .and. lusphave() == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: compiled without UMFPACK. Resetting '// &
+    if (lroot) write(*,*)'WARNING: compiled without UMFPACK. Resetting '// &
               'lu_method umfpack ==> lapack'
-!MPIINSERT_ENDIF_RANK
     lu_method="lapack"
   endif
   if (lu_method == "auto") then
@@ -1692,11 +1542,11 @@ subroutine ainsetva(kopt)
 
 !     Necessary for some code logic:
   if (transp == "disabled" .and. soln_method == 'it3drv') then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva: If transp.eq.disabled, then soln_method'
-    WRITE(*,*)'ainsetva: should eq direct,itsol,itsol1, or it3dv'
-    WRITE(*,*)'ainsetva: Resetting soln_method it3drv ==> it3dv'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'ainsetva: If transp.eq.disabled, then soln_method'
+      write(*,*)'ainsetva: should eq direct,itsol,itsol1, or it3dv'
+      write(*,*)'ainsetva: Resetting soln_method it3drv ==> it3dv'
+    endif
     soln_method='it3dv'
   endif
 
@@ -1714,20 +1564,18 @@ subroutine ainsetva(kopt)
     enddo
   endif
   if (ikrf == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'Warning: setting urfmod=disabled, since'
-    WRITE(*,*)'         lh, ech, and fw, =disabled, '
-    WRITE(*,*)' and all rftype(1:nmodsa)= notset'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'Warning: setting urfmod=disabled, since'
+      write(*,*)'         lh, ech, and fw, =disabled, '
+      write(*,*)' and all rftype(1:nmodsa)= notset'
+      write(*,*)
+    endif
     urfmod="disabled"
   endif
   do krf=1,nmodsa
     if (nrfspecies(krf) > ngen) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*) 'Check nrfspecies.lt.ngen'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*) 'Check nrfspecies.lt.ngen'
       stop
     endif
   enddo
@@ -1756,46 +1604,42 @@ subroutine ainsetva(kopt)
 
 !     Checking consistency of rdcmod and lrzdiff
   if (rdcmod /= "disabled" .and. lrzdiff /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'ainsetva:  STOP, rdcmod requires lrzdiff=disabled'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'ainsetva:  STOP, rdcmod requires lrzdiff=disabled'
     stop
   endif
 
 !     Make sure nrdc is not too large.
   if (nrdc > nrdca) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) "STOP: Need to increase nrdca in param.h"
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*) "STOP: Need to increase nrdca in param.h"
     stop
   endif
 
 !     Make sure nrdc=1, for rdcmod="format2"
   if (rdcmod == "format2" .and. nrdc /= 1) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*) "STOP: Need nrdc=1 for rdcmod=format2"
-    WRITE(*,*) "      Else, need to recode"
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*) "STOP: Need nrdc=1 for rdcmod=format2"
+      write(*,*) "      Else, need to recode"
+    endif
     stop
   endif
 
 !     Adjusting rdcscale(1) for backwards compatibility
   if (rdcscale(1) == 1.d0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'**** ainsetva: resetting rdcscale(1)=pwrscale(1) **'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'**** ainsetva: resetting rdcscale(1)=pwrscale(1) **'
+      write(*,*)
+    endif
     rdcscale(1)=pwrscale(1)
   endif
 
 !     Soft X-ray
   if (softxry /= "disabled" .and. kelecg == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'**** ainsetva: Inappropriate calc of SXR ******'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'**** ainsetva: Inappropriate calc of SXR ******'
+      write(*,*)
+    endif
   endif
 
 !     Check rd(),x_sxr(),z_sxr() for previous input method, in
@@ -1825,22 +1669,22 @@ subroutine ainsetva(kopt)
 
 !     NPA
   if (npa_diag /= "disabled" .and. niong == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'**** ainsetva: Inappropriate calc of NPA ******'
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'**** ainsetva: Inappropriate calc of NPA ******'
+      write(*,*)
+    endif
   endif
   if (npa_diag /= "disabled" .and. softxry /= "disabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'ainsetva: STOP'
-    WRITE(*,*)'ainsetva: Code not complete set up for simultaneous'
-    WRITE(*,*)'ainsetva: calc of SXR and NPA.  Need separate'
-    WRITE(*,*)'ainsetva: storage for mx related variables, unless'
-    WRITE(*,*)'ainsetva: the related data is recalculated for each'
-    WRITE(*,*)'ainsetva: use of the diagnostics.'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'ainsetva: STOP'
+      write(*,*)'ainsetva: Code not complete set up for simultaneous'
+      write(*,*)'ainsetva: calc of SXR and NPA.  Need separate'
+      write(*,*)'ainsetva: storage for mx related variables, unless'
+      write(*,*)'ainsetva: the related data is recalculated for each'
+      write(*,*)'ainsetva: use of the diagnostics.'
+    endif
     STOP
   endif
 
@@ -1884,38 +1728,32 @@ subroutine ainsetva(kopt)
 !          input.
 !.......................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-  do k=1,ngen
-    if (fpld(1,k) /= zero) WRITE(*,212)
-  enddo
+  if (lroot) then
+    do k=1,ngen
+      if (fpld(1,k) /= zero) write(*,212)
+    enddo
 212 format(//,'WARNING: Have changed namelist input options',/, &
-             8x,    ' fpld_dsk ==> -1.0',/, &
-             8x,    ' fpld_ds1 ==> -2.0',//)
+               8x,    ' fpld_dsk ==> -1.0',/, &
+               8x,    ' fpld_ds1 ==> -2.0',//)
 
-  if (izeff /= "backgrnd") WRITE(*,213)
+    if (izeff /= "backgrnd") write(*,213)
 213 format(//,'WARNING:  Check use of izeff. See cqlinput_help',//)
-!MPIINSERT_ENDIF_RANK
+  endif
 
   if (nconteq /= "psigrid".and.nconteqn == 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,214)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,214)
 214 format(//,'Must set nconteqn, if nconteq.ne.psigrid',//)
     stop 'Must set nconteqn; See cqlinput_help'
   endif
 
   if (nconteq == "psigrid".and.nconteqn /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,215)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,215)
 215 format(//,'Must reset nconteq, if nconteqn.ne.0',//)
     stop 'Must reset nconteq: See cqlinput_help'
   endif
 
   if (nconteq == "psigrid".and.nconteqn /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,221)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,221)
 221 format(//,'NO LONGER RECOMMENDED: See cqlinput_help (BH171211)' &
          ,//)
   endif
@@ -1930,9 +1768,7 @@ subroutine ainsetva(kopt)
   if (nrskip == 0) then
     do i=1,lrors
       if (irzplt(i) > lrors) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'WARNING: irzplt(i).gt.lrors are set =0, i=',i
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'WARNING: irzplt(i).gt.lrors are set =0, i=',i
         irzplt(i)=0
       endif
     enddo
@@ -1940,10 +1776,8 @@ subroutine ainsetva(kopt)
       do j=i+1,lrors
         if (irzplt(j) == irzplt(i) .and. &
             irzplt(j) /= 0 ) then
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*) &
+          if (lroot) write(*,*) &
                  'WARNING: Non-distinct irzplt(j) set =0, j=',j
-!MPIINSERT_ENDIF_RANK
           irzplt(j)=0
         endif
       enddo
@@ -1979,11 +1813,11 @@ subroutine ainsetva(kopt)
     if (   lbdry(k) /= "conserv".and. lbdry(k) /= "consscal" &
       .and. lbdry(k) /= "fixed"  .and. lbdry(k) /= "scale" &
       .and. lbdry(k) /= "conscalm") then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)"lbdry(k)=",lbdry(k)
-      WRITE(*,*)"lbdry(k) can only be 'conserv', 'consscal'," // &
-        "'fixed', 'scale' or 'conscalm' "
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)"lbdry(k)=",lbdry(k)
+        write(*,*)"lbdry(k) can only be 'conserv', 'consscal'," // &
+          "'fixed', 'scale' or 'conscalm' "
+      endif
       STOP
     endif
   enddo
@@ -1999,19 +1833,17 @@ subroutine ainsetva(kopt)
   if (frmodp == 'enabled') then
      !NBI using FREYA
      !(or maybe a NUBEAM/FIDASIM list? - Check; Could be already shifted to g.c.)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'WARNING: NBI using fr_gyro=',fr_gyrop
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'WARNING: NBI using fr_gyro=',fr_gyrop
+      write(*,*)
+    endif
   endif
 
   if (frmodp /= "disabled") then
     if (nso /= 1) stop 'STOP: frmodp.ne.disabled, NEED nso=1'
     if(nsou < nstop)then !YuP[2023-02-16] added
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'WARNING: nsou<nstop, NBI will reset to 0 at n=nsou+1'
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'WARNING: nsou<nstop, NBI will reset to 0 at n=nsou+1'
     endif
     if (nbeamsp > kb) stop 'STOP:frmod case, NEED nbeamsp.le.kb'
     do ib=1,nbeamsp

@@ -11,6 +11,7 @@ subroutine vlf(action)
   use equil_m
   use urf_m
   use work_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, i1, i2, ii1, ii2, iimax, iimaxp, ilwjx, indx, istat, iupjx, j, jmax, &
@@ -804,7 +805,7 @@ subroutine vlf(action)
           C0E0= cqlc(i,j,indxlr_,krfmode)*cqle(i,j,indxlr_,krfmode)
           BF_CE= B0F0-C0E0
           if( abs(BF_CE) > 1.e-8*(abs(B0F0)+abs(C0E0)) ) then
-            write(*,*)'vlf: abs(BF-CE) > 1e-8*abs(BF) ',j,i,B0F0,C0E0
+            if (lserial) write(*,*)'vlf: abs(BF-CE) > 1e-8*abs(BF) ',j,i,B0F0,C0E0
             BF_CE_0=BF_CE
           endif
         enddo

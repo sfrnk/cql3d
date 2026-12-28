@@ -8,7 +8,6 @@ subroutine sounorm
   use input_m
   use mesh_m
   use surf_m
-  use mpi_m
   use source_m
   use work_m
   use param_m, only: dp

@@ -7,6 +7,7 @@ subroutine tdnpadiag(icall)
   use surf_m
   use equil_m
   use work_m
+  use mpi_m
   implicit none
   integer :: l
   character(8) :: icall
@@ -17,8 +18,8 @@ subroutine tdnpadiag(icall)
 
   character(8) :: iplotnbi
 
-  write(*,*)
-  write(*,*)'tdnpadiag, time step ',n
+  if (lserial) write(*,*)
+  if (lserial) write(*,*)'tdnpadiag, time step ',n
 
 
 !     Call npa routines to calc and plot output....

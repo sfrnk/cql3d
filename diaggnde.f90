@@ -188,10 +188,8 @@ subroutine diaggnde
 !     fions)
 !..................................................................
     if ((gn <= 0.d0).or.(hn == 0.d0)) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'diaggnde: k,lr_,gn,hn,sum(f)=', k,lr_,gn,hn, &
+      if (lroot) write(*,*)'diaggnde: k,lr_,gn,hn,sum(f)=', k,lr_,gn,hn, &
         sum(f(1:iy,1:jx,k,lr_))
-!MPIINSERT_ENDIF_RANK
       call diagwrng(10) !stops at all cores
     endif
     fdenra(k,l_)=denra(k,l_)/hn
@@ -206,8 +204,6 @@ subroutine diaggnde
       wpar(k,lr_)=wpar_*fions(k)/hn
       wperp(k,lr_)=wperp_*fions(k)/hn
     endif
-!CMPIINSERT_IF_RANK_EQ_0
-!CMPIINSERT_ENDIF_RANK
 
 !..................................................................
 !     At timet=0. scale the
@@ -236,23 +232,23 @@ subroutine diaggnde
       zfact=hni*zmaxpsi(lr_)*reden(k,lr_)
       if (cqlpmod == "enabled") zfact=gni*denpar(k,ls_)
 
-!MPIINSERT_IF_RANK_EQ_0
-      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        if (cqlpmod == "enabled") then
-          WRITE(*,'(a,i4,3e12.4)') &
-            'diaggnde_n=0 ls_, denpar, gn, sum_ij(gone)', &
-                       ls_,denpar(k,ls_),gn, &
-                       sum(gone(:,1:jx,k,lgone(lr_)))
-           !Is gone() array used in CQLP? It is allocated for lrz=1
-           !in case of CQLP
-        else
-          WRITE(*,'(a,2i4,3e12.4)') &
-            'diaggnde_n=0 k,lr_, reden, gn, sum_ij(gone)', &
-                        k,lr_,reden(k,lr_),gn, &
-                       sum(gone(:,1:jx,k,lgone(lr_)))
+      if (lroot) then
+        if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
+          if (cqlpmod == "enabled") then
+            write(*,'(a,i4,3e12.4)') &
+              'diaggnde_n=0 ls_, denpar, gn, sum_ij(gone)', &
+                         ls_,denpar(k,ls_),gn, &
+                         sum(gone(:,1:jx,k,lgone(lr_)))
+             !Is gone() array used in CQLP? It is allocated for lrz=1
+             !in case of CQLP
+          else
+            write(*,'(a,2i4,3e12.4)') &
+              'diaggnde_n=0 k,lr_, reden, gn, sum_ij(gone)', &
+                          k,lr_,reden(k,lr_),gn, &
+                         sum(gone(:,1:jx,k,lgone(lr_)))
+          endif
         endif
       endif
-!MPIINSERT_ENDIF_RANK
 
       if ( (nlrestrt /= "disabled") &
            .or. (fpld(1,1) == -1.0)) then
@@ -541,15 +537,13 @@ subroutine diaggnde
         endif
       enddo
       if(zeff1 == 0.d0)then ![2025-10] If no Maxw.ions then zeff=0
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,'(a,2i4,1pe12.4)') &
+        if (lroot) write(*,'(a,2i4,1pe12.4)') &
           'diaggnde: n,lr,zeff1=', n, l_, zeff1
-!MPIINSERT_ENDIF_RANK
         STOP 'Check/change izeff. Possibly no Maxw.ions'
       endif
 
     else
-      WRITE(*,*) 'Wrong izeff specification; izeff=',izeff
+      write(*,*) 'Wrong izeff specification; izeff=',izeff
       stop
     endif
 
@@ -561,10 +555,8 @@ subroutine diaggnde
       zeff(ls_)=zeff(ls_)/zeff1
     endif
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a,2i4,1pe12.4)') &
+    if (lroot) write(*,'(a,2i4,1pe12.4)') &
          'diaggnde: n,lr,zeff(lr)=', n, l_, zeff(lr_)
-!MPIINSERT_ENDIF_RANK
 
 !.......................................................................
 !     end of strictly radial dependent variables

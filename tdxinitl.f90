@@ -106,12 +106,12 @@ subroutine tdxinitl
   ! Example: For roveram=1.e-8, lrz=50, rfacz=1.0 (rzset='disabled')
   ! rya grid is uniform in range [0.01;0.99], with step = 0.02.
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,2e13.4)')'tdxinitl: rrmax,ram=',rrmax,ram
-  do ll=1,lrzmax
-    WRITE(*,'(a,i6,2e13.4)')'tdxinitl: ll,rrz,rya=',ll,rrz(ll),rya(ll)
-  enddo
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,'(a,2e13.4)')'tdxinitl: rrmax,ram=',rrmax,ram
+    do ll=1,lrzmax
+      write(*,'(a,i6,2e13.4)')'tdxinitl: ll,rrz,rya=',ll,rrz(ll),rya(ll)
+    enddo
+  endif
 
 21 continue
 
@@ -123,7 +123,7 @@ subroutine tdxinitl
     rovera(ll)=rya(ll)
     if (0 < rovera(ll) .and. rovera(ll) < 1.e-8) &
       rovera(ll)=1.e-8
-    write(*,'(a,i4,2f8.5)')'tdxinitl: ll,rya,rovera=', &
+    if (lserial) write(*,'(a,i4,2f8.5)')'tdxinitl: ll,rya,rovera=', &
                                    ll,rya(ll),rovera(ll)
   end do
 
@@ -244,9 +244,7 @@ subroutine tdxinitl
       else
 !BH131029: Following do only correct for tr already set when
 !BH131029: k.eq.kelecg??
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*) 'tdxinitl: Check coding here'
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*) 'tdxinitl: Check coding here'
         do ll=0,lrzmax
           reden(k,ll)=tr(ll)/abs(bnumb(k))
         end do
@@ -302,9 +300,7 @@ subroutine tdxinitl
       continue
     endif ! iprozeff.eq.
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'tdxinitl, zeff(1:lrzmax)= ',(zeff(ll),ll=1,lrzmax)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'tdxinitl, zeff(1:lrzmax)= ',(zeff(ll),ll=1,lrzmax)
 
 !     Check that range of bnumb for Maxl species brackets zeff
 !     Skip if iprozeff=prbola-t or spline-t, since profiles called later
@@ -312,10 +308,8 @@ subroutine tdxinitl
       fmaxx=0.
       fminn=1000.
       do k=1,nionm
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'k,kionm(k),bnumb(kionm(k))=', &
+        if (lroot) write(*,*)'k,kionm(k),bnumb(kionm(k))=', &
                    k,kionm(k),bnumb(kionm(k))
-!MPIINSERT_ENDIF_RANK
         fmaxx=max(fmaxx,bnumb(kionm(k)))
         fminn=min(fminn,bnumb(kionm(k)))
       enddo
@@ -323,13 +317,13 @@ subroutine tdxinitl
       !             using zeffin
       do ll=1,lrzmax
         if(zeff(ll) > fmaxx .or. zeff(ll) < fminn) then
-!MPIINSERT_IF_RANK_EQ_0
-          WRITE(*,*) &
-            'tdxinitl, max/min of bnumb(kionm(k)), fmaxx,fminn=', &
-            fmaxx,fminn
-          WRITE(*,*)'tdxinitl.f: ', &
-               'Adjust bnumb(kion) for compatibility with zeff'
-!MPIINSERT_ENDIF_RANK
+          if (lroot) then
+            write(*,*) &
+              'tdxinitl, max/min of bnumb(kionm(k)), fmaxx,fminn=', &
+              fmaxx,fminn
+            write(*,*)'tdxinitl.f: ', &
+                 'Adjust bnumb(kion) for compatibility with zeff'
+          endif
           stop
         endif
       end do
@@ -344,12 +338,12 @@ subroutine tdxinitl
            ndif_bnumb=ndif_bnumb+1
     enddo
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'tdxinitl: Number Maxl ion species w diffrnt bnumb'
-    WRITE(*,*)'tdxinitl: ndif_bnumb= ',ndif_bnumb
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'tdxinitl: Number Maxl ion species w diffrnt bnumb'
+      write(*,*)'tdxinitl: ndif_bnumb= ',ndif_bnumb
+      write(*,*)
+    endif
 
 !     Interpolate input ion densities onto rya grid
     if (iprone == "parabola")  then
@@ -501,12 +495,12 @@ subroutine tdxinitl
     !The original namelist input is rescaled,
     !so that there is no need to rescale at each time step.
   else !Just in case, if new iprone is added but forgot to include
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)
-    WRITE(*,*)'tdxinitl: Unrecognized iprone during rescaling'
-    WRITE(*,*)'tdxinitl: iprone= ',iprone
-    WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)
+      write(*,*)'tdxinitl: Unrecognized iprone during rescaling'
+      write(*,*)'tdxinitl: iprone= ',iprone
+      write(*,*)
+    endif
     STOP
   endif
 
@@ -574,10 +568,10 @@ subroutine tdxinitl
           do ll=0,lrzmax
             temp(k,ll)=tr(ll)
             if(temp(k,ll) <= 0.001)then
-!MPIINSERT_IF_RANK_EQ_0
-              WRITE(*,*)'tdxinitl:temp<0.001.  tmpt(1:njene)=',tmpt
-              WRITE(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
-!MPIINSERT_ENDIF_RANK
+              if (lroot) then
+                write(*,*)'tdxinitl:temp<0.001.  tmpt(1:njene)=',tmpt
+                write(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
+              endif
             endif
           enddo ! ll
         endif ! bnumb(k).eq.-1.
@@ -665,10 +659,10 @@ subroutine tdxinitl
           do ll=0,lrzmax
             temp(k,ll)=tr(ll)
             if(temp(k,ll) <= 0.001)then
-!MPIINSERT_IF_RANK_EQ_0
-              WRITE(*,*)'tdxinitl:temp<0.001.  tmpt(1:njene)=',tmpt
-              WRITE(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
-!MPIINSERT_ENDIF_RANK
+              if (lroot) then
+                write(*,*)'tdxinitl:temp<0.001.  tmpt(1:njene)=',tmpt
+                write(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
+              endif
             endif
           enddo ! ll
         endif ! bnumb(k).ne.-1.

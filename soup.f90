@@ -7,6 +7,7 @@ subroutine soup(cosi,l,kk,m)
   use surf_m
   use source_m
   use work_m
+  use mpi_m
   implicit none
   integer :: l, kk, m
   real(dp) :: cosi
@@ -122,7 +123,7 @@ subroutine soup(cosi,l,kk,m)
                  soupp(1,lr_),1)
     do j=1,jx
       if(soupp(j,lr_) < 0.d0)then
-        write(*,*)'soup: l,facz,sounor(kk,m,l,lr_)=', &
+        if (lserial) write(*,*)'soup: l,facz,sounor(kk,m,l,lr_)=', &
           l,facz,sounor(kk,m,l,lr_)
       endif
     enddo

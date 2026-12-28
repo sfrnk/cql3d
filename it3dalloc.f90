@@ -35,20 +35,16 @@ subroutine it3dalloc
 !     Specific shape of abd_lapack will be set in impanvc0 for
 !     soln_method='itsol1' case.
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'it3dalloc: entering...  soln_method=', &
+  if (lroot) write(*,*)'it3dalloc: entering...  soln_method=', &
              soln_method
-!MPIINSERT_ENDIF_RANK
 
 
 
   if (   soln_method == 'itsol' .or. soln_method == 'it3dv' &
     .or. soln_method == 'it3drv') then
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'icsrij,icsrip,icsrikry,lfil,iwk_ilu = ', &
+    if (lroot) write(*,*)'icsrij,icsrip,icsrikry,lfil,iwk_ilu = ', &
                icsrij,icsrip,icsrikry,lfil,iwk_ilu
-!MPIINSERT_ENDIF_RANK
 
     istat(1:18)=0
     allocate( a_csr(icsrij),stat=istat(1))
@@ -64,7 +60,7 @@ subroutine it3dalloc
     allocate(vv(icsrikry),stat=istat(11))
     i2=11
     if (soln_method == 'it3drv') then
-      write(*,*)'icsrijr,icsrijc = ',icsrijr,icsrijc
+      if (lserial) write(*,*)'icsrijr,icsrijc = ',icsrijr,icsrijc
       allocate(ipofi(iy,lrz),stat=istat(12))
       allocate( ar_csr(icsrijr),stat=istat(13))
       allocate(jar_csr(icsrijr),stat=istat(14))
@@ -77,7 +73,7 @@ subroutine it3dalloc
     istat0=0
     do i=1,i2 !!12
       if (istat(i) /= 0) then
-        write(*,*)'it3dalloc:  i,istat(i)=',i,istat(i)
+        if (lserial) write(*,*)'it3dalloc:  i,istat(i)=',i,istat(i)
         istat0=max(istat0,1)
       endif
     enddo
@@ -85,10 +81,8 @@ subroutine it3dalloc
 
   elseif ( soln_method == 'itsol1' ) then
 
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'lapacki,lapackj,icsrij,icsrip,iwk_ilu = ', &
+    if (lroot) write(*,*)'lapacki,lapackj,icsrij,icsrip,iwk_ilu = ', &
                lapacki,lapackj,icsrij,icsrip,iwk_ilu
-!MPIINSERT_ENDIF_RANK
 
     allocate(abd_lapack(lapacki,lapackj),stat=istat(1))
     allocate(a_csr(icsrij),stat=istat(1))
@@ -105,7 +99,7 @@ subroutine it3dalloc
     istat0=0
     do i=1,11
       if (istat(i) /= 0) then
-        write(*,*)'it3dalloc:  i,istat(i)=',i,istat(i)
+        if (lserial) write(*,*)'it3dalloc:  i,istat(i)=',i,istat(i)
         istat0=max(istat0,1)
       endif
     enddo
@@ -113,9 +107,7 @@ subroutine it3dalloc
 
   endif
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'it3dalloc: exiting...'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'it3dalloc: exiting...'
 
   return
 end
@@ -130,9 +122,7 @@ subroutine it3ddalloc
   use solver_m
   implicit none
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'it3ddalloc: deallocating...'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'it3ddalloc: deallocating...'
 
   if ( soln_method == 'itsol' .or. soln_method == 'it3dv' &
        .or. soln_method == 'it3drv') then

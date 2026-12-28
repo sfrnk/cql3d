@@ -6,7 +6,6 @@ subroutine cfpgamma
   use mesh_m
   use species_m
   use surf_m
-  use mpi_m
   use solver_m
   use param_m, only: dp
   implicit none
@@ -202,8 +201,6 @@ subroutine cfpgamma
 
 99 continue
 
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
 
 !..................................................................
 !     If kelecg.eq.1 and gamafac.eq."enabled", set energy

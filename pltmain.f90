@@ -44,7 +44,7 @@ subroutine pltmain
     (n > 0 .and. &
     (pltvecal /= "disabled" .or. pltstrm /= "disabled"))) iget=1
   if (iget == 1) call own_swap(1)
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
   rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
   if (pltend == "notplts") goto 10

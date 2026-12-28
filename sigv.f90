@@ -11,14 +11,13 @@ subroutine sigv(icall)
   use sigma_m
   use param_m, only: dp
   implicit none
-  integer :: i, knumb, ll, mpil_, mpisz, mpitag
+  integer :: i, knumb, ll
 
 !..................................................................
 !     sets up calls to sigma-v calculator
 !..................................................................
 
   character(8) :: icall
-  real(dp) :: buff(16) ! local buffer array for mpi
 
   if (icall == "first") then
     call sigalloc
@@ -34,9 +33,8 @@ subroutine sigv(icall)
   call bcast(sigft,zero,4)
   call bcast(sigmt,zero,4)
 
-  do i=1,lrz           ! keep index 'i' - used by mpiworker_i below
-!MPIINSERT_MPIWORKER_I
-!MPIINSERT_IF_RANK_EQ_MPIWORKER
+  do i=1,lrz
+    if (mpi_worker(i) /= mpirank) cycle
     call tdnflxs(i)        !-> determine flux surface index lr_
 !        Compute reaction rate of general species with self and others.
     call sigv5d
@@ -44,13 +42,16 @@ subroutine sigv(icall)
 ! YuP[06-2016] Why do we need to call this sub again?
 ! All cases of isigsgv1 are treated inside of sigv5d*.
 ! Commenting out:
-!MPIINSERT_ENDIF_RANK
-!MPIINSERT_RECV_FUS
-!MPIINSERT_SEND_FUS
   end do                  ! on i=1,lrz
 
-!MPIINSERT_BARRIER
-!MPIINSERT_BCAST_FUS
+!     Every rank gets the results of the others
+  do i=1,lrz
+    ll=lrindx(i)
+    call mpi_share_r(fuspwrv(1,ll),4,mpi_worker(i))
+    call mpi_share_r(fuspwrm(1,ll),4,mpi_worker(i))
+    call mpi_share_r(sigf(1,ll),4,mpi_worker(i))
+    call mpi_share_r(sigm(1,ll),4,mpi_worker(i))
+  enddo
 
 !
 !         Four fusion reactions are treated (see cqlinput_help)

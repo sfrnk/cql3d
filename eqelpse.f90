@@ -155,14 +155,14 @@ subroutine eq_miller_set
   rboxdst=  max( radmaj-radmin*1.25, (radmaj-radmin)/2 )
   ymideqd=0.d0  !is the vertical shift of the rectangular box
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)' '
-  WRITE(*,*)'--------------------------'
-  WRITE(*,*)'eq_miller_set: rmag, zmag, radmaj, radmin,rboxdst', &
-             rmag, zmag, radmaj, radmin,rboxdst
-  WRITE(*,*)'eq_miller_set: cursign, bsign, psimag, psilim', &
-             cursign, bsign, psimag, psilim
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)' '
+    write(*,*)'--------------------------'
+    write(*,*)'eq_miller_set: rmag, zmag, radmaj, radmin,rboxdst', &
+               rmag, zmag, radmaj, radmin,rboxdst
+    write(*,*)'eq_miller_set: cursign, bsign, psimag, psilim', &
+               cursign, bsign, psimag, psilim
+  endif
 
   ! See subr. eq_miller() for definition of surfaces and fields.
   !------------------------------------------------------------------
@@ -290,27 +290,27 @@ subroutine eq_miller_set
   dat= '='
   ipestg= int(cursign) !?
 
-!MPIINSERT_IF_RANK_EQ_0
-  open(unit=10,file=eq_miller_eqdskin, STATUS='unknown')
+  if (lroot) then
+    open(unit=10,file=eq_miller_eqdskin, STATUS='unknown')
 
-  write(10,110)(ntitle(i),i=1,5),dat,ipestg,nnr,nnz,nnv ! (6a8,4i4)
-  write(10,120) rbox/100,zbox/100,radmaj/100,rboxdst/100, &
-                  ymideqd/100   ! All converted to [m]
-  write(10,120) rmag/100,zmag/100,psimag/1.e8,psilim/1.e8,btor/1.e4
-  write(10,120) toteqd,psimx1,psimx2,xax1,xax2
-  write(10,120) zax1,zax2,psisep,xsep,zsep
-  ! psimx1,psixm2,xax1,xax2,zax1,zax2,psisep,xsep,ysep - OBSOLETE.
-  write(10,120) (fpsiar(i)/1.e6,i=1,nnv) ! converted to mks
-  write(10,120) (prar(i),i=1,nnv)
-  write(10,120) (ffpar(i),i=1,nnv)
-  write(10,120) (ppar(i),i=1,nnv)
-  write(10,120) ((epsi(i,j)/1.e8,i=1,nnr),j=1,nnz)
-  write(10,120) (qar(i),i=1,nnv)
-  write(10,8210) ncontr, nlimiter
-  write(10, 8200) &
-       (rcontr(i)/100, zcontr(i)/100, i = 1,ncontr) ! [m]
-  write(10, 8200) &
-       (rlimiter(i)/100, zlimiter(i)/100, i = 1,nlimiter) ![m]
+    write(10,110)(ntitle(i),i=1,5),dat,ipestg,nnr,nnz,nnv ! (6a8,4i4)
+    write(10,120) rbox/100,zbox/100,radmaj/100,rboxdst/100, &
+                    ymideqd/100   ! All converted to [m]
+    write(10,120) rmag/100,zmag/100,psimag/1.e8,psilim/1.e8,btor/1.e4
+    write(10,120) toteqd,psimx1,psimx2,xax1,xax2
+    write(10,120) zax1,zax2,psisep,xsep,zsep
+    ! psimx1,psixm2,xax1,xax2,zax1,zax2,psisep,xsep,ysep - OBSOLETE.
+    write(10,120) (fpsiar(i)/1.e6,i=1,nnv) ! converted to mks
+    write(10,120) (prar(i),i=1,nnv)
+    write(10,120) (ffpar(i),i=1,nnv)
+    write(10,120) (ppar(i),i=1,nnv)
+    write(10,120) ((epsi(i,j)/1.e8,i=1,nnr),j=1,nnz)
+    write(10,120) (qar(i),i=1,nnv)
+    write(10,8210) ncontr, nlimiter
+    write(10, 8200) &
+         (rcontr(i)/100, zcontr(i)/100, i = 1,ncontr) ! [m]
+    write(10, 8200) &
+         (rlimiter(i)/100, zlimiter(i)/100, i = 1,nlimiter) ![m]
 8210 format (2i5)
 8200 format(5e16.9)
 110 format(6a8,4i4)
@@ -318,12 +318,12 @@ subroutine eq_miller_set
 250 format( (5(e21.14)) )
 251 format(5i5)
 
-  close(unit=10) ! data is saved
+    close(unit=10) ! data is saved
 
-  WRITE(*,*)'eq_miller_set: Miller eqdskin is generated'
-  WRITE(*,*)'--------------------------'
-  WRITE(*,*)' '
-!MPIINSERT_ENDIF_RANK
+    write(*,*)'eq_miller_set: Miller eqdskin is generated'
+    write(*,*)'--------------------------'
+    write(*,*)' '
+  endif
 
   ! This part follows subr.equilib
   ! Set up spline array for the f =(R*BTOR) subroutine,etc.
@@ -366,7 +366,7 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
   ! Zs= zmag + akappa*r*sin(polang) ! Vertical coord [cm] along magnetic surface
 
   if(delta_e /= 0.d0) then
-    WRITE(*,*)'eq_miller_RZ_to_rpol: Not ready for delta_e > 0.'
+    write(*,*)'eq_miller_RZ_to_rpol: Not ready for delta_e > 0.'
     stop
   endif
 
@@ -377,18 +377,14 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
   DDD= rmr**2*drr2 + (1.d0-drr2)*(rmr**2+zmz**2)
   ! If no Shafranov shift then drr0=0, then DDD=(rmr**2+zmz**2)
   if(DDD < 0.d0)then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'eq_miller_RZ_to_rpol: DDD<0'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'eq_miller_RZ_to_rpol: DDD<0'
     stop
   endif
 
   rminor= ( -rmr*drr0 +sqrt(DDD) )/(1.d0-drr2) ! positive root
 
   if(rminor < 0.d0)then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'eq_miller_RZ_to_rpol: rminor<0',rminor
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'eq_miller_RZ_to_rpol: rminor<0',rminor
     rminor=max(rminor,1.d-8)
   endif
 
@@ -528,17 +524,17 @@ subroutine eq_miller_RZ_to_rpol_fnd(rmag,zmag, a, &
   Rs_fnd= rmag + drr0*r_fnd + r_fnd*cos(pol_fnd + beta_fnd*sint_fnd)
   Zs_fnd= zmag + akappa*r_fnd*sint_fnd
   err0= sqrt( (Rs_fnd-R)**2 + (Zs_fnd-Z)**2)/a
-!MPIINSERT_IF_RANK_EQ_0
-  if((ier /= 0).or.(iter > 10).or.(err0 > 1.d-6))then
-    WRITE(*,*)' '
-    WRITE(*,*)'eq_miller_RZ_to_rpol_fnd: TARGET (R,Z)=', &
+  if (lroot) then
+    if((ier /= 0).or.(iter > 10).or.(err0 > 1.d-6))then
+      write(*,*)' '
+      write(*,*)'eq_miller_RZ_to_rpol_fnd: TARGET (R,Z)=', &
 !BH     &  (R,Z)
-      R,Z
-    WRITE(*,*)'iter,ier=',iter,ier
-    WRITE(*,*)'err0=',err0
-    pause
+        R,Z
+      write(*,*)'iter,ier=',iter,ier
+      write(*,*)'err0=',err0
+      pause
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
   return
 end subroutine eq_miller_RZ_to_rpol_fnd

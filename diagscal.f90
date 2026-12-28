@@ -9,7 +9,6 @@ subroutine diagscal(k)
   use diag_m
   use dist_m
   use equil_m
-  use mpi_m
   use work_m
   use param_m, only: dp
   implicit none
@@ -160,7 +159,7 @@ subroutine diagscal(k)
     do j=1,jx
       sden_new=sden_new+tam4(j)*cint2(j)/zmaxpsi(lr_)  !<n>_new
     enddo
-    WRITE(*,'(a,3i4,4e17.9)') &
+    write(*,'(a,3i4,4e17.9)') &
       'diagscal: n,k,lr=; f is adjusted. ratio1, nold, nnew,reden=', &
                n,k,lr_,  ratio1, &
       sden, sden_new, reden(k,l_)
@@ -171,7 +170,7 @@ subroutine diagscal(k)
       !Note: xlndn(k,lr_) is the field line density, reden*zmaxpsi at t=0
     call dscal(iyjx2,ratio(k,lr_),f(0,0,k,l_),1) !rescale f
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      WRITE(*,'(a,3i4,e16.9)') &
+      write(*,'(a,3i4,e16.9)') &
         'diagscal: n,k,lr=;  f is rescaled by ratio()=', &
                  n,k,lr_,  ratio(k,lr_)
     endif

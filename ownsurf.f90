@@ -22,11 +22,8 @@ subroutine ownsurf
   use mpi_m
   use param_m, only: dp
   implicit none
-  integer :: ll, myrank, nranks
+  integer :: ll
   real(dp) :: wmid, wsum, wtot
-  nranks=1
-  myrank=0
-!MPIINSERT_TIMER_RANK
   iowner=0
   if (lrzmax == 1 .and. cqlpmod /= "enabled") then
 !       One surface: all ranks do the same.
@@ -43,7 +40,7 @@ subroutine ownsurf
     wsum=0.d0
     do ll=1,lrors
       wmid=wsum+0.5d0*dble(inewjx_(ll))
-      iowner(ll)=min(int(dble(nranks)*wmid/wtot),nranks-1)
+      iowner(ll)=min(int(dble(mpisize)*wmid/wtot),mpisize-1)
       wsum=wsum+dble(inewjx_(ll))
     enddo
   endif
@@ -52,7 +49,7 @@ subroutine ownsurf
   l1own=1
   l2own=0
   do ll=lrors,1,-1
-    if (iowner(ll) == myrank) then
+    if (iowner(ll) == mpirank) then
       if (l2own == 0) l2own=ll
       l1own=ll
     endif
@@ -148,7 +145,7 @@ subroutine ownalloc
   lcetx=0
   lsync=0
   return
-90 WRITE(*,*)'ownalloc: not enough memory for the coefficients'
+90 write(*,*)'ownalloc: not enough memory for the coefficients'
   stop 'ownalloc'
 end
 !
@@ -162,8 +159,18 @@ subroutine own_gthr(a,n1)
   implicit none
   integer :: n1
   integer :: i, ll
+  integer :: mcnt(0:mpisize-1),mdsp(0:mpisize-1)
   real(dp) :: a(n1,lrors)
-!MPIINSERT_OWN_GATHER
+  if (mpisize == 1) return
+  mcnt=0
+  do ll=1,lrors
+    mcnt(iowner(ll))=mcnt(iowner(ll))+n1
+  enddo
+  mdsp(0)=0
+  do i=1,mpisize-1
+    mdsp(i)=mdsp(i-1)+mcnt(i-1)
+  enddo
+  call mpi_allgatherv_r(a,mcnt,mdsp)
   return
 end
 !
@@ -249,7 +256,7 @@ subroutine own_bcst(a,n1,ll)
   implicit none
   integer :: n1, ll
   real(dp) :: a(n1)
-!MPIINSERT_OWN_BCAST
+  call mpi_share_r(a,n1,iowner(ll))
   return
 end
 !
@@ -271,13 +278,10 @@ subroutine own_swap(iway)
   use param_m, only: dp
   implicit none
   integer :: iway
-  integer :: myrank, nranks
   real(dp), dimension(:,:,:,:), allocatable, save :: &
     q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,r1,r2,r3,r4
-  myrank=0
-!MPIINSERT_TIMER_RANK
   if (iowner(l_) == 0) return
-  if (myrank /= 0 .and. (mod(iway,2) == 0 .or. .not.lown_)) return
+  if (.not.lroot .and. (mod(iway,2) == 0 .or. .not.lown_)) return
   if (iway >= 3) then
     call swap(rdcb,r1)
     call swap(rdcc,r2)
@@ -312,6 +316,12 @@ contains
     n2=ubound(p,2)
     n3=size(p,3)
     nb=size(p,1)*size(p,2)*n3
-!MPIINSERT_OWN_SWAP
+    if (lroot) then
+      call move_alloc(p,q)
+      allocate(p(m1:n1,m2:n2,n3,l_:l_))
+      call mpi_recv_r(p,nb,iowner(l_),l_)
+    else
+      call mpi_send_r(p(m1,m2,1,l_),nb,0,l_)
+    endif
   end subroutine swap
 end

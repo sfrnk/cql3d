@@ -41,7 +41,7 @@ subroutine tdoutput(kopt)
   character(8) :: ztext
 
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! PRINT on mpirank.eq.0 only
 
 
@@ -95,29 +95,29 @@ subroutine tdoutput(kopt)
 !.......................................................................
 100 continue
 
-  WRITE(t_,1000) version
+  write(t_,1000) version
 1000 format(15x,"CQL3D/CQLP VERSION: ",a)
-  WRITE(6,'(//16x,                                                  &
+  write(6,'(//16x,                                                  &
   &          "=================================================")')
-  WRITE(6,*) t_(1:length_char(t_))
-  WRITE(6,'(16x,                                                    &
+  write(6,*) t_(1:length_char(t_))
+  write(6,'(16x,                                                    &
   &          "=================================================",/)')
 
 !.......................................................................
 !l    1.1 some equilibrium quantities
 !.......................................................................
 
-  WRITE(6,9110) radmaj, rhomax, &
+  write(6,9110) radmaj, rhomax, &
     r0geomp, rgeomp, eps0, &
     zgeomp, rgeom1, rgeom2, zgeomp/rgeomp, &
     rmag, rmag-r0geomp,zshift, &
     psimag,psilim, &
     btor, toteqd/3.e9 &
     ,volmid(lrzmax), areamid(lrzmax)
-  if (cqlpmod == "enabled") WRITE(6,9114) z(1,lrindx(1)), &
+  if (cqlpmod == "enabled") write(6,9114) z(1,lrindx(1)), &
     z(lsmax,lrindx(1))
 
-  WRITE(6,9111)
+  write(6,9111)
   do l=1,lrzmax
     if( (psilim-psimag) /= 0.d0 ) then !YuP[2018-01-03] added
       ! Sometimes psilim=psimag (in lrz=1 runs)
@@ -125,21 +125,21 @@ subroutine tdoutput(kopt)
     else
       sqrt_psinorm=0.d0
     endif
-    WRITE(6,91111) l,rovera(l),eps(l),btor0(l),bthr0(l), &
+    write(6,91111) l,rovera(l),eps(l),btor0(l),bthr0(l), &
       bmod0(l),btor0(l)/bmod0(l),qsafety(l),psimx(l), &
       equilpsi(l),  sqrt_psinorm
   enddo
 
 
-  WRITE(6,9109) (l,rmcon(l),zmcon(l),rpconz(l),zpcon(l),l=1,lrzmax)
+  write(6,9109) (l,rmcon(l),zmcon(l),rpconz(l),zpcon(l),l=1,lrzmax)
 !
-  WRITE(6,9112)
+  write(6,9112)
 !     The last number in the following write is the ratio
 !     of curr/(<j.B>/<B>), where curr is the toroidal-area
 !     averaged parallel current plotted out from cql3d.
   do ll=1,lrzmax
     zr0=rpcon(ll)
-    WRITE(6,9113) ll,rgeom(ll),rovera(ll)*rhomax &
+    write(6,9113) ll,rgeom(ll),rovera(ll)*rhomax &
       ,zr0*onovrp(1,ll),psiavg(1,ll) &
       ,zr0**2*onovrp(2,ll),psiovr(ll)*zr0 &
       ,psiavg(2,ll),darea(ll),dvol(ll) &
@@ -150,10 +150,10 @@ subroutine tdoutput(kopt)
 !     (assumes lrz=1)
   if (cqlpmod == "enabled") then
     ilr=lrindx(1)
-    WRITE(6,9115)
+    write(6,9115)
     do ll=1,lrors ! FPE grid
       zbfiob=fpsi(ilr)/solrs(ll)/psis(ll)/bmidplne(ilr)
-      WRITE(6,9116) lsindx(ll),sz(ll),solrs(ll),solzs(ll), &
+      write(6,9116) lsindx(ll),sz(ll),solrs(ll),solzs(ll), &
         zbfiob,psis(ll),psisp(ll),psipols(ll)
     end do
   endif
@@ -194,7 +194,7 @@ subroutine tdoutput(kopt)
 !l    1.2.0 species numbers
 !.......................................................................
 
-  WRITE(6,8110)
+  write(6,8110)
 8110 format(//,'Species numbers, from ainspec.f:',/, &
     'kelecg = the index of the general species electrons ',/, &
     'kelecm = the background Maxwlln species electrons (0,if none)',/, &
@@ -205,20 +205,20 @@ subroutine tdoutput(kopt)
     'nionm = number of background Maxwellian species ions',/, &
     'kionm(1:nionm) = Maxwellian ion specie indices (otherwise 0)')
 
-  WRITE(6,8111) kelecg,kelecm,kionn,kelec,niong
+  write(6,8111) kelecg,kelecm,kionn,kelec,niong
   if (niong /= 0) then
-    WRITE(6,8112) (kiong(i),i=1,niong)
+    write(6,8112) (kiong(i),i=1,niong)
   else
-    WRITE(6,*) 'kiong(1) =  0'
+    write(6,*) 'kiong(1) =  0'
   endif
-  WRITE(6,8113) nionm
+  write(6,8113) nionm
   if (nionm /= 0) then
-    WRITE(6,8114) (kionm(i),i=1,nionm)
+    write(6,8114) (kionm(i),i=1,nionm)
   else
-    WRITE(6,*) 'kionm(1) =  0'
+    write(6,*) 'kionm(1) =  0'
   endif
 
-  WRITE(6,*)
+  write(6,*)
 8111 format(' kelecg =',i3,/,' kelecm =',i3,/,' kionn =',i3,/, &
        ' kelec =',i3,/,' niong =',i3)
 8112 format(' kiong(1:niong) =',10i3)
@@ -232,15 +232,15 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
   do igen=1,ngen
-    WRITE(6,*)
-    WRITE(6,8115) igen, n
+    write(6,*)
+    write(6,8115) igen, n
     do ll=1,lrz
       call tdnflxs(ll)
       call cfpgamma
-      WRITE(6,8116) lr_,(gama(igen,ispec),ispec=1,ntotal)
+      write(6,8116) lr_,(gama(igen,ispec),ispec=1,ntotal)
     enddo
   enddo
-  WRITE(6,*)
+  write(6,*)
 8115 format('Coulomb logrithm for general species number igen =',i2, &
        '   time step =', i4)
 8116 format(' lr_ =',i3, &
@@ -300,31 +300,31 @@ subroutine tdoutput(kopt)
       if (ipronn == "disabled".or.jk /= nnspec) then
         if(kspeci(2,jk) == 'general' .and. &
                     iprovphi /= 'disabled') then
-          WRITE(6,9126) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-          WRITE(6,9127) (il,ztr(il),reden(jk,il),temp(jk,il), &
+          write(6,9126) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9127) (il,ztr(il),reden(jk,il),temp(jk,il), &
              vth(jk,il),energy(jk,il),vphipl(il),il=1,lrzmax)
         else
-          WRITE(6,9120) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-          WRITE(6,9121) (il,ztr(il),reden(jk,il),temp(jk,il), &
+          write(6,9120) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9121) (il,ztr(il),reden(jk,il),temp(jk,il), &
              vth(jk,il), energy(jk,il), &
              rban_vth(il), dn_scale(il), dt_scale(il), il=1,lrzmax)
         endif
       elseif (nnspec == jk) then
         if(kspeci(2,jk) == 'general' .and. &
                     iprovphi /= 'disabled') then
-          WRITE(6,9128) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-          WRITE(6,9129) (il,ztr(il),reden(jk,il),temp(jk,il), &
+          write(6,9128) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9129) (il,ztr(il),reden(jk,il),temp(jk,il), &
              vth(jk,il),energy(jk,il),enn(il,1),vphipl(il), &
              il=1,lrzmax)
         else
-          WRITE(6,9122) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
-          WRITE(6,9123) (il,ztr(il),reden(jk,il),temp(jk,il), &
+          write(6,9122) jk,kspeci(1,jk),kspeci(2,jk),bnumb(jk),ztext
+          write(6,9123) (il,ztr(il),reden(jk,il),temp(jk,il), &
              vth(jk,il),energy(jk,il),enn(il,1),il=1,lrzmax)
         endif
       endif
     endif !(cqlpmod.ne."enabled")
     if (cqlpmod == "enabled")then
-      WRITE(6,9125) lrindx(1),(il,z(il,lrindx(1)),denpar(jk,il) &
+      write(6,9125) lrindx(1),(il,z(il,lrindx(1)),denpar(jk,il) &
         ,temppar(jk,il),vthpar(jk,il),enrgypa(jk,il),il=1,lsmax)
     endif
   end do ! k
@@ -356,12 +356,12 @@ subroutine tdoutput(kopt)
 
 
   if (cqlpmod /= "enabled") then
-    WRITE(6,9130) (il,tauee(il),zmax(il),zmax(il)/vth(1,il), &
+    write(6,9130) (il,tauee(il),zmax(il),zmax(il)/vth(1,il), &
          zmax(il)/vth(2,il),taueeh(il),starnue(il), &
       starnue(il)*eps(il)**1.5,zeff(il),il=1,lrzmax)
   else ! (cqlpmod.eq."enabled")
-    write(*,*)' eps=', eps(lrindx(1))
-    WRITE(6,9131) (il,tauee(il),z(il,lrindx(1)), &
+    if (lserial) write(*,*)' eps=', eps(lrindx(1))
+    write(6,9131) (il,tauee(il),z(il,lrindx(1)), &
       z(il,lrindx(1))/vthpar(1,il), &
       z(il,lrindx(1))/vthpar(2,il),taueeh(il),starnue(il), &
       starnue(il)*eps(lrindx(1))**1.5,zeff(il),il=1,lsmax)
@@ -381,7 +381,7 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
   if (cqlpmod /= "enabled") then
-    WRITE(6,9132) (il,tauii(il),rhol(il),rhol_pol(il), &
+    write(6,9132) (il,tauii(il),rhol(il),rhol_pol(il), &
        drr_gs(il),tau_neo(il),taubi(il),rhol_b(il),rhol_pol_b(il), &
        drr_gs_b(il),tau_neo_b(il),il=1,lrzmax)
   endif
@@ -405,32 +405,32 @@ subroutine tdoutput(kopt)
 
 
 !     y mesh for l_=1 and l_=lrors
-  WRITE(6,9140) (l,iy_(l),iyh_(l),itl_(l),itu_(l), &
+  write(6,9140) (l,iy_(l),iyh_(l),itl_(l),itu_(l), &
              y(itl_(l),l),y(itu_(l),l), l=1,lrors)
 
   if (ioutput(1) >= 1) then !-----YuP[2020] Useful diagnostic printout
-    WRITE(6,9141) ! y(i,1):
+    write(6,9141) ! y(i,1):
     do i=1,iy_(1),10
-      WRITE(6,9142) (y(ii,1),ii=i,min(i+9,iy_(1)))
-      WRITE(6,9143) (dyp5(ii,1),ii=i,min(i+8,iy_(1)-1))
+      write(6,9142) (y(ii,1),ii=i,min(i+9,iy_(1)))
+      write(6,9143) (dyp5(ii,1),ii=i,min(i+8,iy_(1)-1))
     end do
     if (lrors > 1) then
       do i=1,iy_(lrors),10
-        WRITE(6,9142) (y(ii,lrors),ii=i,min(i+9,iy_(lrors)))
-        WRITE(6,9143) (dyp5(ii,lrors),ii=i,min(i+8,iy_(lrors)-1))
+        write(6,9142) (y(ii,lrors),ii=i,min(i+9,iy_(lrors)))
+        write(6,9143) (dyp5(ii,lrors),ii=i,min(i+8,iy_(lrors)-1))
       end do
     endif
 
 !     x mesh
-    WRITE(6,9145) jx,vnorm
+    write(6,9145) jx,vnorm
     do j=1,jx,10
-      WRITE(6,9142) (x(jj),jj=j,min(j+9,jx))
-      WRITE(6,9143) (dxp5(jj),jj=j,min(j+8,jx-1))
+      write(6,9142) (x(jj),jj=j,min(j+9,jx))
+      write(6,9143) (dxp5(jj),jj=j,min(j+8,jx-1))
       !Note: dxp5(j)=x(j+1)-x(j)
     end do
 
     do j=1,jx ! YuP[2018-01-05] added - print in columns: x,dx,u/c
-      WRITE(*,'(a,i7,3e13.5)')'j,x,dx,u/c=',j,x(j),dxp5(j),uoc(j)
+      write(*,'(a,i7,3e13.5)')'j,x,dx,u/c=',j,x(j),dxp5(j),uoc(j)
     enddo
 
   endif !---------- ioutput(1).ge.1
@@ -451,7 +451,7 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
 200 continue
-  WRITE(6,9200) n,timet
+  write(6,9200) n,timet
 9200 format(///,15x,55("*"),/,15x,"*    PERIODIC OUTPUT:   n =",i5, &
     " , time =",1pe11.4,"    *" ,/,15x,55("*"),//)
 
@@ -460,15 +460,15 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
   do igen=1,ngen
-    WRITE(6,*)
-    WRITE(6,9201) igen
+    write(6,*)
+    write(6,9201) igen
     do ll=1,lrz
       call tdnflxs(ll)
       call cfpgamma
-      WRITE(6,9202) lr_,(gama(igen,ispec),ispec=1,ntotal)
+      write(6,9202) lr_,(gama(igen,ispec),ispec=1,ntotal)
     enddo
   enddo
-  WRITE(6,*)
+  write(6,*)
 9201 format('Coulomb logrithm for general species number igen =',i2)
 9202 format(' lr_ =',i3, &
           '  ln_lambda(igen,ispec=1,ntotal) =',10(1pe10.3))
@@ -480,29 +480,29 @@ subroutine tdoutput(kopt)
 !.......................................................................
   if (cqlpmod /= "enabled")then !YuP[2021-02-24]
     if (kelecg /= 0) then
-      WRITE (6,9210) kelecg,pltvs
-      WRITE(6,9211) (ztr(lrindx(l)),reden(kelecg,lrindx(l)), &
+      write(6,9210) kelecg,pltvs
+      write(6,9211) (ztr(lrindx(l)),reden(kelecg,lrindx(l)), &
         energy(kelecg,lrindx(l)),(powrf(lrindx(l),kk),kk=1,3), &
         sorpwt(lrindx(l)),sorpwti(lrindx(l)), &
         bdre(lrindx(l)),bdrep(lrindx(l)),vfluxz(lmdpln(l)),l=1,lrz)
-      WRITE(6,9212) sorpwtza,(powurf(kk),kk=0,3), &
+      write(6,9212) sorpwtza,(powurf(kk),kk=0,3), &
         powurfc(0),powurfl(0)
     endif
 
     if (niong /= 0) then
-      WRITE (6,9210) kiong(1),pltvs
-      WRITE(6,9211) (ztr(lrindx(l)),reden(kiong(1),lrindx(l)), &
+      write(6,9210) kiong(1),pltvs
+      write(6,9211) (ztr(lrindx(l)),reden(kiong(1),lrindx(l)), &
         energy(kiong(1),lrindx(l)),(powrf(lrindx(l),kk),kk=1,3), &
         sorpwt(lrindx(l)),sorpwti(lrindx(l)),bdre(lrindx(l)), &
         bdrep(lrindx(l)),vfluxz(lmdpln(l)),l=1,lrz)
-      WRITE(6,9212) sorpwtza,(powurf(kk),kk=0,3), &
+      write(6,9212) sorpwtza,(powurf(kk),kk=0,3), &
         powurfc(0),powurfl(0)
     endif
   endif !(cqlpmod.ne."enabled")then !YuP[2021-02-24]
 
   if (niong /= 0) then
     do kkk=1,mrfn
-      WRITE(*,*) 'mode = ',kkk, 'nharm(kkk) = ',nharm(kkk), &
+      write(*,*) 'mode = ',kkk, 'nharm(kkk) = ',nharm(kkk), &
               'powurf =',powurf(kkk)
     enddo
   endif
@@ -530,8 +530,8 @@ subroutine tdoutput(kopt)
         endif
       end do
 
-      WRITE(6,9270)
-      WRITE(6,9271) (ztr(lrindx(l)),xj(lrindx(l)), &
+      write(6,9270)
+      write(6,9271) (ztr(lrindx(l)),xj(lrindx(l)), &
         xp(lrindx(l)),xe(lrindx(l)),xc(lrindx(l)), &
         l=1,lrz)
     end do
@@ -548,8 +548,8 @@ subroutine tdoutput(kopt)
 !     parallel profile
   if (cqlpmod == "enabled") then
     ksp=1 !for 1st general species
-    WRITE(6,9213) ksp,lrindx(1)
-    WRITE(6,9214) (sz(l),denpar(ksp,lsindx(l)), &
+    write(6,9213) ksp,lrindx(1)
+    write(6,9214) (sz(l),denpar(ksp,lsindx(l)), &
       enrgypa(ksp,lsindx(l)),l=1,lrors)
     if (ls >= 3) then
       zdensto=0.0
@@ -560,7 +560,7 @@ subroutine tdoutput(kopt)
         zenrgto=zenrgto+enrgypa(ksp,lsindx(l))*dsz(l)
         zlsto=zlsto+dsz(l)
       end do
-      WRITE(6,9215) zdensto/zlsto,zenrgto/zlsto
+      write(6,9215) zdensto/zlsto,zenrgto/zlsto
     endif
   endif !(cqlpmod.eq."enabled")
 
@@ -590,12 +590,12 @@ subroutine tdoutput(kopt)
 !l    2.2.1 radial profile
 !.......................................................................
 
-  WRITE(6,9220) pltvs
-  WRITE(6,9221) (ztr(lrindx(l)),currtz(lrindx(l)), &
+  write(6,9220) pltvs
+  write(6,9221) (ztr(lrindx(l)),currtz(lrindx(l)), &
     currtpz(lrindx(l)),bscurm(lrindx(l),1,1),totcurz(lrindx(l)), &
     totcurzi(lrindx(l))-totcurzi(lrindx(l-1)), &
     totcurzi(lrindx(l)),l=1,lrz) !NOTE: bscurm(l,1,1) is for e_maxw only !
-  WRITE(6,9222) currtza,currtpza,bscurma,totcurza
+  write(6,9222) currtza,currtpza,bscurma,totcurza
 9220 format(//" Flux surf. avg. current densities [Amps/cm**2] " &
     "and integrated currents [Amps]:",/,1x, &
     78("="),/,7x,a8,6x,"fi",9x,"fi+e",7x,"bootstr_e",6x,"total", &
@@ -607,11 +607,11 @@ subroutine tdoutput(kopt)
 !l    2.2.2 radial profile of toroidal and poloidal cmpnts of current
 !.......................................................................
 
-  WRITE(6,9320) pltvs
-  WRITE(6,9321) (ztr(lrindx(l)), &
+  write(6,9320) pltvs
+  write(6,9321) (ztr(lrindx(l)), &
     curpol(lrindx(l)),ccurpol(lrindx(l)), &
     curtor(lrindx(l)),ccurtor(lrindx(l)),l=1,lrz)
-  WRITE(6,9322) ccurpol(lrzmax),ccurtor(lrzmax)
+  write(6,9322) ccurpol(lrzmax),ccurtor(lrzmax)
 9320 format(//" Poloidal and toroidal  current densities [Amps/cm**2] " &
     "and integrated currents [Amps]:",/,1x, &
     78("="),/,25x,a8,5x,"pol",3x,"intg. pol.",13x,"tor", &
@@ -626,8 +626,8 @@ subroutine tdoutput(kopt)
 
   if (cqlpmod /= "enabled") go to 222
 
-  WRITE(6,9223)
-  WRITE(6,9224) (sz(l),currmtz(l),currmtpz(l),currmtpz(l)/psis(l), &
+  write(6,9223)
+  write(6,9224) (sz(l),currmtz(l),currmtpz(l),currmtpz(l)/psis(l), &
     l=1,lrors) ! FPE grid
 9223 format(//" Flux surf. avg. current density [Amps/cm**2] ", &
     "(along magnetic field):"/,1x, &
@@ -696,40 +696,40 @@ subroutine tdoutput(kopt)
 !     zre12=ONETWO (H&H, 1976) formula, with collisionality and Zeff.
 !     rovsc*0.706/0.93=Connor asymptotic, as eps==>1.
 
-  WRITE(*,99)
+  write(*,99)
 99 format(//)
-  WRITE(*,*)'If efflag="toroidal", then code electric field is'
-  WRITE(*,*)'                      assumed to be purely toroidal,'
-  WRITE(*,*)'                      varying like elecfld*(Rmag/R).'
-  WRITE(*,*)'If efflag="parallel", then code electric field is'
-  WRITE(*,*)'                      assumed to be purely parallel,'
-  WRITE(*,*)'                      varying like elecfld*(Rmag/R).'
-  WRITE(*,99)
-  WRITE(*,*)'Explanation of following table, for each column:'
-  WRITE(*,*)'================================================'
-  WRITE(*,*)'epsilon=rho/R'
-  WRITE(*,*)'resist_phi=Resistivity, calc''d from distn'
-  WRITE(*,*)'                             fnctn results'
-  WRITE(*,*)'          =<E_phi/R>/<j_phi/R>, toroidal resistivity'
-  WRITE(*,*)'           Except, if efswtchn.eq."neo_hh" .and.'
-  WRITE(*,*)'           cqlpmod.ne."enabled" ==>'
-  WRITE(*,*)'           restp=(pol x-section-area avg of E)/currpar'
-  WRITE(*,*)'               and currpar is sum of Hinton-Hazeltine '
-  WRITE(*,*)'               neoclassical current + runaway current.'
-  WRITE(*,*)'           Units: statV-cm/statA = seconds'
-  WRITE(*,*)'restp/sptzr=resist_phi/sptzr (sptzr incls ONETWO Zeff)'
-  WRITE(*,*)'resist_neo=<E_parall*B>/<j_parall*B> (seconds)'
-  WRITE(*,*)'res_neo/sptzr=<E_parall*B>/<j_parall*B>/sptzr'
-  WRITE(*,*)'elecfld(lr_)=toroidal or parallel electric fld (V/cm)'
-  WRITE(*,*)'             at Rmag, depending on efflag.'
-  WRITE(*,*)'E/E-Driecer=elecfld/E_Driecer'
-  WRITE(*,*)'Connor=Connor formula, banana regime, over sptzr'
-  WRITE(*,*)'rovsc*0.706/0.93=Connor asymptotic, as eps==>1.'
-  WRITE(*,*)'Zeff'
-  WRITE(*,*)'ONETWO low collisionality limit (H&H, 1976)/sptzr'
-  WRITE(*,*)'Check tdoutput.f for references.'
+  write(*,*)'If efflag="toroidal", then code electric field is'
+  write(*,*)'                      assumed to be purely toroidal,'
+  write(*,*)'                      varying like elecfld*(Rmag/R).'
+  write(*,*)'If efflag="parallel", then code electric field is'
+  write(*,*)'                      assumed to be purely parallel,'
+  write(*,*)'                      varying like elecfld*(Rmag/R).'
+  write(*,99)
+  write(*,*)'Explanation of following table, for each column:'
+  write(*,*)'================================================'
+  write(*,*)'epsilon=rho/R'
+  write(*,*)'resist_phi=Resistivity, calc''d from distn'
+  write(*,*)'                             fnctn results'
+  write(*,*)'          =<E_phi/R>/<j_phi/R>, toroidal resistivity'
+  write(*,*)'           Except, if efswtchn.eq."neo_hh" .and.'
+  write(*,*)'           cqlpmod.ne."enabled" ==>'
+  write(*,*)'           restp=(pol x-section-area avg of E)/currpar'
+  write(*,*)'               and currpar is sum of Hinton-Hazeltine '
+  write(*,*)'               neoclassical current + runaway current.'
+  write(*,*)'           Units: statV-cm/statA = seconds'
+  write(*,*)'restp/sptzr=resist_phi/sptzr (sptzr incls ONETWO Zeff)'
+  write(*,*)'resist_neo=<E_parall*B>/<j_parall*B> (seconds)'
+  write(*,*)'res_neo/sptzr=<E_parall*B>/<j_parall*B>/sptzr'
+  write(*,*)'elecfld(lr_)=toroidal or parallel electric fld (V/cm)'
+  write(*,*)'             at Rmag, depending on efflag.'
+  write(*,*)'E/E-Driecer=elecfld/E_Driecer'
+  write(*,*)'Connor=Connor formula, banana regime, over sptzr'
+  write(*,*)'rovsc*0.706/0.93=Connor asymptotic, as eps==>1.'
+  write(*,*)'Zeff'
+  write(*,*)'ONETWO low collisionality limit (H&H, 1976)/sptzr'
+  write(*,*)'Check tdoutput.f for references.'
 
-  WRITE(6,9230)
+  write(6,9230)
 9230 format(//," Resistivity:",/,1x,12("="),/,"  l",3x, &
     "epsilon",2x,"resist_phi",1x,"resp/sptzr",1x,"resist_neo",1x, &
     "res_neo/sptzr", &
@@ -767,45 +767,45 @@ subroutine tdoutput(kopt)
     else
       res_BK_ratio=zero
     endif
-    WRITE(6,9231) l_,zeps,restp(nch(l_),lr_),rovs(lr_) &
+    write(6,9231) l_,zeps,restp(nch(l_),lr_),rovs(lr_) &
       ,restnp(nch(l_),lr_),rovsn(lr_),elecfld(lr_) &
       ,elecfld(lr_)/zelecr,rovsc(lr_) &
       ,rovsc_hi(lr_),res_BK_ratio,zre12
   end do
 9231 format(i3,1p9e11.3,1p1e13.5,1p1e11.3)
 
-  WRITE(*,*)'res_BK is Braams-Karney normalization resistivity[cgs]'
-  WRITE(*,*)'res_BK, restp=', res_BK, restp(nch(l_),1)
-  if(restp(nch(l_),1) /= 0.) WRITE(*,*) &
+  write(*,*)'res_BK is Braams-Karney normalization resistivity[cgs]'
+  write(*,*)'res_BK, restp=', res_BK, restp(nch(l_),1)
+  if(restp(nch(l_),1) /= 0.) write(*,*) &
     'Normalized conductivity: res_BK/restp==sigma_code/sigma_BK=', &
     res_BK/restp(nch(l_),1)
 
-  WRITE(*,*)'See [Braams-Karney Phys.Fluids B1 (7) (1989)] '
-  WRITE(*,*)'or Franz Thesis (Ch.3/p.61)'
-  WRITE(*,*)'The normalization of conductivity is done with'
-  WRITE(*,*) &
+  write(*,*)'See [Braams-Karney Phys.Fluids B1 (7) (1989)] '
+  write(*,*)'or Franz Thesis (Ch.3/p.61)'
+  write(*,*)'The normalization of conductivity is done with'
+  write(*,*) &
     ' sigma_BK= (T[kev]*ergtkev)^1.5/[sqrt(m_e)*4*pi*e^2 *ln(L)*Zeff]'
-  WRITE(*,*)'which is related to the sigma_spitzer as'
-  WRITE(*,*)' sigma_BK= sigma_spitzer/(16*sqrt(2)/3), '
-  WRITE(*,*)'[where (16*sqrt(2)/3) ~~ 7.54 ] '
-  WRITE(*,*)'except at large Zeff, where sigma_spitzer has'
-  WRITE(*,*)'dependence on Zeff as  '
-  WRITE(*,*)' sigma_spitzer~ 0.5064/[Zeff*(0.29+0.46/(1.08+Zeff))]'
-  WRITE(*,*)'while sigma_BK~ 1/Zeff'
+  write(*,*)'which is related to the sigma_spitzer as'
+  write(*,*)' sigma_BK= sigma_spitzer/(16*sqrt(2)/3), '
+  write(*,*)'[where (16*sqrt(2)/3) ~~ 7.54 ] '
+  write(*,*)'except at large Zeff, where sigma_spitzer has'
+  write(*,*)'dependence on Zeff as  '
+  write(*,*)' sigma_spitzer~ 0.5064/[Zeff*(0.29+0.46/(1.08+Zeff))]'
+  write(*,*)'while sigma_BK~ 1/Zeff'
 
 
   if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
     do ktot1=1,ntotal
       do ktot2=1,ntotal
-        WRITE(*,*)'k1,k2, ln(Lambda)==gama(k1,k2)=', &
+        write(*,*)'k1,k2, ln(Lambda)==gama(k1,k2)=', &
                    ktot1,ktot2,  gama(ktot1,ktot2)
       enddo
     enddo
   endif
-  WRITE(*,99)
-  WRITE(*,*)'For explanation of following table, see tdoutput.f'
-  WRITE(*,*)
-  WRITE(6,9238)
+  write(*,99)
+  write(*,*)'For explanation of following table, see tdoutput.f'
+  write(*,*)
+  write(6,9238)
 
   !YuP[2021-03-25] Replaced "g","(eta-1)/g" with
   ! "res/sp_neo1","res/sp_neo2"
@@ -836,24 +836,24 @@ subroutine tdoutput(kopt)
       rovsc_hi(lr_)=rovsc(lr_)*0.706/0.93 !Connor resistivity over Spitzer, hi eps
       !YuP[2021-03-25] Replaced "g","(eta-1)/g" with
       ! "res/sp_neo1","res/sp_neo2"
-      WRITE(6,9239) zeps,rovsn(lr_),rovsc(lr_) &
+      write(6,9239) zeps,rovsn(lr_),rovsc(lr_) &
         ,rovsc_hi(lr_),zeff(lr_),zre12, &
         xconn,zi33o95,zreshin(lr_),zreskim(lr_), &
         rovsn(lr_)/zressau1, rovsn(lr_)/zressau2
     end do !  il=1,lrz
-    WRITE(*,*)"Note: res_neo/sp == rovsn(lr_)= resistn/sptzr "
-    WRITE(*,*)"where resistn= <E_parall*B>/<j_parall*B> [FSA] "
-    WRITE(*,*)"res/sp_neo1== rovsn/zressau1= resistn/(sptzr*zressau1)"
-    WRITE(*,*)"res/sp_neo2== rovsn/zressau2= resistn/(sptzr*zressau2)"
-    WRITE(*,*)"zressau1=corr.factor(starnue=0) low-coll. neoclassical"
-    WRITE(*,*)"zressau2=corr.factor(starnue>0) with collisionality"
+    write(*,*)"Note: res_neo/sp == rovsn(lr_)= resistn/sptzr "
+    write(*,*)"where resistn= <E_parall*B>/<j_parall*B> [FSA] "
+    write(*,*)"res/sp_neo1== rovsn/zressau1= resistn/(sptzr*zressau1)"
+    write(*,*)"res/sp_neo2== rovsn/zressau2= resistn/(sptzr*zressau2)"
+    write(*,*)"zressau1=corr.factor(starnue=0) low-coll. neoclassical"
+    write(*,*)"zressau2=corr.factor(starnue>0) with collisionality"
   endif
 9239 format(0pf7.5,1p3e12.4,0pf6.2,1p7e12.4)
 
   call tdnflxs(il_old) ! restores l_
 
   if (cqlpmod == "enabled") then
-    WRITE(6,9232) (l,sz(l),rovsloc(l),sptzr(l), &
+    write(6,9232) (l,sz(l),rovsloc(l),sptzr(l), &
       tauee(lsindx(l)), starnue(lsindx(l)),  l=1,lrors)
     !Note: sz,rovsloc,sptzr are over FPE grid,
     !while tauee,starnue are over full grid.
@@ -861,26 +861,26 @@ subroutine tdoutput(kopt)
       "  l",5x,"s",6x,"res/spitz",3x,"spitzer", &
       5x,"tauee  ",3x,"starnue", &
       /,(i3,1p5e11.3))   !YuP[2021-03-25] added tauee and starnue
-    WRITE(*,'(a,2f12.4)') &
+    write(*,'(a,2f12.4)') &
       'min/max of res/spitz (rovsloc) along fld line:', &
        minval(rovsloc),maxval(rovsloc)
   endif
 
   if (n < nstop) go to 233
 
-  if (cqlpmod /= "enabled") WRITE(6,9233) lrindx(1)
+  if (cqlpmod /= "enabled") write(6,9233) lrindx(1)
 9233 format(/" res/spitz. per time step: for first flux surface:" &
     ," lr_= ",i3,":",/" ========================")
-  if (cqlpmod == "enabled") WRITE(6,9234)lrindx(1),lsindx(1)
+  if (cqlpmod == "enabled") write(6,9234)lrindx(1),lsindx(1)
 9234 format(/" res/spitz. per time step: at flux surface:" &
     ," lr_= ",i3," for first orbit position ls_=",i3,":", &
     /" ========================")
   illeff=lrindx(1)
   if (cqlpmod == "enabled") illeff=lsindx(1)
   do l=1,nch(1),8
-    WRITE(6,9235) (il,rovsp(il,illeff),il=l,min(l+7,nch(1)))
+    write(6,9235) (il,rovsp(il,illeff),il=l,min(l+7,nch(1)))
     !-YuP: added: evolution of resistivity for first flux surface [cgs]
-    WRITE(6,9235) (il,restp(il,1) ,il=l,min(l+7,nch(1)))
+    write(6,9235) (il,restp(il,1) ,il=l,min(l+7,nch(1)))
   end do
 9235 format(8(i5,":",1pe11.4))
 
@@ -888,7 +888,7 @@ subroutine tdoutput(kopt)
   if (efiter == "enabled") then
 !BH171230:  Using efldn(,,) storage, not elecfldn(,,) for this case.
 !BH171230:  This storage had been set up before, but not used.
-    if (cqlpmod /= "enabled") WRITE(6,9247) lrindx(1)
+    if (cqlpmod /= "enabled") write(6,9247) lrindx(1)
 9247 format(/" iteration elecn per time step: for 1st flux surface:" &
       ," lr_= ",i3,":",/" ========================")
     do niter=1,nefitera
@@ -905,7 +905,7 @@ subroutine tdoutput(kopt)
       do l=1,nch(1),8
          !YuP[21-08-2017] from ampf: elecn(1:lrz,0:nstop,nefitera).
          !Corrected:
-        WRITE(6,9235) (il,elecn(illeff,il,niter), &
+        write(6,9235) (il,elecn(illeff,il,niter), &
              il=l,min(l+7,nch(1)))
       end do
     end do
@@ -915,16 +915,16 @@ subroutine tdoutput(kopt)
   if (lrors == 1) go to 233
 
   ilprin=lrors/2+1
-  if (cqlpmod /= "enabled") WRITE(6,9236) ilprin,lrindx(ilprin)
+  if (cqlpmod /= "enabled") write(6,9236) ilprin,lrindx(ilprin)
 9236 format(/" res/spitz. per time step: for surface: ", &
     "lrindx(",i3,")=",i3," :",/" ========================")
-  if (cqlpmod == "enabled") WRITE(6,9237) ilprin,lsindx(ilprin)
+  if (cqlpmod == "enabled") write(6,9237) ilprin,lsindx(ilprin)
 9237 format(/" res/spitz. per time step: for orbit pos.: ", &
     "lsindx(",i3,")=",i3," :",/" ========================")
   illeff=lrindx(ilprin)
   if (cqlpmod == "enabled") illeff=lsindx(ilprin)
   do l=1,nch(ilprin),8
-    WRITE(6,9235) (il,rovsp(il,illeff),il=l,min(l+7,nch(ilprin)))
+    write(6,9235) (il,rovsp(il,illeff),il=l,min(l+7,nch(ilprin)))
   end do
 
 233 continue
@@ -937,14 +937,14 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
   if (lrors > 1) then
-    WRITE(6,9240)
+    write(6,9240)
     do l=1,lrors,8
-      WRITE(6,9235) (il,consnp(nch(il),il),il=l,min(l+7,lrors))
+      write(6,9235) (il,consnp(nch(il),il),il=l,min(l+7,lrors))
     end do
   else if (nch(1) >= nstop) then
-    WRITE(6,9241)
+    write(6,9241)
     do l=1,nch(1),8
-      WRITE(6,9235) (it,consnp(it,1),it=l,min(l+7,nch(1)))
+      write(6,9235) (it,consnp(it,1),it=l,min(l+7,nch(1)))
     end do
   endif
 9240 format(//," Conservation diagnostic: per flux surface (should " &
@@ -957,12 +957,12 @@ subroutine tdoutput(kopt)
 !     transport conservation diagnostic
 
   if (transp == "enabled" .and. cqlpmod /= "enabled") then
-    WRITE(6,9242)
+    write(6,9242)
     do l=1,lrors,8
-      WRITE(6,9235) (il,constp(nch(il),il),il=l,min(l+7,lrors))
+      write(6,9235) (il,constp(nch(il),il),il=l,min(l+7,lrors))
     end do
     call tdtrflx
-    WRITE(6,9243) flxout
+    write(6,9243) flxout
   endif
 9242 format(//," Transport conserv. diagnostic: per flux surface" &
     ,/,1x,9("="),/)
@@ -974,7 +974,7 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
   do k=1,ngen
-    WRITE(6,9250) k,(l,entr(k,-1,l),entr(k,2,l) &
+    write(6,9250) k,(l,entr(k,-1,l),entr(k,2,l) &
       ,entr(k,1,l),entr(k,3,l) &
       ,entr(k,5,l),entr(k,6,l),entr(k,7,l) &
       ,entr(k,8,l),entr(k,11,l),entr(k,10,l) &
@@ -1003,26 +1003,26 @@ subroutine tdoutput(kopt)
 !     at most 20 points printed
   ishift=ienmax/20
   if (ishift <= 0) ishift=1
-  if (nv <= 9) WRITE(6,9261) nv
-  if (nv > 9) WRITE(6,92612) nv
+  if (nv <= 9) write(6,9261) nv
+  if (nv > 9) write(6,92612) nv
   do ien=1,ienmax,ishift
-    WRITE(6,9262) ien,en_(ien),(eflux(ien,iview),iview=1,min(nv,9))
+    write(6,9262) ien,en_(ien),(eflux(ien,iview),iview=1,min(nv,9))
   end do
-  if ((ienmax/ishift)*ishift /= ienmax) WRITE(6,9262) &
+  if ((ienmax/ishift)*ishift /= ienmax) write(6,9262) &
     ienmax,en_(ienmax),(eflux(ienmax,iview),iview=1,min(nv,9))
-  WRITE(6,9264) (efluxt(iview),iview=1,min(nv,9))
+  write(6,9264) (efluxt(iview),iview=1,min(nv,9))
 
   if (nv > 9) then
-    WRITE(6,9263) nv
+    write(6,9263) nv
     do ien=1,ienmax,ishift
-      WRITE(6,9262) ien,en_(ien),(eflux(ien,iview), &
+      write(6,9262) ien,en_(ien),(eflux(ien,iview), &
         iview=10,min(nv,18))
     end do
-    if ((ienmax/ishift)*ishift /= ienmax) WRITE(6,9262) &
+    if ((ienmax/ishift)*ishift /= ienmax) write(6,9262) &
       ienmax,en_(ienmax),(eflux(ienmax,iview),iview=10,min(nv,18))
   endif
   if (nv >= 10) &
-      WRITE(6,9264) (efluxt(iview),iview=10,min(nv,18))
+      write(6,9264) (efluxt(iview),iview=10,min(nv,18))
 9261 format(//" SXR energy flux versus photon energy",/, &
     " ====================================",//, &
     "  i "," photon [keV]",i5," view chords energy", &

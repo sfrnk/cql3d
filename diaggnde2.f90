@@ -13,6 +13,7 @@ subroutine diaggnde2
   use solver_m
   use source_m
   use work_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, ilegen, j, k, kk, kstate
@@ -178,7 +179,7 @@ subroutine diaggnde2
 !..................................................................
 
     if (n == 0) then
-      print *,'diaggnde2: l_= ',l_,'  gn= ',gn
+      if (lserial) print *,'diaggnde2: l_= ',l_,'  gn= ',gn
       gni=1./gn
       hni=0.0
       if (l_ == lmdpln_) hni=1./hn

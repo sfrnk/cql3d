@@ -1,6 +1,7 @@
 
 
 subroutine uertst1 (ier, obsolete)
+  use mpi_m
   implicit none
   integer :: ier
   integer :: ier1, ier2
@@ -69,9 +70,9 @@ subroutine uertst1 (ier, obsolete)
 !
   if (ier1 == 4)  return
 !
-  write  (*, 26)  'imslmd', ier
-  write  (*, 26)  'imslmd', ier
-  write  (*, 26)  'imslmd', ier
+  if (lserial) write  (*, 26)  'imslmd', ier
+  if (lserial) write  (*, 26)  'imslmd', ier
+  if (lserial) write  (*, 26)  'imslmd', ier
 26 format (/ ' IMSL (uertst1) ERROR message from ', a, &
             ':  ier (error code) =', i5)
   return

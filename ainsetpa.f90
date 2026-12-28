@@ -40,26 +40,24 @@ subroutine ainsetpa
 !.......................................................................
 
   if (nlwritf == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'WARNING: nlwritf="enabled" is reset to "ncdfdist".'
-    WRITE(*,*)'         The text file distrfunc is not written any'
-    WRITE(*,*)'         more. Use the .nc file for a restart.'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'WARNING: nlwritf="enabled" is reset to "ncdfdist".'
+      write(*,*)'         The text file distrfunc is not written any'
+      write(*,*)'         more. Use the .nc file for a restart.'
+    endif
     nlwritf="ncdfdist"
   endif
   if (nlrestrt /= "disabled" .and. nlrestrt /= "ncdfdist" .and. &
       nlrestrt /= "ncregrid") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'STOP: nlrestrt must be "disabled", "ncdfdist" or'
-    WRITE(*,*)'      "ncregrid". "enabled", the restart from the'
-    WRITE(*,*)'      text file distrfunc, has been removed.'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'STOP: nlrestrt must be "disabled", "ncdfdist" or'
+      write(*,*)'      "ncregrid". "enabled", the restart from the'
+      write(*,*)'      text file distrfunc, has been removed.'
+    endif
     stop 'ainsetpa: check nlrestrt'
   endif
   if (nlrestrt /= "disabled" .and. cqlpmod == "enabled") then
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'STOP: no restart with cqlpmod="enabled".'
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'STOP: no restart with cqlpmod="enabled".'
     stop 'ainsetpa: nlrestrt is not available for cqlpmod'
   endif
 
@@ -99,10 +97,8 @@ subroutine ainsetpa
 !     shift lrindx if lrindx(0).ne.0
 !     (assume error in namelist:lrindx=... instead of lrindx(1)=...)
     if (lrindx(0) /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,'(/"  WARNING: lrindx has been shifted by one index"  &
+      if (lroot) write(*,'(/"  WARNING: lrindx has been shifted by one index"  &
       &      ," as lrindx(0).ne.0",/)')
-!MPIINSERT_ENDIF_RANK
 !dir$ novector
       do ll=lrz,1,-1
         lrindx(ll) = lrindx(ll-1)

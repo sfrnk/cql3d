@@ -64,12 +64,12 @@ subroutine baviorbt !for taunew.eq."enabled"
   nii=25 ! nii=1 gives bad profile of j_bs(lr) in bootcalc test
   if (nii*nstps > iyjx-1) then
     nstps=iyjx/nii
-    WRITE(*,*) 'WARNING: nstps in baviorbt reduced to',nstps
+    write(*,*) 'WARNING: nstps in baviorbt reduced to',nstps
   endif
 
   if (nii > iy) then
     nii=iy
-    WRITE(*,*) 'WARNING: nii in baviorbt reduced to iy',nii
+    write(*,*) 'WARNING: nii in baviorbt reduced to iy',nii
   endif
 
 !...................................................................
@@ -698,6 +698,7 @@ subroutine deltar
   use surf_m
   use equil_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, ii, ione, ir, isgn_deltarho, iyy, iz, j, k, l, ll, lll, lr, luf
   real(dp) :: apsi, area1, area2, area3, area4, areatot, dr_delta, drhodpsi, dt_delta, &
@@ -734,7 +735,7 @@ subroutine deltar
 
   if(cqlpmod == "enabled") STOP 'deltar is NA for CQLP' !YuP[2021-03]
 
-  write(*,*)'deltar: Beginning of deltarho orbit-shift calc'
+  if (lserial) write(*,*)'deltar: Beginning of deltarho orbit-shift calc'
   k=1  !ONLY setup for one species, ngen=1
 
 !......................................................................
@@ -1023,12 +1024,12 @@ subroutine deltar
                           +weightu*deltarhop(i,lll,lr)
         enddo
         if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
-          write(*,*)'deltar: deltarz(ir,iz,1:4),deltarz(ir,iz,10)', &
+          if (lserial) write(*,*)'deltar: deltarz(ir,iz,1:4),deltarz(ir,iz,10)', &
                             deltarz(ir,iz,1:4),deltarz(ir,iz,10)
         endif
 
       else
-        WRITE(*,*)"deltar:  Shouldn't happen!"
+        write(*,*)"deltar:  Shouldn't happen!"
         STOP
       endif
 

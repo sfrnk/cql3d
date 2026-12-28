@@ -8,6 +8,7 @@ subroutine vlfsetup
   use surf_m
   use equil_m
   use urf_m
+  use mpi_m
   implicit none
   integer :: i, istat, j, k, kk, krf, l, ncalc, nhabs, nharmx
   real(dp) :: arg, bvalmin, deps, vlfpol_inrange, wcemin, xkp
@@ -30,7 +31,7 @@ subroutine vlfsetup
   mrf=vlfmodes   !i.e., number of wave types
 
   if (mrf > nmodsa) then
-    write(*,*)'STOP:    vlfmodes.gt.nmodsa'
+    if (lserial) write(*,*)'STOP:    vlfmodes.gt.nmodsa'
   endif
 
   deps=1.e-10
@@ -51,7 +52,7 @@ subroutine vlfsetup
   enddo
 
   if (mrfn > nmodsa) then
-    write(*,*)'vlfsetup: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
+    if (lserial) write(*,*)'vlfsetup: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
     STOP 'Increase nmodsa.'
   endif
 
@@ -77,14 +78,14 @@ subroutine vlfsetup
     enddo
   enddo
 
-  write(*,*)
-  write(*,*)'vlfsetup: mrf = ',mrf
-  write(*,*)'vlfsetup: mrfn = ',mrfn
-  write(*,*)'vlfsetup: irfn = ',irfn
-  write(*,*)'vlfsetup: krfn = ',krfn
-  write(*,*)'vlfsetup: nharm1 = ',nharm1
-  write(*,*)'vlfsetup: nharms = ',nharms
-  write(*,*)'vlfsetup: nharm = ',nharm
+  if (lserial) write(*,*)
+  if (lserial) write(*,*)'vlfsetup: mrf = ',mrf
+  if (lserial) write(*,*)'vlfsetup: mrfn = ',mrfn
+  if (lserial) write(*,*)'vlfsetup: irfn = ',irfn
+  if (lserial) write(*,*)'vlfsetup: krfn = ',krfn
+  if (lserial) write(*,*)'vlfsetup: nharm1 = ',nharm1
+  if (lserial) write(*,*)'vlfsetup: nharms = ',nharms
+  if (lserial) write(*,*)'vlfsetup: nharm = ',nharm
 
 
 !     Duplicate ray data in sets nharms(krf) long using the first ray data
@@ -107,7 +108,7 @@ subroutine vlfsetup
     vlfdnorm(k)=vlfdnorm(krfn(k))
   enddo
 
-  write(*,*)'vlfsetup: vlfdnorm(k),k=1,mrfn ', &
+  if (lserial) write(*,*)'vlfsetup: vlfdnorm(k),k=1,mrfn ', &
                       (vlfdnorm(k),k=1,mrfn)
 
   vlfpol_inrange=0.d0
@@ -127,10 +128,10 @@ subroutine vlfsetup
   enddo
   if(vlfpol_inrange == 0.d0)then
     ! the above condition was not met for any vlfpol(k)
-    WRITE(*,*)'vlfsetup: vlfpol is outside of pol.angle range.'
-    WRITE(*,*)'vlfsetup: pol(1,lrz)=',pol(1,lrz), &
+    write(*,*)'vlfsetup: vlfpol is outside of pol.angle range.'
+    write(*,*)'vlfsetup: pol(1,lrz)=',pol(1,lrz), &
                       '  pol(lz,lrz)=',pol(lz,lrz)
-    WRITE(*,*)'vlfsetup: vlfpol(k)=',vlfpol ! print for all k
+    write(*,*)'vlfsetup: vlfpol(k)=',vlfpol ! print for all k
     stop
   endif
 
@@ -167,7 +168,7 @@ subroutine vlfsetup
   do k=1,mrfn
     nharmx=MAX(nharmx,abs(nharm(k)))
   enddo
-  write(*,*)'vlfsetup:  Before allocate'
+  if (lserial) write(*,*)'vlfsetup:  Before allocate'
   allocate(besl(nharmx+2),STAT=istat) !-YuP->added
   call bcast(besl,0.0,SIZE(besl))     !-YuP->added
   allocate(jbm1(nbssltbl,mrfn),STAT=istat) !-YuP-> modified to real
@@ -176,7 +177,7 @@ subroutine vlfsetup
   call bcast(jb0,0.0,SIZE(jbm1))           !-YuP-> modified to real
   allocate(jbp1(nbssltbl,mrfn),STAT=istat) !-YuP-> modified to real
   call bcast(jbp1,0.0,SIZE(jbm1))          !-YuP-> modified to real
-  write(*,*)'vlfsetup:  After allocate'
+  if (lserial) write(*,*)'vlfsetup:  After allocate'
 !..................................................................
 !     Loop over excitation modes
 !..................................................................
@@ -206,7 +207,7 @@ subroutine vlfsetup
 !..................................................................
 
     argmax=xkp*vnorm/wcemin*1.4
-    write(*,'(a,3i6,2e12.3)')'vlfsetup: n,lr_,krf,bvalmin,argmax=', &
+    if (lserial) write(*,'(a,3i6,2e12.3)')'vlfsetup: n,lr_,krf,bvalmin,argmax=', &
       n,lr_,k,bvalmin,argmax
     bsslstp(k)=argmax/(nbssltbl-1)
     arg=0.

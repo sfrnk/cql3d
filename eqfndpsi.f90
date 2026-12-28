@@ -91,8 +91,6 @@ subroutine eqfndpsi(psides,areades,volum)
   ! or simply avoid the region close to magnetic axis in cqlinput setup.
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
 
 
   if (rovera(lr_) >= 0.) then
@@ -109,17 +107,17 @@ subroutine eqfndpsi(psides,areades,volum)
 11  continue
     jval=j
 
-!MPIINSERT_IF_RANK_EQ_0
-    if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      WRITE(*,*)
-      WRITE(*,*)'eqfndpsi: lr_,rhodes,jval,eqrho(jval-1),eqrho(jval)', &
-                           lr_,rhodes,jval,eqrho(jval-1),eqrho(jval)
-      WRITE(*,*)'eqfndpsi: eqrpcon(jval-1),eqrpcon(jval)', &
-                           eqrpcon(jval-1),eqrpcon(jval)
-      WRITE(*,*)'eqfndpsi: eqrmcon(jval-1),eqrmcon(jval)', &
-                           eqrmcon(jval-1),eqrmcon(jval)
+    if (lroot) then
+      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
+        write(*,*)
+        write(*,*)'eqfndpsi: lr_,rhodes,jval,eqrho(jval-1),eqrho(jval)', &
+                             lr_,rhodes,jval,eqrho(jval-1),eqrho(jval)
+        write(*,*)'eqfndpsi: eqrpcon(jval-1),eqrpcon(jval)', &
+                             eqrpcon(jval-1),eqrpcon(jval)
+        write(*,*)'eqfndpsi: eqrmcon(jval-1),eqrmcon(jval)', &
+                             eqrmcon(jval-1),eqrmcon(jval)
+      endif
     endif
-!MPIINSERT_ENDIF_RANK
 
 !..................................................................
 !     Begin iteration loop
@@ -190,13 +188,13 @@ subroutine eqfndpsi(psides,areades,volum)
       bpsi(l1,lr_)=bpsi_(l1)
       thtpol(l1,lr_)=thtpol_(l1)
       eqdell(l1,lr_)=eqdell_(l1)
-!MPIINSERT_IF_RANK_EQ_0
-      if(eqbpol_(l1) == 0. )then
-        WRITE(*,'(a,i5,2e17.10)') &
-          'eqfndpsi: l1,eqdell_(l1),eqbpol_(l1) ', &
-                   l1,eqdell_(l1),eqbpol_(l1)
+      if (lroot) then
+        if(eqbpol_(l1) == 0. )then
+          write(*,'(a,i5,2e17.10)') &
+            'eqfndpsi: l1,eqdell_(l1),eqbpol_(l1) ', &
+                     l1,eqdell_(l1),eqbpol_(l1)
+        endif
       endif
-!MPIINSERT_ENDIF_RANK
     end do
     ! The r.h.s. (*_) are values from eqorbit:
     eqdells(lr_)=eqdells_ ! =dl along field line (pol.plane)
@@ -296,14 +294,14 @@ subroutine eqfndpsi(psides,areades,volum)
     err=abs(rhonew-rhodes)/rhodes ! rhodes is the target.
     iter=iter+1 ! count iterations; usually 2-4 is sufficient
 
-!MPIINSERT_IF_RANK_EQ_0
-    if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      WRITE(*,'(a,i4,3f14.7)')'iter,rho1,rhonew,rho2=', &
-                               iter,rho1,rhonew,rho2
-      WRITE(*,'(a,i4,3f14.7)')'iter,rp1, rnew,  rp2= ', &
-                               iter,rp1, rnew,  rp2
+    if (lroot) then
+      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
+        write(*,'(a,i4,3f14.7)')'iter,rho1,rhonew,rho2=', &
+                                 iter,rho1,rhonew,rho2
+        write(*,'(a,i4,3f14.7)')'iter,rp1, rnew,  rp2= ', &
+                                 iter,rp1, rnew,  rp2
+      endif
     endif
-!MPIINSERT_ENDIF_RANK
 
     if (err > 1.e-5 .and. iter < 35) then !max number of iter: was 25
       if (rhonew > rhodes) then
@@ -320,11 +318,9 @@ subroutine eqfndpsi(psides,areades,volum)
 
     if (err > 1.e-2) then
 
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,'(a,i4,e12.3,i4,e12.3)') &
+      if (lroot) write(*,'(a,i4,e12.3,i4,e12.3)') &
         'eqfndpsi/WARNING: POOR CONVERG. lr,rhonew,iter,err=', &
                                         lr_,rhonew,iter,err
-!MPIINSERT_ENDIF_RANK
 
       !Sometimes the convergence is poor near magn.axis,
       !presumably because PSI(rho) is nearly flat.
@@ -487,12 +483,12 @@ subroutine eqfndpsi(psides,areades,volum)
 
   trapfrac(lr_)=1.-0.75*h2fsa*xi0
 
-!MPIINSERT_IF_RANK_EQ_0
-  if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-    WRITE(*,*)'eqfndpsi/END: lr_,iter,rhonew,rhodes,solr_(1)=', &
-      lr_,iter,rhonew,rhodes, solr_(1)
+  if (lroot) then
+    if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
+      write(*,*)'eqfndpsi/END: lr_,iter,rhonew,rhodes,solr_(1)=', &
+        lr_,iter,rhonew,rhodes, solr_(1)
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
   return
 end

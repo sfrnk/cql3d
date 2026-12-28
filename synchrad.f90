@@ -9,6 +9,7 @@ subroutine synchrad !called for each lr_ (indxlr_)
   use equil_m
   use fpcoef_m
   use urf_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, j
@@ -92,13 +93,13 @@ subroutine synchrad !called for each lr_ (indxlr_)
   if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
     if(syncrad == "gyro")then !YuP[2023-06-28] added if()
      !Shorter printout:
-      write(*,'(a,i3,1p2e12.5)')' synchrad:  l_,  synca,  syncd=', &
+      if (lserial) write(*,'(a,i3,1p2e12.5)')' synchrad:  l_,  synca,  syncd=', &
         indxlr_, synca(iyh,jx), syncd(iyh,jx)
     endif
     if (syncrad == "geom" .or. syncrad == "gyrogeom") then
      !syncrad.eq."gyrogeom" is N/A to a mirror machine (getting NaNs)
-      write(*,*) 'synchrad: synca_geom: ',synca_geom
-      write(*,*) 'synchrad: syncd_geom: ',syncd_geom
+      if (lserial) write(*,*) 'synchrad: synca_geom: ',synca_geom
+      if (lserial) write(*,*) 'synchrad: syncd_geom: ',syncd_geom
     endif
   endif
 

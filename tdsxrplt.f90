@@ -32,7 +32,7 @@ subroutine tdsxrplt(en,eflux,nen,nenaa, &
   character(1024) :: t_
   character(8) :: softxry,npa_diag ! Both are input args here
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   ep100=1.d100
@@ -50,7 +50,7 @@ subroutine tdsxrplt(en,eflux,nen,nenaa, &
   ! to -ep100. This can happen when all sightlines missed plasma.
   !YuP[2018-02-08] Added:
   if(fmax < 0.d0)then
-    WRITE(*,*)'tdsxrplt: All sightlines missed plasma. Skip plots.'
+    write(*,*)'tdsxrplt: All sightlines missed plasma. Skip plots.'
     return
   endif
 
@@ -167,7 +167,7 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
 !     poloidal plane, and overplots the SXR view cords.
 !..................................................................
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   pltsxrvw="enabled"
@@ -224,10 +224,10 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
 !     Full flux surface contours are plotted:
       ioutput(1)=0 !not accessible from comm.h in this subr.
       if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
-        write(*,*)
-        write(*,*)'tdsxrplt: l,lorbit(l)=',l,lorbit(l)
+        if (lserial) write(*,*)
+        if (lserial) write(*,*)'tdsxrplt: l,lorbit(l)=',l,lorbit(l)
         do j=1,lorbit(l)
-          write(*,*)'j,solr(j,l),solz(j,l)=', &
+          if (lserial) write(*,*)'j,solr(j,l),solz(j,l)=', &
                      j,solr(j,l),solz(j,l)
         enddo
       endif

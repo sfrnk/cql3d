@@ -28,12 +28,12 @@ subroutine rdc_bplt(krf)
   if (noplots == "enabled1") return
   if (pltvlhb /= "enabled") return
   call own_swap(3)
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   call bcast(temp1(0,0),zero,iyjx2)  !temp1(0:iyp1,0:jxp1)
 
-  write(*,*)'rdc_bplt(krf): mrfn =',mrfn,' krf=',krf
+  if (lserial) write(*,*)'rdc_bplt(krf): mrfn =',mrfn,' krf=',krf
 
 ! $$   do 560 k=1,mrfn
   do j=1,jx

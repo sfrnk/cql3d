@@ -11,6 +11,7 @@ subroutine wpcheck
   use solver_m
   use source_m
   use trans_m
+  use mpi_m
   implicit none
   integer :: i, i2, ii, iief, iieff, iieffc, iieffd, iieffe, iieffm, il1, il12, il2, &
     ila, ilb, im1t1m2, im2t1p1, imend, imshft1, imshft2, imstrt, int, ip1t1m2, &
@@ -621,7 +622,7 @@ subroutine wpcheck
 
 !     check solution for each species
     zerror=2.*abs(sumleft-sumrigt)/(sumleft+sumrigt)
-    write(6,'(/," error(accuracy) in parallel transport equation =",&
+    if (lserial) write(6,'(/," error(accuracy) in parallel transport equation =",&
     &    1pe11.3," time-step n =",i4,"  dn1/2= ",e11.3,"  dn1= ",      &
     &    e11.3)') zerror,n,sumleft,sumlftn
     if (iactst == "abort") stop 'wpcheck'

@@ -46,7 +46,7 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
 !..................................................................
 
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return
@@ -94,7 +94,7 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
     zbot=.01+(.9-delz)/2.
     ztop=.99-(.9-delz)/2.
   endif
-  write(*,*)'frplteq: rbot,rtop,zbot,ztop',rbot,rtop,zbot,ztop
+  if (lserial) write(*,*)'frplteq: rbot,rtop,zbot,ztop',rbot,rtop,zbot,ztop
   CALL PGPAGE
   CALL PGSVP(rbot,rtop,zbot,ztop)
   RBOT=rmincon
@@ -192,9 +192,9 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
 !..................................................................
 
   iskip=1+ipts/nfrplt
-  write(*,*)'frplteq: ipts,nfrplt,iskip',ipts,nfrplt,iskip
+  if (lserial) write(*,*)'frplteq: ipts,nfrplt,iskip',ipts,nfrplt,iskip
   if (iskip == 0) then
-    write(*,*) 'frplteq: iskip=0, beam missing plasma? '
+    if (lserial) write(*,*) 'frplteq: iskip=0, beam missing plasma? '
   else
     do i=1,ipts,iskip
       RPG1=RPTS(I)
@@ -290,7 +290,7 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
 
   iskip=1+ipts/nfrplt
   if (iskip == 0) then
-    write(*,*) 'frplteq: iskip=0, beam missing plasma? '
+    if (lserial) write(*,*) 'frplteq: iskip=0, beam missing plasma? '
   else
     do i=1,ipts,iskip
       RPG1=XPTS(I)
@@ -310,7 +310,7 @@ subroutine frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
     if(k <= 9)then !YuP[2021-07-13] Added species number into filename
       write(tt_,'(a,i1)')  '_species',k
     else
-      write(*,*)'Writing Freya birth points: max 9 species'
+      if (lserial) write(*,*)'Writing Freya birth points: max 9 species'
     endif
     open(unit=19,file='freya_points'//trim(tt_)//'.txt', &
          status="replace")

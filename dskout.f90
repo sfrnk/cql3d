@@ -26,7 +26,7 @@ subroutine dskout(ll)
 
   character(80) :: line
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
   if (lrzmax <= 1) then
     if((idskf == "disabled".and.idskrf == "disabled") &
@@ -227,8 +227,6 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 
   open(unit=iunit,file=filenm,status='old',iostat=kode)
   if (kode /= 0) then
-!CMPIINSERT_IF_RANK_EQ_0
-!CMPIINSERT_ENDIF_RANK
     ipresent=0
     goto 200 !-> return/exit
   else
@@ -254,11 +252,11 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 
     read(iunit,11,iostat=kode) idum,cdum,idum,cdum,dum1
     if (kode /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'subr.read_data_files:',TRIM(filenm)
-      WRITE(*,*)'subr.read_data_files: Corrupted 1st line'
-      WRITE(*,*)'time[sec]==dum1=',dum1
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)'subr.read_data_files:',TRIM(filenm)
+        write(*,*)'subr.read_data_files: Corrupted 1st line'
+        write(*,*)'time[sec]==dum1=',dum1
+      endif
       STOP 'In read_data_files: cannot read 1st line'
     endif
     t_data=dum1 !OUTPUT: to be used to fill bctime() array
@@ -312,9 +310,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
           ti_data,te_data, &
           (denzz_data(idum),idum=0,nstates)
       if (kode /= 0) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'subr.read_data_files: cannot read line=',irow+2
-!MPIINSERT_ENDIF_RANK
+        if (lroot) write(*,*)'subr.read_data_files: cannot read line=',irow+2
         STOP 'In read_data_files: cannot read line'
       endif
 
@@ -344,7 +340,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
       sum_ni_Zi= sum_ni_Zi +sum_nimp_zstate !total number of free electrons
       err1= abs(dene_data-sum_ni_Zi)/dene_data !Supposed to be ~0
       if(err1 > 1.d-2)then
-        write(*,'(a,2e16.9)') &
+        if (lserial) write(*,'(a,2e16.9)') &
           '  dene_data,sum_ni_Zi=',dene_data,sum_ni_Zi
       endif
       !RESULTS: At t_data>0, dene_data = sum_ni_Zi up to 7 digit,
@@ -477,17 +473,17 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
         !Maybe need to use bsign here?
       endif !elecfld_data.eq.'jspitzer'
 
-!MPIINSERT_IF_RANK_EQ_0
-   !Check the difference in two methods for E, print out if too large
-      e_data_abs= abs(e_data)
-      e_sptzr_abs=abs(e_sptzr)
-      if( e_data_abs > 1d-2 )then !Only check when E > 0.01 V/m
-        if(abs(e_data_abs-e_sptzr_abs)>0.2*(e_data_abs+e_sptzr_abs))then
-          write(*,'(a,i5,1p4e11.3)')'  ix,t_data, r_data,e_data,e_sptzr', &
-                     irow-1, t_data, r_data, e_data, e_sptzr ![sec; m; V/m]
+      if (lroot) then
+     !Check the difference in two methods for E, print out if too large
+        e_data_abs= abs(e_data)
+        e_sptzr_abs=abs(e_sptzr)
+        if( e_data_abs > 1d-2 )then !Only check when E > 0.01 V/m
+          if(abs(e_data_abs-e_sptzr_abs)>0.2*(e_data_abs+e_sptzr_abs))then
+            if (lserial) write(*,'(a,i5,1p4e11.3)')'  ix,t_data, r_data,e_data,e_sptzr', &
+                       irow-1, t_data, r_data, e_data, e_sptzr ![sec; m; V/m]
+          endif
         endif
       endif
-!MPIINSERT_ENDIF_RANK
 
          !Impurity - densities of each ionization state
       do kstate=0,nstates
@@ -510,9 +506,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
     !Redefine njene now, to keep data within rho<1 only:
     njene=irow_lcfs !VERY IMPORTANT
     !(Typical example: njene_data=144, irow_lcfs=120)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'Based on psi_data, njene is reset to njene=',njene
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'Based on psi_data, njene is reset to njene=',njene
 
     !YuP[2024-07-25] Added radcoord="polflx"
     !and "sqpolflx" (through psi_data)

@@ -76,35 +76,35 @@ subroutine ain_transcribe(filename)
   character(long_enough) :: line1          !Automatic array
   logical :: logic1
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
-  WRITE(*,*)
-  WRITE(*,*)  'ain_transcribe write of nl to stdout:'
-  WRITE(*,*)  '[set nmlstout="disabled" to turn it off]'
-  WRITE(*,*)
+  write(*,*)
+  write(*,*)  'ain_transcribe write of nl to stdout:'
+  write(*,*)  '[set nmlstout="disabled" to turn it off]'
+  write(*,*)
 
   max_length=0
-  WRITE(*,*)'ain_transcribe: filename =',filename
+  write(*,*)'ain_transcribe: filename =',filename
   inquire(file=filename,iostat=kiostat,opened=logic1,number=inumber)
-  WRITE(*,*)'ain_transcribe: inquire on ',filename, &
+  write(*,*)'ain_transcribe: inquire on ',filename, &
      ' opened=',logic1,'iostat=',kiostat,'unit=',inumber
   open(unit=20,file=filename,delim='apostrophe',status="old", &
        iostat=kiostat)
-  if (kiostat /= 0) WRITE(*,*)'ain_transcribe: kiostat=',kiostat
+  if (kiostat /= 0) write(*,*)'ain_transcribe: kiostat=',kiostat
   if (kiostat /= 0) STOP 'ain_transcribe: prblm with filename'
 3 read(unit=20,fmt='(a)',end=4) line1
   len_line1=len_trim(line1)
   if (len_line1 > max_length) max_length=len_line1
-  WRITE(*,*) trim(line1)
+  write(*,*) trim(line1)
   if (len_line1 >= (long_enough-1)) then
-    WRITE(*,*)'ain_transcribe,long_enough',len_line1,long_enough
+    write(*,*)'ain_transcribe,long_enough',len_line1,long_enough
     STOP 'Adjust long_enough'
   endif
   go to 3
 4 continue
-  WRITE(*,*)'ain_transcribe:  max line length =',max_length
+  write(*,*)'ain_transcribe:  max line length =',max_length
   close(20)
-  WRITE(*,*)
+  write(*,*)
 
   return
 end

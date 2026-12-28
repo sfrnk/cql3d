@@ -18,20 +18,20 @@ subroutine urfinitl
 !     and checking of input.
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-  ! make plots on mpirank.eq.0 only
-  if (noplots /= "enabled1") then
-    write(t_,1000)
+  if (lroot) then
+    ! make plots on mpirank.eq.0 only
+    if (noplots /= "enabled1") then
+      write(t_,1000)
 1000 format("Urf (lower hybrid, fast wave, ech, ebw...) parameters:")
-    CALL PGMTXT('T',-R47,R40,R40,t_)
+      CALL PGMTXT('T',-R47,R40,R40,t_)
 
 1001 format("====>NRAYn =",i5,"     ====>NRAYELTs = ",i5)
 
-    write(t_,1002) nmodsa
+      write(t_,1002) nmodsa
 1002 format("====>NMODSA = ", i3)
-    CALL PGMTXT('T',-R49,R40,R40,t_)
+      CALL PGMTXT('T',-R49,R40,R40,t_)
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
 !..................................................................
 !     Return if urfmod.eq."disabled"
@@ -81,7 +81,7 @@ subroutine urfinitl
   enddo
   if ( (lh == "enabled" .or. fw == "enabled" .or. &
        ech == "enabled") .and. irftype == 1) then
-    WRITE(*,*)"STOP: Can't set both lh/fw/ech and rftype()"
+    write(*,*)"STOP: Can't set both lh/fw/ech and rftype()"
     STOP
   endif
 
@@ -91,7 +91,7 @@ subroutine urfinitl
 !.......................................................................
 
   if (irftype == 1 .and. rfread /= "netcdf") then
-    WRITE(*,*)"urfinitl STOP: Incompatible rftype and rfread"
+    write(*,*)"urfinitl STOP: Incompatible rftype and rfread"
     STOP
   endif
 
@@ -159,7 +159,7 @@ subroutine urfinitl
   enddo
 
   if (mrfn > nmodsa) then
-    WRITE(*,*)'urfinitl: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
+    write(*,*)'urfinitl: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
     STOP 'Increase nmodsa.'
   endif
 
@@ -197,7 +197,7 @@ subroutine urfinitl
 !     Here we use achar(48+1)="1", etc., to name input files
       do i=1,mrf-1
         if (mrf > 10) then
-          WRITE(*,*)'urfinitl:  Expand calc of file name'
+          write(*,*)'urfinitl:  Expand calc of file name'
           STOP
         endif
         write(t_,111) mnemonic(1:length_char(mnemonic)),i
@@ -205,7 +205,7 @@ subroutine urfinitl
         rffile(i)=t_
 
         if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          write(*,*)'urfinitl: i,rffile(i) =',i,rffile(i)
+          if (lserial) write(*,*)'urfinitl: i,rffile(i) =',i,rffile(i)
         endif
       enddo
     endif

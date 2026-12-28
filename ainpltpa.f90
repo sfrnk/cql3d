@@ -30,7 +30,7 @@ subroutine ainpltpa
 !     This routine plots out the parameters set in the main module
 !..................................................................
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (noplots == "enabled1") return

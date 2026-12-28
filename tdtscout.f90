@@ -23,7 +23,7 @@ subroutine tdtscout
 
   real(dp) :: powtsc(nrada),currtsc(nrada)
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 
   if (eqsource /= "tsc") return
 

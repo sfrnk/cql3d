@@ -93,7 +93,6 @@ subroutine ampfalloc
   use surf_m
   use ampf_m
   use dist_m
-  use mpi_m
   implicit none
   integer :: istat
 
@@ -222,7 +221,7 @@ subroutine ampfinit
 ! and it is done properly: elecfldn(ll,n+1,niter)=elecfld(ll)/300.d0
 ! for all niter=0,nampfmax.
 
-  write(*,*)'-------------- done with ampfinit ------------'
+  if (lserial) write(*,*)'-------------- done with ampfinit ------------'
 
   return
 end subroutine ampfinit
@@ -239,7 +238,6 @@ subroutine ampfefldb(nn,timett)
   use mesh_m
   use surf_m
   use ampf_m
-  use mpi_m
   use work_m
   use param_m, only: dp
   implicit none
@@ -310,7 +308,7 @@ subroutine ampfefldb(nn,timett)
           endif
         endif
       else !Not set (i.e., set to 0.) for any other iproelec.ne."prbola-t"
-        WRITE(*,*)'ampfefldb: nn,elecfldn(lrz+1,nn,0)=',nn, &
+        write(*,*)'ampfefldb: nn,elecfldn(lrz+1,nn,0)=',nn, &
           elecfldn(lrz+1,nn,0)
       endif ! iproelec.eq."prbola-t"
     endif  !On efswtch
@@ -348,7 +346,6 @@ end subroutine ampfefldb
 subroutine ampfdiff(iflag)
   use mesh_m
   use surf_m
-  use mpi_m
   implicit none
   integer :: iflag
 
@@ -559,7 +556,7 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
      !The values of reden(), reden_n[based on f_], reden_h[based on f_h]
      !are same or very close.
       if(reden(kelec,lll) <= zero)then
-        WRITE(*,*)'ampfsoln/WARN: reden<0', ampf_reden_h(lll), &
+        write(*,*)'ampfsoln/WARN: reden<0', ampf_reden_h(lll), &
           ampf_reden_g(lll)*delecfld0n(lll,nn,it-1)
           ! the last one may be large negative ==> reden becomes negative
           ! if ampf_reden_g()*delecfld0n() is included
@@ -669,7 +666,7 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
   !evaluated at bin centers ll=1:lrz.
 
   if (info /= 0) then
-    PRINT *,' warning after dgesv in ampfsoln: mpirank,info= ', &
+    print *,' warning after dgesv in ampfsoln: mpirank,info= ', &
        mpirank,info
     stop 'ampfsoln: info.ne.0'
   endif

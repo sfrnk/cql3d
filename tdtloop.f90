@@ -26,13 +26,13 @@ subroutine tdtloop
   call tdtscout
   call tdeqdsk
 
-!MPIINSERT_IF_RANK_EQ_0
-  ! make plots on mpirank.eq.0 only
-  if (noplots /= "enabled1") then
-    call pgclos  ! PGCLOS
-    PRINT *,'PGPLOT CLOSED at time step n=',n
+  if (lroot) then
+    ! make plots on mpirank.eq.0 only
+    if (noplots /= "enabled1") then
+      call pgclos  ! PGCLOS
+      print *,'PGPLOT CLOSED at time step n=',n
+    endif
   endif
-!MPIINSERT_ENDIF_RANK
 
 !..................................................................
 !     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
@@ -42,20 +42,20 @@ subroutine tdtloop
     i=9999               !Dummy value
     write(cptline,100) i,ichkpnt
 100 format("chkpnt -p ",i5," -f ",a8)
-    print *,cptline
+    if (lserial) print *,cptline
   endif
 
 !.......................................................................
 !     cputime, STOP
 !.......................................................................
 
-!MPIINSERT_BARRIER
+  call mpi_sync
 
   call cpu_time(cputime)
-!MPIINSERT_IF_RANK_EQ_0
-  PRINT *, 'tdtloop: >>> END OF CQL3D PROGRAM <<<'
-  PRINT *, 'tdtloop: Execution time (seconds)', cputime
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    print *, 'tdtloop: >>> END OF CQL3D PROGRAM <<<'
+    print *, 'tdtloop: Execution time (seconds)', cputime
+  endif
 
 
 30 continue

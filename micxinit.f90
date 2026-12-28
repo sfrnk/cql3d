@@ -47,7 +47,7 @@ subroutine micxinit
 !..................................................................
 
   if(iotalim >= 6400) then
-    WRITE(*,*)'micxinit: Check iotalim'
+    write(*,*)'micxinit: Check iotalim'
     call exit(1)
   endif
   do i=0,iotalim
@@ -240,15 +240,15 @@ subroutine micxinit
   if(cqlpmod /= "enabled")then !YuP[2021-03-04] Added if().
   !No problem for CQLP, so - do not print this warning.
     if (itl_(l_) == iyh_(l_)) then
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)
-      WRITE(*,*)'***************************************************'
-      WRITE(*,*)'WARNING/micxinit: itl.eq.iyh.   There are problems'
-      WRITE(*,*)' in the code, e.g. in impavnc0, for this condition.'
-      WRITE(*,*)' It can be avoided by larger rya(1) or iy.'
-      WRITE(*,*)'***************************************************'
-      WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) then
+        write(*,*)
+        write(*,*)'***************************************************'
+        write(*,*)'WARNING/micxinit: itl.eq.iyh.   There are problems'
+        write(*,*)' in the code, e.g. in impavnc0, for this condition.'
+        write(*,*)' It can be avoided by larger rya(1) or iy.'
+        write(*,*)'***************************************************'
+        write(*,*)
+      endif
     endif
   endif
 
@@ -375,19 +375,19 @@ subroutine micxinit
         j_thermal=j !it is such j that v(j_thermal) is just below vth()
       endif
     enddo
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a)')"=================================================="
-    WRITE(*,'(a,3i4,2f13.8)') &
-      "micxinit: k,ll, j_thermal, x(j_thermal), vth/vnorm =", &
-      k, ll, j_thermal, x(j_thermal), vth_l/vnorm
-    if(j_thermal < 3)then
-      WRITE(*,'(a)')"  WARNING(micxinit): V-grid is too coarse."
-      WRITE(*,'(a)')"  Thermal part of distribution is covered by only"
-      WRITE(*,'(a,i5,a)')"    j=", j_thermal," points."
-      WRITE(*,'(a)')"  The solution may become unstable."
-      WRITE(*,'(a)')"  Consider increasing jx or setting xfac<1."
+    if (lroot) then
+      write(*,'(a)')"=================================================="
+      write(*,'(a,3i4,2f13.8)') &
+        "micxinit: k,ll, j_thermal, x(j_thermal), vth/vnorm =", &
+        k, ll, j_thermal, x(j_thermal), vth_l/vnorm
+      if(j_thermal < 3)then
+        write(*,'(a)')"  WARNING(micxinit): V-grid is too coarse."
+        write(*,'(a)')"  Thermal part of distribution is covered by only"
+        write(*,'(a,i5,a)')"    j=", j_thermal," points."
+        write(*,'(a)')"  The solution may become unstable."
+        write(*,'(a)')"  Consider increasing jx or setting xfac<1."
+      endif
     endif
-!MPIINSERT_ENDIF_RANK
   enddo ! k=1,ngen
 
 !.......................................................................

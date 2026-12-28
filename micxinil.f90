@@ -10,6 +10,7 @@ subroutine micxinil
   use fpcoef_m
   use solver_m
   use work_m
+  use mpi_m
   use param_m, only: dp
   implicit none
   integer :: i, ii, iif, iii, iitl, iitu, iiy, iiyh, ilcqlp, ill, ilundsc, ilzhfs, iq, &
@@ -49,7 +50,7 @@ subroutine micxinil
   end do
 !
   if(relativ == "fully") then
-    write(*,*)'cnorm=',cnorm
+    if (lserial) write(*,*)'cnorm=',cnorm
     one6 = 1.d0/6.d0
     do j=1,jx
       alphan(j,-1)=x(j)/cnorm
@@ -67,7 +68,7 @@ subroutine micxinil
         alphan(j,i)=alphan(j,-1)**(-i)  !BH080327, Needs checking?
       end do
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,*)'i,alphan(1:4,i)',i,(alphan(j,i),j=1,4)
+        if (lserial) write(*,*)'i,alphan(1:4,i)',i,(alphan(j,i),j=1,4)
       endif
     end do
   endif

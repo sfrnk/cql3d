@@ -63,12 +63,12 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   mfm1=nconteqn-1
   mf=mfm1+1
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)
-  WRITE(*,*)'Number of flux zones (mfm1) used in FREYA=',mfm1
-  WRITE(*,*)'Adjust mfm1=nconteqn-1 throught NL input of nconteqn'
-  WRITE(*,*)
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)
+    write(*,*)'Number of flux zones (mfm1) used in FREYA=',mfm1
+    write(*,*)'Adjust mfm1=nconteqn-1 throught NL input of nconteqn'
+    write(*,*)
+  endif
 
 !..................................................................
 !     Interpolate densities, temperatures etc over to the
@@ -101,32 +101,24 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     !(general electrons, if available).
     !For tests: kel=kelecm !then, ne is not updated in time.
     kel=kelec !For physics (=kelecg, so that ne is updated in time)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frstup: For ne,Te, using k=kel=',kel
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'frstup: For ne,Te, using k=kel=',kel
     do ll=1,lrzmax
       tr1(ll)=reden(kel,ll)
       tr2(ll)=energy(kel,ll)*2./3.
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,'(a,i4,1p2e11.3)') &
+      if (lroot) write(*,'(a,i4,1p2e11.3)') &
         ' frstup: ne[cgs],Te[keV]=',ll,tr1(ll),tr2(ll)
-!MPIINSERT_ENDIF_RANK
     enddo
   else !Original part; now used in case of colmodl=0
     !(or colmodl=2, or other colmodl, if kelecm=0)
     !If general electrons are available, use them for ne in FREYA,
     !in this case kelec==kelecg; example - a tandem run.
     !If e_general are absent, then kelec=kelecm (i.e., e_maxwell)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frstup: Using kelec=',kelec
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'frstup: Using kelec=',kelec
     do ll=1,lrzmax
       tr1(ll)=reden(kelec,ll)  !From kelecg (general electrons)
       tr2(ll)=energy(kelec,ll)*2./3. !From kelecg
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,'(a,i4,1p2e11.3)') &
+      if (lroot) write(*,'(a,i4,1p2e11.3)') &
         ' frstup: ne[cgs],Te[keV]=',ll,tr1(ll),tr2(ll)
-!MPIINSERT_ENDIF_RANK
     enddo
   endif
 
@@ -141,13 +133,13 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
 
   !YuP[2021-01-11] Revision of method how to match ions from cqlinput
   !to ions in zfreya.
-!MPIINSERT_IF_RANK_EQ_0
-  !These vars are set in cqlinput (nprim could have been adjusted in frset)
-  !nprim= Number of primary ion species (such as NBI species);
-  !nimp=  Number of impurity ion species (0 or 1, for now)
-  WRITE(*,*)'frstup: nprim,nimp=',nprim,nimp
-  WRITE(*,*)'frstup: nionm=',nionm
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    !These vars are set in cqlinput (nprim could have been adjusted in frset)
+    !nprim= Number of primary ion species (such as NBI species);
+    !nimp=  Number of impurity ion species (0 or 1, for now)
+    write(*,*)'frstup: nprim,nimp=',nprim,nimp
+    write(*,*)'frstup: nionm=',nionm
+  endif
 
   !Check that there are ions in Maxwellian_ion list
   !to represent impurity nimp for FREYA.
@@ -156,23 +148,21 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     !A maxwellian ion is present in input
     !(should be present in case for colmodl=3,
     !but not necessarily in case of colmodl=0)
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frstup: kionm(1:nionm)=',kionm(1:nionm)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'frstup: kionm(1:nionm)=',kionm(1:nionm)
     !YuP[2023-01-09] Changed nion to nimp
     !(i.e., take impurity ion from Maxwellian_ion list
     ! and primary ion(s) from general_ion list)
     if(kionm(nionm)-kionm(1)+1 < nimp) then
-      WRITE(*,*)'frstup: Need to have nimp ion Maxwellian species'
+      write(*,*)'frstup: Need to have nimp ion Maxwellian species'
       STOP 'frstup'
     endif
   else !nionm=0
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frstup: nionm=0, No ionic Maxw.species? Using nimp=0'
-    !Can be no Maxw.ions (only general) ==>
-    !get primary ion(s) from general_ion list,
-    !and no impurity ion in this case.
-!MPIINSERT_ENDIF_RANK
+    if (lroot) then
+      write(*,*)'frstup: nionm=0, No ionic Maxw.species? Using nimp=0'
+      !Can be no Maxw.ions (only general) ==>
+      !get primary ion(s) from general_ion list,
+      !and no impurity ion in this case.
+    endif
     nimp=0
   endif
 
@@ -209,11 +199,11 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     enddo !k=ngen+1,ntotal
   endif !(nionm.gt.0)
   !In the above example, kimp_ will point to 5 (which is C_Maxw)
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'frstup: Impurity species index k=kimp_=',kimp_
-  !Index of species in cqlinput list
-  !that points to impurity ion species.
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    write(*,*)'frstup: Impurity species index k=kimp_=',kimp_
+    !Index of species in cqlinput list
+    !that points to impurity ion species.
+  endif
 
   ! Now compute an average ion temperature.
   !YuP[2023-01] Revised version: scan general_ion list
@@ -243,9 +233,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     endif
     tr1(ll)=tp/dn !Average T over nprim&nimp ions.
   end do ! ll=1,lrzmax
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,'(a,1pe14.5,a)')' frstup: Ion Temp(lr=1)=',tr1(1),'keV'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,'(a,1pe14.5,a)')' frstup: Ion Temp(lr=1)=',tr1(1),'keV'
   call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zti(1)) !->zti()
 
 !..................................................................
@@ -262,29 +250,25 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
       do ll=1,lrzmax
         tr1(ll)=reden(k,ll)
       enddo ! ll
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,'(a,i3,a,1pe14.5)') &
+      if (lroot) write(*,'(a,i3,a,1pe14.5)') &
            ' frstup: Ion dens: use gen.ion k=',k, &
            ' reden(k,lr=1)=',reden(k,1)
-!MPIINSERT_ENDIF_RANK
       call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zni(1,kk)) !->zni
       !zni(:,kk) corresponds to zfreya list, starting with kk=1
       kk=kk+1 !Increment index that counts general ions within nprim
     endif
   enddo ! k
   !Add impurity ions, if present:
-!MPIINSERT_IF_RANK_EQ_0
-  if(nimp > 0) WRITE(*,*)' Add Impurity (if nimp>0). kk=',kk
-!MPIINSERT_ENDIF_RANK
+  if (lroot) then
+    if(nimp > 0) write(*,*)' Add Impurity (if nimp>0). kk=',kk
+  endif
   if(kimp_ > 0)then
     do ll=1,lrzmax
       tr1(ll)=reden(kimp_,ll)
     enddo ! ll
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,'(a,i3,a,1pe14.5)') &
+    if (lroot) write(*,'(a,i3,a,1pe14.5)') &
          ' frstup: Ion dens: use Maxw.ion kimp_=',kimp_, &
          ' reden(kimp_,lr=1)=',reden(kimp_,1)
-!MPIINSERT_ENDIF_RANK
     call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zni(1,kk)) !->zni
   endif
 
@@ -305,9 +289,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
       enddo ! ll
       call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zzi(1,kk))
       !zzi(:,kk) corresponds to zfreya list, starting with kk=1
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'frstup: kk,k,zzi(1,kk)=', kk,k,zzi(1,kk)
-!MPIINSERT_ENDIF_RANK
+      if (lroot) write(*,*)'frstup: kk,k,zzi(1,kk)=', kk,k,zzi(1,kk)
       kk=kk+1 !Increment index that counts general ions within nprim
     endif
   enddo ! k
@@ -317,9 +299,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
       tr1(ll)=bnumb(kimp_)
     enddo ! ll
     call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zzi(1,kk))
-!MPIINSERT_IF_RANK_EQ_0
-    WRITE(*,*)'frstup: kk,k,zzi(1,kk)=', kk,kimp_,zzi(1,kk)
-!MPIINSERT_ENDIF_RANK
+    if (lroot) write(*,*)'frstup: kk,k,zzi(1,kk)=', kk,kimp_,zzi(1,kk)
   endif
 
 
@@ -328,17 +308,13 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
 !     Compute zeff(lr_) on Freya mesh.
 !..................................................................
 
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*) 'frstup/before frsplft.  zeff(1:lrz)=',zeff(1:lrz)
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*) 'frstup/before frsplft.  zeff(1:lrz)=',zeff(1:lrz)
   call frsplft(lrzmax,equilpsp(1),zeff(1),mfm1,eqpsi,zeffctv(1))
   !YuP[2022-12] For some reason, zeffctv may become 0.999999999999999
 
    !Removed if(nprim.eq.1 .and. nimp.eq.1) condition,
    !so now it is used for any nprim and nimp (why not?)
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*) 'copying Zeff into zzi...'
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*) 'copying Zeff into zzi...'
   !YuP[2021-01-11] was zzi(j,nion+2)=zeff(j)
   !YuP[2021-01-11] changed to nion+1, to match zfreya.f.
   !See zfreya.f(6076): Zeff(i=1,...mfm1) array has been stored in zzi(i,nion+1)
@@ -346,13 +322,9 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   do j=1,mfm1
     !YuP[2021-01-11]: use interpolated array zeffctv(), not zeff() !!!
     zzi(j,kk)= zeffctv(j) !== Z_eff(rho); saved into kk=nion+1 index
-!--CMPIINSERT_IF_RANK_EQ_0
-!--CMPIINSERT_ENDIF_RANK
   enddo
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*) 'MIN/MAX of zzi(:,nion+1) =', &
+  if (lroot) write(*,*) 'MIN/MAX of zzi(:,nion+1) =', &
     minval(zeffctv(1:mfm1)),maxval(zeffctv(1:mfm1))
-!MPIINSERT_ENDIF_RANK
 !
 !..................................................................
 !     Change eqpsi back to convention at call to this subroutine.
@@ -372,9 +344,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   elong=0
   codeid="twodee"
   rin=rmincon
-!MPIINSERT_IF_RANK_EQ_0
-  WRITE(*,*)'frsetup: rmincon,rmaxcon=',rmincon,rmaxcon
-!MPIINSERT_ENDIF_RANK
+  if (lroot) write(*,*)'frsetup: rmincon,rmaxcon=',rmincon,rmaxcon
   rmax=rmaxcon
   zminn=zmincon
   zmaxx=zmaxcon

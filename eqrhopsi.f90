@@ -8,6 +8,7 @@ subroutine eqrhopsi(generate)
   use surf_m
   use equil_m
   use work_m
+  use mpi_m
   implicit none
   integer :: i, iminval, ir, irc, itestl, itestr, ival, izmag, j, jpsimnl, jpsimnr, &
     jr, jrmaxp, jrpsmxl, jrpsmxr, jz, jzmaxp, jzpsimx, kmax, kmin, l, npoints
@@ -187,16 +188,16 @@ subroutine eqrhopsi(generate)
     endif  !On eqsym
 
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'eqrhopsi: psilim=',psilim
-      write(*,'(a,i6,2e13.4)')'eqrhopsi: imag, rmag_old/new =', &
+      if (lserial) write(*,*)'eqrhopsi: psilim=',psilim
+      if (lserial) write(*,'(a,i6,2e13.4)')'eqrhopsi: imag, rmag_old/new =', &
                                          imag, rmag_old, rmag
-      write(*,'(a,i6,2e13.4)')'eqrhopsi: jmag, zmag_old/new =', &
+      if (lserial) write(*,'(a,i6,2e13.4)')'eqrhopsi: jmag, zmag_old/new =', &
                                          jmag, zmag_old, zmag
-      write(*,'(a,2e13.4)')'eqrhopsi: psimag_old/new', &
+      if (lserial) write(*,'(a,2e13.4)')'eqrhopsi: psimag_old/new', &
                                       psimag_old, psimag
-      write(*,'(a,e13.4)')'eqrhopsi: epsi(imag,jmag)=',epsi(imag,jmag)
-      write(*,'(a,e13.4)')'eqrhopsi: er(imag)=',er(imag)
-      write(*,'(a,e13.4)')'eqrhopsi: ez(jmag)=',ez(jmag)
+      if (lserial) write(*,'(a,e13.4)')'eqrhopsi: epsi(imag,jmag)=',epsi(imag,jmag)
+      if (lserial) write(*,'(a,e13.4)')'eqrhopsi: er(imag)=',er(imag)
+      if (lserial) write(*,'(a,e13.4)')'eqrhopsi: ez(jmag)=',ez(jmag)
     endif
 
   endif   !On lr_.eq..rzmax
@@ -209,7 +210,7 @@ subroutine eqrhopsi(generate)
 !     the specific definition of the radial coordinate.
 !..................................................................
 
-  write(*,*)'eqrhopsi: generate,radcoord: ',generate,radcoord
+  if (lserial) write(*,*)'eqrhopsi: generate,radcoord: ',generate,radcoord
 
   if (generate == "enabled") then     ! generate eqpsi
     nzc=jmag
@@ -234,7 +235,7 @@ subroutine eqrhopsi(generate)
 2   continue
     jpsimnr=iminval + 1 - 1/(nnr+1-iminval)
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      write(*,*)'eqrhopsi: iminval,jpsimnr=',iminval,jpsimnr
+      if (lserial) write(*,*)'eqrhopsi: iminval,jpsimnr=',iminval,jpsimnr
     endif
 !
 !       Find jpsimnl such that psi~psilim (at the inboard)
@@ -291,7 +292,7 @@ subroutine eqrhopsi(generate)
 !         this subroutine, following call appears to be a bug (BH091016).
 !         [There must have been some prior rearrangement.]
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,*)'eqrhopsi: rmaxcon,zmag,rmag =',rmaxcon,zmag,rmag
+        if (lserial) write(*,*)'eqrhopsi: rmaxcon,zmag,rmag =',rmaxcon,zmag,rmag
       endif
       psilim=terp2  (rmaxcon,zmag,nnr,er,nnz,ez,epsi,epsirr, &
         epsizz,epsirz,nnra,0,0)
@@ -376,10 +377,10 @@ subroutine eqrhopsi(generate)
     ! Check that eqpsi is strictly descending:
     do j=2,nconteqn
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        write(*,'(a,i4,e16.8)')' j,eqpsi(j)-psilim=',j,eqpsi(j)-psilim
+        if (lserial) write(*,'(a,i4,e16.8)')' j,eqpsi(j)-psilim=',j,eqpsi(j)-psilim
       endif
       if(eqpsi(j)-eqpsi(j-1) >= 0.d0)then
-        WRITE(*,*)'eqrhopsi: eqpsi is not descending for j,j-1=',j,j-1
+        write(*,*)'eqrhopsi: eqpsi is not descending for j,j-1=',j,j-1
         stop
       endif
     enddo
@@ -420,7 +421,7 @@ subroutine eqrhopsi(generate)
     elseif(machine == "mirror")then
       STOP 'machine=mirror not available in this version'
     else
-      WRITE(*,*)'calling eqorbit: machine="toroidal" '
+      write(*,*)'calling eqorbit: machine="toroidal" '
       stop
     endif
 
@@ -526,13 +527,13 @@ subroutine eqrhopsi(generate)
 
   endif
 
-  write(*,*)'eqrhopsi: psilim,psimag',psilim,psimag
-  write(*,*)'eqrhopsi: rmag,zmag',rmag,zmag
+  if (lserial) write(*,*)'eqrhopsi: psilim,psimag',psilim,psimag
+  if (lserial) write(*,*)'eqrhopsi: rmag,zmag',rmag,zmag
 
   if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-    write(*,*)'eqrhopsi: eqpsi(j),j=1,nconteqn', &
+    if (lserial) write(*,*)'eqrhopsi: eqpsi(j),j=1,nconteqn', &
                                         (eqpsi(j),j=1,nconteqn)
-    write(*,*)'eqrhopsi: eqrho(j),j=1,nconteqn', &
+    if (lserial) write(*,*)'eqrhopsi: eqrho(j),j=1,nconteqn', &
                                         (eqrho(j),j=1,nconteqn)
   endif
 
@@ -542,7 +543,7 @@ subroutine eqrhopsi(generate)
   btor00=fpsi_/rpcon_
   bthr00=eqbpol_(1)
   bmod00=sqrt(btor00**2+bthr00**2)
-  write(*,*)'eqrhospi: rhomax = ',rhomax
+  if (lserial) write(*,*)'eqrhospi: rhomax = ',rhomax
 
 !.................................................................
 !     Setup 1D spline coeffs for eqrho (determined according to
@@ -570,7 +571,7 @@ subroutine eqrhopsi(generate)
     zmaxcon=max(abs(zmincon),abs(zmaxcon))
     zmincon=-zmaxcon
   endif
-  write(*,*)'eqrhospi: zmincon,zmaxcon',zmincon,zmaxcon
+  if (lserial) write(*,*)'eqrhospi: zmincon,zmaxcon',zmincon,zmaxcon
 
 !-----------------------------------------------------------------------
 !     Determine some approx geometrical factors needed to calculate

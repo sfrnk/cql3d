@@ -17,7 +17,7 @@ subroutine sigmax(kk)
 !mnt  "kk".
 
   if(kk == 0) then
-    WRITE(*,*)'sigmax: invalid species number kk=0'
+    write(*,*)'sigmax: invalid species number kk=0'
     stop
   endif
 

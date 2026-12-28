@@ -8,9 +8,6 @@ ADC/  #Files have been moved to cql3d dir (and some corrected)
 *.mod
 obj_*/
 
-#Sources preprocessed by mpi/doparallel.py
-*_mpitmp.f
-
 #Executables
 xcql3d*
 

@@ -9,7 +9,6 @@ subroutine tdboothi
   use surf_m
   use diag_m
   use equil_m
-  use mpi_m
   use work_m
   implicit none
   integer :: k, kk, l
@@ -373,8 +372,6 @@ subroutine tdboothi
       fj0oB=-fpsi(l)*cnst/(bb0_aver*bmidplne(l))
       pe_kk= presofr(l,1,kk,1) ! pressure of e_maxw, or e_gen
       pi_kk= presofr(l,2,kk,1) ! pressure of i_maxw, or i_gen
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
 
       if (jhirsh == 88) then
 
@@ -427,8 +424,6 @@ subroutine tdboothi
 
   enddo ! lr
 
-!MPIINSERT_IF_RANK_EQ_0
-!MPIINSERT_ENDIF_RANK
 
   return
 end subroutine tdboothi
@@ -451,6 +446,7 @@ subroutine starnue_sptz
   use diag_m
   use equil_m
   use solver_m
+  use mpi_m
   implicit none
   integer :: l, ll
 
@@ -490,7 +486,7 @@ subroutine starnue_sptz
          *4.*sqrt(2.*pi)/3.*charge**2 &
          *0.5*(gama(kelec,kelec)+gama(kelec,kionn)) &
          *sqrt(fmass(kelec))/(temp(kelec,lrindx(ll))*ergtkev)**1.5
-      write(*,'(a,2i3,2f7.2,1pe12.3)') &
+      if (lserial) write(*,'(a,2i3,2f7.2,1pe12.3)') &
         'starnue_sptz: n,lr,Lee,Zeff,sptzr', &
         n,ll,gama(kelec,kelec),zeff(lrindx(ll)),sptzr(ll)
     enddo ! l=1,lrzmax

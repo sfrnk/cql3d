@@ -8,10 +8,11 @@ subroutine rdc_multi
   use equil_m
   use urf_m
   use work_m
+  use mpi_m
   use param_m, only: dp, i8
   implicit none
   integer :: i, i_psi, i_upar, i_uprp, icoef, ii, ioff, istat, istep, iunit, j, kode, &
-    krf, l1, l2, ll, med_size4, mpirank, n_psi, n_upar, n_uprp, nval
+    krf, l1, l2, ll, med_size4, n_psi, n_upar, n_uprp, nval
   real(dp) :: b0f0, c0e0, dxpar, dxpdxp, dxprp, enormc, gammac, rdc_cqlbmax, &
     rdc_cqlbmax1, rdc_cqlfmax, rdc_cqlfmax1, rdcbmax, rdcbmax0, rdcbmax1, scaled, &
     sum_neg_dtt, sum_neg_duu, sum_pos_dtt, sum_pos_duu, upar_max, upar_min, uprp_max, &
@@ -37,7 +38,7 @@ subroutine rdc_multi
   logical :: regular,need
   character(3) :: i_psi_index
 
-  write(*,*) 'Begin rdc_multi'
+  if (lserial) write(*,*) 'Begin rdc_multi'
 
   l1=l1own
   l2=min(l2own,lrz)
@@ -63,7 +64,7 @@ subroutine rdc_multi
       open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode, &
          action='read',access='stream',form='formatted')
       if (kode /= 0) then
-        WRITE(*,*) &
+        write(*,*) &
             'File rdcfile(krf) cannot be opened, rdcmod.ne.disabled'
         STOP
       endif
@@ -72,7 +73,7 @@ subroutine rdc_multi
       open(unit=iunit,file='du0u0_grid',status='old',iostat=kode, &
          action='read',access='stream',form='formatted')
       if (kode /= 0) then
-        WRITE(*,*) &
+        write(*,*) &
           'File du0u0_grid cannot be opened, rdcmod.ne.disabled'
         STOP
       endif
@@ -87,11 +88,11 @@ subroutine rdc_multi
     uprp_min=0.d0
     uprp_max=upar_max  !Max uprp is assumed to = max upar.
 
-    write(*,*)'rdc_multi: n_uprp,n_upar,n_psi', &
+    if (lserial) write(*,*)'rdc_multi: n_uprp,n_upar,n_psi', &
                           n_uprp,n_upar,n_psi
-    write(*,*)'rdc_multi: upar_min,upar_max,uprp_min,uprp_max', &
+    if (lserial) write(*,*)'rdc_multi: upar_min,upar_max,uprp_min,uprp_max', &
                           upar_min,upar_max,uprp_min,uprp_max
-    write(*,*)'rdc_multi: vc_cgs=',vc_cgs
+    if (lserial) write(*,*)'rdc_multi: vc_cgs=',vc_cgs
 
 !     Check enorm for rf full-wave data:
     vc_cgs2=vc_cgs*vc_cgs
@@ -101,7 +102,7 @@ subroutine rdc_multi
     else
       enormc=(gammac-1.d0)*fmass(1)*clite2/ergtkev
     endif
-    write(*,*)'Enorm in rdc_multi, gammac =',enormc,gammac
+    if (lserial) write(*,*)'Enorm in rdc_multi, gammac =',enormc,gammac
 
 !     The radial mesh of the data is assumed to be the same as (or
 !     close to) the lrz surfaces, or, with istep=2, to have twice as
@@ -110,7 +111,7 @@ subroutine rdc_multi
     istep=1
     if (n_psi /= lrz .and. int((n_psi+1.1)/2) == lrz) istep=2
     if (n_psi/istep /= lrz) then
-      WRITE(*,*)'rdc_multi:  n_psi.ne.lrz'
+      write(*,*)'rdc_multi:  n_psi.ne.lrz'
       STOP
     endif
 
@@ -154,10 +155,8 @@ subroutine rdc_multi
       read (iunit, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
       read (iunit, 3310) (uprp(i_uprp), i_uprp = 1, n_uprp)
       read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
-!MPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'rdc_multi w format1: n_psi,rho_a', &
+      if (lroot) write(*,*)'rdc_multi w format1: n_psi,rho_a', &
               n_psi,(rho_a(i_psi),i_psi=1,n_psi)
-!MPIINSERT_ENDIF_RANK
       call setgrid
 
 !       Then follow cqlb, cqlc, cqle, cqlf, each for all radii, with 6
@@ -173,10 +172,8 @@ subroutine rdc_multi
         if (regular) exit
       enddo
       if (.not.regular) then
-!MPIINSERT_IF_RANK_EQ_0
-        WRITE(*,*)'rdc_multi: unusual line lengths in rdcfile, so', &
+        if (lroot) write(*,*)'rdc_multi: unusual line lengths in rdcfile, so', &
           ' every MPI rank reads all of it'
-!MPIINSERT_ENDIF_RANK
       endif
 
       do icoef=1,4
@@ -202,7 +199,7 @@ subroutine rdc_multi
             nleft=nleft+nval-nplane
           endif
           if (kode /= 0) then
-            WRITE(*,*)'rdc_multi: error reading rdcfile. krf,', &
+            write(*,*)'rdc_multi: error reading rdcfile. krf,', &
               'coefficient,radius=',krf,icoef,i_psi
             STOP
           endif
@@ -220,7 +217,7 @@ subroutine rdc_multi
         open(unit=iunit,file='du0u0_r'//i_psi_index,status='old', &
            iostat=kode,action='read',access='stream',form='formatted')
         if (kode /= 0) then
-          WRITE(*,*) &
+          write(*,*) &
             'File du0u0_r### for i_psi=',i_psi,' cannot be opened'
           STOP
         endif
@@ -228,13 +225,13 @@ subroutine rdc_multi
         read (iunit, 3310) rho_a(i_psi)
         read (iunit, 3310) (uprp(i_uprp), i_uprp = 1,n_uprp)
         read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
-        WRITE(*,*)'rdc_multi w format2: i_psi,rho_a', &
+        write(*,*)'rdc_multi w format2: i_psi,rho_a', &
           i_psi,rho_a(i_psi)
         call setgrid
         do icoef=1,4
           call rdc_read(iunit,buf,nplane,kode)
           if (kode /= 0) then
-            WRITE(*,*)'rdc_multi: error reading du0u0_r###. ', &
+            write(*,*)'rdc_multi: error reading du0u0_r###. ', &
               'coefficient,radius=',icoef,i_psi
             STOP
           endif
@@ -245,11 +242,11 @@ subroutine rdc_multi
 
     endif
 
-    write(*,*)'rdc_multi: after read of rdcfile(krf), krf=',krf
-    write(*,*)'rdc_multi: rdc_cqlbmax =',rdc_cqlbmax
-    write(*,*)'rdc_multi: rdc_cqlfmax =',rdc_cqlfmax
-    write(*,*)'rdc_multi: rdc_cqlbmax.1 =',rdc_cqlbmax1
-    write(*,*)'rdc_multi: rdc_cqlfmax.1 =',rdc_cqlfmax1
+    if (lserial) write(*,*)'rdc_multi: after read of rdcfile(krf), krf=',krf
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlbmax =',rdc_cqlbmax
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlfmax =',rdc_cqlfmax
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlbmax.1 =',rdc_cqlbmax1
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlfmax.1 =',rdc_cqlfmax1
     deallocate(uprp,upar,rho_a,plane,tmp,buf,rin_med)
 
 !.................................................................
@@ -372,13 +369,13 @@ subroutine rdc_multi
       rdcbmax=max(rdcbmax,maxval(rdcb(:,:,krf,ll)))
     enddo ! ll
 
-    write(*,*)'rdc_multi: krf=',krf,' rdcbmax.1 =',rdcbmax1
-    write(*,*)'rdc_multi: krf=',krf,' sum_pos_duu,sum_neg_duu', &
+    if (lserial) write(*,*)'rdc_multi: krf=',krf,' rdcbmax.1 =',rdcbmax1
+    if (lserial) write(*,*)'rdc_multi: krf=',krf,' sum_pos_duu,sum_neg_duu', &
                           krf,sum_pos_duu,sum_neg_duu
-    write(*,*)'rdc_multi: sum_pos_dtt,sum_neg_dtt', &
+    if (lserial) write(*,*)'rdc_multi: sum_pos_dtt,sum_neg_dtt', &
                           krf,sum_pos_dtt,sum_neg_dtt
-    write(*,*)'rdc_multi: krf=',krf,' rdcbmax.2 =',rdcbmax0
-    write(*,*)'rdc_multi: krf=',krf,' rdcbmax.3 =',rdcbmax
+    if (lserial) write(*,*)'rdc_multi: krf=',krf,' rdcbmax.2 =',rdcbmax0
+    if (lserial) write(*,*)'rdc_multi: krf=',krf,' rdcbmax.3 =',rdcbmax
 
 !.................................................................
 !     Plotting diffusion coefficient
@@ -408,7 +405,7 @@ subroutine rdc_multi
       endif
     endif
 
-    write(*,*)' END of rdc_multi'
+    if (lserial) write(*,*)' END of rdc_multi'
 
   enddo ! krf=1,nrdc
 

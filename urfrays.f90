@@ -5,6 +5,7 @@ subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
   use mesh_m
   use surf_m
   use urf_m
+  use mpi_m
   implicit none
   integer :: initrf, nrayptlh, nrayptec, nrayptfw
   integer :: nraypts
@@ -32,8 +33,8 @@ subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
     open(unit=21,file='iraylh',status='new')
     write(21,102) initrf,nraypts,ieqbrurf
     close(unit=21)
-    write (*,101) n,1
-    write (*,100) n,1
+    if (lserial) write (*,101) n,1
+    if (lserial) write (*,100) n,1
   endif
   if (call_ech == "enabled".and.ech == "enabled") then
 
@@ -47,8 +48,8 @@ subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
     open(unit=22,file='irayec',status='new')
     write(22,102) initrf,nraypts,ieqbrurf
     close(unit=22)
-    write (*,101) n,2
-    write (*,100) n,2
+    if (lserial) write (*,101) n,2
+    if (lserial) write (*,100) n,2
   endif
   if (call_fw == "enabled".and.fw == "enabled") then
 
@@ -62,8 +63,8 @@ subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
     open(unit=25,file='irayec',status='new')
     write(25,102) initrf,nraypts,ieqbrurf
     close(unit=25)
-    write (*,101) n,2
-    write (*,100) n,2
+    if (lserial) write (*,101) n,2
+    if (lserial) write (*,100) n,2
   endif
 100 format("Call for n=",i5, " mode=",i5,"complete for ray tracing")
 101 format("Call for n=",i5," mode=",i5, "begins for ray tracing")

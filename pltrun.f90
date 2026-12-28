@@ -30,7 +30,7 @@ subroutine pltrun
 !   This subroutine writes and plots runaway population and current
 !------------------
 
-!MPIINSERT_IF_RANK_NE_0_RETURN
+  if (.not.lroot) return
 ! make plots on mpirank.eq.0 only
 
   if (pltra == "disabled") return
