@@ -37,7 +37,11 @@ cBH080303    Using f95 intrinsic subroutine, cpu_time
 c     Sparse matrix by rows, for lu_method="umfpack" !SF[2026-12-27]
       integer, allocatable, save :: ialu(:),jalu(:)
       real*8, allocatable, save :: aalu(:)
-      logical lsparse
+c     smeth: soln_method, but "direct" with precond="lu", which sets up
+c     the matrix as for the direct solver. lprlu: precond="lu" is used.
+c     lall3d: same, for all surfaces together. !SF[2026-12-27]
+      logical lsparse,lprlu,lall3d
+      character*8 smeth
 
 c.................................................................
 c     matrix declared as pointer
@@ -53,6 +57,11 @@ c.................................................................
      1     ieq_tot, icoeff_est, icoeff_est_tot
 
       twopi2=twopi*twopi
+      lprlu= soln_method.ne."direct" .and. precond.eq."lu"
+      lall3d= lprlu .and. (soln_method.eq."it3dv" .or. 
+     +  soln_method.eq."it3drv")
+      smeth=soln_method
+      if (lprlu) smeth="direct"
 c.......................................................................
 c     Indicate progress of code
 c.......................................................................
@@ -183,29 +192,26 @@ c     Set size of LAPACK and SPARSKIT2 matrices, and allocate space
 c     Probably should move these calcs to it3dalloc.f
 c.................................................................
 
-         iwk_ilu=25000000  !sub ilut will give error if not suff lrg
-c                          !NEED bigger than single flux surface solve
-c                          !values, for given iy,jx.
          krylov=50  !Krylov subspace size, see below
          
-      if ( soln_method.eq.'itsol' ) then
+      if ( smeth.eq.'itsol' ) then
          icoeff_est=(iymax+3)*3+(jx-1)*9*inew  !Number of coeffs + abit
          icsrij=icoeff_est
          icsrip=inewjx+1
          icsri2=2*inewjx
          icsrikry=(krylov+1)*inewjx
-      endif  !  on soln_method.eq.'itsol'
+      endif  !  on smeth.eq.'itsol'
 
-      if ( soln_method.eq.'itsol1' ) then
+      if ( smeth.eq.'itsol1' ) then
          lapacki=ml+mu+1
          lapackj=inewjx
          icsrij=lapacki*lapackj
          icsrip=lapackj+1
          icsri2=2*lapackj
          icsrikry=(krylov+1)*lapackj
-      endif  !  on soln_method.eq.'itsol1'
+      endif  !  on smeth.eq.'itsol1'
 
-      if ( soln_method.eq.'it3dv' .and. ifirst_lr.eq.1 ) then
+      if ( smeth.eq.'it3dv' .and. ifirst_lr.eq.1 ) then
          ! no transport here
          icoeff_est_tot=0
          do ll=1,lrors
@@ -218,7 +224,7 @@ c                          !values, for given iy,jx.
          icsrikry=(krylov+1)*ieq_tot
       endif
 
-      if ( soln_method.eq.'it3drv' .and. ifirst_lr.eq.1 ) then
+      if ( smeth.eq.'it3drv' .and. ifirst_lr.eq.1 ) then
          icoeff_est_tot=0
            do ll=1,lrors
               icoeff_est=(iy_(ll)+2)*3+(jx-1)*9*inew_(ll) !Number coeffs + abit
@@ -238,13 +244,14 @@ c                          !values, for given iy,jx.
            icsrijc=icsrij+2*ieq_tot !sum of a_csr and off-diagon. ar_csr
       endif
 
-      iwk_ilu=max(icsrijc*5,50000000)
-                        !NEED bigger than single flux surface solve
-                        !values, for given iy,jx.
+c     Largest possible size: ilut keeps up to lfil elements in each row
+c     of L and of U, and the diagonal. Memory is only taken for the part
+c     that is used. !SF[2026-12-27] Was at least 50 million.
+      iwk_ilu=min(dble(icsrip)*(2*min(lfil,icsrip)+1)+2.d0,2.1d9)
 
 c     Allocate it3d related storage [No-op for soln_method='direct']
 
-      if(soln_method.ne.'direct') then 
+      if(smeth.ne.'direct') then 
         if(ASSOCIATED(rhs0)) then  !-YuP  New logic for allocation
           ! rhs0 and other arrays are already allocated => do nothing
         else ! Not allocated yet
@@ -253,20 +260,20 @@ c     Allocate it3d related storage [No-op for soln_method='direct']
       endif
 
 c     So, no confusion:
-      if (soln_method.eq.'itsol1') 
+      if (smeth.eq.'itsol1') 
      +                 call bcast(abd_lapack(1,1),zero,icsrij)
 
-      if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1') then
+      if (smeth.eq.'itsol' .or. smeth.eq.'itsol1') then
          call bcast(a_csr(1),zero,icsrij)
          call ibcast(ja_csr(1),0,icsrij)
          call ibcast(ia_csr(1),0,icsrip)
-      elseif (soln_method.eq.'it3dv') then
+      elseif (smeth.eq.'it3dv') then
          if (ifirst_lr.eq.1) then
             call bcast(a_csr(1),zero,icsrij)
             call ibcast(ja_csr(1),0,icsrij)
             call ibcast(ia_csr(1),0,icsrip)
          endif
-      elseif (soln_method.eq.'it3drv') then
+      elseif (smeth.eq.'it3drv') then
          if (ifirst_lr.eq.1) then
 cBH080429   Problem:  ipofi only calculated once in code, in tdtranspn.
             call bcast(a_csr(1),zero,icsrij)
@@ -304,7 +311,8 @@ c     Allocate space for abd and ipivot.
 c YuP-101231  New logic for allocation: 
 c simply check whether the array is already allocated or not.
 c..................................................................
-      lsparse= soln_method.eq.'direct' .and. lu_method.eq.'umfpack'
+      lsparse= smeth.eq.'direct' .and. 
+     +  (lu_method.eq.'umfpack' .or. lprlu)
       if (lsparse) then
         !At most 12 coeffs in a row, except inew+1 in one row for j=1.
         lenalu=12*inewjx+iymax+4
@@ -314,7 +322,7 @@ c..................................................................
         endif
         if (.not.allocated(jalu)) 
      +    allocate(ialu(inewjx+1),jalu(lenalu),aalu(lenalu))
-      elseif (soln_method.eq.'direct'.or.soln_method.eq.'itsol1') then
+      elseif (smeth.eq.'direct'.or.smeth.eq.'itsol1') then
         lenabd=md1abd*inewjmax
         if(md1abd.lt.(2*ml+mu+1))then
           STOP 'impavnc0/direct: md1abd.lt.(2*ml+mu+1) detected. stop'
@@ -469,11 +477,11 @@ c     theta mesh points (index i) are incremented in the inner
 c     loop.
 c.................................................................
 
-        if (soln_method.eq."itsol" .or. soln_method.eq."itsol1"
-     +      .or. soln_method.eq."direct") then
+        if (smeth.eq."itsol" .or. smeth.eq."itsol1"
+     +      .or. smeth.eq."direct") then
            ieq=0
            icoeff=0         !  CSR coefficient storage counter (ITSOL)
-        elseif(soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv') then
+        elseif(smeth.eq.'it3dv' .or. smeth.eq.'it3drv') then
            ! reset counters only at first flux surface on new time-step
            if ( ifirst_lr.eq.1 ) then
               ieq=0
@@ -588,7 +596,7 @@ c.......................................................................
 c
 c     reinitialize to zero matrix and rhs
 c
-          if (soln_method.eq.'direct' .or. soln_method.eq.'itsol1') then
+          if (smeth.eq.'direct' .or. smeth.eq.'itsol1') then
               if (lsparse) then
                 ialu(1)=0
               else
@@ -598,7 +606,7 @@ c
               do i=1,inewjx_(l_)
                 rhs(i)=zero !YuP[2019-04-24] was 0.
               enddo
-          elseif (soln_method.eq.'itsol') then
+          elseif (smeth.eq.'itsol') then
               do i=1,inewjx_(l_)
                 rhs(i)=zero !YuP[2019-04-24] was 0.
               enddo
@@ -1347,7 +1355,7 @@ c.......................................................................
 c     SOLN_METHOD='direct'/'itsol1': put normalized contribs into matrix
 c.......................................................................
 
-            if (soln_method.eq.'direct'.or.soln_method.eq.'itsol1') then
+            if (smeth.eq.'direct'.or.smeth.eq.'itsol1') then
 
 cBH050804 bugfix, adding following if clause:
               if(lbdry(k).ne."conserv" .and. lbdry(k).ne."consscal"
@@ -1440,8 +1448,8 @@ c   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
               
               endif  ! on lbdry(k)
 
-              endif  ! on soln_method.eq.'direct'
-                     !   .or.soln_method.eq.'itsol1'
+              endif  ! on smeth.eq.'direct'
+                     !   .or.smeth.eq.'itsol1'
 
 c.......................................................................
 
@@ -1449,7 +1457,7 @@ c.......................................................................
 c      SOLN_METHOD='itsol',  put normalized contribs into matrix
 c.......................................................................
 
-              if (soln_method.eq.'itsol') then
+              if (smeth.eq.'itsol') then
 
               ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
 
@@ -1532,14 +1540,14 @@ c   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
               
               endif  ! on lbdry(k)
 
-              endif  ! on soln_method.eq.'itsol'
+              endif  ! on smeth.eq.'itsol'
 
 c.......................................................................
 c      SOLN_METHOD='it3dv' or 'it3drv', put normed contribs into matrix
 c.......................................................................
 
-              if ( soln_method.eq.'it3dv' .or. 
-     +             soln_method.eq.'it3drv') then
+              if ( smeth.eq.'it3dv' .or. 
+     +             smeth.eq.'it3drv') then
 
               ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
 
@@ -1624,13 +1632,13 @@ c   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
               
               endif  ! on lbdry(k)
 
-              endif  ! on soln_method.eq.'it3dv' or 'it3drv'
+              endif  ! on smeth.eq.'it3dv' or 'it3drv'
 
 c.......................................................................
 c     Save scaling for reuse by no-factorize solution or radial transp
 c.......................................................................
-              if (soln_method.eq."itsol" .or. soln_method.eq."itsol1"
-     +           .or. soln_method.eq."direct") then
+              if (smeth.eq."itsol" .or. smeth.eq."itsol1"
+     +           .or. smeth.eq."direct") then
      
                  kku=ieq+(k-1)*iyjx  !-YuP-> version from impavnc
               else ! for soln_method it3dv or it3drv
@@ -1648,7 +1656,7 @@ c..................................................................
 c     Final element for CSR storage
 c..................................................................
 
-          if ( soln_method.ne.'direct' ) then
+          if ( smeth.ne.'direct' ) then
           ia_csr(ieq+1)=icoeff+1  !CSR storage includes coeff count+1
                                   !recorded at last eqn+1.
 
@@ -1659,9 +1667,9 @@ c         Check coeff storage:
              WRITE(*,*)'impavnc0:icoeff.gt.size(a_csr)'
              STOP
           endif
-          endif  ! on soln_method.ne.'direct'
+          endif  ! on smeth.ne.'direct'
 
-      if (soln_method.eq.'itsol') then
+      if (smeth.eq.'itsol') then
       iunit=39
       i1=1
       i2=icoeff
@@ -1675,9 +1683,9 @@ c..................................................................
         endif     ! on factor
       call tmr_stop(kt_assemble)
 
-        if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1') then
+        if (smeth.eq.'itsol' .or. smeth.eq.'itsol1') then
            n_rows_A=inewjx
-        elseif (soln_method.eq.'it3dv'.or. soln_method.eq.'it3drv') then
+        elseif (smeth.eq.'it3dv'.or. smeth.eq.'it3drv') then
            n_rows_A=ieq_tot
         endif
 
@@ -1688,7 +1696,7 @@ c     Calculate the CSR matrix of coeffs
 c     Add the coefficients into the above velocity space coeffs
 c..................................................................
 
-        if (soln_method.eq.'it3drv' .and. ilast_lr.eq.1) then
+        if (smeth.eq.'it3drv' .and. ilast_lr.eq.1) then
       call tmr_start(kt_tdtranspn)
         call tdtranspn
 
@@ -1754,10 +1762,10 @@ c       [Now done with soln_method='itsol']
 c       i_orig,j_orig refer to original A(,) coeff array
 c       before adjustment to lapack order.
 
-        endif  ! on soln_method.eq.'it3drv' and ilast_lr
+        endif  ! on smeth.eq.'it3drv' and ilast_lr
 
 
-        if (soln_method.eq.'itsol1') then
+        if (smeth.eq.'itsol1') then
 
         icount=0
         do j=1,inewjx
@@ -1777,16 +1785,16 @@ c       before adjustment to lapack order.
            stop
         endif
 
-        endif  !  on soln_method.eq.'itsol1'
+        endif  !  on smeth.eq.'itsol1'
 
 
-      if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1') then 
+      if (smeth.eq.'itsol' .or. smeth.eq.'itsol1') then 
  110  format(10(1pe10.2))
  111  format(10i10)
       endif  ! on soln_method itsol or itsol1
 
 
-      if ( (soln_method.eq.'it3dv')  .and. 
+      if ( (smeth.eq.'it3dv')  .and. 
      +     ilast_lr.eq.1 .and. n.eq.1  ) then
 c        write out coeffs in a format which can be compared directly 
 c        with soln_method=itsol output.
@@ -1808,8 +1816,8 @@ c        with soln_method=itsol output.
          enddo
       endif  ! on soln_method .eq. it3dv
 
-      if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1' .or.
-     +    soln_method.eq.'it3dv'.or.soln_method.eq.'it3drv') then 
+      if (smeth.eq.'itsol' .or. smeth.eq.'itsol1' .or.
+     +    smeth.eq.'it3dv'.or.smeth.eq.'it3drv') then 
 
 c     Call ilut preconditioner, following SPARSKIT:rilut.f test
 c      subroutine ilut(n,a,ja,ia,lfil,droptol,alu,jlu,ju,iwk,w,jw,ierr)
@@ -1839,7 +1847,7 @@ c  of coeff setup over ll=1,lrz flux surfaces.
         ! the result from ilutp() is identical to result from ilut()
         ! 
 
-        if ( soln_method.eq."itsol" .or. soln_method.eq."itsol1" ) then
+        if ( smeth.eq."itsol" .or. smeth.eq."itsol1" ) then
            call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0,
      +          droptol,alu,jlu,ju,iwk_ilu,w_ilu,
      +          jw_ilu,ierr)
@@ -1848,7 +1856,7 @@ c  of coeff setup over ll=1,lrz flux surfaces.
               rhs0(i)=rhs(i)    !Copy rhs, for input to pgmres since
                                 !pgmres modifies this input.
            enddo
-        elseif(soln_method.eq.'it3dv') then
+        elseif(smeth.eq.'it3dv') then
            ! perform soln only at last flux surface (l_=lrz)
            if ( ilast_lr.eq.1 ) then
               call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0,
@@ -1861,7 +1869,7 @@ CMPIINSERT_ENDIF_RANK
                                 !this input is modified.
               enddo
            endif
-        elseif(soln_method.eq.'it3drv') then
+        elseif(smeth.eq.'it3drv') then
            ! perform soln only at last flux surface (l_=lrz)
            if ( ilast_lr.eq.1 ) then
               call ilut (n_rows_A,ac_csr,jac_csr,iac_csr,lfil0,
@@ -1902,12 +1910,12 @@ c     from f and place them in the right half of trapped
 c     region starting at iyh.
 c.......................................................................
 
-       if (soln_method.eq."itsol" .or. soln_method.eq."itsol1") then
+       if (smeth.eq."itsol" .or. smeth.eq."itsol1") then
 
           l1=l_
           l2=l_
           
-       elseif(soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv') then
+       elseif(smeth.eq.'it3dv' .or. smeth.eq.'it3drv') then
                                 ! perform soln
                                 ! only at last flux surface (l_=lrz).
           if ( ilast_lr.eq.1 ) then
@@ -1919,67 +1927,14 @@ c.......................................................................
           endif
        endif
        
-       iii=0                   !index to point to end of eqn/soln 
-                               !number for ll-flux surface.
+       iii=0                   !end of eqns for previous surface
        do ll=l1,l2
-          do j=1,jx
-             i1=(j-1)*inew_(ll) + iii  !eqn/soln index at end of
-                                       !previous j,ll
-             ihalf=0
-             
-             if (symtrap.eq."enabled".and. nadjoint.ne.1) then
-                if (itl_(ll).lt.iyh_(ll)) then
-                   inew=iyh_(ll) + itl_(ll) - 1
-                   ipassbnd=iyh_(ll)-itl_(ll)+1
-                else            !ie., itl_(ll)=iyh_(ll)
-                   inew=iy_(ll)
-                   ipassbnd=0   !i.e., no trapped particles
-                                !as in following case.
-                endif
-                if (symtrap .ne. "enabled") then
-                   inew=iy_(ll)
-                   ipassbnd=0 ! for symtrap='disabled'
-                endif
-                
-                do  ii=1,ipassbnd
-                   sol(i1+ii)=f(iyh_(ll)+1-ii,j,k,ll)
-                enddo
-                icntsww=1
-                if (itl_(ll).eq.iyh_(ll)) icntsww=0
-             else if (nadjoint.eq.1 .and. symtrap.eq."enabled") then
-                ipassbnd=0
-                icntsww=0
-                ihalf=1
-             else
-                ipassbnd=0
-                icntsww=itl_(ll)-iyh_(ll)
-             endif
-             
-c.......................................................................
-c     Alternating between the left and right sides, place the remaining
-c     values (for this value of J) below ITL and above ITU.
-c.......................................................................
-             
-             do ii=ipassbnd+1,inew_(ll)
-                if(ihalf.eq.0) then
-                   sol(i1+ii)=f(itl_(ll)-icntsww,j,k,ll)
-                   ihalf=1
-                else
-                   sol(i1+ii)=f(itu_(ll)+icntsww,j,k,ll)
-                   ihalf=0
-                   icntsww=icntsww+1
-                endif
-             enddo              !  On ii
-             
-          enddo                 !  On j
-          
-          iii=iii+inewjx_(ll)  !update index to point to end of eqn/soln 
-                               !number for ll-flux surface.
-          
-       enddo                    !  On ll       
+          call impvec(1,k,ll,sol(iii+1))
+          iii=iii+inewjx_(ll)
+       enddo
 
 c     Set prmres error tolerance and max iterations internally:
-       epsilon=1.d-5
+       epsilon=gmres_tol
        maxits=400 !200
        iout=0 !38 ! 0 means no writing to fort.iout file.
                 ! Writing into this file causes problems for MPI (I/O).
@@ -2000,12 +1955,12 @@ c     Set prmres error tolerance and max iterations internally:
 c--------------------------------------------------------------
 c--------------------------------------------------------------
 c     Put sol into rhs vector (i.e., as in soln from direct solve)
-       if ( soln_method.eq."itsol" .or. soln_method.eq."itsol1" ) then
+       if ( smeth.eq."itsol" .or. smeth.eq."itsol1" ) then
           call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon,
      +         maxits,iout,a_csr,ja_csr,ia_csr,alu,
      +         jlu,ju,ierr)
           rhs(1:n_rows_A)=sol(1:n_rows_A)
-       elseif(soln_method.eq.'it3dv') then
+       elseif(smeth.eq.'it3dv') then
                                 ! perform soln 
                                 ! only at last flux surface (l_=lrz).
           if ( ilast_lr.eq.1 ) then
@@ -2021,7 +1976,7 @@ CMPIINSERT_ENDIF_RANK
                !-> rhs(1:n_rows_A)=sol(1:n_rows_A) results in stack overflow
              enddo
           endif
-       elseif(soln_method.eq.'it3drv') then
+       elseif(smeth.eq.'it3drv') then
                                 ! perform soln 
                                 ! only at last flux surface (l_=lrz).
           if ( ilast_lr.eq.1 ) then
@@ -2053,14 +2008,21 @@ CMPIINSERT_ENDIF_RANK
           STOP 'ierr.ne.0, from pgmres'
        endif
 
-      endif  ! on   soln_method.eq.'itsol' .or. soln_method.eq.'itsol1'
-             ! .or. soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv'
+      endif  ! on   smeth.eq.'itsol' .or. smeth.eq.'itsol1'
+             ! .or. smeth.eq.'it3dv' .or. smeth.eq.'it3drv'
 
 c..................................................................
 c     Call direct solve Gaussian elimination algorithm.
 c..................................................................
 
-      if (soln_method.eq.'direct') then
+      if (lprlu) then
+c       Iterative, with LU as preconditioner (it3dlu.f)
+        call it3dput(l_,inewjx,ialu,jalu,aalu,rhs,
+     +    factor.ne."disabled")
+        if (lall3d) go to 600 !tdchief calls it3dslv after all surfaces
+        call it3dslv(k,l_,l_,.false.)
+
+      elseif (smeth.eq.'direct') then
 c
          call cpu_time(tm1)
          
@@ -2071,7 +2033,7 @@ c_pc    32-bit-compiler uses dgbtrf (from lapack library).
 
       call tmr_start(kt_dgbtrf)
           if (lsparse) then
-            call luspfac(l_,lrors,inewjx,ialu,jalu,aalu,flop,info)
+            call luspfac(l_,lrors,1,inewjx,ialu,jalu,aalu,flop,info)
       call tmr_stop(kt_dgbtrf)
       call tmr_flops(kt_dgbtrf,flop)
           else
@@ -2101,7 +2063,7 @@ c_pc    32-bit-compiler uses dgbtrs (from lapack library).
         transpose = 'n'
       call tmr_start(kt_dgbtrs)
         if (lsparse) then
-          call luspsol(inewjx,ialu,jalu,aalu,rhs,flop,info)
+          call luspsol(1,inewjx,ialu,jalu,aalu,rhs,flop,info)
       call tmr_stop(kt_dgbtrs)
       call tmr_flops(kt_dgbtrs,flop)
         else
@@ -2117,7 +2079,7 @@ c_pc    32-bit-compiler uses dgbtrs (from lapack library).
           stop 'impavnc0 2'
         endif
 
-       endif  !on soln_method.eq.'direct'
+       endif  !on smeth.eq.'direct'
       call tmr_start(kt_unpack)
      
 
@@ -2126,18 +2088,12 @@ c     Deallocate it3d related storage
          ! Should be after last nefiter iteration (which is unknown).
          ! Not really necessary to deallocate?
 
-c.................................................................
-c     The next small block expands the compressed solution in rhs()
-c     and replicates the mirror-imaged values in the trapping region 
-c     (i.e. copy solution rhs to f)
-c..................................................................
-
-       if (soln_method.eq."itsol" .or. soln_method.eq."itsol1"
-     +      .or. soln_method.eq."direct") then
+c     Copy the solution rhs to f
+       if (smeth.eq."itsol" .or. smeth.eq."itsol1"
+     +      .or. smeth.eq."direct") then
           l1=l_
           l2=l_
-          
-       elseif(soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv') then
+       elseif(smeth.eq.'it3dv' .or. smeth.eq.'it3drv') then
                              ! soln performed only at last flux surface
           if ( ilast_lr.eq.1 ) then
              l1=1
@@ -2148,106 +2104,9 @@ c..................................................................
           endif
        endif  ! On soln_method
        
-       iii=0                   !index to point to end of eqn/soln 
-                               !number for ll-flux surface.
-
-
-c Now update f() (solution is obtained => ilast_lr=1)
-       
-c       jstart = 1 ! For lbdry="conserv" or lbdry="consscal"
-       jstart = 1 ! For lbdry .ne. "fixed"
-       if(lbdry(k).eq."fixed") jstart=2 
-       !For "fixed", f(j=1) is same as at the previous time step.
-       
+       iii=0                   !end of eqns for previous surface
        do ll=l1,l2  
-        do 966 j=jstart,jx  ! YuP: jstart=2 for lbdry="fixed"
-           i1=(j-1)*inew_(ll) + iii  !eqn/soln index at end of
-                                     !previous j,ll
-
-c..................................................................
-c     For each j (velocity) value, take the first ipassbnd # of elements
-c     from rhs and place them in the right half of the pass-trapped
-c     region starting at iyh.
-c..................................................................
-
-          ihalf=0
-
-          if (symtrap.eq."enabled".and. nadjoint.ne.1) then
-             if (itl_(ll).lt.iyh_(ll)) then
-                inew=iyh_(ll) + itl_(ll) - 1
-                ipassbnd=iyh_(ll)-itl_(ll)+1
-             else               !ie., itl_(ll)=iyh_(ll)
-                inew=iy_(ll)
-                ipassbnd=0      !i.e., no trapped particles
-                                !as in following case.
-             endif
-             if (symtrap .ne. "enabled") then
-                inew=iy_(ll)
-                ipassbnd=0
-             endif
-             
-             do ii=1,ipassbnd
-                f(iyh_(ll)+1-ii,j,k,ll)=rhs(i1+ii)
-             enddo
-        
-             icntsww=1
-             if (itl_(ll).eq.iyh_(ll)) icntsww=0
-          else if (nadjoint.eq.1 .and. symtrap.eq."enabled") then
-             ipassbnd=0
-             icntsww=0
-             ihalf=1
-          else
-             ipassbnd=0
-             icntsww=itl_(ll)-iyh_(ll)
-          endif
-
-c..................................................................
-c     Alternating between the left and right sides, place the remaining
-c     values (for this value of J) below ITL and above ITU.
-c..................................................................
-
-          do 959 ii=ipassbnd+1,inew_(ll)
-            if(ihalf.eq.0) then
-              f(itl_(ll)-icntsww,j,k,ll)=rhs(i1+ii)
-              ihalf=1
-            else
-              f(itu_(ll)+icntsww,j,k,ll)=rhs(i1+ii)
-              ihalf=0
-              icntsww=icntsww+1
-            endif
- 959      continue
-
-c..................................................................
-c     Mirror the right half of the pass-trapped region into the left hal
-c..................................................................
-
-          if (symtrap .eq. "enabled") then
-            if (nadjoint .eq. 1) f(itl_(ll),j,k,ll)=f(itu_(ll),j,k,ll)
-            do 957 i=iyh_(ll)+1,itu_(ll)
-              ii=iy_(ll)+1-i
-              f(i,j,k,ll)=f(ii,j,k,ll)
- 957        continue
-          endif
-          
- 966    continue   !   On j
- 
-c..................................................................
-c     Following if-endif fixes a nipple which grows on f at v=0
-c     in lbdry()="scale" conditions.  If namelist lbdry(k)="scale"
-c     we reset it to "consscal'.  "scale" is no longer operable.
-c..................................................................
-
-cBH-YuP: 170623
-cBH-YuP: Following Syun'ichi Shiraiwa, 170623, this adds to f(v=0),
-cBH-YuP: and gives growing distribution function and current.
-cBH-YuP: The problem evidently arose when jstart
-cBH-YuP: Syun'inchi: Probably avg is better.
-cBH-YuP: We will use pitch angle phase space avg
-cBH-YuP:         if(lbdry(k).eq."scale")then
-cBH-YuP:            ! copy MAX[f(j=2)] to f(j=1), YuP150410
-cBH-YuP:            f_j2_max= MAXVAL(f(1:iy,2,k,ll)) 
-cBH-YuP:            f(1:iy,1,k,ll)= f_j2_max
-cBH-YuP:         endif ! "scale"
+        if (.not.lprlu) call impvec(2,k,ll,rhs(iii+1))
 
         if (  ampfmod.eq."enabled" .and. kopt.eq.3
      +        .and. cqlpmod.ne."enabled") then
@@ -2258,13 +2117,11 @@ cBH-YuP:         endif ! "scale"
         endif
 
 
-        iii=iii+inewjx_(ll)  !update index to point to end of eqn/soln 
-	                       !number for ll-flux surface.	
-						                 
+        iii=iii+inewjx_(ll)
        enddo  !  On ll ; finished with updating f
       call tmr_stop(kt_unpack)
        
-       ! Note, with MPI, and soln_method.eq.'direct',
+       ! Note, with MPI, and smeth.eq.'direct',
        ! parallelization is done over ll (l_) index.
        ! mpirank=0 is not doing calculations, only receiving data.
 
@@ -2304,7 +2161,7 @@ c             Restore f with f_, and return.
 c.................................................................
 c     Differentiate the solution and compare with r.h.s.
 c.................................................................
-        if (soln_method.ne.'it3dv' .or. soln_method.ne.'it3drv') then
+        if (smeth.ne.'it3dv' .or. smeth.ne.'it3drv') then
            if (iactst.ne."disabled") call impchk(k)
         endif
 
@@ -2330,6 +2187,68 @@ c..................................................................
 
       return
       end subroutine impavnc0
+
+
+      subroutine impvec(iway,k,ll,vec)
+      implicit integer (i-n), real*8 (a-h,o-z)
+c     Copy between f(,,k,ll) and the vector of unknowns for surface ll,
+c     vec(1:inewjx_(ll)), in the order used in impavnc0.
+c     iway=1: f to vec
+c     iway=2: vec to f, also for the mirror points of trapped particles
+c             (not at j=1 for lbdry="fixed", where f does not change)
+c     !SF[2026-12-27] Was in impavnc0.
+      include 'param.h'
+      include 'comm.h'
+      real*8 vec(*)
+
+      jstart=1
+      if (iway.eq.2 .and. lbdry(k).eq."fixed") jstart=2
+      do j=jstart,jx
+        i1=(j-1)*inew_(ll)
+c       First the right half of the trapped region, starting at iyh.
+        ihalf=0
+        ipassbnd=0
+        if (symtrap.eq."enabled") then
+          icntsww=0
+          if (itl_(ll).lt.iyh_(ll)) then
+            ipassbnd=iyh_(ll)-itl_(ll)+1
+            icntsww=1
+          endif
+          do ii=1,ipassbnd
+            if (iway.eq.1) then
+              vec(i1+ii)=f(iyh_(ll)+1-ii,j,k,ll)
+            else
+              f(iyh_(ll)+1-ii,j,k,ll)=vec(i1+ii)
+            endif
+          enddo
+        else
+          icntsww=itl_(ll)-iyh_(ll)
+        endif
+c       Then in turn below itl and above itu.
+        do ii=ipassbnd+1,inew_(ll)
+          if (ihalf.eq.0) then
+            i=itl_(ll)-icntsww
+            ihalf=1
+          else
+            i=itu_(ll)+icntsww
+            ihalf=0
+            icntsww=icntsww+1
+          endif
+          if (iway.eq.1) then
+            vec(i1+ii)=f(i,j,k,ll)
+          else
+            f(i,j,k,ll)=vec(i1+ii)
+          endif
+        enddo
+c       Left half of the trapped region
+        if (iway.eq.2 .and. symtrap.eq."enabled") then
+          do i=iyh_(ll)+1,itu_(ll)
+            f(i,j,k,ll)=f(iy_(ll)+1-i,j,k,ll)
+          enddo
+        endif
+      enddo
+      return
+      end
 
 
       subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)

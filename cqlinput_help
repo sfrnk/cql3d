@@ -550,6 +550,7 @@
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
 **               See lu_method for the choice of solver.
+**             The next ones are iterative. See also precond, gmres_tol.
 **             ="itsol", obtains v-space coeffs in A(,) directly.
 **               Uses SPARSKIT2 iterative GMRES solver with
 **               ilut drop-tolerance preconditioner for v-space solve,
@@ -571,6 +572,29 @@
 **               transport terms, using SPARSKIT2 GMRES routine with
 **               preconditioning and drop-tolerance.
 **               
+**  precond="auto"[default], preconditioner for the iterative solvers,
+**               soln_method="itsol", "itsol1", "it3dv", "it3drv":
+**               "lu" if the code was compiled with UMFPACK, else 
+**               "ilut".
+**         ="lu", LU factorization (UMFPACK) of the equations of each
+**               flux surface. The radial transport terms are left to 
+**               the iterations, about 10 for each time step. The MPI
+**               ranks share the surfaces. The factors are kept in 
+**               memory, and used again in the next time steps as long 
+**               as the iterations stay few.
+**         ="ilut", incomplete LU, see droptol and lfil. "it3dv" and
+**               "it3drv" are done by MPI rank 0 alone. Slow and often 
+**               without convergence for large iy,jx.
+**
+**  gmres_tol=1.d-5[default]. The iterations stop when the residual
+**               has fallen by this factor in a time step.
+**               With precond="lu" the residual measures the error of
+**               the new f relative to its change in the time step, and 
+**               currents have about this accuracy too.
+**               With precond="ilut" it is the residual of the 
+**               equations. Use 1.d-10 then: in regression test 3 with
+**               the default, the current was wrong by 50 percent.
+**
 **  droptol=drop tolerance for the itsol preconditioner,
 **          1.d-3 [default].  Off-diagonal elements smaller than
 **          this factor times diagonal element will be eliminated.

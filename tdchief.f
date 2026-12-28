@@ -660,6 +660,8 @@ c......................................................................
 
  1    continue ! End loop over radius (or point along fld line, for CQLP):
                !  New f is obtained for each l_
+      if (precond.eq."lu" .and. (soln_method.eq."it3dv" .or.
+     +  soln_method.eq."it3drv")) call it3dslv(1,l1own,l2own,.true.)
                
       write(*,*)'=====> tdchief[828] after FPE soln, aft.profiles. n=',n
       write(*,*)' '

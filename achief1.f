@@ -185,6 +185,8 @@ c     bring background profiles up to time step n
       !-------------------------------------------!
         call achiefn(0) ! get solution for new f. !
       !-------------------------------------------!
+      if (precond.eq."lu" .and. (soln_method.eq."it3dv" .or.
+     +  soln_method.eq."it3drv")) call it3dslv(1,l1own,l2own,.true.)
       ! Start time advancement:
       if(nefiter.eq.1) then
            n=n+1

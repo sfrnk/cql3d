@@ -1623,6 +1623,42 @@ CMPIINSERT_ENDIF_RANK
          STOP 'ainsetva: soln_method it3dv or it3drv with ngen>1'
       endif
 
+c     Preconditioner for the iterative solvers !SF[2026-12-27]
+      if (precond.ne."auto" .and. precond.ne."ilut" .and.
+     +    precond.ne."lu") then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'ainsetva: precond should be auto, lu or ilut'
+CMPIINSERT_ENDIF_RANK
+         STOP 'ainsetva: wrong precond'
+      endif
+      if (precond.eq."lu" .and. soln_method.ne."direct" .and.
+     +    lusphave().eq.0) then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'WARNING: compiled without UMFPACK. Resetting '//
+     +             'precond lu ==> ilut'
+CMPIINSERT_ENDIF_RANK
+         precond="ilut"
+      endif
+      if (precond.eq."auto") then
+         precond="ilut"
+         if (lusphave().eq.1) precond="lu"
+      endif
+      if (precond.eq."ilut" .and. soln_method.ne."direct" .and.
+     +    gmres_tol.gt.1.d-8) then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'WARNING: with precond=ilut and gmres_tol above '//
+     +             '1.e-8, currents can be wrong by 50 percent.'
+CMPIINSERT_ENDIF_RANK
+      endif
+      if (adimeth.eq."enabled" .and. transp.eq."enabled" .and.
+     +    (soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv')) then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'ainsetva: adimeth=enabled needs the new f of each'//
+     +             ' surface in turn: not with it3dv, it3drv.'
+CMPIINSERT_ENDIF_RANK
+         STOP 'ainsetva: adimeth with it3dv or it3drv'
+      endif
+
 c     LU solver for soln_method="direct" !SF[2026-12-27]
       if (lu_method.ne."auto" .and. lu_method.ne."umfpack" .and.
      +    lu_method.ne."lapack") then

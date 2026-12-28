@@ -103,7 +103,7 @@ SOURCES  = adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	frinitl.f  frinitz.f  frnfreya.f  \
 	frplteq.f  frset.f frsmooth.f  frsplft.f   \
 	frstup.f  frsubs.f  frwrong.f  \
-	ilut.f impavnc0.f  impchk.f  impnorm.f  it3dalloc.f  \
+	ilut.f impavnc0.f  impchk.f  impnorm.f  it3dalloc.f it3dlu.f \
 	lookup.f  losscone.f  lossegy.f  lossorbm.f  \
 	losstor.f  micfrplt.f  micgetr.f   \
 	micgmbnd.f  micgnbnd.f  micxinil.f  micxinim.f  micxinit.f  \
@@ -159,7 +159,9 @@ NETCDF   ?= -lnetcdff -lnetcdf
 X11      ?= -lX11
 LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
 LIBS      = $(NETCDF) -lpgplot $(X11) $(LULIB) $(BLASLIB) $(EXTRALIBS)
-COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OPTIMIZE) $(INCLUDE)
+# Module files go with the objects, so that builds do not mix them up.
+MODDIR    = $(if $(findstring real-size,$(CSPECIAL)),-module ,-J)$(OBJDIR)
+COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OPTIMIZE) $(INCLUDE) $(MODDIR)
 LOAD      = $(COMPILER) -o $(NAME) $(LDSPECIAL)
 
 .SUFFIXES:

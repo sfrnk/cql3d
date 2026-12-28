@@ -10,6 +10,29 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.8"
+------------------------------
+c[395] Iterative solvers (soln_method="itsol", "it3dv", "it3drv"):
+  new namelist inputs precond and gmres_tol, see cqlinput_help.
+  precond="lu", the default if compiled with UMFPACK, uses the LU
+  factors of the equations of each surface as preconditioner (new 
+  file it3dlu.f), and the work and the memory are shared by all MPI
+  ranks. About 10 iterations per step with radial diffusion. On a 
+  200x300 grid with 15 surfaces: 3.4 s on 6 ranks, where 
+  precond="ilut", the solver used before, takes 58 s.
+  gmres_tol=1.d-5 is the tolerance used before. With "ilut" it was
+  the cause of wrong currents (34 to 58% in regression test 3); now
+  there is a warning, and test cases 7i, 3i, 5i use 1.d-10. With 
+  "lu" the error of the current is about 1.d-5.
+  ILUT work arrays have the largest size that can be needed; before,
+  large cases stopped with ierr=-2. itsol runs in parallel over 
+  surfaces, with both preconditioners.
+  adimeth="enabled" with it3dv, it3drv now stops (ainsetva.f): the
+  source term was computed before the new f was known.
+  Makefiles: module files go to the object directories.
+  [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.7"
 ------------------------------
 c[394] Legendre tables along the orbits (micxinil.f): ss, ssy, ssyy and

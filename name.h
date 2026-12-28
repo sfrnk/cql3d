@@ -67,7 +67,7 @@ c..................................................................
      1  rovera,rya,radcoord,
      1  sbdry,scheck,ndeltarho,softxry,npa_diag,symtrap,syncrad,
      1  bremsrad,brfac,brfac1,brfacgm3,sigmamod,sigvcx,sigvi,
-     1  lu_method,
+     1  lu_method,precond,gmres_tol,
      1  soln_method,tauegy,taunew,tein,tein_t,tescal,tiin,tiin_t,tiscal,
      1  tauloss,temp,temppar,
      1  tfac,tfacz,tbnd,tandem,

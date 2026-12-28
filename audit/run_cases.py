@@ -47,15 +47,16 @@ NSTX_EQDSK = [os.path.join(REPO, 'g128742.00335'),
 for eq in filter(os.path.exists, NSTX_EQDSK):
     CASES['beam'] = ([os.path.join(REPO, 'cqlinput_nstx_freya')], {'g128742.00335': eq})
     break
-# Iterative solver: a case above with other settings.
+# Iterative solver: a case above with other settings. The tolerance makes the
+# results the same with both preconditioners (precond), so in all builds.
 # case: (case above, settings as for --set, settings as for --add)
 VARIANTS = {
     # Radial diffusion and pinch, all surfaces solved at once
-    '7i': ('7', {}, ['setup:soln_method="it3drv"']),
+    '7i': ('7', {}, ['setup:soln_method="it3drv",gmres_tol=1.d-10']),
     # The same solver with RF, colmodl=3, soft X-rays, and electric field
-    '3i': ('3', {'transp': "'enabled'"}, ['setup:soln_method="it3drv"']),
+    '3i': ('3', {'transp': "'enabled'"}, ['setup:soln_method="it3drv",gmres_tol=1.d-10']),
     # Beam, RF and two species; it3drv takes only one species
-    '5i': ('5', {}, ['setup:soln_method="itsol"']),
+    '5i': ('5', {}, ['setup:soln_method="itsol",gmres_tol=1.d-10']),
 }
 DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7'] + sorted(VARIANTS)
 # Test 4 needs genray.nc from GENRAY's test10, which is not in this repo. The

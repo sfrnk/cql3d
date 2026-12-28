@@ -16,7 +16,7 @@ c
       implicit none
       type(c_ptr), allocatable, save :: psymb(:)  !for each surface
       integer*8, allocatable, save :: kpat(:)     !checksum of pattern
-      type(c_ptr), save :: pnum = c_null_ptr      !last factorization
+      type(c_ptr), allocatable, save :: pnum(:)   !factorizations
       integer, save :: nkey=0
       real(c_double), save :: cntl(20), uinfo(90)
       integer(c_int), parameter :: iat=1 !UMFPACK_At: solve A'x=b
@@ -69,23 +69,25 @@ c     1 if a sparse solver is available, else 0.
       end
 c
 c
-      subroutine luspfac(key,nkeys,n,iap,ja,aa,flop,info)
+      subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
 c     Factor the matrix with rows i=1,n: columns ja(k), values aa(k),
 c     k=iap(i)+1,iap(i+1). ja counts from 0, and increases in a row.
-c     key=1,nkeys is the flux surface.
+c     key=1,nkeys is the flux surface. The factorization is kept with
+c     number knum=1,nkeys, until the next call with the same knum.
 c     flop= number of operations. info.ne.0: failed or singular.
       use lusp_umf
       implicit none
       include 'timers.h'
-      integer key,nkeys,n,iap(n+1),ja(*),info
+      integer key,nkeys,knum,n,iap(n+1),ja(*),info
       real*8 aa(*),flop
       integer*8 ksum
       integer k
       flop=0.d0
       if (nkey.eq.0) then
         nkey=nkeys
-        allocate(psymb(nkey),kpat(nkey))
+        allocate(psymb(nkey),kpat(nkey),pnum(nkey))
         psymb=c_null_ptr
+        pnum=c_null_ptr
         call umfpack_di_defaults(cntl)
         !Positions in Control(), counted from 1; see umfpack.h.
         cntl(6)=3.d0  !UMFPACK_STRATEGY= symmetric: pattern is nearly 
@@ -110,24 +112,28 @@ c     flop= number of operations. info.ne.0: failed or singular.
         kpat(key)=ksum
         if (info.ne.0) return
       endif
-      if (c_associated(pnum)) call umfpack_di_free_numeric(pnum)
-      info=umfpack_di_numeric(iap,ja,aa,psymb(key),pnum,cntl,uinfo)
+      if (c_associated(pnum(knum))) 
+     +  call umfpack_di_free_numeric(pnum(knum))
+      info=umfpack_di_numeric(iap,ja,aa,psymb(key),pnum(knum),
+     +  cntl,uinfo)
       flop=uinfo(43)  !UMFPACK_FLOPS
       return
       end
 c
 c
-      subroutine luspsol(n,iap,ja,aa,rhs,flop,info)
-c     Solve with the last factorization. rhs is replaced by solution.
+      subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
+c     Solve with factorization knum. rhs is replaced by the solution.
+c     The matrix itself is not used, as there is no refinement.
       use lusp_umf
       implicit none
-      integer n,iap(n+1),ja(*),info
+      integer knum,n,iap(n+1),ja(*),info
       real*8 aa(*),rhs(n),flop
       real*8, allocatable :: x(:)
       info=-1
-      if (.not.c_associated(pnum)) return
+      if (.not.c_associated(pnum(knum))) return
       allocate(x(n))
-      info=umfpack_di_solve(iat,iap,ja,aa,x,rhs,pnum,cntl,uinfo)
+      info=umfpack_di_solve(iat,iap,ja,aa,x,rhs,pnum(knum),
+     +  cntl,uinfo)
       flop=uinfo(85)  !UMFPACK_SOLVE_FLOPS
       rhs=x
       return

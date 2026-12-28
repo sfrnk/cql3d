@@ -12,17 +12,17 @@ c     1 if a sparse solver is available, else 0.
       end
 c
 c
-      subroutine luspfac(key,nkeys,n,iap,ja,aa,flop,info)
+      subroutine luspfac(key,nkeys,knum,n,iap,ja,aa,flop,info)
       implicit none
-      integer key,nkeys,n,iap(*),ja(*),info
+      integer key,nkeys,knum,n,iap(*),ja(*),info
       real*8 aa(*),flop
       STOP 'luspfac: compiled without sparse solver'
       end
 c
 c
-      subroutine luspsol(n,iap,ja,aa,rhs,flop,info)
+      subroutine luspsol(knum,n,iap,ja,aa,rhs,flop,info)
       implicit none
-      integer n,iap(*),ja(*),info
+      integer knum,n,iap(*),ja(*),info
       real*8 aa(*),rhs(*),flop
       STOP 'luspsol: compiled without sparse solver'
       end

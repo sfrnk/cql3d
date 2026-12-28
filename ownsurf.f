@@ -29,7 +29,8 @@ c       One surface: all ranks do the same.
         l1own=1
         l2own=lrors
         return
-      elseif (soln_method.eq."direct" .and. cqlpmod.ne."enabled") then
+      elseif (cqlpmod.ne."enabled" .and. (precond.eq."lu" .or.
+     +  (soln_method.ne."it3dv" .and. soln_method.ne."it3drv"))) then
 c       Blocks with about the same number of unknowns.
         wtot=0.d0
         do ll=1,lrors
@@ -42,7 +43,8 @@ c       Blocks with about the same number of unknowns.
           wsum=wsum+dble(inewjx_(ll))
         enddo
       endif
-c     Otherwise rank 0 does all surfaces.
+c     Otherwise rank 0 does all surfaces: CQLP, and ILUT for all 
+c     surfaces together.
       l1own=1
       l2own=0
       do ll=lrors,1,-1

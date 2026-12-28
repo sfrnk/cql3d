@@ -165,7 +165,8 @@ c.......................................................................
       ieq=0     !equation counter
       icoeff=0  !CSR coefficient counter
 
-      do l=1,lrz   !loop over flux surfaces
+      if (l2own.ge.l1own) ieq=ieq_(l1own)-1
+      do l=l1own,l2own   !loop over flux surfaces of this MPI rank
          
          itl=itl_(l)
          itu=itu_(l)

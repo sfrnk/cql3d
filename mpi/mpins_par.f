@@ -359,6 +359,31 @@ CMPIINSERT_OWN_BCAST
       call MPI_BCAST(a,n1,
      +     MPI_DOUBLE_PRECISION,iowner(ll),MPI_COMM_WORLD,mpiierr)
       call tmr_off_bcast
+CMPIINSERT_IT3D_SUM
+      call tmr_on_bcast
+      call MPI_ALLREDUCE(MPI_IN_PLACE,hc,nsum,MPI_DOUBLE_PRECISION,
+     +     MPI_SUM,MPI_COMM_WORLD,mpiierr)
+      call tmr_off_bcast
+CMPIINSERT_IT3D_HALO
+      integer mreq(4),mstat(MPI_STATUS_SIZE,4)
+      if (l2own.lt.l1own .or. lrzmax.eq.1) return
+      nreq=0
+      call tmr_on_recv
+      do ll=l1own-1,l2own+1,l2own-l1own+2  !the two neighbors
+        if (ll.ge.1 .and. ll.le.lrors) then
+          lown=l1own
+          if (ll.gt.l2own) lown=l2own
+          nreq=nreq+1
+          call MPI_IRECV(p(ieq_(ll)),inewjx_(ll),MPI_DOUBLE_PRECISION,
+     +         iowner(ll),ll,MPI_COMM_WORLD,mreq(nreq),mpiierr)
+          nreq=nreq+1
+          call MPI_ISEND(p(ieq_(lown)),inewjx_(lown),
+     +         MPI_DOUBLE_PRECISION,iowner(ll),lown,MPI_COMM_WORLD,
+     +         mreq(nreq),mpiierr)
+        endif
+      enddo
+      call MPI_WAITALL(nreq,mreq,mstat,mpiierr)
+      call tmr_off_recv
 CMPIINSERT_OWN_SWAP
       if (mpirank.eq.0) then
         q=>p

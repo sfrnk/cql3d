@@ -488,6 +488,8 @@ c**   while CQL3D uses [Gauss, cm]. Need to specify input values:
       softxry="disabled"
       soln_method="direct"
       lu_method="auto" !SF[2026-12-27] For soln_method="direct"
+      precond="auto"   !SF[2026-12-27] For the iterative soln_methods
+      gmres_tol=1.d-5  !SF[2026-12-27] Same
       tandem="disabled"
       taunew="disabled"
       tavg="disabled"
