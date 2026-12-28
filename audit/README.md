@@ -4,25 +4,11 @@ State of 2026-12-28, branch `f90-openmp`. These reports list only what is still 
 
 | Report | Content |
 |---|---|
+| [handoff.md](handoff.md) | **start here:** what is left to do, who has to do it, decisions that stand |
 | [formulation.md](formulation.md) | open differences from the manual, papers and help; input traps |
 | [performance.md](performance.md) | present speed and memory, what limits them, what is left to do |
 | [coverage.md](coverage.md) | what the tests do not run, options that do not work, proposed tests |
 | [dead_code.md](dead_code.md) | what looks unused but must stay, and what could still go |
-
-## Open, in the order I recommend
-
-1. **Repeat earlier knock-on runs** that had `pltprpp="enabled"` and more than one flux surface. Their source was wrong after the first plot, by factors of 2 to 3 on some surfaces (fixed in c[401]).
-2. **Decide** D7, D8, D29, D34 and D35 in `formulation.md`.
-3. **Try the Intel and Perlmutter makefiles**, on Perlmutter for the latter. They have not been used since the conversion to modules and threads.
-4. **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13 in `coverage.md`). The first is ready to run.
-5. **Binary RF files:** change TORIC and AORSA as described in `doc/rdc_binary_format.md`.
-6. **Decide** about `hibrz`, which is missing in the netCDF output (`coverage.md`).
-
-## Needed from B. Harvey and Yu. Petrov
-Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
-- `g128742.00335`, the equilibrium for `cqlinput_nstx_freya`. Another NSTX equilibrium is used in its place.
-- A working electron-cyclotron input for `vlfmod`, and trusted runs with knock-on electrons, Ampere-Faraday or pellets.
-- Answers on D18, D27, D28 and D33 in `formulation.md`.
 
 ## Tools
 

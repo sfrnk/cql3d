@@ -50,31 +50,23 @@ Various netCDF file viewers are also available on the internet.
 You will also need an MPI library, if you want a parallelized
 execution (RWH uses open source openmpi).
 
-RWH makes the genray executable under Linux using gmake 
-(make -f makefile_gfortran64).  SAP (and more recently,
-Yuri Petrov, CompX) uses a Microsoft environment.  The
-basic makefile is makefile_gfortran64, for a serial version
-of cql3d.   A version for debugging and bounds checking
-can be obtained with makefile_gfortran64_debug_BOUNDS-CHECK.
+The basic makefile is makefile_gfortran64.Ubuntu, for a
+serial version of cql3d.  A version for debugging and bounds
+checking can be obtained by adding DEBUG=1 to the make command.
 
-An MPI version is obtained with makefile_gfortran64_mpi,
-and with the RWH Linux setup, execution is then given by
-mpirun -np 4 xcql3d_mpi.gfortran64  #for example.
-The makefile_gfortran64_mpi causes mpi statements to be
-added to the cql3d code at specific insertion points 
-(comment lines for serial compilation), as described in
-CQL3D_Parallelization_CompX-2006-1.pdf.
+An MPI version is obtained with makefile_mpi.wsl_gfortran.
+See README.md for how to build and run both.
 
 Some familiarity with the code can be developed by running
-the regression tests given in 00_cql3d_Regression_Tests_basic.tar.gz
-See README therein.
+the regression tests given in 00_Cql3d_Regression_Tests.
+See README_cql3d_tests therein.
 
 The mainline (public) version of the code does not contain the
 finite-orbit-width (FOW) option which is under development
 (Dec. 30, 2013).
 
 Primary documentation for the code is given in the CQL3D Manual,
-cql3d_manual_110218.pdf, available also at 
+doc/cql3d_manual.pdf, available also at 
 http://www.compxco.com/cql3d.html
 
 

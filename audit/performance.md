@@ -61,7 +61,6 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 ## AMD processor
 **Measured with PARDISO and UMFPACK, which are no longer in the code. `grid` has not been measured on AMD.**
 
-
 Measured on 2026-12-28 on a Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, MKL 2026.3, OpenBLAS 0.3.26. One core ran at 5.24 GHz, above the standard boost, so overclocking (PBO) was probably on. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 2 steps. **Not comparable with the ITER times above.**
 
 ```bash
@@ -78,7 +77,7 @@ python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --
 | PARDISO | 8 x 1 | 11.0-11.2 s | 2.4 s | 1.0-1.1 s | 7.2 GB |
 | UMFPACK | 1 x 8 | 10.7-10.8 s | 3.7-3.8 s | 0.5 s | 3.7 GB |
 
-- **PARDISO gives correct results on AMD, and is still the faster solver, but by less than on Intel.** The regression tests pass (2 x 5). The output is the same for 1 x 1, 1 x 4, 1 x 8 and 2 x 4. With UMFPACK currents differ by up to 4e-5.
+- **PARDISO gave correct results on AMD, and was the faster of the two, but by less than on Intel.** The regression tests pass (2 x 5). The output is the same for 1 x 1, 1 x 4, 1 x 8 and 2 x 4. With UMFPACK currents differ by up to 4e-5.
 - **One factorization on one core:** PARDISO 0.24 s and UMFPACK 0.30 s, against 0.147 and 0.235 s on the i9. This is approximate: the AMD times are from the timers of the code, the others from `bench/lu_solvers.c`.
 - **MKL uses `libmkl_def` here, not `libmkl_avx2`.** `MKL_ENABLE_INSTRUCTIONS`, `MKL_CBWR` and `MKL_DEBUG_CPU_TYPE` do not change that. A large `dgemm` still has full speed (70 GF/s, as with OpenBLAS), but one of 32 x 32 runs at 31 GF/s against 51. This is a likely reason for the slower LU, but not a proven one.
 - **About 4.3 s of the 10 s** with 8 threads are in parts that use one thread, mostly the initialization. More than 8 cores were not measured.

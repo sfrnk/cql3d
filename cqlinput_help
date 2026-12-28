@@ -554,18 +554,17 @@
 **               message.
 **           ="lapack", banded LU, dgbtrf/dgbtrs.
 **
-**  soln_method="direct"[default],  use lapack dgbtrf/dgbtrs direct
-**               LU factorization and solve of the velocity-space
-**               equations.
-**               v-space coeff matrix A(,) is inefficiently stored
-**               in LAPACK storage system (with many zeroes).
+**  soln_method="direct"[default],  direct LU factorization and
+**               solve of the velocity-space equations.
+**               With lu_method="lapack" the v-space coeff matrix A(,)
+**               is inefficiently stored (with many zeroes).
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
 **               See lu_method for the choice of solver.
 **             The next ones are iterative. See also precond, gmres_tol.
 **             ="itsol", obtains v-space coeffs in A(,) directly.
 **               Uses SPARSKIT2 iterative GMRES solver with
-**               ilut drop-tolerance preconditioner for v-space solve,
+**               preconditioner (see precond) for v-space solve,
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
 **             ="itsol1",uses translation of inefficient lapack
@@ -582,7 +581,7 @@
 **               [Now OK, 091203].
 **             ="it3drv", is full 3D-implicit solve including radial
 **               transport terms, using SPARSKIT2 GMRES routine with
-**               preconditioning and drop-tolerance.
+**               preconditioning (see precond).
 **               
 **  precond="auto"[default], preconditioner for the iterative solvers,
 **               soln_method="itsol", "itsol1", "it3dv", "it3drv":
@@ -4331,7 +4330,7 @@
 **     density profile is the 1st Maxwellian species of electrons
 **     or ions, depending on which species is being transported.
 **     It is not difficult to extend it to multiple species.
-**     Modifications in trtravct.f are required.
+**     Modifications in tdtravct.f90 are required.
 **     The specifics on pinch are:
 **     
 **  pinch="simple", velocity independent d_rr and d_r.

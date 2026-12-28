@@ -1,0 +1,38 @@
+# Handoff
+
+State of 2026-12-28: branch `f90-openmp`, commit 3bc71c2, version `git_cql3d_261228.0`. The work on speed, memory and the conversion to Fortran 90 is finished, and nothing is half done. Regression tests pass (serial, and MPI 2 x 5). The branch is pushed, but not merged: `master` is 70 commits behind and has none of this work.
+
+## To do, in the order I recommend
+
+| # | What | Who | Details |
+|---|---|---|---|
+| 1 | **Repeat earlier knock-on runs** that had `pltprpp="enabled"` and more than one flux surface. Their source was wrong after the first plot, by factors of 2 to 3 on some surfaces | user | fixed in c[401] |
+| 2 | **Merge** with `origin/aocl-blas` (planned for later), and into `master`. Then remove the `git checkout` line in `README.md` | user | both branches use the number c[404]; `aocl-blas` still has UMFPACK |
+| 3 | **Binary RF files:** change the writers in TORIC and AORSA | user | [rdc_binary_format.md](../doc/rdc_binary_format.md) |
+| 4 | **Perlmutter:** build, run the regression tests, and change the batch scripts. They start 128 ranks x 1 thread, but only as many ranks as there are surfaces get work | user, on Perlmutter | makefiles not tried since the conversion |
+| 5 | **Intel makefile** `makefile_mpi.wsl_intel`: build and run the regression tests | anyone | not tried since the conversion |
+| 6 | **Decide:** D7, D8, D29, D34 and D35; `hibrz`, which is missing in the netCDF output; what else to remove | user | [formulation.md](formulation.md), [coverage.md](coverage.md), [dead_code.md](dead_code.md) |
+| 7 | **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13). The first is ready to run | anyone | [coverage.md](coverage.md) |
+| 8 | **Options that do not work**, such as ray tracing with one surface, `npskip>1` with `iexcit=0`, `ngauss=9`, and `vlfmod` for electron cyclotron waves | anyone | [coverage.md](coverage.md) |
+| 9 | **CQLP:** find out why its trial run is so sensitive to rounding. Until then it cannot be a reference | anyone | [formulation.md](formulation.md) |
+| 10 | **Speed:** nothing large that is simple is left | | [performance.md](performance.md) |
+| 11 | **OSX makefile:** there is none at present, a new one is wanted later | user | |
+
+## Needed from B. Harvey and Yu. Petrov
+Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
+- `g128742.00335`, the equilibrium for `cqlinput_nstx_freya`. Another NSTX equilibrium is used in its place.
+- A working electron-cyclotron input for `vlfmod`, and trusted runs with knock-on electrons, Ampere-Faraday or pellets.
+- Answers on D18, D27, D28 and D33 in `formulation.md`.
+
+## Decisions that stand
+- **Solvers:** only `lu_method="grid"` and `"lapack"`, no other solver libraries, and no single precision in the LU.
+- **Serial build:** its defaults stay `lapack` and `ilut`, since it makes the reference results.
+- **Options:** Ampere-Faraday, the iterative solvers, CQLP and the simplified or external RF models must keep working, tested or not.
+- **Checking:** build and test only the gfortran MPI makefile, against the serial gfortran build.
+- **Priority for speed:** ITER-type runs with 1 step and plots off.
+- **Changes by the original authors** are ported by hand, with `to_f90.py`.
+
+## Before changing the code
+- `CLAUDE.md` has the build, the checks, and the rules for MPI and threads.
+- **Make a baseline first:** build the present commit and keep the output of `trial_runs.py`. No such output is stored.
+- **Not in git:** the ITER input, `sample_data/iter_sn2` (6.6 GB), and the equilibrium that stands in for `g128742.00335`, `~/codes/plasma_state/geq2ps/g104403.nstx`. Without them the trial runs `iters` and `beam` fail.

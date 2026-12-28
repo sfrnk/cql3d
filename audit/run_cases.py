@@ -37,7 +37,7 @@ CASES = {
 ITER = os.path.join(REPO, 'sample_data', 'iter_sn2')      # not in git
 if os.path.isdir(ITER):
     # 300 x 600 x 60, two general species, RF diffusion from full-wave codes.
-    # Needs about 5 GB with one rank, 10 GB with 10 ranks; the input is converted by iter_input.py.
+    # Needs about 4 GB with one rank, 9 GB with 10 ranks; the input is converted by iter_input.py.
     CASES['iter'] = ([os.path.join(ITER, 'cqlinput')],
                      {f: os.path.join(ITER, f) for f in ('eqdsk', 'du0u0_input_1', 'du0u0_input_2')})
 # NBI case. Its equilibrium g128742.00335 is not in the repo; another NSTX

@@ -8,7 +8,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 
 | ID | What | Where | Effect |
 |---|---|---|---|
-| D7 | Bounce time: first half-cell doubled with `taunew="enabled"` | `baviorbt.f90:206` | tau 1.8% high in tests 1.0 and 6. Deliberate, c[169]; is it still wanted? |
+| D7 | Bounce time: first half-cell doubled with `taunew="enabled"` | `baviorbt.f90:193,340` | tau 1.8% high in tests 1.0 and 6. Deliberate, c[169]; is it still wanted? |
 | D8 | Meaning of `fbcur`. cql3d-m redefined it as the neutral power fraction; here `bneut=ie*beff*bion` | `freya.f90:443-450` | Beam power per energy component. The help text is ambiguous. I would follow cql3d-m |
 | D29 | Ion temperature-gradient term of the bootstrap current multiplied by 0 (`jhirsh=99`) | `tdboothi.f90:400` | Looks deliberate, no reason given |
 | D34 | Phenomenological loss factor is 0 for passing particles | `lossegy.f90:64-78`, `sincosba` in `bavgmax.f90` | Intent unknown |
@@ -18,7 +18,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 
 | ID | What | Where | Status |
 |---|---|---|---|
-| D18 | Nonlinear and linear coefficients do not agree as expected; open since 2005 | `cfpcoefn.f90:893` | Existing note in the source |
+| D18 | Nonlinear and linear coefficients do not agree as expected; open since 2005 | `cfpcoefn.f90:885-890` | Existing note in the source |
 | D27 | Ampere-Faraday bootstrap term: energy from the absolute value of g, which changes sign | `ampfar.f90:47,450` | Confirmed; the author notes related trouble with density |
 | D28 | Same term adds <j.B>/<B> to a midplane current: 3% near the axis, about 30% at the edge | `ampfar.f90:456-468` | Reviewer |
 | D33 | Bremsstrahlung between gamma 2.3 and 16.4 uses 8(ln g - 1/6), a continuous join. The unscreened formula is 4 ln(2g) - 4/3 | `lossegy.f90:100,155` | Confirmed; up to 1.7x high near gamma 16. It cites the Physics Vade Mecum, which I could not check |
@@ -30,11 +30,11 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 | D16 | Partial-screening (Hesslow) terms are absent in the fully relativistic operator | `cfpcoefr.f90` | Confirmed: it uses neither `gscreen` nor `gamafac`, and there is no message with `gamafac="hesslow"` |
 | D17 | Operator-splitting boundary at v=0 | `exsweep.f90:340-350` | Reviewer |
 | D21 | `vlf` stops near the electron-cyclotron resonance | `urfwrong(7)`, `vlf.f90:553` | Confirmed for the inputs I tried, not a regression; cause not found |
-| D24 | Collisional diffusion used for normalization differs from the manual by 3.76/Zeff | `vlhd.f90:78-90` | Reviewer |
+| D24 | Collisional diffusion used for normalization differs from the manual by 3.76/Zeff | `vlhd.f90:80-92` | Reviewer |
 | D36 | CQLP: mirror force only with `meshy="fixed_mu"`, streaming lacks 1/gamma | `coefstup.f90:126` (`cthta` is always 0), `wptramu.f90`, `wptrafx.f90:199` | First part confirmed, second reviewer |
 
 ## Approximations, no action planned
-- **D9:** the factor 1+15/(8 theta) of K2 is dropped for theta > 100: 0.37% at 1 keV, 1.9% near 5 keV, electrons. `cfpcoefn.f90:101,1034`, `cfpcoefr.f90:121`.
+- **D9:** the factor 1+15/(8 theta) of K2 is dropped for theta > 100: 0.37% at 1 keV, 1.9% near 5 keV, electrons. `cfpcoefn.f90:101,1026`, `cfpcoefr.f90:121`.
 - **D23:** the ion resonance is non-relativistic, as the comments say but not the manual. `urfpack.f90:282`.
 
 ## Switches and input traps
@@ -43,7 +43,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 |---|---|---|
 | S1 | **Knock-on source is silently off if `nso=0`**, even with `knockon="enabled"` (test 3) | `sourcee.f90`, "Return if the number of sources" |
 | S4 | Loss file opened by the literal name `lossfile(k)`; arrays allocated before their size is read | `losscone.f90:224-255` |
-| S5 | `rdcscale(1)=1` is replaced by `pwrscale(1)` for any `nrdc`; the help says only for `nrdc=1` | `ainsetva.f90:1609` |
+| S5 | `rdcscale(1)=1` is replaced by `pwrscale(1)` for any `nrdc`; the help says only for `nrdc=1` | `ainsetva.f90:1599-1607` |
 | S6 | `freyasou` divides by `curnorm` with only a warning if it is 0 | `freyasou.f90:542-554` |
 | S8 | Default values differ from the help: `roveram`, `ineg`, `nampfmax`, `nrskip`, `soucoord`, `pltso`, `ranseed` | `check_help.py` |
 | S9 | The CQLP recipe in the help does not run as written | see `coverage.md` |
