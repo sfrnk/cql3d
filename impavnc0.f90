@@ -42,7 +42,7 @@ subroutine impavnc0(kopt)
     ifirst_lr, ihalf, iii, ilast_lr, inbrhs, &
     indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, inr, iout, ipassbnd, &
     istat, iunit, j, jcont, k, kku, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
-    maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
+    m1, m3, maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
     neq, nvar
   real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, xnorm, &
     zrhsj1
@@ -83,6 +83,8 @@ subroutine impavnc0(kopt)
 !     the matrix as for the direct solver. lprlu: precond="lu" is used.
 !     lall3d: same, for all surfaces together. !SF[2026-12-27]
   logical :: lsparse,lprlu,lall3d
+  logical :: lsym,lcql3d,lfix1,lcons,ldirect,lall3
+  real(dp) :: cof9(iymax,9),rhs9(iymax),xnorm9(iymax)  ! from ninept
   character(8) :: smeth
 
 !.................................................................
@@ -685,19 +687,32 @@ subroutine impavnc0(kopt)
       janelt=0  !YuP[2019-07-12] added
       call ibcast(ijaj1,0,iymax+4)
 
+!     Switches, set once: comparing strings for each row is slow.
+!     !SF[2026-12-28]
+      lsym= symtrap == "enabled"
+      lcql3d= cqlpmod /= "enabled"
+      lfix1= lbdry(k) == "fixed" .or. lbdry(k) == "scale" .or. &
+        lbdry(k) == "scale_n0"
+      lcons= lbdry(k) == "conserv" .or. lbdry(k) == "consscal" .or. &
+        lbdry(k) == "conscalm"
+      ldirect= smeth == "direct" .or. smeth == "itsol1"
+      lall3= smeth == "it3dv" .or. smeth == "it3drv"
+
       do j=1,jx
+
+        if (j > 1 .and. j < jx) call ninept(j,k,cof9,rhs9,xnorm9)
 
         icntsww=1
         if (itl == iyh) icntsww=0
-        if (symtrap /= "enabled") icntsww=itl-iyh
+        if (.not.lsym) icntsww=itl-iyh
         ihalf=0
-        if (nadjoint == 1 .and. symtrap == "enabled") then
+        if (nadjoint == 1 .and. lsym) then
           icntsww = 0
           ihalf = 1
         endif
         idistl = -1
         idistr = 1
-        if (symtrap == "enabled") then
+        if (lsym) then
           idist_itl= 2
           idist_itu= 0 ! not used in this case
         elseif (symtrap == "disabled") then
@@ -721,7 +736,7 @@ subroutine impavnc0(kopt)
             ihalf = 1
             idistr = 2
             idistl = -2
-            if (symtrap /= "enabled") then
+            if (.not.lsym) then
               if (i == iyh) idistl=+1
             else
               if (i == itl-1) idistl=-1
@@ -732,7 +747,7 @@ subroutine impavnc0(kopt)
             icntsww = icntsww + 1
             idistr = -2
             idistl = 2
-            if(symtrap /= "enabled" .and. i == iyh+1) idistr=-1
+            if(.not.lsym .and. i == iyh+1) idistr=-1
           endif
 
 !.................................................................
@@ -757,69 +772,54 @@ subroutine impavnc0(kopt)
           ieq=ieq+1
           ibandpieq=ibandto + ieq
 
-          if(lbdry(k) == "fixed" .or. &
-             lbdry(k) == "scale" .or. lbdry(k) == "scale_n0")then
+          if (lfix1) then
             ! YuP[07-24-2014] Put j=1 case BEFORE itl/itu (goto31)
             ! There is no trap-pass bndry for j=1
             if (j == 1) go to 2
           endif
 
-          if (i == itu .and. cqlpmod /= "enabled") go to 31
-          if (i == itu .and. nadjoint == 1.and.symtrap == "enabled") &
+          if (i == itu .and. lcql3d) go to 31
+          if (i == itu .and. nadjoint == 1.and.lsym) &
             go to 31
           if (j == jx) go to 1
           if (j == 1) go to 2
           if (i == 1) go to 3
           if (i == iy_(l_)) go to 4 !YuP[2021-03] iy-->iy_(l_)
           ![2021-03-04] for meshy="fixed_mu" iy_(l_) can be less than iy
-          if (i == itl .and. cqlpmod /= "enabled") go to 5
-          if (i == iyh .and. symtrap == "enabled") goto 998
-
-!.................................................................
-!     Define the r.h.s.
-!.................................................................
-
-          rhs(ieq)=z00(i,j,k)
+          if (i == itl .and. lcql3d) go to 5
+          if (i == iyh .and. lsym) goto 998
 
 !.................................................................
 !     Non-boundary region, nine point scheme.
 !     Most of (i,j) points (internal)
+!     The coefficients are from ninept, already normalized. For the
+!     sparse LU the elements are in the order of the columns.
 !..................................................................
 
-          janelt(1)=ieq-inew+idistr
+          m1=1
+          if (lsparse .and. idistr > idistl) m1=3
+          m3=4-m1
+          janelt(m1)=ieq-inew+idistr
           janelt(2)=ieq-inew
-          janelt(3)=ieq-inew+idistl
-          janelt(4)=ieq+idistr
+          janelt(m3)=ieq-inew+idistl
+          janelt(m1+3)=ieq+idistr
           janelt(5)=ieq
-          janelt(6)=ieq+idistl
-          janelt(7)=ieq+inew+idistr
+          janelt(m3+3)=ieq+idistl
+          janelt(m1+6)=ieq+inew+idistr
           janelt(8)=ieq+inew
-          janelt(9)=ieq+inew+idistl
+          janelt(m3+6)=ieq+inew+idistl
           nvar=9
-
-!.................................................................
-!     Define the 9 coefficients of the left hand side
-!     for example xmm(i,j)*f(i-1,j-1,l_)+ x0m(i,j-1)*f(i,j-1,l_) +..
-!     + seven other terms on left side = z00(i,j,k)
-!     xmm, xpm, t0m, z00 etc are statement functions defined in
-!     advnce.h
-!
-!     abd stores the transposed of the band matrix in the LAPACK sgbtrf format
-!.................................................................
-
-          zmatcont(1)=xmm(i,j)
-          zmatcont(2)=x0m(i,j)
-          zmatcont(3)=xpm(i,j)
-          zmatcont(4)=xm0(i,j)
-          zmatcont(5)=x00(i,j)
-          zmatcont(6)=xp0(i,j)
-          zmatcont(7)=xmp(i,j)
-          zmatcont(8)=x0p(i,j)
-          zmatcont(9)=xpp(i,j)
-
-!     Normalize equation
-          call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
-
+          zmatcont(m1)=cof9(i,1)
+          zmatcont(2)=cof9(i,2)
+          zmatcont(m3)=cof9(i,3)
+          zmatcont(m1+3)=cof9(i,4)
+          zmatcont(5)=cof9(i,5)
+          zmatcont(m3+3)=cof9(i,6)
+          zmatcont(m1+6)=cof9(i,7)
+          zmatcont(8)=cof9(i,8)
+          zmatcont(m3+6)=cof9(i,9)
+          rhs(ieq)=rhs9(i)
+          xnorm=xnorm9(i)
           go to 5000
 
 998       continue
@@ -944,7 +944,7 @@ subroutine impavnc0(kopt)
 !     j=1 ,i=itl
 !.................................................................
 
-          elseif (i == itl .and. cqlpmod /= "enabled") then
+          elseif (i == itl .and. lcql3d) then
             rhs(ieq)=z00(i,j,k)
 
             janelt(1)=ieq+idistr
@@ -954,7 +954,7 @@ subroutine impavnc0(kopt)
             janelt(5)=ieq+idistl
             janelt(6)=ieq+idistl+inew
 !     itu+1
-            if (symtrap == "enabled") then
+            if (lsym) then
               janelt(7)=ieq+2
               janelt(8)=ieq+inew+2
             else
@@ -980,7 +980,7 @@ subroutine impavnc0(kopt)
 !     j=1, i=iyh
 !.................................................................
 
-          elseif(i == iyh .and. symtrap == "enabled") then
+          elseif(i == iyh .and. lsym) then
             rhs(ieq)=z00(i,j,k)
 
             janelt(1)=ieq+idistr
@@ -1093,7 +1093,7 @@ subroutine impavnc0(kopt)
           janelt(8)=ieq+idistl
           janelt(9)=ieq+inew+idistl
 !     itu+1
-          if (symtrap == "enabled") then
+          if (lsym) then
             janelt(10)=ieq+2-inew
             janelt(11)=ieq+2
             janelt(12)=ieq+inew+2
@@ -1128,7 +1128,7 @@ subroutine impavnc0(kopt)
 !     if pass/trapped boundary (and j=jx) then go to 7
 !.................................................................
 
-          if (i == itl .and. cqlpmod /= "enabled") go to 7
+          if (i == itl .and. lcql3d) go to 7
 
 !.................................................................
 !     if theta=pi go to 14; if theta=0 go to 13
@@ -1137,7 +1137,7 @@ subroutine impavnc0(kopt)
           if (i == iy_(l_)) go to 14 !YuP[2021-03-04] iy-->iy_(l_)
           ![2021-03-04] for meshy="fixed_mu" iy_(l_) can be less than iy
           if (i == 1) go to 13
-          if(i == iyh .and. symtrap == "enabled") goto 991
+          if(i == iyh .and. lsym) goto 991
 
 !.................................................................
 !     inner theta points at v=vmax (hyperbolic)
@@ -1202,7 +1202,7 @@ subroutine impavnc0(kopt)
           janelt(5)=ieq+idistl-inew
           janelt(6)=ieq+idistl
 !     itu+1
-          if (symtrap == "enabled") then
+          if (lsym) then
             janelt(7)=ieq+2-inew
             janelt(8)=ieq+2
           else
@@ -1280,7 +1280,7 @@ subroutine impavnc0(kopt)
 
           rhs(ieq)=z00(i,j,k)
 
-          if (nadjoint == 1 .and. symtrap == "enabled") then
+          if (nadjoint == 1 .and. lsym) then
 !     set f(itu)=0
             janelt(1)=ieq
             nvar=1
@@ -1373,11 +1373,10 @@ subroutine impavnc0(kopt)
 !     SOLN_METHOD='direct'/'itsol1': put normalized contribs into matrix
 !.......................................................................
 
-          if (smeth == 'direct'.or.smeth == 'itsol1') then
+          if (ldirect) then
 
 !BH050804 bugfix, adding following if clause:
-            if(lbdry(k) /= "conserv" .and. lbdry(k) /= "consscal" &
-               .and. lbdry(k) /= "conscalm")then !SF[2026-12-27]
+            if (.not.lcons) then !SF[2026-12-27]
 
               if (lsparse) then
                 call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
@@ -1479,8 +1478,7 @@ subroutine impavnc0(kopt)
             ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
 
 !BH050804 bugfix, adding following if clause:
-            if(lbdry(k) /= "conserv" .and. lbdry(k) /= "consscal" &
-               .and. lbdry(k) /= "conscalm")then !SF[2026-12-27]
+            if (.not.lcons) then !SF[2026-12-27]
 
               do jcont=1,nvar
                 icoeff=icoeff+1
@@ -1562,14 +1560,12 @@ subroutine impavnc0(kopt)
 !      SOLN_METHOD='it3dv' or 'it3drv', put normed contribs into matrix
 !.......................................................................
 
-          if ( smeth == 'it3dv' .or. &
-               smeth == 'it3drv') then
+          if (lall3) then
 
             ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
 
 !BH050804 bugfix, adding following if clause:
-            if(lbdry(k) /= "conserv" .and. lbdry(k) /= "consscal" &
-               .and. lbdry(k) /= "conscalm")then !SF[2026-12-27]
+            if (.not.lcons) then !SF[2026-12-27]
 
               do jcont=1,nvar
                 icoeff=icoeff+1
@@ -1652,8 +1648,7 @@ subroutine impavnc0(kopt)
 !.......................................................................
 !     Save scaling for reuse by no-factorize solution or radial transp
 !.......................................................................
-          if (smeth == "itsol" .or. smeth == "itsol1" &
-             .or. smeth == "direct") then
+          if (.not.lall3) then
 
             kku=ieq+(k-1)*iyjx  !-YuP-> version from impavnc
           else ! for soln_method it3dv or it3drv
@@ -2189,7 +2184,7 @@ subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)
 !     If a column is given twice, the last coefficient is used, as in
 !     the band storage. Columns are counted from 0 in jalu.
 !     !SF[2026-12-27]
-  integer :: ieq,nvar,jcol(nvar),ialu(*),jalu(*),jv,k,k0,k1
+  integer :: ieq,nvar,jcol(nvar),ialu(*),jalu(*),jv,k,k0,k1,m
   real(dp) :: coef(nvar),aalu(*)
   k0=ialu(ieq)
   k1=k0
@@ -2202,8 +2197,10 @@ subroutine luspadd(ieq,nvar,jcol,coef,ialu,jalu,aalu)
     if (k > k0 .and. jalu(max(k,1)) == jcol(jv)-1) then
       aalu(k)=coef(jv)
     else
-      jalu(k+2:k1+1)=jalu(k+1:k1)
-      aalu(k+2:k1+1)=aalu(k+1:k1)
+      do m=k1,k+1,-1
+        jalu(m+1)=jalu(m)
+        aalu(m+1)=aalu(m)
+      enddo
       jalu(k+1)=jcol(jv)-1
       aalu(k+1)=coef(jv)
       k1=k1+1
@@ -2215,6 +2212,75 @@ end subroutine luspadd
 
 !=======================================================================
 !=======================================================================
+subroutine ninept(j,k,cof,rhsj,xn)
+!.......................................................................
+!     The nine coefficients of the equations for (i,j), i=2,iy_(l_)-1,
+!     with 1<j<jx: cof(i,1)*f(i-1,j-1)+cof(i,2)*f(i,j-1)+...=rhsj(i),
+!     divided by the sum of their absolute values, xn(i). They are not
+!     meant for i=itl, itu, and iyh with symtrap="enabled".
+!     Same as for the other rows in impavnc0, for all i together.
+!     !SF[2026-12-28]
+!.......................................................................
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use solver_m, only: iymax
+  use source_m
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  integer :: j, k
+  real(dp) :: cof(iymax,9), rhsj(iymax), xn(iymax)
+  integer :: i, i2, m
+  include 'advnce.h'
+
+  i2=iy_(l_)-1
+  do i=2,i2
+    cof(i,1)=xmm(i,j)
+    cof(i,2)=x0m(i,j)
+    cof(i,3)=xpm(i,j)
+  enddo
+  do i=2,i2
+    cof(i,4)=xm0(i,j)
+    cof(i,6)=xp0(i,j)
+  enddo
+  do i=2,i2
+    cof(i,5)=x00(i,j)
+  enddo
+  do i=2,i2
+    cof(i,7)=xmp(i,j)
+    cof(i,8)=x0p(i,j)
+    cof(i,9)=xpp(i,j)
+  enddo
+!     As in z00, which has more terms for bootcalc
+  do i=2,i2
+    rhsj(i)=vptb(i,lr_)*(f_(i,j,k,l_)/dtreff+so(i,j)) + &
+      spasou(i,j,k,lspas_)
+  enddo
+  if (bootcalc /= "disabled") then
+    if (itl > 2) rhsj(itl-1)=z00(itl-1,j,k)
+    if (itu < i2) rhsj(itu+1)=z00(itu+1,j,k)
+  endif
+
+  xn(2:i2)=zero
+  do m=1,9
+    do i=2,i2
+      xn(i)=xn(i)+abs(cof(i,m))
+    enddo
+  enddo
+  do i=2,i2
+    if (xn(i) > zero) rhsj(i)=rhsj(i)/xn(i)
+  enddo
+  do m=1,9
+    do i=2,i2
+      if (xn(i) > zero) cof(i,m)=cof(i,m)/xn(i)
+    enddo
+  enddo
+end subroutine ninept
+
 real(dp) function z00(i,j,k)
   use const_m
   use input_m

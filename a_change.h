@@ -113,6 +113,17 @@ c[407] Faster initialization: the surfaces are divided over the threads
   ngauss: a value without a formula (7, 8, 10...) was changed to 2 in
   the middle of the calculation; now in ainsetva, with a warning.
   [SF, 2026-12-28]
+c[408] Faster matrix assembly: impavnc0 computes the nine coefficients
+  of the equations for all pitch angles of a row together (new routine
+  ninept), except at the boundaries. Maxwellian background in cfpcoefn
+  in one loop, without tem1, tem2. ITER test, 10 threads: assembly
+  0.15 s instead of 0.35 s, background 0.12 s instead of 0.16 s.
+  Results of the serial version are bitwise the same.
+  Bug fix: with colmodl=1, madd was not defined in cfpcoefn and
+  cfpcoefr when it was used to decide on a call of cfpsymt, so that
+  coefficients could be made symmetric in pitch angle, depending on
+  what was in memory. Rounding level changes only (up to 1.e-9 in
+  test 5). [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

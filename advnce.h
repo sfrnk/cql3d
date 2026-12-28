@@ -23,7 +23,7 @@ qz(j)=1./cint2(j)
 ry(i,j)=dx(j)*twopi/(cynt2(i,l_)*cint2(j))
 cl(i,j)=.25*vptb(itl,lr_)/vptb(i,lr_)*dc(i,j)
 r2y(j)=ry(itl,j)*.5
-dithta(i,j,l_)=0.5-0.5*(1/(i+1))+0.5*(1/(iy_(l_)+1-i))
+dithta(i,j,l_)=merge(zero,merge(one,half,i == iy_(l_)),i == 0)
 
 !###########################################################
 !     Statement functions for explicit time advancement (splitting)

@@ -25,7 +25,7 @@ subroutine cfpcoefn
   use timers_m
   use work_m
   use param_m, only: dp
-  integer :: i, ileff, iorbend, iorbstr, iswwflag, j, jj, jm, jp, k, ka, kbm, kion1, &
+  integer :: i, iei, ileff, iorbend, iorbstr, iswwflag, j, jj, jm, jp, k, ka, kbm, kion1, &
     kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, madd, mu1, mu2, mu3, &
     nintg, nintg0, nlm
   real(dp) :: anr1, anr2, bavpd_imp, coulomb_log_ei, ebk1, ebk2, expon, fff, fmass_e, &
@@ -245,47 +245,37 @@ subroutine cfpcoefn
 !     eal and ebl are used later for calculating powers from the
 !     general  to the Max. species.
 
+!     iei: background electrons (1) or ions (2), kept in eal, ebl for the
+!     power diagnostics. !SF[2026-12-28] In one loop (was: with tem1, tem2)
+!BH180807:  Saving individual Maxwl ion components of coll operator
+!BH180807:  Need to increase dimensions of eal,ebl, and calc power transfer
+!BH180807:  to each genrl species, and put into the .nc output file for
+!BH180807:  use with radial transport moment codes.
+    iei=0
+    if (kbm == kelecm) iei=1
+    do i=1,nionm
+      if (iei == 0 .and. kbm == kionm(i)) iei=2
+    end do
+
     do ka=1,ngen  !Loop over gen species, adding bkgrnd coeffs
       anr1=gama(ka,kbm)*satioz2(kbm,ka)*one_  !ln(Lambda)*(Z_k/Z_kk)**2
       anr2=anr1*satiom(ka,kbm)              !*mass_kk/mass_k
-      call bcast(tem1,zero,iymax*jx)
-      call bcast(tem2,zero,iymax*jx)
-
       do j=2,jx
         ttta=anr2*tam10(j)*gamefac(j,kbm) !if gamafac="enabled" or "hesslow", then
         tttb=anr1*tam11(j)*gamefac(j,kbm) !use gamefac for en dep gama
         tttf=anr1*tam12(j)*gamefac(j,kbm) !YuP[2019-07-26] kbm index added
         do i=1,iymax !!YuP[2021-03-11] Changed iy-->iymax
-          jj=i+(j-1)*iymax
-          tem1(jj)=ttta*vptb(i,lr_)*bavdn(i,lr_) !saved for eal()
-          tem2(jj)=tttb*vptb(i,lr_)*bavdn(i,lr_) !saved for ebl()
-          cal(i,j,ka,lcof_)=cal(i,j,ka,lcof_)+tem1(jj)
-          cbl(i,j,ka,lcof_)=cbl(i,j,ka,lcof_)+tem2(jj)
+          cal(i,j,ka,lcof_)=cal(i,j,ka,lcof_)+ttta*vptb(i,lr_)*bavdn(i,lr_)
+          cbl(i,j,ka,lcof_)=cbl(i,j,ka,lcof_)+tttb*vptb(i,lr_)*bavdn(i,lr_)
           cfl(i,j,ka,lcof_)=cfl(i,j,ka,lcof_)+tttf*vptb(i,lr_)*bavpd(i,lr_)
         end do
-      end do
-
-      if(kbm == kelecm) then
-        call daxpy(iymax*jx,one,tem1,1,eal(1,1,ka,1,lcof_),1)
-        call daxpy(iymax*jx,one,tem2,1,ebl(1,1,ka,1,lcof_),1)
-        !YuP[2021-03-11] Changed iy-->iymax
-        !(just in case if iy is changed by iy=iy_(l_) somewhere)
-      else
-        do i=1,nionm
-          if(kbm == kionm(i)) then
-            call daxpy(iymax*jx,one,tem1,1,eal(1,1,ka,2,lcof_),1)
-            call daxpy(iymax*jx,one,tem2,1,ebl(1,1,ka,2,lcof_),1)
-
-!BH180807:  Saving individual Maxwl ion components of coll operator
-!BH180807:  Need to increase dimensions of eal,ebl, and calc power transfer
-!BH180807:  to each genrl species, and put into the .nc output file for
-!BH180807:  use with radial transport moment codes.
-
-          endif
+        if (iei == 0) cycle
+        do i=1,iymax
+          eal(i,j,ka,iei,lcof_)=eal(i,j,ka,iei,lcof_)+ttta*vptb(i,lr_)*bavdn(i,lr_)
+          ebl(i,j,ka,iei,lcof_)=ebl(i,j,ka,iei,lcof_)+tttb*vptb(i,lr_)*bavdn(i,lr_)
         end do
-      endif
-
-    end do ! ka=1,ngen, line 187
+      end do
+    end do ! ka=1,ngen
   end do ! kbm=ngen+1,ntotal, line 49
 
 !------------------------- contribution from partially ionized ions -----
@@ -581,6 +571,10 @@ subroutine cfpcoefn
 !     Calculate coefficients and their bounce-averages for a general species
 !..................................................................
 
+!     !SF[2026-12-28] Set before the jump: with colmodl=1 madd was undefined
+!     below, and coefficients could be symmetrized by accident.
+  madd=1
+  if (machine == "mirror") madd=2
   if (colmodl == 1) goto 700
   if (colmodl == 4 .and. n >= naccel) then !Undocumented option
                                   ! Kerbel
@@ -605,8 +599,6 @@ subroutine cfpcoefn
       if (colmodl == 4 .and. k == ngen) call diagescl(kelecg)
     end do
   endif
-  madd=1
-  if (machine == "mirror") madd=2
 
 !.......................................................................
 !     loop over orbit mesh s(l) (for general species only)

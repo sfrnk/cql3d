@@ -336,6 +336,9 @@ subroutine cfpcoefr
 !     Calculate coefficients and their bounce-averages for a general species
 !..................................................................
 
+!     !SF[2026-12-28] madd is set before the jump, since it is used after 700
+  madd=1
+  if (machine == "mirror") madd=2
   if (colmodl == 1) goto 700
 
   if (colmodl == 4 .and. n >= naccel) then
@@ -360,9 +363,6 @@ subroutine cfpcoefr
       if (colmodl == 4 .and. k == ngen) call diagescl(kelecg)
     end do
   endif
-
-  madd=1
-  if (machine == "mirror") madd=2
 
 !.......................................................................
 !     loop over orbit mesh s(l) (for general species only)
