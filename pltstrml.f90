@@ -173,7 +173,7 @@ subroutine pltstrml
 !     of the distribution function into temporary arrays.
 !
     if (implct == "disabled") then
-      call dcopy(iyjx2,fxsp(0,0,k,l_),1,temp1(0,0),1)
+      call dcopy(iyjx2,fxsp(0,0,k,lfxsp_),1,temp1(0,0),1)
       call dcopy(iyjx2,f(0,0,k,l_),1,temp2(0,0),1)
     endif
 !

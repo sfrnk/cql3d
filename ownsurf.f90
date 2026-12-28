@@ -4,8 +4,9 @@
 !     time advance and the power diagnostics for it. A rank owns a
 !     contiguous block of surfaces, l1own to l2own. The large
 !     coefficient arrays (cal ... cfl, eal, ebl, scal, di, cet, ...)
-!     are only allocated for these surfaces, with the usual surface
-!     index. tdnflxs sets lown_ (.true. if this rank owns l_): do not
+!     are only allocated for these surfaces, or, if possible, for one
+!     surface per thread: their index is lcof_, ldj_, lfxsp_ (surf_m).
+!     tdnflxs sets lown_ (.true. if this rank owns l_): do not
 !     use these arrays where it is .false.
 !     f and the small arrays are complete on all ranks after own_gthr
 !     and own_diag. For plots and flux output rank 0 borrows the
@@ -66,20 +67,53 @@ subroutine ownalloc
   use input_m
   use mesh_m
   use surf_m
+  use threads_m
   use dist_m
   use fpcoef_m
   use source_m
-  integer :: istat, l1, l2, lr1, lr2
+  use mpi_m
+  integer :: istat, l1, l2, lc1, lc2, lr1, lr2
+  logical :: lalldj
   if (allocated(cal)) return
   call ownsurf
   l1=l1own
   l2=l2own
+
+!     The coefficients of a surface are only needed while a thread works on
+!     this surface (achief_solve, _scale and _power), except if
+!     - they are used again: ncoef, efiter, Ampere-Faraday
+!     - these steps are done in different loops: all surfaces together, CQLP,
+!       transport with adimeth
+!     - fluxes are plotted or written.
+  lkeepc= ncoef > 1 .or. efiter == "enabled" .or. ampfmod == "enabled" &
+    .or. soln_method == "it3dv" .or. soln_method == "it3drv" &
+    .or. cqlpmod == "enabled" .or. implct /= "enabled" &
+    .or. (transp == "enabled" .and. adimeth == "enabled") &
+    .or. (noplots /= "enabled1" .and. (pltflux == "enabled" &
+    .or. pltvecal /= "disabled" .or. pltstrm /= "disabled")) &
+    .or. netcdfvecal /= "disabled" .or. netcdfvecrf /= "disabled" &
+    .or. netcdfvece /= "disabled" .or. netcdfvecc /= "disabled" &
+    .or. lrzmax == 1 .or. l2-l1+1 <= nthreads
+!     urfdamp2 needs dj at all surfaces
+  lalldj= urfmod /= "disabled" .and. urfdmp == "secondd"
+  lkeepdj= lkeepc .or. lalldj
+!     tdtrchk, tdtrflx and wpcheck use fxsp at all surfaces
+  lkeepfx= lkeepc .or. transp == "enabled"
+  if (lroot .and. .not.lkeepc) write(*,*) &
+    'ownalloc: coefficients are kept for one surface per thread'
+
   istat=0
-  allocate(cal(iy,jx,ngen,l1:l2),cbl(iy,jx,ngen,l1:l2), &
-    ccl(iy,jx,ngen,l1:l2),cdl(iy,jx,ngen,l1:l2), &
-    cel(iy,jx,ngen,l1:l2),cfl(iy,jx,ngen,l1:l2), &
-    eal(iy,jx,ngen,2,l1:l2),ebl(iy,jx,ngen,2,l1:l2), &
-    scal(iyjx*ngen,l1:l2),di(0:iy,0:jxp1,ngen,l1:l2),STAT=istat)
+  lc1=l1
+  lc2=l2
+  if (.not.lkeepc) then
+    lc1=1
+    lc2=nthreads
+  endif
+  allocate(cal(iy,jx,ngen,lc1:lc2),cbl(iy,jx,ngen,lc1:lc2), &
+    ccl(iy,jx,ngen,lc1:lc2),cdl(iy,jx,ngen,lc1:lc2), &
+    cel(iy,jx,ngen,lc1:lc2),cfl(iy,jx,ngen,lc1:lc2), &
+    eal(iy,jx,ngen,2,lc1:lc2),ebl(iy,jx,ngen,2,lc1:lc2), &
+    scal(iyjx*ngen,lc1:lc2),di(0:iy,0:jxp1,ngen,lc1:lc2),STAT=istat)
   if (istat /= 0) goto 90
   cal=zero
   cbl=zero
@@ -91,19 +125,17 @@ subroutine ownalloc
   ebl=zero
   scal=zero
   di=zero
-!     urfdamp2 needs dj at all surfaces
-  if (urfmod /= "disabled" .and. urfdmp == "secondd") then
+  if (lalldj) then
     allocate(dj(0:iyp1,0:jx,ngen,lrors),STAT=istat)
   else
-    allocate(dj(0:iyp1,0:jx,ngen,l1:l2),STAT=istat)
+    allocate(dj(0:iyp1,0:jx,ngen,lc1:lc2),STAT=istat)
   endif
   if (istat /= 0) goto 90
   dj=zero
-!     tdtrchk, tdtrflx and wpcheck use fxsp at all surfaces
   if (transp == "enabled") then
     allocate(fxsp(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
   else
-    allocate(fxsp(0:iy+1,0:jx+1,ngen,l1:l2),STAT=istat)
+    allocate(fxsp(0:iy+1,0:jx+1,ngen,lc1:lc2),STAT=istat)
   endif
   if (istat /= 0) goto 90
   fxsp=zero
@@ -270,15 +302,17 @@ subroutine own_swap(iway)
     call swap(rdcf,r4)
     return
   endif
-  call swap(cal,q1)
-  call swap(cbl,q2)
-  call swap(ccl,q3)
-  call swap(cdl,q4)
-  call swap(cel,q5)
-  call swap(cfl,q6)
-  call swap(di,q7)
-  call swap(dj,q8)
-  call swap(fxsp,q9)
+  if (lkeepc) then     ! always, if fluxes are plotted or written
+    call swap(cal,q1)
+    call swap(cbl,q2)
+    call swap(ccl,q3)
+    call swap(cdl,q4)
+    call swap(cel,q5)
+    call swap(cfl,q6)
+    call swap(di,q7)
+    call swap(dj,q8)
+    call swap(fxsp,q9)
+  endif
   if (nso > 0) call swap(source,q10)
   return
 

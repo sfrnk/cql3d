@@ -222,7 +222,7 @@ subroutine exsweep
 !     store distribution function after velocity split in fxsp
 !..................................................................
 
-    call dcopy(iyjx2,temp1(0,0),1,fxsp(0,0,k,l_),1)
+    call dcopy(iyjx2,temp1(0,0),1,fxsp(0,0,k,lfxsp_),1)
 
 !..................................................................
 !     velocity split done - commence with theta split

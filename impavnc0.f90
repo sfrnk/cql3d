@@ -601,7 +601,7 @@ subroutine impavnc0(kopt)
                    -ampfdd(i-1,j)*fhm0) &
                    /(xsq(j)*cynt2(i,l_)/twopi))
 
-              rhs(ieq)=rhs(ieq)*scal(neq,l_)
+              rhs(ieq)=rhs(ieq)*scal(neq,lcof_)
 
             endif        ! On if j.eq.1
           enddo           ! On indexsww
@@ -1659,7 +1659,7 @@ subroutine impavnc0(kopt)
           else ! for soln_method it3dv or it3drv
             kku=ieq-(ieq_(l_)-1)+(k-1)*iyjx
           endif
-          scal(kku,l_)=one/xnorm !!YuP[2019-04-24] was 1./xnorm
+          scal(kku,lcof_)=one/xnorm !!YuP[2019-04-24] was 1./xnorm
 
 !..................................................................
 !     End of major j and I loops..
@@ -2256,39 +2256,39 @@ real(dp) function z00(i,j,k)
 !     statement functions for itl or itu [depracated in f95]
 
   t0ml_(j)=qz(j)*( &
-    cl(itl-1,j-1)*dj(itl,j-1,k,l_)*eym5(itl,l_)) &
-    +r2y(j)*(-de(itl-1,j)*(1.-di(itl-1,j-1,k,l_))) &
+    cl(itl-1,j-1)*dj(itl,j-1,k,ldj_)*eym5(itl,l_)) &
+    +r2y(j)*(-de(itl-1,j)*(1.-di(itl-1,j-1,k,lcof_))) &
     /(2.*dx(j))
 
   t00l_(j)= &
     +qz(j)*( &
-    -cl(itl-1,j)*dj(itl,j,k,l_)*eym5(itl,l_) &
-    +cl(itl-1,j-1)*(1.-dj(itl,j-1,k,l_))*eym5(itl,l_)) &
-    +r2y(j)*(dd(itl-1,j)*(1.-di(itl-1,j,k,l_)) &
+    -cl(itl-1,j)*dj(itl,j,k,ldj_)*eym5(itl,l_) &
+    +cl(itl-1,j-1)*(1.-dj(itl,j-1,k,ldj_))*eym5(itl,l_)) &
+    +r2y(j)*(dd(itl-1,j)*(1.-di(itl-1,j,k,lcof_)) &
     +df(itl-1,j)*eym5(itl,l_))
 
   t0pl_(j)=qz(j)*( &
-    -cl(itl-1,j)*eym5(itl,l_)*(1.-dj(itl,j,k,l_))) &
-    +r2y(j)*de(itl-1,j)/(2.*dx(j))*(1.-di(itl-1,j+1,k,l_))
+    -cl(itl-1,j)*eym5(itl,l_)*(1.-dj(itl,j,k,ldj_))) &
+    +r2y(j)*de(itl-1,j)/(2.*dx(j))*(1.-di(itl-1,j+1,k,lcof_))
 
   t0mu_(j)=qz(j)*( &
-    -cl(itu+1,j-1)*dj(itu,j-1,k,l_)*eyp5(itu,l_)) &
+    -cl(itu+1,j-1)*dj(itu,j-1,k,ldj_)*eyp5(itu,l_)) &
     +r2y(j)*( &
-    +de(itu,j)*di(itu,j-1,k,l_))/(2.*dx(j))
+    +de(itu,j)*di(itu,j-1,k,lcof_))/(2.*dx(j))
 
   t00u_(j)= &
     +qz(j)*( &
-    +cl(itu+1,j)*dj(itu,j,k,l_)*eyp5(itu,l_) &
-    -cl(itu+1,j-1)*(1.-dj(itu,j-1,k,l_))*eyp5(itu,l_)) &
+    +cl(itu+1,j)*dj(itu,j,k,ldj_)*eyp5(itu,l_) &
+    -cl(itu+1,j-1)*(1.-dj(itu,j-1,k,ldj_))*eyp5(itu,l_)) &
     +r2y(j)*( &
     -dd(itu,j) &
-    *di(itu,j,k,l_) &
+    *di(itu,j,k,lcof_) &
     +df(itu,j)*eyp5(itu,l_))
 
   t0pu_(j)=qz(j)*( &
-    +cl(itu+1,j)*(1.-dj(itu,j,k,l_))*eyp5(itu,l_)) &
+    +cl(itu+1,j)*(1.-dj(itu,j,k,ldj_))*eyp5(itu,l_)) &
     +r2y(j)*( &
-    -de(itu,j)*di(itu,j+1,k,l_)/ &
+    -de(itu,j)*di(itu,j+1,k,lcof_)/ &
     (2.*dx(j)))
 
 !  Test if bootstrap calc is needed (giving iboot=1)

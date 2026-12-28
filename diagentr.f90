@@ -120,8 +120,8 @@ subroutine diagentr(lefct,k)
     do j=1,jx
       do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-        da(i,j)=eal(i,j,k,1,l_)
-        db(i,j)=ebl(i,j,k,1,l_)
+        da(i,j)=eal(i,j,k,1,lcof_)
+        db(i,j)=ebl(i,j,k,1,lcof_)
         dc(i,j)=0.
       end do
     end do
@@ -131,8 +131,8 @@ subroutine diagentr(lefct,k)
     do j=1,jx
       do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-        da(i,j)=eal(i,j,k,2,l_)
-        db(i,j)=ebl(i,j,k,2,l_)
+        da(i,j)=eal(i,j,k,2,lcof_)
+        db(i,j)=ebl(i,j,k,2,lcof_)
         dc(i,j)=0.
       end do
     end do
@@ -143,9 +143,9 @@ subroutine diagentr(lefct,k)
     do j=1,jx
       do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-        da(i,j)=cal(i,j,k,l_)-(eal(i,j,k,1,l_)+eal(i,j,k,2,l_))
-        db(i,j)=cbl(i,j,k,l_)-(ebl(i,j,k,1,l_)+ebl(i,j,k,2,l_))
-        dc(i,j)=ccl(i,j,k,l_)
+        da(i,j)=cal(i,j,k,lcof_)-(eal(i,j,k,1,lcof_)+eal(i,j,k,2,lcof_))
+        db(i,j)=cbl(i,j,k,lcof_)-(ebl(i,j,k,1,lcof_)+ebl(i,j,k,2,lcof_))
+        dc(i,j)=ccl(i,j,k,lcof_)
       end do
     end do
     go to 1000  !l 227

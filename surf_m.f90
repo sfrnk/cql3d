@@ -30,8 +30,15 @@ module surf_m
   !     lspas_=min(l_,nspas) set in tdnflxs.
   integer :: lgone(lrorsa), lspas_, nspas
 
+  ! Surface index of the coefficients: cal ... cfl, eal, ebl, scal and di have
+  ! lcof_, dj has ldj_, and fxsp has lfxsp_. It is l_ if the array is kept for all
+  ! surfaces of this rank (lkeepc, lkeepdj, lkeepfx, set by ownalloc). Otherwise it
+  ! is the number of the thread: only the surface which it works on is stored.
+  integer :: lcof_, ldj_, lfxsp_
+  logical :: lkeepc = .true., lkeepdj = .true., lkeepfx = .true.
+
   ! Each thread can work on another surface. At the start of a parallel region
   ! these are undefined, except on the master thread: call tdnflxs.
   !$omp threadprivate(iyjx, iyh, itl, itu, l_, lr_, indxlr_, indxls_, lmdpln_, ls_, n, &
-  !$omp&  rovsf, rovscf, rbgn, tei, timet, lown_, lcetx, lsync, lspas_)
+  !$omp&  rovsf, rovscf, rbgn, tei, timet, lown_, lcetx, lsync, lspas_, lcof_, ldj_, lfxsp_)
 end module surf_m

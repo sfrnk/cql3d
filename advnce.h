@@ -41,10 +41,10 @@ dithta(i,j,l_)=0.5-0.5*(1/(i+1))+0.5*(1/(iy_(l_)+1-i))
 !      f1i(i,j)=temp1(i+1,j)*(1.-di(i,j,k,l_))+temp1(i,j)*di(i,j,k,l_)
 !      f2i(i,j)=temp2(i+1,j)*(1.-di(i,j,k,l_))+temp2(i,j)*di(i,j,k,l_)
 ! YuP-101228: same as above, but re-arranged to have one '*'
-f1j(i,j)=temp1(i,j+1) + (temp1(i,j)-temp1(i,j+1))*dj(i,j,k,l_)
-f2j(i,j)=temp2(i,j+1) + (temp2(i,j)-temp2(i,j+1))*dj(i,j,k,l_)
-f1i(i,j)=temp1(i+1,j) + (temp1(i,j)-temp1(i+1,j))*di(i,j,k,l_)
-f2i(i,j)=temp2(i+1,j) + (temp2(i,j)-temp2(i+1,j))*di(i,j,k,l_)
+f1j(i,j)=temp1(i,j+1) + (temp1(i,j)-temp1(i,j+1))*dj(i,j,k,ldj_)
+f2j(i,j)=temp2(i,j+1) + (temp2(i,j)-temp2(i,j+1))*dj(i,j,k,ldj_)
+f1i(i,j)=temp1(i+1,j) + (temp1(i,j)-temp1(i+1,j))*di(i,j,k,lcof_)
+f2i(i,j)=temp2(i+1,j) + (temp2(i,j)-temp2(i+1,j))*di(i,j,k,lcof_)
 
 !..................................................................
 !     The first half of the splitting scheme consists of forward and
@@ -60,17 +60,17 @@ f2i(i,j)=temp2(i+1,j) + (temp2(i,j)-temp2(i+1,j))*di(i,j,k,l_)
 !     automatically force gamx(i,1) (alpx(i,jx)) to be zero.
 !..................................................................
 
-alpx(i,j) = (da(i,j)*(1.-dj(i,j,k,l_)) &
+alpx(i,j) = (da(i,j)*(1.-dj(i,j,k,ldj_)) &
   +db(i,j)*exp5(j)) * qz(j)
 
 betx(i,j) = (db(i,j)*exp5(j) &
   +db(i,j-1)*exm5(j) &
-  -da(i,j)*dj(i,j,k,l_) &
-  +da(i,j-1)* (1.-dj(i,j-1,k,l_))) * qz(j) &
+  -da(i,j)*dj(i,j,k,ldj_) &
+  +da(i,j-1)* (1.-dj(i,j-1,k,ldj_))) * qz(j) &
   -vptb(i,lr_)*cah(i,j) &
   +vptb(i,lr_)*rbgn
 
-gamx(i,j) = (-da(i,j-1)*dj(i,j-1,k,l_) &
+gamx(i,j) = (-da(i,j-1)*dj(i,j-1,k,ldj_) &
   +db(i,j-1)*exm5(j)) * qz(j)
 
 !..................................................................
@@ -106,16 +106,16 @@ delx(i,j) = cvmgt( &
 !     and alpy(iy,j) to be equal to zero.
 !..................................................................
 
-alpy(i,j) = (dd(i,j)*(1.-di(i,j,k,l_)) &
+alpy(i,j) = (dd(i,j)*(1.-di(i,j,k,lcof_)) &
   +df(i,j)*eyp5(i,l_)) *ry(i,j)
 
-bety(i,j) = (-dd(i,j)*di(i,j,k,l_) &
+bety(i,j) = (-dd(i,j)*di(i,j,k,lcof_) &
   +df(i,j)*eyp5(i,l_) &
-  +dd(i-1,j)*(1.-di(i-1,j,k,l_)) &
+  +dd(i-1,j)*(1.-di(i-1,j,k,lcof_)) &
   +df(i-1,j)*eym5(i,l_)) *ry(i,j) &
   +vptb(i,lr_)*rbgn
 
-gamy(i,j) = -ry(i,j)*(dd(i-1,j)*di(i-1,j,k,l_) &
+gamy(i,j) = -ry(i,j)*(dd(i-1,j)*di(i-1,j,k,lcof_) &
   -df(i-1,j)*eym5(i,l_))
 
 dely(i,j) = ry(i,j)*0.5*dxi(j)*(de(i,j)*(f1i(i,ifp(j))-f1i(i,j-1)) &
@@ -171,46 +171,46 @@ hfu(i,j)=dd(i,j)*f2i(i,j) &
 !
 !.......................................................................
 
-xmm(i,j)=(-qz(j)*dc(i,j-1)*dj(i-1,j-1,k,l_)*dyi(i,l_) &
-  -ry(i,j)*de(i-1,j)*di(i-1,j-1,k,l_)*dxi(j))*.5
+xmm(i,j)=(-qz(j)*dc(i,j-1)*dj(i-1,j-1,k,ldj_)*dyi(i,l_) &
+  -ry(i,j)*de(i-1,j)*di(i-1,j-1,k,lcof_)*dxi(j))*.5
 
-x0m(i,j)=qz(j)*da(i,j-1)*dj(i,j-1,k,l_)+ry(i,j)*(de(i,j)* &
-  di(i,j-1,k,l_)-de(i-1,j)*(1.-di(i-1,j-1,k,l_)))*0.5*dxi(j) &
+x0m(i,j)=qz(j)*da(i,j-1)*dj(i,j-1,k,ldj_)+ry(i,j)*(de(i,j)* &
+  di(i,j-1,k,lcof_)-de(i-1,j)*(1.-di(i-1,j-1,k,lcof_)))*0.5*dxi(j) &
   -qz(j)*db(i,j-1)*exm5(j)
 
-xpm(i,j)=(qz(j)*dc(i,j-1)*dj(i+1,j-1,k,l_)*dyi(i,l_)+ &
-  ry(i,j)*de(i,j)*(1.-di(i,j-1,k,l_))*dxi(j))*.5
+xpm(i,j)=(qz(j)*dc(i,j-1)*dj(i+1,j-1,k,ldj_)*dyi(i,l_)+ &
+  ry(i,j)*de(i,j)*(1.-di(i,j-1,k,lcof_))*dxi(j))*.5
 
-xm0(i,j)=qz(j)*(dc(i,j)*dj(i-1,j,k,l_) &
-  -dc(i,j-1)*(1.-dj(i-1,j-1,k,l_))) &
-  *0.5*dyi(i,l_)+ry(i,j)*(dd(i-1,j)*di(i-1,j,k,l_) &
+xm0(i,j)=qz(j)*(dc(i,j)*dj(i-1,j,k,ldj_) &
+  -dc(i,j-1)*(1.-dj(i-1,j-1,k,ldj_))) &
+  *0.5*dyi(i,l_)+ry(i,j)*(dd(i-1,j)*di(i-1,j,k,lcof_) &
   -df(i-1,j)*eym5(i,l_)) &
   +cthta(i,j)*dithta(i-1,j,l_)                      !Added since 1992
 
 x00(i,j)=qz(j)* &
-  (-da(i,j)*dj(i,j,k,l_)+da(i,j-1)*(1.-dj(i,j-1,k,l_)) &
+  (-da(i,j)*dj(i,j,k,ldj_)+da(i,j-1)*(1.-dj(i,j-1,k,ldj_)) &
   +db(i,j)*exp5(j)+db(i,j-1)*exm5(j)) &
-  +ry(i,j)*(-dd(i,j)*di(i,j,k,l_) &
-  +dd(i-1,j)*(1.-di(i-1,j,k,l_))+df(i,j)*eyp5(i,l_)+df(i-1,j) &
+  +ry(i,j)*(-dd(i,j)*di(i,j,k,lcof_) &
+  +dd(i-1,j)*(1.-di(i-1,j,k,lcof_))+df(i,j)*eyp5(i,l_)+df(i-1,j) &
   *eym5(i,l_)) &
   -vptb(i,lr_)*(cah(i,j)-1./dtreff) &
   +cthta(i,j)*(1.-dithta(i-1,j,l_)-dithta(i,j,l_))  !Added since 1992
 
-xp0(i,j)=qz(j)*(-dc(i,j)*dj(i+1,j,k,l_) &
-  +dc(i,j-1)*(1.-dj(i+1,j-1,k,l_)))*0.5*dyi(i,l_) &
+xp0(i,j)=qz(j)*(-dc(i,j)*dj(i+1,j,k,ldj_) &
+  +dc(i,j-1)*(1.-dj(i+1,j-1,k,ldj_)))*0.5*dyi(i,l_) &
   -ry(i,j)*(dd(i,j) &
-  *(1.-di(i,j,k,l_))+df(i,j)*eyp5(i,l_)) &
+  *(1.-di(i,j,k,lcof_))+df(i,j)*eyp5(i,l_)) &
   -cthta(i,j)*(1.-dithta(i,j,l_))                   !Added since 1992
 
-xmp(i,j)=qz(j)*dc(i,j)*(1.-dj(i-1,j,k,l_))*.5*dyi(i,l_)+ &
-  ry(i,j)*de(i-1,j)*.5*dxi(j)*di(i-1,j+1,k,l_)
+xmp(i,j)=qz(j)*dc(i,j)*(1.-dj(i-1,j,k,ldj_))*.5*dyi(i,l_)+ &
+  ry(i,j)*de(i-1,j)*.5*dxi(j)*di(i-1,j+1,k,lcof_)
 
-x0p(i,j)=qz(j)*(-da(i,j)*(1.-dj(i,j,k,l_))-db(i,j)*exp5(j)) &
-  +ry(i,j)*(-de(i,j)*di(i,j+1,k,l_) &
-  +de(i-1,j)*(1.-di(i-1,j+1,k,l_)))*0.5*dxi(j)
+x0p(i,j)=qz(j)*(-da(i,j)*(1.-dj(i,j,k,ldj_))-db(i,j)*exp5(j)) &
+  +ry(i,j)*(-de(i,j)*di(i,j+1,k,lcof_) &
+  +de(i-1,j)*(1.-di(i-1,j+1,k,lcof_)))*0.5*dxi(j)
 
-xpp(i,j)=-qz(j)*dc(i,j)*(1.-dj(i+1,j,k,l_))*0.5*dyi(i,l_) &
-  -ry(i,j)*de(i,j)*(1.-di(i,j+1,k,l_))*0.5*dxi(j)
+xpp(i,j)=-qz(j)*dc(i,j)*(1.-dj(i+1,j,k,ldj_))*0.5*dyi(i,l_) &
+  -ry(i,j)*de(i,j)*(1.-di(i,j+1,k,lcof_))*0.5*dxi(j)
 
 !.......................................................................
 !     z00 is the right hand side of the equation, and holds the
@@ -242,77 +242,77 @@ xpp(i,j)=-qz(j)*dc(i,j)*(1.-dj(i+1,j,k,l_))*0.5*dyi(i,l_) &
 !.......................................................................
 
 
-tmm(j)=-qz(j)*cl(itl-1,j-1)*dj(itl-1,j-1,k,l_)*eym5(itl,l_) &
-  -r2y(j)*di(itl-1,j-1,k,l_)*de(itl-1,j)*0.5*dxi(j)
+tmm(j)=-qz(j)*cl(itl-1,j-1)*dj(itl-1,j-1,k,ldj_)*eym5(itl,l_) &
+  -r2y(j)*di(itl-1,j-1,k,lcof_)*de(itl-1,j)*0.5*dxi(j)
 
-tm0(j)=qz(j)*cl(itl-1,j)*dj(itl-1,j,k,l_)*eym5(itl,l_) &
-  -qz(j)*cl(itl-1,j-1)*(1.-dj(itl-1,j-1,k,l_))*eym5(itl,l_) &
-  +r2y(j)*(dd(itl-1,j)*di(itl-1,j,k,l_) &
+tm0(j)=qz(j)*cl(itl-1,j)*dj(itl-1,j,k,ldj_)*eym5(itl,l_) &
+  -qz(j)*cl(itl-1,j-1)*(1.-dj(itl-1,j-1,k,ldj_))*eym5(itl,l_) &
+  +r2y(j)*(dd(itl-1,j)*di(itl-1,j,k,lcof_) &
   -df(itl-1,j)*eym5(itl,l_))
 
-tmp(j)=qz(j)*cl(itl-1,j)*(1.-dj(itl-1,j,k,l_))*eym5(itl,l_) &
-  +r2y(j)*di(itl-1,j+1,k,l_)*de(itl-1,j)*0.5*dxi(j)
+tmp(j)=qz(j)*cl(itl-1,j)*(1.-dj(itl-1,j,k,ldj_))*eym5(itl,l_) &
+  +r2y(j)*di(itl-1,j+1,k,lcof_)*de(itl-1,j)*0.5*dxi(j)
 
-t0m(j)=qz(j)*(da(itl,j-1)*dj(itl,j-1,k,l_)-db(itl,j-1)*exm5(j)+ &
-  cl(itl-1,j-1)*dj(itl,j-1,k,l_)*eym5(itl,l_)-2.*cl(itl+1,j-1)* &
-  dj(itl,j-1,k,l_)*eyp5(itl,l_) &
-  -cl(itu+1,j-1)*dj(itu,j-1,k,l_)*eyp5(itu,l_)) &
-  +r2y(j)*(-de(itl-1,j)*(1.-di(itl-1,j-1,k,l_))+2.*de(itl,j) &
-  *di(itl,j-1,k,l_)+de(itu,j)*di(itu,j-1,k,l_))*0.5*dxi(j)
+t0m(j)=qz(j)*(da(itl,j-1)*dj(itl,j-1,k,ldj_)-db(itl,j-1)*exm5(j)+ &
+  cl(itl-1,j-1)*dj(itl,j-1,k,ldj_)*eym5(itl,l_)-2.*cl(itl+1,j-1)* &
+  dj(itl,j-1,k,ldj_)*eyp5(itl,l_) &
+  -cl(itu+1,j-1)*dj(itu,j-1,k,ldj_)*eyp5(itu,l_)) &
+  +r2y(j)*(-de(itl-1,j)*(1.-di(itl-1,j-1,k,lcof_))+2.*de(itl,j) &
+  *di(itl,j-1,k,lcof_)+de(itu,j)*di(itu,j-1,k,lcof_))*0.5*dxi(j)
 
 t00(j)=vptb(itl,lr_)/dtreff &
-  +qz(j)*(-da(itl,j)*dj(itl,j,k,l_)+db(itl,j)* &
-  exp5(j)-cl(itl-1,j)*dj(itl,j,k,l_)*eym5(itl,l_) &
-  +2.*cl(itl+1,j)*dj(itl,j,k,l_) &
+  +qz(j)*(-da(itl,j)*dj(itl,j,k,ldj_)+db(itl,j)* &
+  exp5(j)-cl(itl-1,j)*dj(itl,j,k,ldj_)*eym5(itl,l_) &
+  +2.*cl(itl+1,j)*dj(itl,j,k,ldj_) &
   *eyp5(itl,l_) &
-  +cl(itu+1,j)*dj(itu,j,k,l_)*eyp5(itu,l_) &
-  +da(itl,j-1)*(1.-dj(itl,j-1,k,l_)) &
+  +cl(itu+1,j)*dj(itu,j,k,ldj_)*eyp5(itu,l_) &
+  +da(itl,j-1)*(1.-dj(itl,j-1,k,ldj_)) &
   +db(itl,j-1)*exm5(j) &
-  +cl(itl-1,j-1)*(1.-dj(itl,j-1,k,l_))*eym5(itl,l_) &
-  -2.*cl(itl+1,j-1)*(1.-dj(itl,j-1,k,l_))*eyp5(itl,l_) &
-  -cl(itu+1,j-1)*(1.-dj(itu,j-1,k,l_))*eyp5(itu,l_)) &
-  +r2y(j)*(dd(itl-1,j)*(1.-di(itl-1,j,k,l_)) &
+  +cl(itl-1,j-1)*(1.-dj(itl,j-1,k,ldj_))*eym5(itl,l_) &
+  -2.*cl(itl+1,j-1)*(1.-dj(itl,j-1,k,ldj_))*eyp5(itl,l_) &
+  -cl(itu+1,j-1)*(1.-dj(itu,j-1,k,ldj_))*eyp5(itu,l_)) &
+  +r2y(j)*(dd(itl-1,j)*(1.-di(itl-1,j,k,lcof_)) &
   +df(itl-1,j)*eym5(itl,l_) &
-  -2.*dd(itl,j)*di(itl,j,k,l_) &
+  -2.*dd(itl,j)*di(itl,j,k,lcof_) &
   +2.*df(itl,j)*eyp5(itl,l_)-dd(itu,j) &
-  *di(itu,j,k,l_) &
+  *di(itu,j,k,lcof_) &
   +df(itu,j)*eyp5(itu,l_))-vptb(itl,lr_)*cah(itl,j)
 
-t0p(j)=qz(j)*(-da(itl,j)*(1.-dj(itl,j,k,l_))-db(itl,j)*exp5(j) &
-  -cl(itl-1,j)*eym5(itl,l_)*(1.-dj(itl,j,k,l_))+2.*cl(itl+1,j) &
-  *eyp5(itl,l_)*(1.-dj(itl,j,k,l_)) &
-  +cl(itu+1,j)*(1.-dj(itu,j,k,l_))*eyp5(itu,l_)) &
-  +r2y(j)*(de(itl-1,j)*0.5*dxi(j)*(1.-di(itl-1,j+1,k,l_))- &
-  2.*de(itl,j)*di(itl,j+1,k,l_)*0.5*dxi(j) &
-  -de(itu,j)*di(itu,j+1,k,l_)*0.5*dxi(j) )
+t0p(j)=qz(j)*(-da(itl,j)*(1.-dj(itl,j,k,ldj_))-db(itl,j)*exp5(j) &
+  -cl(itl-1,j)*eym5(itl,l_)*(1.-dj(itl,j,k,ldj_))+2.*cl(itl+1,j) &
+  *eyp5(itl,l_)*(1.-dj(itl,j,k,ldj_)) &
+  +cl(itu+1,j)*(1.-dj(itu,j,k,ldj_))*eyp5(itu,l_)) &
+  +r2y(j)*(de(itl-1,j)*0.5*dxi(j)*(1.-di(itl-1,j+1,k,lcof_))- &
+  2.*de(itl,j)*di(itl,j+1,k,lcof_)*0.5*dxi(j) &
+  -de(itu,j)*di(itu,j+1,k,lcof_)*0.5*dxi(j) )
 
-tpm(j)=2.*qz(j)*cl(itl+1,j-1)*eyp5(itl,l_)*dj(itl+1,j-1,k,l_) &
-  +2.*r2y(j)*de(itl,j)*(1.-di(itl,j-1,k,l_))*0.5*dxi(j)
+tpm(j)=2.*qz(j)*cl(itl+1,j-1)*eyp5(itl,l_)*dj(itl+1,j-1,k,ldj_) &
+  +2.*r2y(j)*de(itl,j)*(1.-di(itl,j-1,k,lcof_))*0.5*dxi(j)
 
-tp0(j)=-2.*qz(j)*(cl(itl+1,j)*dj(itl+1,j,k,l_)*eyp5(itl,l_)- &
-  cl(itl+1,j-1)*(1.-dj(itl+1,j-1,k,l_))*eyp5(itl,l_)) &
+tp0(j)=-2.*qz(j)*(cl(itl+1,j)*dj(itl+1,j,k,ldj_)*eyp5(itl,l_)- &
+  cl(itl+1,j-1)*(1.-dj(itl+1,j-1,k,ldj_))*eyp5(itl,l_)) &
   -2.*r2y(j)*df(itl,j)*eyp5(itl,l_) &
-  -2.*r2y(j)*dd(itl,j)*(1.-di(itl,j,k,l_))
+  -2.*r2y(j)*dd(itl,j)*(1.-di(itl,j,k,lcof_))
 
-tpp(j)=-2*qz(j)*cl(itl+1,j)*eyp5(itl,l_)*(1.-dj(itl+1,j,k,l_)) &
-  -2.*r2y(j)*de(itl,j)*0.5*dxi(j)*(1.-di(itl,j+1,k,l_))
+tpp(j)=-2*qz(j)*cl(itl+1,j)*eyp5(itl,l_)*(1.-dj(itl+1,j,k,ldj_)) &
+  -2.*r2y(j)*de(itl,j)*0.5*dxi(j)*(1.-di(itl,j+1,k,lcof_))
 
-tum(j)=qz(j)*cl(itu+1,j-1)*eyp5(itu,l_)*dj(itu+1,j-1,k,l_) &
-  +r2y(j)*de(itu,j)*0.5*dxi(j)*(1.-di(itu,j-1,k,l_))
+tum(j)=qz(j)*cl(itu+1,j-1)*eyp5(itu,l_)*dj(itu+1,j-1,k,ldj_) &
+  +r2y(j)*de(itu,j)*0.5*dxi(j)*(1.-di(itu,j-1,k,lcof_))
 
-tu0(j)=-qz(j)*cl(itu+1,j)*dj(itu+1,j,k,l_)*eyp5(itu,l_) &
-  +qz(j)*cl(itu+1,j-1)*eyp5(itu,l_)*(1.-dj(itu+1,j-1,k,l_)) &
-  -r2y(j)*(dd(itu,j)*(1.-di(itu,j,k,l_)) &
+tu0(j)=-qz(j)*cl(itu+1,j)*dj(itu+1,j,k,ldj_)*eyp5(itu,l_) &
+  +qz(j)*cl(itu+1,j-1)*eyp5(itu,l_)*(1.-dj(itu+1,j-1,k,ldj_)) &
+  -r2y(j)*(dd(itu,j)*(1.-di(itu,j,k,lcof_)) &
   +df(itu,j)*eyp5(itu,l_))
 
-tup(j)=-qz(j)*cl(itu+1,j)*eyp5(itu,l_)*(1.-dj(itu+1,j,k,l_)) &
-  -r2y(j)*de(itu,j)*(1.-di(itu,j+1,k,l_))*0.5*dxi(j)
+tup(j)=-qz(j)*cl(itu+1,j)*eyp5(itu,l_)*(1.-dj(itu+1,j,k,ldj_)) &
+  -r2y(j)*de(itu,j)*(1.-di(itu,j+1,k,lcof_))*0.5*dxi(j)
 
 !..................................................................
 !     Express the Chang-Cooper weighted average f(i,j+1/2,l_): fpj
 !..................................................................
 
-fpj(i,j)=f(i,j+1,k,l_)+ (f(i,j,k,l_)-f(i,j+1,k,l_))*dj(i,j,k,l_)
+fpj(i,j)=f(i,j+1,k,l_)+ (f(i,j,k,l_)-f(i,j+1,k,l_))*dj(i,j,k,ldj_)
 
 fpjp(i,j)=fpj(i+1,j) &
           +cvmgt(bsl(j,k,l_),zero,(i+1) == itl)
@@ -344,7 +344,7 @@ fpi0(i,j)=f(i,j,k,l_) &
 !  Note: no need to check bootcalc="disabled" or not,
 !  because when bootcalc="disabled",  bsl==0 and bsu==0.
 
-fpi(i,j)=fpip(i,j)*(1.-di(i,j,k,l_)) + fpi0(i,j)*di(i,j,k,l_)
+fpi(i,j)=fpip(i,j)*(1.-di(i,j,k,lcof_)) + fpi0(i,j)*di(i,j,k,lcof_)
 
 !..................................................................
 !     Express the theta flux at (i+1/2,j)

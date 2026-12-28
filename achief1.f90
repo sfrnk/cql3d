@@ -251,7 +251,7 @@ subroutine achief1
      ! (For lbdry0='enabled', coeff matrix is set up
      !   to automatically maintain unicity.)
     if (lbdry0 /= "enabled") then !-YuP: moved here from impavnc0
-      call dcopy(iyjx2,f(0,0,k,l_),1,fxsp(0,0,k,l_),1)
+      call dcopy(iyjx2,f(0,0,k,l_),1,fxsp(0,0,k,lfxsp_),1)
       s=0.
       t=0.
       do i=1,iy

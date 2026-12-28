@@ -189,12 +189,12 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
     anr2=anr1*satiom(kk,k)
     do j=2,jx
       do i=1,iiy
-        cal(i,j,kk,l_)=cal(i,j,kk,l_)+anr2*bb(i,j,1)
-        cbl(i,j,kk,l_)=cbl(i,j,kk,l_)+anr1*bb(i,j,2)
-        ccl(i,j,kk,l_)=ccl(i,j,kk,l_)+anr1*bb(i,j,3)
-        cdl(i,j,kk,l_)=cdl(i,j,kk,l_)+anr2*bb(i,j,4)
-        cel(i,j,kk,l_)=cel(i,j,kk,l_)+anr1*bb(i,j,5)
-        cfl(i,j,kk,l_)=cfl(i,j,kk,l_)+anr1*bb(i,j,6)
+        cal(i,j,kk,lcof_)=cal(i,j,kk,lcof_)+anr2*bb(i,j,1)
+        cbl(i,j,kk,lcof_)=cbl(i,j,kk,lcof_)+anr1*bb(i,j,2)
+        ccl(i,j,kk,lcof_)=ccl(i,j,kk,lcof_)+anr1*bb(i,j,3)
+        cdl(i,j,kk,lcof_)=cdl(i,j,kk,lcof_)+anr2*bb(i,j,4)
+        cel(i,j,kk,lcof_)=cel(i,j,kk,lcof_)+anr1*bb(i,j,5)
+        cfl(i,j,kk,lcof_)=cfl(i,j,kk,lcof_)+anr1*bb(i,j,6)
       end do
     end do
   end do

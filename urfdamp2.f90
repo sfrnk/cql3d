@@ -47,7 +47,7 @@ subroutine urfdamp2(krf)
   real(dp) :: gftp(0:jx)  !, fppj(0:iy+1,0:jx+1) ! local working arrays
 
   fppj(i,j)=g_(i,j+1,k,l_)  + &
-           (g_(i,j,k,l_)-g_(i,j+1,k,l_))*dj(i,j,k,l_)
+           (g_(i,j,k,l_)-g_(i,j+1,k,l_))*dj(i,j,k,ldj_)
 
   data nray0 /1/
 

@@ -38,7 +38,7 @@ subroutine diagescl(k)
 
   vnorm2=vnorm*vnorm
   if (n >= naccel) then
-    call dcopy(iyjx2,fxsp(0,0,kelecg,l_),1,temp2(0,0),1)
+    call dcopy(iyjx2,fxsp(0,0,kelecg,lfxsp_),1,temp2(0,0),1)
   else
     call dcopy(iyjx2,f(0,0,kelecg,l_),1,temp2(0,0),1)
   endif

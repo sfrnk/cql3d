@@ -10,6 +10,7 @@ subroutine tdnflxs(ll)
   use input_m
   use mesh_m
   use surf_m
+  use threads_m
   integer :: ll
   integer :: iyy
 !.......................................................................
@@ -37,6 +38,12 @@ subroutine tdnflxs(ll)
   indxls_=indxls(ls_)
   lown_=l_ >= l1own .and. l_ <= l2own
   lspas_=min(l_,nspas)
+  lcof_=l_
+  ldj_=l_
+  lfxsp_=l_
+  if (.not.lkeepc) lcof_=ithread()
+  if (.not.lkeepdj) ldj_=ithread()
+  if (.not.lkeepfx) lfxsp_=ithread()
 
   itl=itl_(l_)
   itu=itu_(l_)

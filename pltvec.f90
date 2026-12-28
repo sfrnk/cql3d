@@ -209,7 +209,7 @@ subroutine pltvec(lefct)
 
     else
       temp1(0:iy_(l_)+1,0:jx+1)=f_(0:iy_(l_)+1,0:jx+1,k,l_)
-      temp2(0:iy_(l_)+1,0:jx+1)=fxsp(0:iy_(l_)+1,0:jx+1,k,l_)
+      temp2(0:iy_(l_)+1,0:jx+1)=fxsp(0:iy_(l_)+1,0:jx+1,k,lfxsp_)
       do j=2,jxm1
         do i=2,iy_(l_)-1
           temp6(i,j)=-(gfu(i,j,k)+gfu(i,j-1,k))*.5/xsq(j)

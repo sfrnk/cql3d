@@ -39,7 +39,7 @@ subroutine coefwti(k)
 
   include 'advnce.h'
 
-  call bcast(di(0,0,k,l_),half,(iymax+1)*(jx+2)) !YuP[2021-03-11] iy-->iymax
+  call bcast(di(0,0,k,lcof_),half,(iymax+1)*(jx+2)) !YuP[2021-03-11] iy-->iymax
   !Note: di(0:iymax,0:jx+1,1:ngen,lrors)
 
   if (chang /= "disabled") then
@@ -136,7 +136,7 @@ subroutine coefwti(k)
 !..............................................................
 
       do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-        di(i,j,k,l_)=1.d0/temc2(i)-(1.d0/(exp(temc2(i))-1.d0))
+        di(i,j,k,lcof_)=1.d0/temc2(i)-(1.d0/(exp(temc2(i))-1.d0))
       end do
 
 !.............................................................
@@ -146,7 +146,7 @@ subroutine coefwti(k)
       do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
         wsub=(three+temc1(i))/(two+temc1(i))/three
         if(temc3(i) == em6) then
-          di(i,j,k,l_)=wsub
+          di(i,j,k,lcof_)=wsub
         endif
       end do
 
@@ -156,9 +156,9 @@ subroutine coefwti(k)
 
       do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
         if (temc2(i) == sevenhun) then
-          di(i,j,k,l_)=1.d0/temc1(i)
+          di(i,j,k,lcof_)=1.d0/temc1(i)
         elseif (temc2(i) == -sevenhun) then
-          di(i,j,k,l_)=1.d0+1.d0/temc1(i)
+          di(i,j,k,lcof_)=1.d0+1.d0/temc1(i)
         endif
       end do
     end do ! j=1,jchang(k,l_)
@@ -173,9 +173,9 @@ subroutine coefwti(k)
       do j=jchang(k,l_),jx !for all j points above first occurence of f<0 (actually -5 below)
         do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
           if(dd(i,j) >= 0.d0) then
-            di(i,j,k,l_)=zero
+            di(i,j,k,lcof_)=zero
           else
-            di(i,j,k,l_)=one
+            di(i,j,k,lcof_)=one
           endif
         end do
       end do ! j=1,jchang(k,l_)
@@ -188,8 +188,8 @@ subroutine coefwti(k)
 !.......................................................................
 
   do j=1,jx
-    di(0,j,k,l_)=0.d0  ! i=0 only
-    di(iy_(l_),j,k,l_)=1.d0 ! i=iy only  !YuP[2021-03-11] iy-->iy_(l_)
+    di(0,j,k,lcof_)=0.d0  ! i=0 only
+    di(iy_(l_),j,k,lcof_)=1.d0 ! i=iy only  !YuP[2021-03-11] iy-->iy_(l_)
   end do
 
   return

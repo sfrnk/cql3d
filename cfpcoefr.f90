@@ -87,14 +87,14 @@ subroutine cfpcoefr
     return
   endif
   nccoef=nccoef+1
-  call bcast(cal(1,1,1,l_),zero,iyjx*ngen)
-  call bcast(cbl(1,1,1,l_),zero,iyjx*ngen)
-  call bcast(ccl(1,1,1,l_),zero,iyjx*ngen)
-  call bcast(cdl(1,1,1,l_),zero,iyjx*ngen)
-  call bcast(cel(1,1,1,l_),zero,iyjx*ngen)
-  call bcast(cfl(1,1,1,l_),zero,iyjx*ngen)
-  call bcast(eal(1,1,1,1,l_),zero,iyjx*ngen*2)
-  call bcast(ebl(1,1,1,1,l_),zero,iyjx*ngen*2)
+  call bcast(cal(1,1,1,lcof_),zero,iyjx*ngen)
+  call bcast(cbl(1,1,1,lcof_),zero,iyjx*ngen)
+  call bcast(ccl(1,1,1,lcof_),zero,iyjx*ngen)
+  call bcast(cdl(1,1,1,lcof_),zero,iyjx*ngen)
+  call bcast(cel(1,1,1,lcof_),zero,iyjx*ngen)
+  call bcast(cfl(1,1,1,lcof_),zero,iyjx*ngen)
+  call bcast(eal(1,1,1,1,lcof_),zero,iyjx*ngen*2)
+  call bcast(ebl(1,1,1,1,lcof_),zero,iyjx*ngen*2)
 !..................................................................
 !     if only gen. species contributions are desired execute jump..
 !..................................................................
@@ -308,21 +308,21 @@ subroutine cfpcoefr
             *bavdn(i,lr_)
           tem2(jj)=tttb*vptb(i,lr_) &
             *bavdn(i,lr_)
-          cal(i,j,kk,l_)=cal(i,j,kk,l_)+tem1(jj)
-          cbl(i,j,kk,l_)=cbl(i,j,kk,l_)+tem2(jj)
-          cfl(i,j,kk,l_)=cfl(i,j,kk,l_)+tttf*vptb(i,lr_) &
+          cal(i,j,kk,lcof_)=cal(i,j,kk,lcof_)+tem1(jj)
+          cbl(i,j,kk,lcof_)=cbl(i,j,kk,lcof_)+tem2(jj)
+          cfl(i,j,kk,lcof_)=cfl(i,j,kk,lcof_)+tttf*vptb(i,lr_) &
             *bavpd(i,lr_)
         end do
       end do
 
       if(k == kelecm) then
-        call daxpy(iyjx,one,tem1,1,eal(1,1,kk,1,l_),1)
-        call daxpy(iyjx,one,tem2,1,ebl(1,1,kk,1,l_),1)
+        call daxpy(iyjx,one,tem1,1,eal(1,1,kk,1,lcof_),1)
+        call daxpy(iyjx,one,tem2,1,ebl(1,1,kk,1,lcof_),1)
       else
         do i=1,nionm
           if(k == kionm(i)) then
-            call daxpy(iyjx,one,tem1,1,eal(1,1,kk,2,l_),1)
-            call daxpy(iyjx,one,tem2,1,ebl(1,1,kk,2,l_),1)
+            call daxpy(iyjx,one,tem1,1,eal(1,1,kk,2,lcof_),1)
+            call daxpy(iyjx,one,tem2,1,ebl(1,1,kk,2,lcof_),1)
           endif
         end do
       endif
@@ -344,15 +344,15 @@ subroutine cfpcoefr
         do j=1,jx
           do i=1,iy
             if(2.*f(i,j,k,l_)-f_(i,j,k,l_) > 0.) then
-              fxsp(i,j,k,l_)= 2.*f(i,j,k,l_)-f_(i,j,k,l_)
+              fxsp(i,j,k,lfxsp_)= 2.*f(i,j,k,l_)-f_(i,j,k,l_)
             else
-              fxsp(i,j,k,l_)= .5*f(i,j,k,l_)
+              fxsp(i,j,k,lfxsp_)= .5*f(i,j,k,l_)
             endif
           end do
         end do
       else
         call diagescl(kelecg)
-        call dcopy(iyjx2,f(0,0,ngen,l_),1,fxsp(0,0,ngen,l_),1)
+        call dcopy(iyjx2,f(0,0,ngen,l_),1,fxsp(0,0,ngen,lfxsp_),1)
       endif
     end do
   else
@@ -399,7 +399,7 @@ subroutine cfpcoefr
     endif
 
     if (colmodl == 4 .and. n >= naccel) then
-      call dcopy(iyjx2,fxsp(0,0,k,l_),1,temp3(0,0),1)
+      call dcopy(iyjx2,fxsp(0,0,k,lfxsp_),1,temp3(0,0),1)
     else
       call dcopy(iyjx2,f(0,0,k,l_),1,temp3(0,0),1)
     endif
@@ -766,14 +766,14 @@ subroutine cfpcoefr
   if (cqlpmod /= "enabled") then
     do k=1,ngen
       do j=1,jx
-        cal(itl,j,k,l_)=0.25*vptb(itl,lr_) * ( cal(itl-1,j,k,l_)/ &
-          vptb(itl-1,lr_)+2.*cal(itl+1,j,k,l_)/vptb(itl+1,lr_) &
-          +cal(itu+1,j,k,l_)/vptb(itu+1,lr_) )
-        cbl(itl,j,k,l_)=0.25*vptb(itl,lr_) * ( cbl(itl-1,j,k,l_)/ &
-          vptb(itl-1,lr_)+2.*cbl(itl+1,j,k,l_)/vptb(itl+1,lr_) &
-          +cbl(itu+1,j,k,l_)/vptb(itu+1,lr_) )
-        cal(itu,j,k,l_)=cal(itl,j,k,l_)
-        cbl(itu,j,k,l_)=cbl(itl,j,k,l_)
+        cal(itl,j,k,lcof_)=0.25*vptb(itl,lr_) * ( cal(itl-1,j,k,lcof_)/ &
+          vptb(itl-1,lr_)+2.*cal(itl+1,j,k,lcof_)/vptb(itl+1,lr_) &
+          +cal(itu+1,j,k,lcof_)/vptb(itu+1,lr_) )
+        cbl(itl,j,k,lcof_)=0.25*vptb(itl,lr_) * ( cbl(itl-1,j,k,lcof_)/ &
+          vptb(itl-1,lr_)+2.*cbl(itl+1,j,k,lcof_)/vptb(itl+1,lr_) &
+          +cbl(itu+1,j,k,lcof_)/vptb(itu+1,lr_) )
+        cal(itu,j,k,lcof_)=cal(itl,j,k,lcof_)
+        cbl(itu,j,k,lcof_)=cbl(itl,j,k,lcof_)
       end do
     end do
   endif
@@ -781,16 +781,16 @@ subroutine cfpcoefr
   if (madd == 2) call cfpsymt
 
   do k=1,ngen
-    call dscal(iyjx,one/tnorm(k),cal(1,1,k,l_),1)
-    call dscal(iyjx,one/tnorm(k),cbl(1,1,k,l_),1)
-    call dscal(iyjx,one/tnorm(k),ccl(1,1,k,l_),1)
-    call dscal(iyjx,one/tnorm(k),cdl(1,1,k,l_),1)
-    call dscal(iyjx,one/tnorm(k),cel(1,1,k,l_),1)
-    call dscal(iyjx,one/tnorm(k),cfl(1,1,k,l_),1)
-    call dscal(iyjx,one/tnorm(k),eal(1,1,k,1,l_),1)
-    call dscal(iyjx,one/tnorm(k),ebl(1,1,k,1,l_),1)
-    call dscal(iyjx,one/tnorm(k),eal(1,1,k,2,l_),1)
-    call dscal(iyjx,one/tnorm(k),ebl(1,1,k,2,l_),1)
+    call dscal(iyjx,one/tnorm(k),cal(1,1,k,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),cbl(1,1,k,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),ccl(1,1,k,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),cdl(1,1,k,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),cel(1,1,k,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),cfl(1,1,k,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),eal(1,1,k,1,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),ebl(1,1,k,1,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),eal(1,1,k,2,lcof_),1)
+    call dscal(iyjx,one/tnorm(k),ebl(1,1,k,2,lcof_),1)
 !..................................................................
 !     For the case that colmodl=3, a positive definite operator
 !     is not guaranteed. This is a bastardized, hybrid collisional
@@ -802,11 +802,11 @@ subroutine cfpcoefr
     if (colmodl == 3) then
       do j=1,jx
         do i=1,iy
-          if(cbl(i,j,k,l_) < 0.) then
-            cbl(i,j,k,l_)=em100
+          if(cbl(i,j,k,lcof_) < 0.) then
+            cbl(i,j,k,lcof_)=em100
           endif
-          if(cfl(i,j,k,l_) < 0.) then
-            cfl(i,j,k,l_)=em100
+          if(cfl(i,j,k,lcof_) < 0.) then
+            cfl(i,j,k,lcof_)=em100
           endif
         end do
       end do

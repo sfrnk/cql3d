@@ -48,7 +48,14 @@ c[399] OpenMP threads for the velocity-space equations: the threads of
   threads_m.f90, workalloc.f90. audit/shared_writes.py lists data
   which threads would share by mistake. <mnemonic>_timing.csv has one
   more column, the thread. [SF, 2026-12-28]
-c[400] Bug fix, knock-on source: with pltprpp="enabled" and more than
+c[400] Less memory: the coefficients cal...cfl, eal, ebl, scal, di, dj,
+  fxsp are stored for one surface per thread, if they are not needed 
+  later. Conditions are in ownalloc (ownsurf.f90): no plots or netCDF
+  output of fluxes, ncoef=1, no efiter, Ampere-Faraday, it3dv, it3drv,
+  CQLP or operator splitting. The surface index is lcof_, ldj_, lfxsp_
+  instead of l_. ITER test on 10 cores: 4.9 GB with 1 rank and 10
+  threads, 11.8 GB before with 10 ranks. [SF, 2026-12-28]
+c[401] Bug fix, knock-on source: with pltprpp="enabled" and more than
   one flux surface, the plots changed the parallel velocity mesh which
   sourceko uses (xl,dxl). After the first plot the source was wrong,
   by factors of 2 to 3 for some surfaces, on MPI rank 0 (so results

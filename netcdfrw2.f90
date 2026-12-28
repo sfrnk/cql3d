@@ -5233,7 +5233,7 @@ subroutine netcdfvec(lefct,igrid)
       end do
     else
       temp1(0:iymax+1,0:jx+1)=f_(0:iymax+1,0:jx+1,k,l_)
-      temp2(0:iymax+1,0:jx+1)=fxsp(0:iymax+1,0:jx+1,k,l_)
+      temp2(0:iymax+1,0:jx+1)=fxsp(0:iymax+1,0:jx+1,k,lfxsp_)
       !YuP[2021-03-11] Changed iy-->iymax
       !(just in case if iy is changed by iy=iy_(l_) somewhere)
       do j=2,jxm1

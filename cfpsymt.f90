@@ -21,12 +21,12 @@ subroutine cfpsymt
     do i=1,iyh
       ii=iy_(l_)+1-i !!YuP[2021-03-11] iy-->iy_(l_)
       do j=1,jx
-        cal(ii,j,k,l_)=cal(i,j,k,l_)
-        cbl(ii,j,k,l_)=cbl(i,j,k,l_)
-        cfl(ii,j,k,l_)=cfl(i,j,k,l_)
-        ccl(ii,j,k,l_)=-ccl(i,j,k,l_)
-        cdl(ii,j,k,l_)=-cdl(i,j,k,l_)
-        cel(ii,j,k,l_)=-cel(i,j,k,l_)
+        cal(ii,j,k,lcof_)=cal(i,j,k,lcof_)
+        cbl(ii,j,k,lcof_)=cbl(i,j,k,lcof_)
+        cfl(ii,j,k,lcof_)=cfl(i,j,k,lcof_)
+        ccl(ii,j,k,lcof_)=-ccl(i,j,k,lcof_)
+        cdl(ii,j,k,lcof_)=-cdl(i,j,k,lcof_)
+        cel(ii,j,k,lcof_)=-cel(i,j,k,lcof_)
       end do
     end do
   end do

@@ -38,7 +38,7 @@ subroutine coefwtj(k)
 
   include 'advnce.h'
 
-  call bcast(dj(0,0,k,l_),half,(iymax+2)*(jx+1))  !YuP[2021-03-11] iy-->iymax
+  call bcast(dj(0,0,k,ldj_),half,(iymax+2)*(jx+1))  !YuP[2021-03-11] iy-->iymax
   !Note:  dj(0:iymax+1,0:jx,1:ngen,lrors)
 
   if (chang /= "disabled") then
@@ -91,7 +91,7 @@ subroutine coefwtj(k)
 !.................................................................
 
       do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-        dj(i,j,k,l_)=1.d0/temc2(i)-(1.d0/(exp(temc2(i))-1.d0))
+        dj(i,j,k,ldj_)=1.d0/temc2(i)-(1.d0/(exp(temc2(i))-1.d0))
       end do
 
 !...............................................................
@@ -101,7 +101,7 @@ subroutine coefwtj(k)
       do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
         wsub=(3.d0+temc1(i))/(2.d0+temc1(i))/3.d0
         if(temc2(i) == em6) then
-          dj(i,j,k,l_)=wsub
+          dj(i,j,k,ldj_)=wsub
         endif
       end do
 
@@ -111,9 +111,9 @@ subroutine coefwtj(k)
 
       do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
         if (temc2(i) == sevenhun) then
-          dj(i,j,k,l_)=1.d0/temc1(i)
+          dj(i,j,k,ldj_)=1.d0/temc1(i)
         elseif (temc2(i) == -sevenhun) then
-          dj(i,j,k,l_)=1.d0+1.d0/temc1(i)
+          dj(i,j,k,ldj_)=1.d0+1.d0/temc1(i)
         endif
       end do
 
@@ -126,8 +126,8 @@ subroutine coefwtj(k)
 !.......................................................................
 
   do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-    dj(i,jx,k,l_)=1.d0
-    dj(i,0,k,l_)=0.d0
+    dj(i,jx,k,ldj_)=1.d0
+    dj(i,0,k,ldj_)=0.d0
   end do
 
   return
