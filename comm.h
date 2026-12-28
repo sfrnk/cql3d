@@ -44,7 +44,7 @@ c     variables that take on the values assigned to parameters.
 c.......................................................................
 
       common /params/
-     1  idim,iyjx,iyjxp1,iyp1jx, iyjx2, iyp1,jxp1,
+     1  iyjx,iyjxp1,iyp1jx, iyjx2, iyp1,jxp1,
      1  lrors,
      1  mxp1,mbet,
      1  nonch,niong,nionm,ntotal
@@ -101,7 +101,6 @@ c
      1  currpar(lrza),curreq(lrza),
      1  zreshin(lrza),zreskim(lrza),rovsc(lrza),rovsc_hi(lrza),
      1  curtor(lrza),curpol(lrza),ccurtor(0:lrza),ccurpol(0:lrza),
-     1  deltapsi(lrza),
      1  eps(lrza),etll0(lrza),
      1  lorbit(lrza),lmdpln(0:lrorsa),  !YuP[2022-02-11] changed lmdpln size to lrorsa
      1  psimx(lrza),pibzmax(lrza),psidz(lrza),
@@ -162,8 +161,6 @@ c..................................................................
       common /diskx_lrza/
      1  energy(ntotala,lrza),
      1  vth(ntotala,lrza),
-     1  den_fsa(ngena,lrza), 
-     1  den_fsa_t0(ngena,lrza), 
      &  reden_t0(ngena,lrza),temp_t0(ngena,lrza),
      &  reden_wk(lrza),temp_wk(lrza),
      1  curr(ngena,lrza),
@@ -203,10 +200,6 @@ c..................................................................
 c     SCALARS.....
 c..................................................................
 
-      character*8
-     1  outfile,
-     1  prefix
-
       character*512 t_
 
       common
@@ -241,8 +234,7 @@ c..................................................................
      1  ipad1,r0geomp, rgeomp, zgeomp, rgeom1, rgeom2,
      1  niyjx,nccoef,ncentr,navnc,ncplt,n,
      1  nflux,nframe,npltmx,
-     1  outfile,ipad2,one,one_,
-     1  prefix,
+     1  ipad2,one,one_,
      1  pi,pio180,pio2,psir,proton,
      1  rgyro,resist,resistn,rovsf,rmp0,rovscf,rbgn,
      1  stopm,
@@ -538,9 +530,6 @@ cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
       
 c YuP: [added Apr/2014] area and volume of a cell associated with each
 c                     (R,Z) point on flux surface, (R,Z)==(solrz,solzz)
-      pointer ddarea, ddvol
-      dimension ddarea(:,:), ddvol(:,:)  !  (lz,lrzmax)
-      common /dptr95/ ddarea, ddvol
    
       pointer thtab
       dimension thtab(:,:)
@@ -605,18 +594,6 @@ c                     (R,Z) point on flux surface, (R,Z)==(solrz,solzz)
       pointer thtpol
       dimension thtpol(:,:)
       common /dptr95/ thtpol
-      pointer esfi
-      dimension esfi(:,:)
-      common /dptr95/ esfi
-      pointer psiesfi
-      dimension psiesfi(:,:)
-      common /dptr95/ psiesfi
-      pointer psifi
-      dimension psifi(:,:)
-      common /dptr95/ psifi
-      pointer espsifi
-      dimension espsifi(:,:)
-      common /dptr95/ espsifi
       pointer soupp
       dimension soupp(:,:)
       common /dptr95/ soupp
@@ -1295,7 +1272,7 @@ c..................................................................
      1  li,
 c     smooth_ is used in subroutine frsmooth
      1  smooth_,
-     1  toteqd,cursign,totcurza,total,total0,totcurtt,curxjtot,
+     1  toteqd,cursign,totcurza,total,total0,totcurtt,
      1  ncount,iplt3d,ipacktp,n_d_rr
 
 c..................................................................
@@ -1505,7 +1482,7 @@ c******************************************************************
      1  z_bmax(lrza),bpsi_z_bmax(lrza),lz_bmax(lrza),
      1  dlpgpsii(lrza),dlpsii(lrza)
 
-      common/params/ nnz,nnr,nj12
+      common/params/ nnz,nnr
 
 
       character*8
@@ -1915,7 +1892,7 @@ c-----------------------------------------------------------------------
       common /wpscal/
      1  analegco,
      1  iymax,
-     1  nsleft,nsrigt,numclas,numindx
+     1  numclas,numindx
 
       !YuP[2021-02-26] I think lsbptopr,...,sz,...,elparol,elparnw 
       !could be dimensioned over 0:ls+1 grid (FPE grid). 

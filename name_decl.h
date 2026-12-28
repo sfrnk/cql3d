@@ -32,7 +32,7 @@ c.......................................................................
      1  psimodel,pltpowe,pltend,pltinput,pltlim,pltrdc,
      1  pltrst,plturfb,pltvflu,pltra,pltfvs,pltd,pltprpp,pltfofv,pltlos,
      1  pltdn,pltvecal,pltvecc,pltvecrf,pltvece,pltstrm,pltflux,
-     1  pltsig,pltdnpos,
+     1  pltsig,
      1  profpsi,
      1  qsineut,trapmod,scatmod,
      1  relativ,sigmamod,soln_method,lu_method,
@@ -74,7 +74,7 @@ c.......................................................................
      1  pltrst,plturfb,pltvflu,pltra,pltfvs,pltd,pltprpp,pltfofv,pltlos,
      1  pltdn,pltvecal,pltvecc,pltvecrf,pltvece,
      1  pltstrm,pltflux,pltmag,pltsig,profpsi,
-     1  pltdnpos,xprpmax,
+     1  xprpmax,
      1  qsineut,trapmod,trapredc,scatmod,scatfrac,
      1  radmaj,radmin,rmirror,relativ,
      1  sigvi,sigmamod,sigvcx,soln_method,lu_method,
@@ -550,8 +550,7 @@ c     Setup block for finite orbit width (FOW) calculations
 c.......................................................................
       character*8  fow
       character*16 outorb 
-      character*38 file_fow_plt ! for saving data on orbit to a file
-      common/fow_control/fow,outorb,file_fow_plt, nmu,npfi,
+      common/fow_control/fow,outorb,nmu,npfi,
      +                  nsteps_orb,nptsorb,i_orb_width
       ! fow= 'enabled' or 'disabled' 
       ! outorb  ! 'detailed' or 'Not-detailed'

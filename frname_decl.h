@@ -33,7 +33,7 @@ c................................................................
                             !(Not ready)
 
       common /nub2_/ 
-     &  ibcur,ibcx,iborb,ibslow,inubpat,npat(2),itrapfi,itrapech
+     &  ibcur,ibcx,iborb,ibslow,inubpat,npat(2),itrapfi
 c     ONETWO DIVERGENCE
      &  ,smooth,multiply,bmsprd,frmod,fr_gyro,beamplse,frplt,nfrplt
      &  ,multiplyn,beampon,beampoff
