@@ -10,6 +10,16 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.1"
+------------------------------
+c[411] New makefile option BLAS=aocl: BLAS and LAPACK from AMD (AOCL),
+  compiled by build_aocl.sh. Other builds are as before. Merged from
+  the branch aocl-blas, where it was c[404] and used UMFPACK, which 
+  c[410] removed. With UMFPACK, OpenBLAS was slower than AOCL with 16
+  threads (Ryzen 9 5950X); not measured with lu_method="grid".
+  [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261228.0"
 ------------------------------
 c[397] The source is now free-form Fortran 90 (*.f90, converted with

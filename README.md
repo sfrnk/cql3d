@@ -47,6 +47,15 @@ make -j8 -f makefile_gfortran64.Ubuntu     # serial: xcql3d_gfortran64
 
 One of the two is enough; the MPI version is the faster one, also on a single computer. Then run the tests, see [below](#test).
 
+**AMD processors (optional): AOCL,** AMD's BLAS and LAPACK, instead of OpenBLAS. OpenBLAS lost much of its speed with 16 threads on a Ryzen 9 5950X, AOCL did not. This was measured with an earlier solver, and has not been repeated with the present one. The script needs no `sudo`, and compiles for 5 to 10 minutes:
+
+```bash
+sudo apt install cmake
+JOBS=16 ./build_aocl.sh                                # installs to ~/opt/aocl/6.0.0
+make -f makefile_mpi.wsl_gfortran clean
+make -j8 -f makefile_mpi.wsl_gfortran BLAS=aocl        # needed each time you run make
+```
+
 ## Makefiles
 
 Run `make -j8 -f` with one of these. Packages and modules are listed at the top of each file.
@@ -72,6 +81,8 @@ The MPI version also has OpenMP threads, which need much less memory than ranks.
 export OMP_NUM_THREADS=10
 mpirun.openmpi -np 1 --bind-to none ./xcql3d_mpi.wsl_gfortran
 ```
+
+For large meshes, `export GLIBC_TUNABLES=glibc.malloc.hugetlb=1` (large memory pages) saved another 4 to 6 % of the time on an AMD processor. Results are the same.
 
 Without `OMP_NUM_THREADS` there is one thread per rank. The serial version is run as `./xcql3d_gfortran64`.
 

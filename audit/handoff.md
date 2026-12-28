@@ -7,7 +7,8 @@ State of 2026-12-28: branch `f90-openmp`, commit 3bc71c2, version `git_cql3d_261
 | # | What | Who | Details |
 |---|---|---|---|
 | 1 | **Repeat earlier knock-on runs** that had `pltprpp="enabled"` and more than one flux surface. Their source was wrong after the first plot, by factors of 2 to 3 on some surfaces | user | fixed in c[401] |
-| 2 | **Merge** with `origin/aocl-blas` (planned for later), and into `master`. Then remove the `git checkout` line in `README.md` | user | both branches use the number c[404]; `aocl-blas` still has UMFPACK |
+| 2 | **Merge** into `master`. Then remove the `git checkout` line in `README.md` | user | `aocl-blas` was merged into `f90-openmp` on 2026-12-28 |
+| 2a | **AMD machine:** build with `BLAS=aocl` and with OpenBLAS, run the regression tests, and time `lu_method="grid"` with 8 and 16 threads | user | [performance.md](performance.md), AMD section |
 | 3 | **Binary RF files:** change the writers in TORIC and AORSA | user | [rdc_binary_format.md](../doc/rdc_binary_format.md) |
 | 4 | **Perlmutter:** build, run the regression tests, and change the batch scripts. They start 128 ranks x 1 thread, but only as many ranks as there are surfaces get work | user, on Perlmutter | makefiles not tried since the conversion |
 | 5 | **Intel makefile** `makefile_mpi.wsl_intel`: build and run the regression tests | anyone | not tried since the conversion |

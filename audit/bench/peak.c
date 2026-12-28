@@ -2,7 +2,10 @@
    audit/performance.md.
    gcc -O3 -march=native -fopenmp peak.c -o peak -lopenblas -lm
    OPENBLAS_NUM_THREADS=1 ./peak [seconds per measurement, default 0.3]
-   Each thread is pinned to one CPU and runs the serial kernel itself. */
+   Each thread is pinned to one CPU and runs the serial kernel itself.
+   ./peak small [seconds]: DGEMM (C-=A*B) and DTRSM (n x n, as in a sparse LU) of
+   small matrices, called by 1, 8 and 16 threads at once: shows locks in the BLAS.
+   Another BLAS: LD_PRELOAD=.../libblis.so. */
 #define _GNU_SOURCE
 #include <immintrin.h>
 #include <omp.h>
@@ -45,7 +48,39 @@ static double triad_rate(void) {               /* GB/s, 24 bytes counted per poi
   if (a[5] == 1.2345) puts("");
   free(a); return 24.0 * n * k / t / 1e9;
 }
+void dtrsm_(char*, char*, char*, char*, int*, int*, double*, double*, int*, double*, int*);
+static double small_rate(int n, int trsm) {      /* GF/s of one thread */
+  int ld = 256, nr; double one = 1, neg = -1, *a = aligned_alloc(64, 3L * ld * ld * 8), *b = a + ld * ld, *c = b + ld * ld;
+  for (int i = 0; i < 3 * ld * ld; i++) a[i] = 1e-6 * (i % 7);
+  for (int i = 0; i < ld; i++) a[i * (ld + 1)] = 1;
+  nr = 1 + 200000 / (n * n * n);
+#pragma omp barrier
+  double t0 = omp_get_wtime(), t; long k = 0;
+  do {
+    for (int r = 0; r < nr; r++)
+      if (trsm) dtrsm_("L", "L", "N", "U", &n, &n, &one, a, &ld, b, &ld);
+      else dgemm_("N", "N", &n, &n, &n, &neg, a, &ld, b, &ld, &one, c, &ld);
+    k += nr; t = omp_get_wtime() - t0;
+  } while (t < T);
+  free(a); return (trsm ? 1.0 : 2.0) * n * n * n * k / t / 1e9;
+}
+static int small(void) {
+  int ns[] = {8, 16, 32, 64, 128, 200}, nt[] = {1, 8, 16};
+  printf("GF/s of each thread          n = ");
+  for (int q = 0; q < 6; q++) printf("%7d", ns[q]);
+  for (int trsm = 0; trsm < 2; trsm++) for (int j = 0; j < 3; j++) {
+    printf("\n%s, %2d threads at once      ", trsm ? "DTRSM" : "DGEMM", nt[j]);
+    for (int q = 0; q < 6; q++) {
+      double g = 0;
+#pragma omp parallel num_threads(nt[j]) reduction(+:g)
+      { pin(2 * omp_get_thread_num()); g = small_rate(ns[q], trsm); }
+      printf("%7.2f", g / nt[j]); fflush(stdout);
+    }
+  }
+  puts(""); return 0;
+}
 int main(int c, char **v) {
+  if (c > 1 && !strcmp(v[1], "small")) { T = c > 2 ? atof(v[2]) : 0.2; return small(); }
   if (c > 1) T = atof(v[1]);
   int nc = sched_getaffinity(0, 0, 0), np = omp_get_num_procs(); (void)nc;
   printf("one CPU at a time\ncpu  FMA GF/s  DGEMM GF/s  triad GB/s\n");

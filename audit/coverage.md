@@ -31,6 +31,7 @@ All trial runs with the serial version run 27,612 of 41,864 executable lines (66
 ## Gaps in the regression tests
 - **Knock-on electrons are not tested.** Tests 1 and 6 set `knockon="enabled"` with `nonko=10000`. Test 3 sets `nonko=0`, but also has `nso=0`, and `sourcee.f90` then returns before `sourceko` is called, without a warning.
 - **Not in them either:** Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"`, beams, restart. All are in the trial runs.
+- **The CQLP trial run is no exact test:** its currents differ by up to 95% between LU solvers with the same equations. So a difference there does not show an error. Why roundoff matters so much was not studied.
 - **Test 4** is the only one with `eqsym="none"`. Its `genray.nc` is not in the repository; `run_cases.py` rebuilds one from the archived `MAST_test.0_krf001.nc`.
 
 ## Options that do not work, or not well
