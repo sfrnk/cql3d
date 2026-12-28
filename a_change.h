@@ -18,6 +18,18 @@ c[412] baviorbto: with many surfaces (test 7 with 56 or more), B/B_min
   of the two points gets half of the time.
   [SF, 2026-12-28]
 
+c[413] Iterative solver with precond="lu" (it3dlu.f90) needs about a
+  third less time in GMRES, with the same iterations. Gram-Schmidt goes
+  through the vectors twice instead of four times, by blocks, and with
+  threads for all vector operations; the sums do not depend on the
+  number of threads. The vectors are kept between time steps. The
+  triangular solves (lgrforw, lgrback) do four columns at a time.
+  tdtranspn has one thread for each surface, and no longer copies f to
+  frn_2, which is not used with soln_method="it3drv". New timers
+  gmsolve, gmmat and gmortho. Results with soln_method="direct" are
+  bitwise the same; iterative ones change by less than gmres_tol.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.1"
 ------------------------------

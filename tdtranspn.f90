@@ -23,7 +23,8 @@ subroutine tdtranspn
   use mpi_m
   use param_m, only: dp
   integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &
-    iyy, j, k, kku, kprofile, l
+    iyy, j, k, kku, kprofile, l, npair, nrow
+  integer :: icsr(lrz+1)    ! first coefficient of each surface
   real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p
   logical :: lcons,lsum,lpair
   include 'trans.h'
@@ -41,7 +42,11 @@ subroutine tdtranspn
 !     splitting soln implemented in tdtransp.
 !     BH071105
 !.......................................................................
-  call dcopy(iyjx2*ngen*lrors,f(0,0,1,1),1,fvn(0,0,1,1),1)
+  !$omp parallel do if(precond == "lu" .and. lrors > 1) private(l)
+  do l=1,lrors
+    fvn(:,:,1:ngen,l)=f(:,:,1:ngen,l)
+  enddo
+  !$omp end parallel do
 !..............................................................
 !     The distribution from the previous time step resides in
 !     fvn(i,j,k,l).  This is now (071111) defined on the complete
@@ -108,10 +113,6 @@ subroutine tdtranspn
   call tdtravct(frn,kprofile,1)  !Obtain d_r advection coeffs
                                  !No-op if pinch="disabled"
   call tdtrwtl              !  Sets all dl(,,,)=0.5
-!..............................................................
-!     Keep a copy for accuracy check later... [following tdtransp].
-!..............................................................
-  call dcopy(iyjx2*ngen*(lrors+1),frn,1,frn_2,1)
 !.......................................................................
 !.......................................................................
 !  Following do loop setup from impavnc0 might be expanded for
@@ -185,12 +186,32 @@ subroutine tdtranspn
   k=1  ! only one gen species for time being
   lcons= lbdry(k) == "conserv" .or. lbdry(k) == "consscal" &
     .or. lbdry(k) == "conscalm"
-  ieq=0     !equation counter
-  icoeff=0  !CSR coefficient counter
+!     The number of coefficients of each surface: so each has its place
+!     in the CSR arrays, and threads can work on different surfaces.
+  if (l2own >= l1own) icsr(l1own)=1
+  do l=l1own,l2own
+    if (l == lrz) then
+      icsr(l+1)=icsr(l)+inewjx_(l)
+    else
+      npair=0
+      do i=1,iy_(l)
+        if (l > 1 .and. l == lpt(i) .and. (i <= iyh_(l) .or. i > itu_(l) &
+          .or. itl_(l) == iyh_(l))) npair=npair+1
+      enddo
+      nrow=3
+      if (l == 1) nrow=2
+      icsr(l+1)=icsr(l)+inew_(l)+(jx-1)*(inew_(l)*nrow+npair)
+      if (lcons) icsr(l+1)=icsr(l+1)+nrow-1
+    endif
+  enddo
 
-  if (l2own >= l1own) ieq=ieq_(l1own)-1
+  !$omp parallel do if(precond == "lu" .and. l2own > l1own) schedule(dynamic) &
+  !$omp&  private(l,ieq,icoeff,iyy,inew,ipassbnd,j,ihalf,icntsww,indexsww,i,ii,kku, &
+  !$omp&  ccm,ccmm,cc0,ccp,lpair,lsum,sum1m,sum10,sum1p)
   do l=l1own,l2own   !loop over flux surfaces of this MPI rank
 
+    ieq=ieq_(l)-1       !equation counter
+    icoeff=icsr(l)-1    !CSR coefficient counter
     itl=itl_(l)
     itu=itu_(l)
     iyh=iyh_(l)
@@ -330,11 +351,13 @@ subroutine tdtranspn
       enddo    ! on indexsww
 
     enddo       ! on j
+    if (icoeff+1 /= icsr(l+1)) STOP 'tdtranspn: number of coefficients'
 
   enddo         ! on l
+  !$omp end parallel do
 
 !  Final element for CSR storage
-  iar_csr(ieq+1)=icoeff+1
+  if (l2own >= l1own) iar_csr(ieq_(l2own)+inewjx_(l2own))=icsr(l2own+1)
 
   return
 end subroutine tdtranspn

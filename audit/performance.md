@@ -83,6 +83,31 @@ Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200
 
 The iterations do not depend on the number of ranks. `lu` keeps the factors of every surface, 110-135 MB each at 300 x 600.
 
+### `it3drv` on large grids (2026-12-28)
+
+1 rank x 10 threads, i9-13900H, `gmres_tol=1e-5`. GMRES time in s, before and after c[413], timed alternately. D is the radial diffusion coefficient.
+
+| Case | Iterations per step | Before | After | Whole run, after |
+|---|---|---|---|---|
+| Test 3i, 300 x 600 x 32, 2 steps, D = 1 m2/s | 12 | 5.2, 5.8 | 3.4, 3.8 | 9.3, 9.8 |
+| Test 7i, 100 x 300 x 30, 3 steps, D = 100 m2/s | 42-49 | 6.6, 6.7 | 4.6, 4.6 | 5.7, 5.8 |
+| Same with 50 surfaces | 73-78 | 17.3 | 11.8 | 13.6 |
+
+- **Memory speed is the limit** on this machine: 5 threads take 3.7 s in the first case, 10 threads 3.2 s. Several threads for one surface would not help here.
+- **The iterations grow with the number of surfaces and with D.** The slow parts of the error are smooth along the radius, which the red-black order over surfaces handles badly.
+
+Iterations for a true error of 1e-5 in `f`, with the matrices of the code written to files and other preconditioners tried in Python:
+
+| Preconditioner | 32 surfaces, D = 1 | D = 10 | D = 100 | 60 surfaces, D = 1 |
+|---|---|---|---|---|
+| Red-black (in the code) | 12 | 21 | 46 | 22 |
+| **Coarser radial grids** | 4 | 4 | 5 | 4 |
+| Red-black with a small system for functions smooth in speed and pitch angle | 6 | 17 | none | 11, none for 1e-7 |
+
+- Solving along the radius for each speed and pitch angle first does not help: 48 instead of 42 iterations with D = 100 and 30 surfaces (by the residual).
+- Coarser grids need three times the LU solves per iteration, and twice the LU memory: 3.5 GB more at 300 x 600 x 32. They pay off above about 15 iterations with red-black.
+- Judge a preconditioner by the true error. The residual is measured after the preconditioner, so some look better by it than they are.
+
 ## What is left
 
 Nothing large that is simple. The LU is 38% of the time.
@@ -90,7 +115,7 @@ Nothing large that is simple. The LU is 38% of the time.
 | # | Change | Gain in ITER | Remarks |
 |---|---|---|---|
 | 1 | LU of an earlier step as preconditioner, also for `itsol` | none with 1 step | Saves most factorizations in runs with many steps, but needs memory for all factors |
-| 2 | Several threads for one surface | none on 10 cores | For machines with more cores than surfaces |
+| 2 | Several threads for one surface | none on 10 cores | For machines with more cores than surfaces, and faster memory |
 | 3 | Plots | none with `noplots` | Not studied. Up to 7.8 s in the log of the 2023 ITER run |
 | 4 | Assembled coefficients straight into the fronts of `lu_grid` | not measured, at most a part of the 0.15 s | Saves the sparse format in between |
 

@@ -795,11 +795,15 @@ end subroutine submul
 
 subroutine lgrforw(p,rhs)
 !     p%y = right-hand side after elimination
+!     In both routines four columns are done at a time, and the border values of
+!     a front are collected in b, so that all loops vectorize. The order of the
+!     operations for each value is that of one column at a time.
   type(lgrnum) :: p
   real(dp) :: rhs(*)
   integer :: i, kf, ix, j, k, nb, np
-  integer(i8) :: il, iu
-  real(dp) :: t
+  integer(i8) :: il, iu, l1, l2, l3, l4, m1, m2, m3, m4
+  real(dp) :: t, t1, t2, t3, t4
+  real(dp) :: b(p%nmax)
   do i=1,p%n
     p%y(i)=rhs(p%iord(i))
   enddo
@@ -817,16 +821,49 @@ subroutine lgrforw(p,rhs)
         p%y(k+ix)=t
       endif
     enddo
-    do j=1,np
+    do i=1,nb
+      b(i)=p%y(p%ibd(p%ib(kf)+i))
+    enddo
+    do j=1,np-3,4
+      m1=iu+(j-1)*int(np,i8)
+      m2=m1+np
+      m3=m2+np
+      m4=m3+np
+      t1=p%y(k+j)
+      t2=p%y(k+j+1)-t1*p%u(m1+j+1)
+      t3=p%y(k+j+2)-t1*p%u(m1+j+2)-t2*p%u(m2+j+2)
+      t4=p%y(k+j+3)-t1*p%u(m1+j+3)-t2*p%u(m2+j+3)-t3*p%u(m3+j+3)
+      p%y(k+j+1)=t2
+      p%y(k+j+2)=t3
+      p%y(k+j+3)=t4
+      !$omp simd
+      do i=j+4,np
+        p%y(k+i)=p%y(k+i)-t1*p%u(m1+i)-t2*p%u(m2+i)-t3*p%u(m3+i)-t4*p%u(m4+i)
+      enddo
+      l1=il+(j-1)*int(nb,i8)
+      l2=l1+nb
+      l3=l2+nb
+      l4=l3+nb
+      !$omp simd
+      do i=1,nb
+        b(i)=b(i)-t1*p%l(l1+i)-t2*p%l(l2+i)-t3*p%l(l3+i)-t4*p%l(l4+i)
+      enddo
+    enddo
+    do j=np-mod(np,4)+1,np
       t=p%y(k+j)
+      m1=iu+(j-1)*int(np,i8)
       !$omp simd
       do i=j+1,np
-        p%y(k+i)=p%y(k+i)-t*p%u(iu+(j-1)*int(np,i8)+i)
+        p%y(k+i)=p%y(k+i)-t*p%u(m1+i)
       enddo
+      l1=il+(j-1)*int(nb,i8)
+      !$omp simd
       do i=1,nb
-        ix=p%ibd(p%ib(kf)+i)
-        p%y(ix)=p%y(ix)-t*p%l(il+(j-1)*int(nb,i8)+i)
+        b(i)=b(i)-t*p%l(l1+i)
       enddo
+    enddo
+    do i=1,nb
+      p%y(p%ibd(p%ib(kf)+i))=b(i)
     enddo
     iu=iu+int(np,i8)*(np+nb)
     il=il+int(np,i8)*nb
@@ -838,27 +875,61 @@ subroutine lgrback(p,sol)
   type(lgrnum) :: p
   real(dp) :: sol(*)
   integer :: i, kf, j, k, nb, np
-  integer(i8) :: iu
-  real(dp) :: t
+  integer(i8) :: iu, m1, m2, m3, m4
+  real(dp) :: t, t1, t2, t3, t4
   iu=p%nu
   do kf=p%nf,1,-1
     np=p%np(kf)
     nb=p%nb(kf)
     k=p%ip(kf)
     iu=iu-int(np,i8)*(np+nb)
-    do j=1,nb
-      t=p%y(p%ibd(p%ib(kf)+j))
+    do j=1,nb-3,4
+      t1=p%y(p%ibd(p%ib(kf)+j))
+      t2=p%y(p%ibd(p%ib(kf)+j+1))
+      t3=p%y(p%ibd(p%ib(kf)+j+2))
+      t4=p%y(p%ibd(p%ib(kf)+j+3))
+      m1=iu+(np+j-1)*int(np,i8)
+      m2=m1+np
+      m3=m2+np
+      m4=m3+np
       !$omp simd
       do i=1,np
-        p%y(k+i)=p%y(k+i)-t*p%u(iu+(np+j-1)*int(np,i8)+i)
+        p%y(k+i)=p%y(k+i)-t1*p%u(m1+i)-t2*p%u(m2+i)-t3*p%u(m3+i)-t4*p%u(m4+i)
       enddo
     enddo
-    do j=np,1,-1
-      t=p%y(k+j)/p%u(iu+(j-1)*int(np,i8)+j)
+    do j=nb-mod(nb,4)+1,nb
+      t=p%y(p%ibd(p%ib(kf)+j))
+      m1=iu+(np+j-1)*int(np,i8)
+      !$omp simd
+      do i=1,np
+        p%y(k+i)=p%y(k+i)-t*p%u(m1+i)
+      enddo
+    enddo
+    do j=np,4,-4
+      m1=iu+(j-1)*int(np,i8)
+      m2=m1-np
+      m3=m2-np
+      m4=m3-np
+      t1=p%y(k+j)/p%u(m1+j)
+      t2=(p%y(k+j-1)-t1*p%u(m1+j-1))/p%u(m2+j-1)
+      t3=(p%y(k+j-2)-t1*p%u(m1+j-2)-t2*p%u(m2+j-2))/p%u(m3+j-2)
+      t4=(p%y(k+j-3)-t1*p%u(m1+j-3)-t2*p%u(m2+j-3)-t3*p%u(m3+j-3))/p%u(m4+j-3)
+      p%y(k+j)=t1
+      p%y(k+j-1)=t2
+      p%y(k+j-2)=t3
+      p%y(k+j-3)=t4
+      !$omp simd
+      do i=1,j-4
+        p%y(k+i)=p%y(k+i)-t1*p%u(m1+i)-t2*p%u(m2+i)-t3*p%u(m3+i)-t4*p%u(m4+i)
+      enddo
+    enddo
+    do j=mod(np,4),1,-1
+      m1=iu+(j-1)*int(np,i8)
+      t=p%y(k+j)/p%u(m1+j)
       p%y(k+j)=t
       !$omp simd
       do i=1,j-1
-        p%y(k+i)=p%y(k+i)-t*p%u(iu+(j-1)*int(np,i8)+i)
+        p%y(k+i)=p%y(k+i)-t*p%u(m1+i)
       enddo
     enddo
   enddo

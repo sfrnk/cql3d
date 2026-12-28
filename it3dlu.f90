@@ -31,6 +31,14 @@ module it3dlu_m
   type kryvec
     real*8, allocatable :: v(:)
   end type
+  integer, parameter :: mkry=50    !vectors before a restart
+  integer, parameter :: nblock=1024  !part of a vector for one thread
+  type krywrk                      !work space, kept between steps
+    real(dp), allocatable :: x(:),r(:),w(:)
+    real(dp), allocatable :: vwgt(:)
+    type(kryvec) :: vk(mkry+1)
+  end type
+  type(krywrk), allocatable, save, target :: kwrk(:)  !for each thread
   type(lublk), allocatable, save :: blk(:)
   real(dp), allocatable, save :: brhs(:)
   logical, allocatable, save :: lufresh(:)
@@ -103,24 +111,28 @@ subroutine it3dslv(k,la,lb,lall)
   use surf_m
   use mpi_m
   use solver_m
+  use threads_m
   use timers_m
   use param_m, only: dp
   use it3dlu_m
   integer :: k, la, lb
   integer :: i, ie0, istat, j, kk, kr, ll, m, mm, nold, nr, ntot
-  real(dp) :: beta, hnew, resid, resid0, t, toler
+  real(dp) :: beta, hnew, resid, resid0, t, toler, xnrm
   logical :: lall,lnew
-  real(dp), allocatable :: vx(:),vr(:),vw(:),vwgt(:)
-  integer, parameter :: mkry=50    !vectors before a restart
+  type(krywrk), pointer :: q
   integer, parameter :: maxits=400 !iterations, as for ilut
   integer, parameter :: maxold=30  !same, with the LU of an
                                    !earlier step
   integer, parameter :: minold=4   !keep LU for this many more
                                    !iterations than with a new one
-  type(kryvec) vk(mkry+1)
   real(dp) :: hh(mkry+1,mkry),gcs(mkry),gsn(mkry),gg(mkry+1), &
     hc(mkry+1)
 
+  !$omp critical (it3dput_setup)
+  if (.not.allocated(kwrk)) allocate(kwrk(nthreads))
+  if (.not.allocated(brhs)) allocate(brhs(1))  !rank without a surface
+  !$omp end critical (it3dput_setup)
+  q => kwrk(ithread())
   lradial=lall .and. soln_method == "it3drv"
   lcomm=lall .and. lrzmax > 1
   neq1=1
@@ -144,6 +156,7 @@ subroutine it3dslv(k,la,lb,lall)
     call tmr_start(kt_tdtranspn)
     call tdtranspn
 !       Diagonal terms go to the blocks
+    !$omp parallel do private(ll,ie0,i,kr,kk) schedule(dynamic)
     do ll=la,lb
       ie0=ieq_(ll)-1
       do i=1,blk(ll)%n
@@ -160,20 +173,33 @@ subroutine it3dslv(k,la,lb,lall)
         enddo
       enddo
     enddo
+    !$omp end parallel do
     call tmr_stop(kt_tdtranspn)
   endif
 
 !     Weights for scalar products: velocity-space volume times
 !     velocity, so that errors are measured by the flow they give.
-  allocate(vx(neh1:neh2),vr(neh1:neh2),vw(neh1:neh2), &
-    vwgt(neq1:neq2))
+  if (allocated(q%x)) then
+    if (lbound(q%x,1) /= neh1 .or. ubound(q%x,1) /= max(neh1,neh2)) then
+      deallocate(q%x,q%r,q%w,q%vwgt)
+      do m=1,mkry+1
+        if (allocated(q%vk(m)%v)) deallocate(q%vk(m)%v)
+      enddo
+    endif
+  endif
+  if (.not.allocated(q%x)) then
+    i=max(neh1,neh2)  !at least one element
+    allocate(q%x(neh1:i),q%r(neh1:i),q%w(neh1:i),q%vwgt(neq1:neq2))
+  endif
+  !$omp parallel do if(lall) private(ll,j,ie0) schedule(dynamic)
   do ll=la,lb
     do j=1,jx
       ie0=ieq_(ll)-1+(j-1)*inew_(ll)
-      vwgt(ie0+1:ie0+inew_(ll))=(cint2(j)*max(x(j),x(2)))**2
+      q%vwgt(ie0+1:ie0+inew_(ll))=(cint2(j)*max(x(j),x(2)))**2
     enddo
-    call impvec(1,k,ll,vx(ieq_(ll)))
+    call impvec(1,k,ll,q%x(ieq_(ll)))
   enddo
+  !$omp end parallel do
 
   lnew=lunew .or. .not.lall
   ntot=0       !iterations
@@ -195,37 +221,29 @@ subroutine it3dslv(k,la,lb,lall)
   call tmr_start(kt_gmres)
 20 continue
 !     Start, or restart
-  call it3dmat(vx,vw,la,lb)
-  do i=neq1,neq2
-    vw(i)=brhs(i)-vw(i)
-  enddo
-  call it3dpre(vw,vr,la,lb,lall)
-  call it3ddot(vr,1,vk,vwgt,hc,0)
-  beta=sqrt(hc(1))
+  call it3dmat(q%x,q%w,la,lb)
+  call it3dvec(3,zero,brhs(neq1),q%w(neq1))
+  call it3dpre(q%w,q%r,la,lb,lall)
+  call it3dnrm(q%r,q%vwgt,beta)
   if (resid0 == zero) then
     resid0=beta
-    call it3ddot(vx,1,vk,vwgt,hc,0)
-    toler=max(gmres_tol*beta,1.d-13*sqrt(hc(1))) !not below roundoff
+    call it3dnrm(q%x,q%vwgt,xnrm)
+    toler=max(gmres_tol*beta,1.d-13*xnrm) !not below roundoff
   endif
   resid=beta
   if (beta <= toler) go to 80
-  if (.not.allocated(vk(1)%v)) allocate(vk(1)%v(neq1:neq2))
-  vk(1)%v=vr(neq1:neq2)/beta
+  if (.not.allocated(q%vk(1)%v)) allocate(q%vk(1)%v(neq1:neq2))
+  call it3dvec(1,one/beta,q%r(neq1),q%vk(1)%v)
   gg=zero
   gg(1)=beta
   do m=1,mkry
     ntot=ntot+1
-    vr(neq1:neq2)=vk(m)%v
-    call it3dmat(vr,vw,la,lb)
-    call it3dpre(vw,vr,la,lb,lall)
-!       Gram-Schmidt, done twice
-    call it3ddot(vr,m,vk,vwgt,hc,1)
+    call it3dvec(1,one,q%vk(m)%v,q%r(neq1))
+    call it3dmat(q%r,q%w,la,lb)
+    call it3dpre(q%w,q%r,la,lb,lall)
+    call it3dort(q%r,m,q%vk,q%vwgt,hc,hnew)
     hh(1:m,m)=hc(1:m)
-    call it3ddot(vr,m,vk,vwgt,hc,1)
-    hh(1:m,m)=hh(1:m,m)+hc(1:m)
-    call it3ddot(vr,1,vk,vwgt,hc,0)
-    hh(m+1,m)=sqrt(hc(1))
-    hnew=hh(m+1,m)
+    hh(m+1,m)=hnew
 !       Givens rotations
     do i=1,m-1
       t=gcs(i)*hh(i,m)+gsn(i)*hh(i+1,m)
@@ -244,9 +262,9 @@ subroutine it3dslv(k,la,lb,lall)
     if (resid <= toler .or. ntot >= maxits) go to 30
     if (.not.lnew .and. ntot >= maxold) go to 30
     if (m < mkry) then
-      if (.not.allocated(vk(m+1)%v)) &
-        allocate(vk(m+1)%v(neq1:neq2))
-      vk(m+1)%v=vr(neq1:neq2)/hnew
+      if (.not.allocated(q%vk(m+1)%v)) &
+        allocate(q%vk(m+1)%v(neq1:neq2))
+      call it3dvec(1,one/hnew,q%r(neq1),q%vk(m+1)%v)
     endif
   enddo
 30 continue
@@ -259,7 +277,7 @@ subroutine it3dslv(k,la,lb,lall)
     hc(i)=t/hh(i,i)
   enddo
   do i=1,mm
-    vx(neq1:neq2)=vx(neq1:neq2)+hc(i)*vk(i)%v
+    call it3dvec(2,hc(i),q%vk(i)%v,q%x(neq1))
   enddo
   if (resid > toler) then
     if (ntot >= maxits) then
@@ -289,7 +307,7 @@ subroutine it3dslv(k,la,lb,lall)
   call tmr_start(kt_unpack)
   !$omp parallel do if(lall) private(ll)
   do ll=la,lb
-    call impvec(2,k,ll,vx(ieq_(ll)))
+    call impvec(2,k,ll,q%x(ieq_(ll)))
   enddo
   !$omp end parallel do
   call tmr_stop(kt_unpack)
@@ -332,11 +350,12 @@ subroutine it3dmat(p,q,la,lb)
   use param_m, only: dp
   use it3dlu_m
   integer :: la, lb
-  integer :: i, ie0, kk, ll, n1, n2
+  integer :: i, ie0, kk, ll
   real(dp) :: s
   real(dp) :: p(neh1:neh2),q(neh1:neh2)
   if (lradial) call it3dhal(p)
-  !$omp parallel do if(lb > la) private(ll,ie0,i,s,kk) schedule(dynamic)
+  !$omp parallel do if(lb > la) copyin(neh1,neh2,lradial) &
+  !$omp&  private(ll,ie0,i,s,kk) schedule(dynamic)
   do ll=la,lb
     call tmr_start(kt_gmmat)
     ie0=ieq_(ll)-1
@@ -345,26 +364,16 @@ subroutine it3dmat(p,q,la,lb)
       do kk=blk(ll)%ia(i)+1,blk(ll)%ia(i+1)
         s=s+blk(ll)%aa(kk)*p(ie0+1+blk(ll)%ja(kk))
       enddo
+      if (lradial) then
+        do kk=iar_csr(ie0+i),iar_csr(ie0+i+1)-1
+          s=s+ar_csr(kk)*p(jar_csr(kk))
+        enddo
+      endif
       q(ie0+i)=s
     enddo
     call tmr_stop(kt_gmmat)
   enddo
   !$omp end parallel do
-  if (lradial) then
-    n1=neq1
-    n2=neq2
-    !$omp parallel private(i,kk)
-    call tmr_start(kt_gmmat)
-    !$omp do
-    do i=n1,n2
-      do kk=iar_csr(i),iar_csr(i+1)-1
-        q(i)=q(i)+ar_csr(kk)*p(jar_csr(kk))
-      enddo
-    enddo
-    !$omp end do nowait
-    call tmr_stop(kt_gmmat)
-    !$omp end parallel
-  endif
   return
 end subroutine it3dmat
 
@@ -413,64 +422,139 @@ subroutine it3dpre(p,q,la,lb,lall)
   return
 end subroutine it3dpre
 
-subroutine it3ddot(p,m,vk,vwgt,hc,iway)
-!     iway=0: hc(1)= scalar product (p,p)
-!     iway=1: hc(i)= (vk(i),p), i=1,m, and take these parts out of p
+subroutine it3dvec(iway,a,p,q)
+!     iway=1: q=a*p;  iway=2: q=q+a*p;  iway=3: q=p-q
+  use timers_m
+  use param_m, only: dp
+  use it3dlu_m
+  integer :: iway
+  integer :: i, i1, i2, n1, n2
+  real(dp) :: a,p(neq1:neq2),q(neq1:neq2)
+  n1=neq1  ! neq1, neq2 are not set in the other threads
+  n2=neq2
+  !$omp parallel if(lcomm) private(i1,i2,i)
+  call tmr_start(kt_gmortho)
+  !$omp do
+  do i1=n1,n2,nblock
+    i2=min(i1+nblock-1,n2)
+    if (iway == 1) then
+      do i=i1,i2
+        q(i)=a*p(i)
+      enddo
+    elseif (iway == 2) then
+      do i=i1,i2
+        q(i)=q(i)+a*p(i)
+      enddo
+    else
+      do i=i1,i2
+        q(i)=p(i)-q(i)
+      enddo
+    endif
+  enddo
+  !$omp end do nowait
+  call tmr_stop(kt_gmortho)
+  !$omp end parallel
+  return
+end subroutine it3dvec
+
+subroutine it3dnrm(p,vwgt,pnorm)
+!     pnorm= square root of the scalar product (p,p)
+  use param_m, only: dp
+  use it3dlu_m
+  type(kryvec) :: vk(1)
+  real(dp) :: p(neh1:neh2),vwgt(neq1:neq2),hc(1),pnorm
+  call it3dsum(p,0,vk,vwgt,hc,.false.,.true.)
+  pnorm=sqrt(hc(1))
+  return
+end subroutine it3dnrm
+
+subroutine it3dort(p,m,vk,vwgt,hc,pnorm)
+!     Gram-Schmidt: hc(i)= (vk(i),p), i=1,m, and take these parts out of p.
+!     pnorm= norm of what is left
+  use param_m, only: dp
+  use it3dlu_m
+  integer :: m
+  type(kryvec) :: vk(m)
+  real(dp) :: p(neh1:neh2),vwgt(neq1:neq2),hc(m),pnorm
+  real(dp) :: h2(m+1)
+  real(dp), parameter :: small=1.d-10  !of p that may be left along vk
+  call it3dsum(p,m,vk,vwgt,h2,.false.,.false.)
+  hc(1:m)=h2(1:m)
+!     Take them out, and see what roundoff left. Again if this is too much.
+  call it3dsum(p,m,vk,vwgt,h2,.true.,.true.)
+  if (sum(h2(1:m)**2) > small**2*h2(m+1)) then
+    hc(1:m)=hc(1:m)+h2(1:m)
+    call it3dsum(p,m,vk,vwgt,h2,.true.,.true.)
+  endif
+  pnorm=sqrt(h2(m+1))
+  return
+end subroutine it3dort
+
+subroutine it3dsum(p,m,vk,vwgt,hc,lsub,lnorm)
+!     With lsub, first p=p-sum(hc(i)*vk(i)), i=1,m
+!     Then hc(i)= (vk(i),p), i=1,m, and with lnorm hc(m+1)= (p,p)
+!     The sums are made for blocks of nblock values, and then added in
+!     the order of the blocks: so they do not depend on the threads.
   use mpi_m
   use timers_m
   use param_m, only: dp
   use it3dlu_m
-!     Each sum is made by one thread: so it does not depend on their number.
-  integer :: m, iway
-  integer :: i, ip, iv, n1, n2, nsum
-  integer, parameter :: nblock=4096
+  integer :: m
+  integer :: i, i1, i2, ib, iv, n1, n2, nb, nsum
   real(dp) :: s
-  type(kryvec) vk(*)
-  real(dp) :: p(neh1:neh2),vwgt(neq1:neq2),hc(*)
+  type(kryvec) :: vk(*)
+  real(dp) :: p(neh1:neh2),vwgt(neq1:neq2),hc(*),pw(nblock)
+  real(dp), allocatable :: hb(:,:)
+  logical :: lsub,lnorm
   n1=neq1  ! neq1, neq2 are not set in the other threads
   n2=neq2
-  if (iway == 0) then
-    call tmr_start(kt_gmortho)
-    hc(1)=0.d0
-    do i=neq1,neq2
-      hc(1)=hc(1)+vwgt(i)*p(i)*p(i)
-    enddo
-    call tmr_stop(kt_gmortho)
-  else
-    !$omp parallel if(lcomm) private(iv,s,i)
-    call tmr_start(kt_gmortho)
-    !$omp do
-    do iv=1,m
-      s=0.d0
-      do i=n1,n2
-        s=s+vwgt(i)*vk(iv)%v(i)*p(i)
-      enddo
-      hc(iv)=s
-    enddo
-    !$omp end do nowait
-    call tmr_stop(kt_gmortho)
-    !$omp end parallel
-  endif
-  nsum=1
-  if (iway /= 0) nsum=m
-  if (lcomm) call mpi_sum_r(hc,nsum)
-  if (iway /= 0) then
-    !$omp parallel if(lcomm) private(ip,iv,i)
-    call tmr_start(kt_gmortho)
-    !$omp do
-    do ip=n1,n2,nblock
+  nb=(n2-n1+nblock)/nblock
+  nsum=m
+  if (lnorm) nsum=m+1
+  allocate(hb(nsum,nb))
+  !$omp parallel if(lcomm) private(ib,i1,i2,iv,i,s,pw)
+  call tmr_start(kt_gmortho)
+  !$omp do
+  do ib=1,nb
+    i1=n1+(ib-1)*nblock
+    i2=min(i1+nblock-1,n2)
+    if (lsub) then
       do iv=1,m
-        do i=ip,min(ip+nblock-1,n2)
+        do i=i1,i2
           p(i)=p(i)-hc(iv)*vk(iv)%v(i)
         enddo
       enddo
+    endif
+    do i=i1,i2
+      pw(i-i1+1)=vwgt(i)*p(i)
     enddo
-    !$omp end do nowait
-    call tmr_stop(kt_gmortho)
-    !$omp end parallel
-  endif
+    do iv=1,m
+      s=0.d0
+      !$omp simd reduction(+:s)
+      do i=i1,i2
+        s=s+pw(i-i1+1)*vk(iv)%v(i)
+      enddo
+      hb(iv,ib)=s
+    enddo
+    if (lnorm) then
+      s=0.d0
+      !$omp simd reduction(+:s)
+      do i=i1,i2
+        s=s+pw(i-i1+1)*p(i)
+      enddo
+      hb(m+1,ib)=s
+    endif
+  enddo
+  !$omp end do nowait
+  call tmr_stop(kt_gmortho)
+  !$omp end parallel
+  hc(1:nsum)=0.d0
+  do ib=1,nb
+    hc(1:nsum)=hc(1:nsum)+hb(1:nsum,ib)
+  enddo
+  if (lcomm) call mpi_sum_r(hc,nsum)
   return
-end subroutine it3ddot
+end subroutine it3dsum
 
 subroutine it3dhal(p)
 !     Get p at the surfaces next to those of this rank

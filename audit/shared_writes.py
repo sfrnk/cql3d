@@ -27,6 +27,8 @@ ONE = 'only for precond="ilut", for which tdchief uses one thread'
 ADI = 'only for adimeth="enabled", for which tdchief uses one thread'
 RAY = 'the ray element belongs to one surface, and that to one thread'
 EACH = 'each thread has another surface or key'
+BLOCK = 'each thread has another block'
+ROWS = 'icsr and ieq_ give each surface its own range'
 ACCEPT = {
     ('impavnc0', 'solver_m%*'): ONE, ('it3dalloc', 'solver_m%*'): ONE, ('it3dslv', 'solver_m%*'): ONE,
     ('impavnc0', 'f'): EACH, ('impvec', 'f'): EACH, ('bsl', 'bsl_s'): EACH, ('bsu', 'bsu_s'): EACH,
@@ -36,12 +38,13 @@ ACCEPT = {
     ('it3dput', 'it3dlu_m%*'): 'per surface; allocated in a critical section',
     ('it3dslv', 'it3dlu_m%*'): 'lunew, niter1 only for all surfaces together, lufresh per surface',
     ('it3dfac', 'it3dlu_m%*'): EACH,
+    ('tdtranspn', 'ar_csr'): ROWS, ('tdtranspn', 'jar_csr'): ROWS, ('tdtranspn', 'iar_csr'): ROWS,
     ('sourcee', 'nonso'): FIRST, ('sourceko', 'plot_m%*'): FIRST, ('sourceko', 'i0tran'): FIRST,
     ('sourceko', 'ifirst'): FIRST, ('fle', 'ifirst'): FIRST, ('fle', 'fle_mod%*'): FIRST, ('flealloc', 'plot_m%*'): FIRST,
     ('losstor', 'tauloss'): 'the default, the same from all threads',
     ('lossegy', 'gam1'): 'constant', ('lossegy', 'gam2'): 'constant', ('psif', 'itabl'): 'constant',
     ('soup', 'ifirst'): 'for each surface', ('soup', 'lrza'): 'parameter',
-    ('it3dmat', 'q'): EACH, ('it3dpre', 'p'): EACH, ('it3dpre', 'q'): EACH, ('it3ddot', 'p'): 'each thread has another block',
+    ('it3dmat', 'q'): EACH, ('it3dpre', 'p'): EACH, ('it3dpre', 'q'): EACH, ('it3dvec', 'q'): BLOCK, ('it3dsum', 'p'): BLOCK, ('it3dsum', 'hb'): BLOCK,
     ('micxinil', 'fpcoef_m%*'): 'lss is the surface or scratch space of the thread',
     ('tdinlegw', 'dcofleg'): EACH,
     ('tdtrsweep', 'frn'): 'idx(i,l) is another pitch angle for each i',
