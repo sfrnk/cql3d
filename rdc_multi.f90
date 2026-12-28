@@ -30,6 +30,8 @@ subroutine rdc_multi
 !     from the files of a full-wave or orbit code (AORSA, DC),
 !     rdcmod="format1"/"aorsa": rdcfile(1:nrdc), or "format2":
 !     du0u0_grid and one file du0u0_r### for each radius.
+!     An rdcfile can be text or binary, see doc/rdc_binary_format.md.
+!     The first 8 characters of the file tell which it is.
 !
 !     Every MPI rank reads the data of the surfaces which it owns (see
 !     ownsurf.f90) from the files. The data for one coefficient at one
@@ -43,8 +45,10 @@ subroutine rdc_multi
     tmp(:,:),buf(:)
   real(dp) :: vn(4),vmax(4)
   integer(i8) :: nplane,nvals,nread,nleft,irec,ipos,ipos0,lcoef,lrec,lfile
-  logical :: regular
+  integer :: iu, nzero
+  logical :: lbin, regular
   character(3) :: i_psi_index
+  character(8) :: magic
 
   if (lserial) write(*,*) 'Begin rdc_multi'
 
@@ -72,7 +76,19 @@ subroutine rdc_multi
 !.................................................................
 
     iunit=14
+    lbin=.false.
     if (rdcmod == 'format1' .or. rdcmod == 'aorsa') then
+      open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode, &
+         action='read',access='stream',form='unformatted')
+      if (kode == 0) then
+        read(iunit,iostat=kode) magic
+        lbin=kode == 0 .and. magic == 'CQLRDC01'
+        if (.not.lbin) close(iunit)
+      endif
+    endif
+    if (lbin) then
+      kode=0   ! opened above
+    elseif (rdcmod == 'format1' .or. rdcmod == 'aorsa') then
       open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode, &
          action='read',access='stream',form='formatted')
       if (kode /= 0) then
@@ -91,12 +107,26 @@ subroutine rdc_multi
       endif
     endif
 
-    read (iunit, 309) n_uprp   !number of uprp points
-    read (iunit, 309) n_upar   !number of upar points
-    read (iunit, 309) n_psi    !number of radial points
-    read (iunit, 3310) vc_cgs  !Max vel (or momentum-rest-mass,
-                               ! if relativistic) on the grid
-    read (iunit, 3310) upar_min,upar_max  !Generally, -1. +1.
+    if (lbin) then
+      read(iunit,iostat=kode) n_uprp,n_upar,n_psi,nzero, &
+        vc_cgs,upar_min,upar_max
+      inquire(unit=iunit,size=lfile)
+      if (kode /= 0 .or. min(n_uprp,n_upar,n_psi) < 1 .or. nzero /= 0 .or. &
+        lfile /= 48+8*(int(n_psi,i8)+n_uprp+n_upar) &
+        +32*int(n_uprp,i8)*n_upar*n_psi) then
+        write(*,*)'rdc_multi: wrong size or byte order of the binary file ', &
+          trim(rdcfile(krf)),'. n_uprp,n_upar,n_psi,bytes=', &
+          n_uprp,n_upar,n_psi,lfile
+        STOP 'rdc_multi: see doc/rdc_binary_format.md'
+      endif
+    else
+      read (iunit, 309) n_uprp   !number of uprp points
+      read (iunit, 309) n_upar   !number of upar points
+      read (iunit, 309) n_psi    !number of radial points
+      read (iunit, 3310) vc_cgs  !Max vel (or momentum-rest-mass,
+                                 ! if relativistic) on the grid
+      read (iunit, 3310) upar_min,upar_max  !Generally, -1. +1.
+    endif
     uprp_min=0.d0
     uprp_max=upar_max  !Max uprp is assumed to = max upar.
 
@@ -155,7 +185,38 @@ subroutine rdc_multi
 !     Read the coefficients, and put them on the cql3d grid
 !.................................................................
 
-    if (rdcmod == 'format1' .or. rdcmod == 'aorsa') then
+    if (lbin) then
+
+!       As below, but unformatted, and each plane has its fixed place
+      read(iunit) rho_a,uprp,upar
+      inquire(unit=iunit,pos=ipos0)
+      close(iunit)
+      if (lroot) write(*,*)'rdc_multi, binary file: n_psi,rho_a', &
+              n_psi,(rho_a(i_psi),i_psi=1,n_psi)
+      call setgrid
+
+      !$omp parallel private(icoef,i_psi,ll,ipos,kode,iu,buf,plane,tmp) &
+      !$omp&  reduction(max:vmax)
+      allocate(plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane))
+      open(newunit=iu,file=rdcfile(krf),status='old',action='read', &
+        access='stream',form='unformatted')
+      !$omp do collapse(2) schedule(dynamic)
+      do icoef=1,4
+        do i_psi=1,n_psi
+          ll=i_psi/istep
+          if (mod(i_psi,istep) /= 0 .or. ll < l1 .or. ll > l2) cycle
+          ipos=ipos0+8*((icoef-1)*nvals+(i_psi-1)*nplane)
+          read(iu,pos=ipos,iostat=kode) buf
+          call readcheck
+          call setplane(icoef,ll,0,buf,plane,tmp,vmax)
+        enddo
+      enddo
+      !$omp end do
+      close(iu)
+      deallocate(plane,tmp,buf)
+      !$omp end parallel
+
+    elseif (rdcmod == 'format1' .or. rdcmod == 'aorsa') then
 
 !       Normalized radius rho_a, uprp, upar (normalized to vc_cgs)
       read (iunit, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
@@ -174,7 +235,9 @@ subroutine rdc_multi
         lcoef=nvals/6*lrec
         if (mod(nvals,6_8) /= 0) lcoef=lcoef+18*mod(nvals,6_8) &
           +lrec-108
-        regular=lfile == ipos0-1+4*lcoef
+!         AORSA adds a line with the mass of the species, which is not used
+        regular=lfile == ipos0-1+4*lcoef .or. &
+          lfile == ipos0-1+4*lcoef+18+lrec-108
         if (regular) exit
       enddo
       if (.not.regular) then

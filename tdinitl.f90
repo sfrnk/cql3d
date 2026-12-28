@@ -157,7 +157,9 @@ subroutine tdinitl ! called only at n=0
 !     Allocate arrays and radial transport arrays, if required
 !.......................................................................
 
+  call tmr_start(kt_alloc)
   call ainalloc
+  call tmr_stop(kt_alloc)
   if (ampfmod == "enabled" .and.cqlpmod /= "enabled") call ampfalloc
 
   if (transp == "enabled" .and. cqlpmod /= "enabled") call tdtraloc
@@ -398,7 +400,9 @@ subroutine tdinitl ! called only at n=0
   ieq_(lrors+1)=ieq_tot
 
 !     Which MPI rank does which surfaces, and the arrays for them
+  call tmr_start(kt_alloc)
   call ownalloc
+  call tmr_stop(kt_alloc)
 
 !.......................................................................
 !     adapt dyp5(iyh) and dy(iyh) such that sum(cynt2) over i is constant
@@ -664,7 +668,9 @@ subroutine tdinitl ! called only at n=0
   if (rdcmod == "format1" .or. rdcmod == "aorsa" &
                           .or. rdcmod == "format2") then
     !YuP[2025-05-12] Only for 1st general species. NEEDS fixing
+    call tmr_start(kt_rdcmulti)
     call rdc_multi
+    call tmr_stop(kt_rdcmulti)
   endif
 
 !..................................................................

@@ -12,7 +12,7 @@ module timers_m
   !     To add a timer: add a kt_ name here, raise ntimers, and give
   !     its label in the same position in tmr_names in timers.f90.
 
-  integer, parameter :: ntimers = 56, ntmrstk = 40
+  integer, parameter :: ntimers = 59, ntmrstk = 40
   integer, parameter :: kt_total = 1  ! whole run, abchief
   integer, parameter :: kt_init = 2  ! tdinitl, except the parts below
   integer, parameter :: kt_iniequil = 3  ! aingeom, micxiniz: equilibrium, flux surfaces
@@ -69,6 +69,9 @@ module timers_m
   integer, parameter :: kt_mpibarr = 54  ! MPI barriers (load imbalance)
   integer, parameter :: kt_lusymb = 55  ! sparse LU: ordering, once per surface
   integer, parameter :: kt_thrwait = 56  ! end of parallel loops, waiting for other threads
+  integer, parameter :: kt_alloc = 57  ! ainalloc, ownalloc: allocate and clear arrays
+  integer, parameter :: kt_rdcmulti = 58  ! rdc_multi: RF coefficients from files
+  integer, parameter :: kt_sigsetup = 59  ! sigsetup: tables for the fusion rates
 
   !     tmr_excl, tmr_incl: seconds without/with nested timers.
   !     tmr_flop: floating-point operations reported by tmr_flops.

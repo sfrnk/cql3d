@@ -32,7 +32,9 @@ subroutine sigv(icall)
 
   if (icall == "first") then
     call sigalloc
+    call tmr_start(kt_sigsetup)
     call sigsetup
+    call tmr_stop(kt_sigsetup)
 !       return, if no nuclear fusion general species
     if (sigmamod == 'disabled') return
   endif

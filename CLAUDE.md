@@ -93,4 +93,5 @@ Dead code, backup copies and old makefiles were removed on 2026-12-27; `audit/de
 - Style: lower case, two blanks for each level, lines up to 100 characters, `real(dp)`, `==` and `/=`, `!` comments. `trans.h`, `advnce.h` and `wpadvnc.h` hold statement functions and are included after the declarations.
 - Do not leave old code in comments.
 - Units are cgs, with energies in keV and electric field in V/cm, unless `cqlinput_help` says otherwise.
-- Background on the physics: `README_cql3d_overview`, and the CQL3D manual, `doc/cql3d_manual.pdf` if present (`doc/` is not tracked in git; the tracked `cql3d_manual` symlink points to the original developer's machine), or http://www.compxco.com/cql3d.html.
+- `doc/rdc_binary_format.md` describes the binary form of `rdcfile` (RF coefficients from TORIC or AORSA). A change of the format in `rdc_multi` must also be made there and in `audit/rdc_text2bin.py`, with a new number in `CQLRDC01`.
+- Background on the physics: `README_cql3d_overview`, and the CQL3D manual, `doc/cql3d_manual.pdf`, or http://www.compxco.com/cql3d.html.

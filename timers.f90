@@ -53,7 +53,7 @@ subroutine tmr_report
     'efiter'   , 'tdtransp' , 'wptrans'  , 'diagtr'   , 'fusion'   , &
     'sxr'      , 'npa'      , 'plots'    , 'output'   , 'netcdf'   , &
     'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'  , &
-    'lusymb'   , 'thrwait'  /
+    'lusymb'   , 'thrwait'  , 'alloc'    , 'rdcmulti' , 'sigsetup' /
   allocate(buf(5,ntimers,nthreads),bufall(5,ntimers,nthreads,mpisize))
   !$omp parallel private(i,it)
   it=ithread()

@@ -32,6 +32,7 @@ python3 audit/trial_runs.py --help                     # tests and untested opti
 python3 audit/compare_nc.py A.nc B.nc                  # compare two outputs
 python3 audit/shared_writes.py                         # data that threads would share by mistake; must print 0 items
 python3 audit/timing_report.py RUN_timing.csv          # timer table
+python3 audit/rdc_text2bin.py TEXTFILE BINARYFILE      # RF coefficients (rdcfile) from text to binary
 python3 audit/coverage.py GCNO_DIR GCDA_ROOT           # coverage, needs a --coverage build
 python3 audit/dead_code.py; python3 audit/check_help.py
 python3 audit/to_f90.py --help                         # convert a fixed-form file of the original authors

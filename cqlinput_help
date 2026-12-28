@@ -3728,7 +3728,11 @@
 **    If unorm in the file is less than cql3d vnorm, then the
 **    diffusion coeffs above unorm will be set =0. on the cql3d grid.) 
 **    Data is read in from file du0u0_input, with format shown
-**    in subroutine rd_diff_coeff.
+**    in subroutine rdc_multi.
+**    The file can also be binary: smaller, faster to read, and with
+**    all digits. The code recognizes it by its first 8 characters. 
+**    See doc/rdc_binary_format.md, also for what to change in TORIC 
+**    and AORSA. audit/rdc_text2bin.py converts text files.
 **
 **    The read in data is interpolated onto the code
 **    momentum-per-mass grid.

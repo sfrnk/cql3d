@@ -75,6 +75,15 @@ c[403] Comments, help file and audit scripts brought in line with the
   modules, and 29 unused shared variables removed. Results are bitwise
   the same. The Intel and Perlmutter makefiles have not been tried 
   since c[397]. [SF, 2026-12-28]
+c[404] rdcmod="format1": the files rdcfile can also be binary. The code
+  recognizes them by their first 8 characters, so the namelist does 
+  not change, and text files work as before. ITER test, 10 threads: 
+  0.26 s instead of 0.60 s for reading. The format, and what to change
+  in TORIC and AORSA: doc/rdc_binary_format.md. Text files are 
+  converted by audit/rdc_text2bin.py; results are bitwise the same.
+  Text files of AORSA, which have a line with the mass at the end, are
+  now read in parallel too. New timers alloc, rdcmulti, sigsetup.
+  [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

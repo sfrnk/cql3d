@@ -92,6 +92,8 @@ Without `OMP_NUM_THREADS` there is one thread per rank. The serial version is ru
 
 The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes `<mnemonic>.nc` (results) and `<mnemonic>.ps` (plots) there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory. A complete run ends with `>>> END OF CQL3D PROGRAM <<<`.
 
+Files of RF diffusion coefficients from TORIC or AORSA (`rdcfile`) can be text or binary. Binary files are read about twice as fast: see [doc/rdc_binary_format.md](doc/rdc_binary_format.md).
+
 ## Test
 
 From the main directory, run all test cases and compare them with the reference results. This takes about a minute:
