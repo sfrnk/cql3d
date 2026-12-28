@@ -151,9 +151,6 @@ c..................................................................
       allocate(f(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(f(0,0,1,1),zero,SIZE(f))
-      allocate(fxsp(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(fxsp(0,0,1,1),zero,SIZE(fxsp))
       allocate(f_(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(f_(0,0,1,1),zero,SIZE(f_))
@@ -164,48 +161,15 @@ c..................................................................
       allocate(velsou(0:iy+1,0:jx+1,ngen,0:lrors+1),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(velsou(0,0,1,0),zero,SIZE(velsou))
-      allocate(velsou2(0:iy+1,0:jx+1,ngen,0:lrors+1),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(velsou2(0,0,1,0),zero,SIZE(velsou2))
       
-      allocate(source(0:iy+1,0:jx+1,ngen,lrors),STAT=istat) !YuP[2022-02-11]
-      istat_tot=istat_tot+istat
-      call bcast(source(0,0,1,1),zero,SIZE(source))
       
       allocate(gone(0:iy+1,0:jx+1,ngen,lrz),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(gone(0,0,1,1),zero,SIZE(gone))
       
-      allocate(egylosa(0:iy+1,0:jx+1,ngen,lrz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(egylosa,zero,SIZE(egylosa))
       
 !YuP[2021-04] moved to subr.sourceko [used locally only]
       
-      allocate(cal(iy,jx,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cal,zero,SIZE(cal))
-      allocate(cbl(iy,jx,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cbl,zero,SIZE(cbl))
-      allocate(ccl(iy,jx,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ccl,zero,SIZE(ccl))
-      allocate(cdl(iy,jx,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cdl,zero,SIZE(cdl))
-      allocate(cel(iy,jx,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cel,zero,SIZE(cel))
-      allocate(cfl(iy,jx,ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cfl,zero,SIZE(cfl))
-      allocate(eal(iy,jx,ngen,2,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(eal,zero,SIZE(eal))
-      allocate(ebl(iy,jx,ngen,2,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ebl,zero,SIZE(ebl))
       
       if(cfp_integrals.eq.'enabled')then
       !YuP[08-2017][2020-07-02] Added, for usage in tdchief, cfpcoefn,
@@ -252,24 +216,6 @@ c..................................................................
       endif ! cfp_integrals.eq.'enabled'
 
       
-      allocate(scal(iyjx*ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(scal,zero,SIZE(scal))
-      allocate(cet(iy,jx,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cet,zero,SIZE(cet))
-      allocate(cex(iy,jx,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(cex,zero,SIZE(cex))
-      allocate(synca(iy,jx,lrz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(synca,zero,SIZE(synca))
-      allocate(syncd(iy,jx,lrz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(syncd,zero,SIZE(syncd))
-      allocate(taulos(iy,jx,lrz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(taulos,zero,SIZE(taulos))
       allocate(psi0bar(lrz,0:nstop),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(psi0bar,one,SIZE(psi0bar))
@@ -288,12 +234,6 @@ cBH171231      Fixing write of elecn in tdoutput elecn(,nch(1),)
       istat_tot=istat_tot+istat
       call bcast(elecn,zero,SIZE(elecn))
 
-      allocate(di(0:iy,0:jxp1,1:ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(di,zero,SIZE(di))  ! Maybe set to 0.5 ?
-      allocate(dj(0:iyp1,0:jx,1:ngen,lrors),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(dj,zero,SIZE(dj))  ! Maybe set to 0.5 ?
 cBH090810:  Think dyp5,dym5,eyp5, and eym5 are over-dimensioned
 cBH090810:  from i=0, when only need i=1.
 cHB090826:  NO, at least for dyp5, through hfi(i-1,j) in impchk, i=1.
@@ -1288,7 +1228,8 @@ cBH Problem if msxr.lt.mx, or mmsv.lt.mx
       allocate(sounor(ngen,nso,lz,lrz),STAT=istat) !YuP[2021-04] nsoa-->nso
       call bcast(sounor,zero,ngen*nso*lz*lrz)
       
-      call bcast(sgain,zero,8*ngena) ! Not a pointer
+      sgain=zero
+      engain=zero
       
       allocate(truncd(jx),STAT=istat)
       call bcast(truncd,one,jx)

@@ -29,6 +29,7 @@ c
       lmdpln_=lmdpln(indxlr_)
       ls_=lsindx(l_)
       indxls_=indxls(ls_)
+      lown_=l_.ge.l1own .and. l_.le.l2own
 
       itl=itl_(l_)
       itu=itu_(l_)

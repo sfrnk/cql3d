@@ -2834,7 +2834,7 @@ c     Time-Dependent data (numrec1=1)
 
       !YuP[07-31-2014] Added:
       istatus= NF_INQ_VARID(ncid,'consn',vid) ! for k=1 only, for now
-      call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrza),
+      call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrors),
      & istatus)
       !YuP[07-31-2014] Added:
       istatus= NF_INQ_VARID(ncid,'bscurr_e_gen',vid)
@@ -3677,7 +3677,7 @@ cl    3.2 Variables saved at each time-step (numrec1.gt.1)
 
       !YuP[07-31-2014] Added:
       istatus= NF_INQ_VARID(ncid,'consn',vid) ! for k=1, for now
-      call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrza),
+      call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrors),
      & istatus)
       !YuP[07-31-2014] Added:
       istatus= NF_INQ_VARID(ncid,'bscurr_e_gen',vid)
@@ -4676,13 +4676,16 @@ c.......................................................................
       include 'comm.h'
 CMPIINSERT_INCLUDE
 
-CMPIINSERT_IF_RANK_NE_0_RETURN
- ! save data on mpirank.eq.0 only
-
-      
       if (n.ne.nstop) return
+      if (netcdfvecal.eq."disabled" .and. netcdfvecrf.eq."disabled"
+     +  .and. netcdfvece.eq."disabled" .and. netcdfvecc.eq."disabled")
+     +  return
       if ((netcdfvecs.eq."irzplt" .and. mplot(l_).eq."enabled")
      +     .or. (netcdfvecs.eq."all")) then
+c     Rank 0 writes the fluxes. It needs the coefficients from the rank
+c     which has this surface.
+      call own_swap(1)
+CMPIINSERT_IF_RANK_NE_0_RETURN
         
          if (netcdfvecal.ne."disabled") then
             igrid=0
@@ -4704,6 +4707,7 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
             if(netcdfvecc.eq."x-theta") igrid=1
             call netcdfvec(1,igrid)
          endif
+         call own_swap(2)
 
       endif
 

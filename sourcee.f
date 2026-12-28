@@ -107,6 +107,10 @@ c..................................................................
         endif  ! On soucoord
       endif  ! On n.eq.0 -------------------------------------------
 
+c     The source is only stored by the MPI rank which has surface l_.
+c     own_diag gives xlncur, sorpw_nbi, ... to the other ranks.
+      if (.not.lown_) return
+
       if ((ampfmod.eq."disabled") .or.
      &    (ampfmod.eq."enabled" .and. it_ampf.eq.1) ) then !YuP[2020-01]
         !YuP[2020-01] That is, when ampfmod.eq."enabled", 

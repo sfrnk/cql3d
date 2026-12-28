@@ -9,7 +9,7 @@ c     If code jumps out of a timed block, the next tmr_stop of an outer
 c     timer also closes the inner one, and the event is counted and
 c     reported by tmr_report.
 c     tmr_report writes <mnemonic>_timing.csv, one line per timer and
-c     MPI rank.  audit/timing_report.py summarizes it.
+c     MPI rank, with the peak memory of the rank.  audit/timing_report.py summarizes it.
 c
       subroutine tmr_init
       implicit none
@@ -141,6 +141,29 @@ c     rely on timers.h being included where they are inserted.
       end
 c
 c
+      real*8 function peak_gb()
+c     Largest memory use of this process so far, in GB, or 0 if the
+c     system does not tell (Linux only).
+      implicit none
+      character*80 line
+      integer ios, kb
+      peak_gb=0.d0
+      open(unit=57,file='/proc/self/status',status='old',iostat=ios)
+      if (ios.ne.0) return
+      do
+        read(57,'(a)',iostat=ios) line
+        if (ios.ne.0) exit
+        if (line(1:6).eq.'VmHWM:') then
+          read(line(7:index(line,'kB')-1),*) kb
+          peak_gb=dble(kb)*1024.d0/1.d9
+          exit
+        endif
+      enddo
+      close(57)
+      return
+      end
+c
+c
       subroutine tmr_report
       implicit integer (i-n), real*8 (a-h,o-z)
       include 'param.h'
@@ -148,7 +171,7 @@ c
       include 'timers.h'
 CMPIINSERT_INCLUDE
       character*9 tmr_names(ntimers)
-      real*8 buf(5,ntimers)
+      real*8 buf(5,ntimers),peak_gb
       real*8, allocatable :: bufall(:,:,:)
       data tmr_names /
      +  'total'    , 'init'     , 'iniequil' , 'inimesh'  , 'inisurf'  ,
@@ -172,27 +195,36 @@ CMPIINSERT_TIMER_RANK
         buf(2,i)=tmr_incl(i)
         buf(3,i)=tmr_excl(i)
         buf(4,i)=tmr_flop(i)
-        buf(5,i)=dble(ktmr_bad)
+        buf(5,i)=0.d0
       enddo
+      buf(5,1)=dble(ktmr_bad)
+      buf(5,2)=peak_gb()
       bufall(:,:,1)=buf
 CMPIINSERT_TIMER_GATHER
       if (myrank.eq.0) then
+        WRITE(*,'(a,i4,a,f9.3,a,3f8.3)') ' ranks:',nranks,
+     +    '  time (s):',tmr_incl(kt_total),
+     +    '  peak memory (GB), least, most, sum over ranks:',
+     +    minval(bufall(5,2,:)),maxval(bufall(5,2,:)),
+     +    sum(bufall(5,2,:))
         open(unit=57,file=trim(mnemonic)//'_timing.csv',
      +    status='replace')
         WRITE(57,'(a)')
-     +    'rank,timer,calls,inclusive_s,exclusive_s,flops,mismatches'
+     +    'rank,timer,calls,inclusive_s,exclusive_s,flops,mismatches,'//
+     +    'peak_gb'
         do ir=1,nranks
           do i=1,ntimers
             if (bufall(1,i,ir).gt.0.d0) then
               WRITE(57,100) ir-1,trim(tmr_names(i)),bufall(1,i,ir),
      +          bufall(2,i,ir),bufall(3,i,ir),bufall(4,i,ir),
-     +          nint(bufall(5,i,ir))
+     +          nint(bufall(5,1,ir)),bufall(5,2,ir)
             endif
           enddo
         enddo
         close(57)
       endif
- 100  format(i0,',',a,',',f0.0,',',es15.8,',',es15.8,',',es15.8,',',i0)
+ 100  format(i0,',',a,',',f0.0,',',es15.8,',',es15.8,',',es15.8,',',i0,
+     +  ',',f0.3)
       deallocate(bufall)
       return
       end

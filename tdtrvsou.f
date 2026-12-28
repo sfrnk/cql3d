@@ -13,7 +13,6 @@ c..............................................................
 
       include 'param.h'
       include 'comm.h'
-      dimension zdns(lrorsa),zdns1(lrorsa) !local (not really needed)
 
       include 'advnce.h'
       fpithta(i,j)=f(i+1,j,k,l_)*(1.-dithta(i,j,l_)) + 
@@ -22,8 +21,6 @@ c.......................................................................
 
 c     include cthta in vsou at n=nontran-1/2
 
-      zdns(l_)=0.0
-      zdns1(l_)=0.0
 
 c.......................................................................
 cl    1. Compute velsou for main mesh points
@@ -41,9 +38,6 @@ c%OS  should be j=2,jx-1? may depend on lbdry
      +      ry(i,j)*(hfi(i,j)-hfi(i-1,j))+
      +      vptb(i,lr_)*(cah(i,j)*f(i,j,k,l_)+so(i,j))+
      +      cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j))
-          velsou2(i,j,k,l_)=cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j))
-          zdns(l_)=zdns(l_)+velsou(i,j,k,l_)*cynt2(i,l_)*cint2(j)
-          zdns1(l_)=zdns1(l_)+velsou2(i,j,k,l_)*cynt2(i,l_)*cint2(j)
  110    continue
         if (cqlpmod.eq."enabled" .and. updown.eq."symmetry" .and. 
      +    sbdry.ne."periodic") then

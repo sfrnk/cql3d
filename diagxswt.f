@@ -21,7 +21,7 @@ c..................................................................
 c     Add in the source contribution.
 c..................................................................
 
-      sgain(3,k)=xlncur(k,l_)*.5*dtr+sgain(3,k) !YuP[2022-02-11] now l_ (was lr_)
+      sgain(3,k,l_)=xlncur(k,l_)*.5*dtr+sgain(3,k,l_) !YuP[2022-02-11] now l_ (was lr_)
       call dcopy(iyjx2,temp2(0,0),1,temp1(0,0),1)
       s=0.
       if (ineg .eq. "disabled") go to 350
@@ -42,8 +42,8 @@ c..................................................................
  301    continue
  300  continue
       call diagdens(xline,xmidp,eline)
-      engain(k)=engain(k)+eline*one_
-      sgain(2,k)=xline*one_
+      engain(k,l_)=engain(k,l_)+eline*one_
+      sgain(2,k,l_)=xline*one_
  350  continue
       call dcopy(iyjx2,temp1(0,0),1,temp4(0,0),1)
 

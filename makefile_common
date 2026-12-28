@@ -108,7 +108,7 @@ SOURCES  = adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	losstor.f  micfrplt.f  micgetr.f   \
 	micgmbnd.f  micgnbnd.f  micxinil.f  micxinim.f  micxinit.f  \
 	micxiniz.f  netcdfrf.f  netcdfrw2.f ntdstore.f   \
-	ntloop.f  pack21.f  pltcont.f  pltdf.f  \
+	ntloop.f  ownsurf.f  pack21.f  pltcont.f  pltdf.f  \
 	pltdnz.f  pltelec.f  pltendn.f   \
 	pltends.f  pltfluxs.f pltfofvv.f pltfvsv.f  pltinit.f  pltlosc.f  \
 	pltmain.f  pltpower.f  pltprppr.f   \

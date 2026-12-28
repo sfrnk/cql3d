@@ -78,24 +78,6 @@ c...........................................................
       call diaggnde
 
 c.....................................................................
-c     Compute coefficients for synchrotron radiation loss
-c.....................................................................
-
-      if (l_ .eq. lmdpln_) call synchrad
-
-c...................................................................
-c     Compute coefficients for phenomenological energy loss
-c...................................................................
-
-      if (l_ .eq. lmdpln_) call lossegy
-
-c.....................................................................
-c     d.c. ohmic electric field coefficient set-up
-c.....................................................................
-
-      call coefefld
-
-c.....................................................................
 c     Call plasma resistivity diagnostic...
 c.....................................................................
 
@@ -109,6 +91,8 @@ c...........................................................
       call tmr_start(kt_source)
       if (l_ .eq. lmdpln_) call sourcee !before[2022-02-11]
       call tmr_stop(kt_source)
+c     The owner of the surface has computed the source
+      if (nso.gt.0) call own_diag(l_,l_)
 !     In CQL3D case, lmdpln_=radial_index (which is l_ in this case),
 !     so the above condition is met at every l_;
 !     In CQLP, lmdpln_=1, while l_ is index along field line,
@@ -130,7 +114,7 @@ c.......................................................................
                call vlh("setup")
             else
                do 850 ku=1,ngen
-                  call diagentr(3,ku)
+                  if (lown_) call diagentr(3,ku)
  850           continue
             endif
          endif

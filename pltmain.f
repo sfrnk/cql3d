@@ -19,15 +19,21 @@ CMPIINSERT_INCLUDE
       REAL*4 :: R4P2=.2,R4P8=.8,R4P6=.6,R4P9=.9 !.2,.8,.6,.9
       
 
-CMPIINSERT_IF_RANK_NE_0_RETURN
- ! make plots on mpirank.eq.0 only
- 
       data isouplt/0/, idrrplt/0/ !for logic control
       
       if (noplots.eq."enabled1") return
       if (n.eq.0 .and. lrzmax.gt.1) return
       if (mplot(l_).eq."disabled") return
       
+c     Rank 0 makes the plots. For fluxes and sources it needs the
+c     coefficients from the rank which has this surface.
+      iget=0
+      if (pltflux.eq."enabled" .or. pltso.ne."disabled" .or.
+     +  (n.gt.0 .and.
+     +  (pltvecal.ne."disabled" .or. pltstrm.ne."disabled"))) iget=1
+      if (iget.eq.1) call own_swap(1)
+CMPIINSERT_IF_RANK_NE_0_RETURN
+ 
       rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
       if (pltend.eq."notplts") goto 10
       if (pltend.eq."last" .and. n.lt.nstop) goto 10
@@ -251,6 +257,7 @@ c
 c     Plot the stream lines of the steady state flux
 c
       if (pltstrm.ne."disabled" .and. n.ge.1) call pltstrml
+      if (iget.eq.1) call own_swap(2)
       
       CALL PGSCH(R41) ! restore to default font size      
       return

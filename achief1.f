@@ -129,6 +129,18 @@ c.......................................................................
       ieq_tot=inewjx_(1) ! inewjx_() is defined in micxinit
       ieq_(1)=1 ! Eqn no. at beginning of each flux surface
       ieq_(lrors+1)=ieq_tot ! lrors+1 should be 2 here
+      call ownalloc
+
+c     Coefficients along the field line, and bounce times. These calls
+c     were missing: runs with lrzmax=1 stopped with zero density.
+c     !SF[2026-12-27]
+      call tdnflxs(1)
+      call micxinil
+      if (taunew.eq."enabled") then
+        call baviorbt
+      else
+        call baviorbto
+      endif
 
 c............................................................
 c     call main initialization routine.

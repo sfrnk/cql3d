@@ -265,7 +265,7 @@ c..................................................................
 
       common
      1  ekev(ngena),
-     1  engain(ngena),
+     1  engain(ngena,lrorsa),
      1  tnorm(ngena)
       common
      1  fions(ntotala),
@@ -281,6 +281,14 @@ c..................................................................
      1  mplot(lrorsa),
      1  tplot(nplota),tsave(nsavea)
 
+c     Surfaces owned by this MPI rank, see ownsurf.f
+      logical lown_
+      integer iowner,l1own,l2own
+      common /owncom/ iowner(lrorsa),l1own,l2own,lown_
+c     Surface for which cet, cex and synca, syncd were computed
+      integer lcetx,lsync
+      common /surfcom/ lcetx,lsync
+
 c..................................................................
 c     TWO-DIMENSIONAL ARRAYS.....
 c..................................................................
@@ -288,7 +296,7 @@ c..................................................................
       common
      1  gamt(ntotala,ntotala),gama(ntotala,ntotala),
      1  satioz2(ntotala,ntotala),satiom(ntotala,ntotala),
-     1  sgain(8,ngena)
+     1  sgain(8,ngena,lrorsa)
 
 c..................................................................
 c     Allocatable arrays allocated in subroutine ainalloc
@@ -328,9 +336,6 @@ cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
       pointer velsou
       dimension velsou(:,:,:,:)
       common /dptr95/ velsou
-      pointer velsou2
-      dimension velsou2(:,:,:,:)
-      common /dptr95/ velsou2
       pointer source
       dimension source(:,:,:,:)
       common /dptr95/ source
@@ -338,7 +343,7 @@ cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
       dimension gone(:,:,:,:)
       common /dptr95/ gone
       pointer egylosa
-      dimension egylosa(:,:,:,:)
+      dimension egylosa(:,:)
       common /dptr95/ egylosa
       pointer cal
       dimension cal(:,:,:,:)
@@ -386,19 +391,19 @@ cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
       dimension scal(:,:)
       common /dptr95/ scal
       pointer cet
-      dimension cet(:,:,:)
+      dimension cet(:,:)
       common /dptr95/ cet
       pointer cex
-      dimension cex(:,:,:)
+      dimension cex(:,:)
       common /dptr95/ cex
       pointer synca
-      dimension synca(:,:,:)
+      dimension synca(:,:)
       common /dptr95/ synca
       pointer syncd
-      dimension syncd(:,:,:)
+      dimension syncd(:,:)
       common /dptr95/ syncd
       pointer taulos
-      dimension taulos(:,:,:)
+      dimension taulos(:,:)
       common /dptr95/ taulos
       pointer elecfldn
       dimension elecfldn(:,:,:)

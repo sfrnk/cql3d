@@ -154,6 +154,7 @@ c..................................................................
         go to 3000
 
       elseif (lefct.eq.5) then
+        if (nso.eq.0) go to 3000 ! source is not allocated
         if (n .lt. nonso(k,1) .or. n .gt. noffso(k,1)) go to 3000
         call bcast(tam1,zero,jx)
         if (l_ .eq. lmdpln_) then !For CQLP, source is set at l_=1 only
@@ -184,7 +185,7 @@ c..................................................................
         do 108 j=1,jx
           do 109 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
             !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-            temp1(i,j)=1./taulos(i,j,indxlr_)
+            temp1(i,j)=1./taulos(i,j)
  109      continue
  108    continue
  105    continue
@@ -204,7 +205,7 @@ c..................................................................
         go to 2000
 
       elseif (lefct.eq.8) then
-        entr(k,8,l_)=sgain(4,k)/dtreff*tcsgm1(jx)*fions(k)
+        entr(k,8,l_)=sgain(4,k,l_)/dtreff*tcsgm1(jx)*fions(k)
      1    *1.602e-16*zmaxpsii(lr_)
         go to 2000
 
@@ -225,7 +226,8 @@ c..................................................................
         go to 3000
 
       elseif (lefct.eq.10) then
-        entr(k,10,l_)=engain(k)*1.602e-16*fions(k)/dtreff*zmaxpsii(lr_)
+        entr(k,10,l_)=engain(k,l_)*1.602e-16*fions(k)/dtreff*
+     1    zmaxpsii(lr_)
         go to 2000
 
       elseif (lefct.eq.11) then

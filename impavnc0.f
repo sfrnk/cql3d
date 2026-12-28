@@ -513,6 +513,7 @@ c.......................................................................
 c
 cBH140101: RHS from BA coeffs for tor E field
 c
+             if (lcetx.ne.l_) call coefefld
              call bcast(ampfda,zero,SIZE(ampfda))
              call bcast(ampfdd,zero,SIZE(ampfdd))
 
@@ -522,8 +523,8 @@ c   (Could dimension by 1:lrz also, and set up once for all l_.)
              do j=1,jx
                 do i=1,iy_(l_) !YuP[2021-03-04]
                    ![2021-03-04] for meshy="fixed_mu" iy_(l_) can be less than iy 
-                   ampfda(i,j)=bnumb(k)/fmass(k)*cex(i,j,l_)*300.d0
-                   ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j,l_)*300.d0
+                   ampfda(i,j)=bnumb(k)/fmass(k)*cex(i,j)*300.d0
+                   ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j)*300.d0
                    ! Note: cex and cet coeffs are 0 in the trapped cone.
                 enddo
              enddo

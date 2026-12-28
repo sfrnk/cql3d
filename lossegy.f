@@ -1,12 +1,13 @@
 c
 c
-      subroutine lossegy
+      subroutine lossegy(k)
       implicit integer (i-n), real*8 (a-h,o-z)
       save
 c
 cmnt  this routine computes fp coefficients corresponding to the
 cmnt  bounce average of the phenomonological energy loss term,
-cmnt  or a Bremsstrahlung energy loss term:
+cmnt  or a Bremsstrahlung energy loss term, for species k on the
+cmnt  current surface. Called from coefegad.
 
 c     Phenomonological loss:
 c     df/dt = u**-2*d/du [1./tau(u,theta,lr_)*u**3*f/2.]
@@ -34,9 +35,7 @@ c     off the grid.
       include 'comm.h'
       data gam1/2.30097589089281/,   gam2/16.4312912649856/
 
-      do 200 k=1,ngen
-
-         call bcast(egylosa(0,0,k,indxlr_),zero,(iymax+2)*(jx+2)) !iy-->iymax
+         egylosa=zero
 
 c     Phenomenological:
 
@@ -56,11 +55,11 @@ c..................................................................
             coefnt1=coefnt*xsq(j)*x(j)/gamma(j)**gamegy(k)
             if(vel.le.vth(k,lr_))  then
                do 110  i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-                  egylosa(i,j,k,indxlr_)=vptb(i,lr_)*coefnt1
+                  egylosa(i,j)=vptb(i,lr_)*coefnt1
  110           continue
             else
                do 120  i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-                  egylosa(i,j,k,indxlr_)=
+                  egylosa(i,j)=
      +                 vptb(i,lr_)*coefnt1*(vel/vth(k,lr_))**
      +                 (paregy(k)+peregy(k)+pegy(k))*sincosba(i,k,lr_)
  120           continue
@@ -99,7 +98,7 @@ c     Bremsstrahlung:
                   betau3=reden(kkk,lr_)*sigmarad*clite2*gamma(j)*
      &                 xsq(j)/vnorm
                   do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-                     egylosa(i,j,k,indxlr_)=egylosa(i,j,k,indxlr_)+
+                     egylosa(i,j)=egylosa(i,j)+
      &                    vptb(i,lr_)*betau3
                   enddo ! i
                enddo ! j
@@ -153,7 +152,7 @@ c     Bremsstrahlung:
                   betau3=dens_kstate*sigmarad*clite2*gamma(j)*
      &                 xsq(j)/vnorm
                   do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-                     egylosa(i,j,k,indxlr_)=egylosa(i,j,k,indxlr_)+
+                     egylosa(i,j)=egylosa(i,j)+
      &                    vptb(i,lr_)*betau3 !contribution is added
                   enddo ! i
                enddo ! j
@@ -161,8 +160,6 @@ c     Bremsstrahlung:
             endif ! nstates.gt.0
 
          endif ! (k.eq.kelecg .and. bremsrad.eq."enabled")
-
- 200  continue !k=1,ngen
 
       return
       end

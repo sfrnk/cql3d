@@ -38,7 +38,7 @@ c     Add in the contributions from subroutine losstor (taulos)
 c     cah when multiplied by vptb(i,lr_) and by F becomes the Krook opera
 c..................................................................
 
-          cah(i,j)=gon(i,j)-1./taulos(i,j,indxlr_)
+          cah(i,j)=gon(i,j)-1./taulos(i,j)
  31     continue
  30   continue
       

@@ -28,6 +28,7 @@ CMPIINSERT_INCLUDE
       pointer psipt
       dimension pr(:)
       pointer pr
+      real*8, allocatable :: srck(:,:) ! source on one surface
 
 c
 c..................................................................
@@ -130,6 +131,8 @@ c..................................................................
           pz(ipar)=qz(ipar)
  45     continue
       endif  !on multiply
+      if (nso.le.0) stop 'freyasou: a beam needs nso=1'
+      allocate(srck(0:iy+1,0:jx+1))
       write(*,*)'freyasou: After allocate'
 
 c..................................................................
@@ -282,7 +285,7 @@ c.......................................................................
       do 200 ll=1,lrz
         call tdnflxs(ll) !-> get l_,lr_, etc.
         llbrth(ll)=0
-        call bcast(source(0,0,k,ll),zero,iyjx2)
+        srck=zero
 
 c..................................................................
 c     Begin loop over the birth particles.
@@ -470,12 +473,12 @@ c     Symmetrize in trapped region...
 c..................................................................
 
           if (i.ge.itl_(l_) .and. i.le.itu_(l_)) then   !trapped
-            source(i,j,k,ll)=source(i,j,k,ll)+aa/2. ! ZOW
+            srck(i,j)=srck(i,j)+aa/2. ! ZOW
             ! Factor 1/2 because vptb for trapped - over 1/4 physical orbit
             !(in case of up-dn symmetrical equil) 
-            source(iy+1-i,j,k,ll)=source(i,j,k,ll)  ! ZOW
+            srck(iy+1-i,j)=srck(i,j)  ! ZOW
           else
-            source(i,j,k,ll)=source(i,j,k,ll)+aa    ! ZOW
+            srck(i,j)=srck(i,j)+aa    ! ZOW
           endif
  100   continue ! ipar=1,ipts
 c=========================================== Done LOOP IN PARTICLES 
@@ -484,7 +487,7 @@ c=========================================== Done LOOP IN PARTICLES
         s=0.
         do 150 j=1,jx
           do 160 i=1,iy
-            s=s+source(i,j,k,ll)*cynt2(i,l_)*cint2(j)*vptb(i,lr_)
+            s=s+srck(i,j)*cynt2(i,l_)*cint2(j)*vptb(i,lr_)
  160      continue
  150    continue
 
@@ -495,6 +498,7 @@ c..................................................................
         asor(k,1,lr_)=s/zmaxpsi(lr_)*one_
         asorz(k,1,lr_)=asor(k,1,lr_)
         curnorm=curnorm+dvol(lr_)*asor(k,1,lr_)
+        if (lown_) source(:,:,k,ll)=srck
         call tdtoaray
  200  continue !ll=1,lrz
 
@@ -544,20 +548,15 @@ c..................................................................
         call tdnflxs(ll)
         curbrth(ll)=dfloat(llbrth(ll))/dvol(lr_)*scalfact
         scal_s=scalfact*tr3(ll)
-        do jj=0,jx+1      
-        do ii=0,iy+1
-          source(ii,jj,k,ll)=source(ii,jj,k,ll)*scal_s
-        enddo
-        enddo
+        if (lown_) source(:,:,k,ll)=source(:,:,k,ll)*scal_s
         asor(k,1,lr_)=asorz(k,1,lr_)*scalfact*tr3(ll)
         xlncur(k,lr_)=asor(k,1,lr_)*zmaxpsi(lr_)
         xlncurt(lr_)=xlncur(k,lr_)
         !YuP: note that asorz is NOT rescaled;
         ! but - it seems it is not used further?
+        if (lown_) then ! this MPI rank has the source of surface ll
         call sourcpwr(k) !YuP[2020] Maybe no need to call here. 
                          !It is also called later from achiefn-->sourcee
-        call tdtoaray
-CMPIINSERT_IF_RANK_EQ_0      
         sum_s=0.d0
         do jj=0,jx+1      
         do ii=0,iy+1
@@ -566,8 +565,11 @@ CMPIINSERT_IF_RANK_EQ_0
         enddo
         WRITE(*,'(a,i3,1pe12.4)') 
      &   'freyasou_end. lr,sum_ij(source)=',ll,sum_s
-CMPIINSERT_ENDIF_RANK
+        endif ! lown_
+        call tdtoaray
  300  continue !ll
+      call own_diag(1,lrors) ! sorpw_nbi to all MPI ranks
+      deallocate(srck)
 
       return
       end subroutine freyasou

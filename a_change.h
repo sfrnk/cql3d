@@ -10,6 +10,34 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.5"
+------------------------------
+c[391] Each flux surface belongs to one MPI rank (ownsurf.f): iowner,
+  l1own, l2own in comm.h, set once after the meshes. Only this rank
+  computes the coefficients of the surface, solves for f and does the
+  power diagnostics (diagimpd), and only it has cal...cfl, eal, ebl,
+  scal, di, dj, fxsp and source for the surface. Then all ranks get f
+  and one small set of diagnostics (own_gthr, own_diag). Before, all
+  ranks had all coefficients, and repeated the diagnostics. Plots and
+  flux output on rank 0 fetch the coefficients of one surface at a
+  time (own_swap). egylosa, cet, cex, synca, syncd, taulos are for
+  one surface now, velsou2 is removed. The timing report gives the
+  peak memory of each rank. ITER test, 3 ranks: 6.1 to 3.6 GB per
+  rank, 32.6 to 26.0 s; 6 ranks: 3.2 GB, 22.8 s.
+  Bug fixes: implct="disabled" (operator splitting) was wrong with
+  more than one rank (powers off by 17% in a trial run). engain was
+  not reset with ineg="renorm" (diagimpd.f). Runs with lrzmax=1
+  stopped with zero density: achief1 did not call micxinil and
+  baviorbt. [SF, 2026-12-27]
+
+c[390] Bug fixes in diffus_io (tdtrdfus.f), difus_io="drrdrout" etc.:
+  all MPI ranks wrote the file, and with soln_method="it3drv" only
+  rank 0 has the pinch d_r, so it was often zero in the file. Only
+  rank 0 writes now. The file was not closed, and the end of d_r had
+  fill values (1.e37). With more than one diffused species, reading
+  put all into the first one. [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.4"
 ------------------------------
 c[389] Bug fix, knock-on source with even jx (fle.f): xl and dxl were

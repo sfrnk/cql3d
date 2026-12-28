@@ -329,6 +329,9 @@ c.......................................................................
       enddo
       ieq_(lrors+1)=ieq_tot
 
+c     Which MPI rank does which surfaces, and the arrays for them
+      call ownalloc
+
 
 
 c.......................................................................

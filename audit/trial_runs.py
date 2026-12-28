@@ -60,7 +60,7 @@ def run(name, a):
     if name == 'restart' and ok:            # second run starts from the .nc file of the first
         one, two = os.path.join(d, 'test1.0'), os.path.join(d, 'second')
         nc, = [f for f in os.listdir(one) if f.endswith('.nc')]
-        os.makedirs(two)
+        os.makedirs(two, exist_ok=True)
         shutil.copy(os.path.join(one, nc), os.path.join(two, 'distrfunc.nc'))
         s = open(os.path.join(one, 'cqlinput'), encoding='latin-1').read()
         i = s.lower().index('&setup0') + 7

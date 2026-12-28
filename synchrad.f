@@ -34,9 +34,9 @@ c     Temporary, for writing/printing:
      *  (3.*clight**5*fmass(kelecg)**3)
       do  j=1,jx
          do  i=1,iy
-            synca(i,j,indxlr_)=coefnt*vptb(i,lr_)*sinn(i,l_)**2*xcu(j)*
+            synca(i,j)=coefnt*vptb(i,lr_)*sinn(i,l_)**2*xcu(j)*
      *           psicu(i,lr_)*gamma(j) ! A ~gamma  (YuP: correct)
-            syncd(i,j,indxlr_)=coefnt*vptb(i,lr_)*xsq(j)*gammi(j)*
+            syncd(i,j)=coefnt*vptb(i,lr_)*xsq(j)*gammi(j)*
      *           sinn(i,l_)**2/coss(i,l_)*
      *           (psisq(i,lr_)-sinn(i,l_)**2*psicu(i,lr_)) ! D ~1/gamma  (YuP: correct)
          enddo
@@ -65,13 +65,13 @@ c     Temporary, for writing/printing:
      *           sinn(i,l_)**4*psisq(i,lr_)) ! was A ~1/gamma  (YuP: wrong)
                  !YuP[2020-06-18] Corrected error in the above: Should be A ~gamma
                  !See YuP_2020_Synchrotron_derivations.pdf
-            synca(i,j,indxlr_)=synca(i,j,indxlr_)+sync1
+            synca(i,j)=synca(i,j)+sync1
             sync2=  -coefnt1*vptb(i,lr_)*
      *           xcu(j)*x(j)*vnorm2*gammi(j)*reffm2*
      *           sinn(i,l_)**2/coss(i,l_)*
      *           (1.-2.*sinn(i,l_)**2*psiba(i,lr_)+
      *           sinn(i,l_)**4*psisq(i,lr_))
-            syncd(i,j,indxlr_)=syncd(i,j,indxlr_)+sync2 ! D ~1/gamma  (YuP: correct)
+            syncd(i,j)=syncd(i,j)+sync2 ! D ~1/gamma  (YuP: correct)
             if (i.eq.1) then
             synca_geom(j)=synca_geom(j)+  sync1
             syncd_geom(j)=syncd_geom(j)+  sync2
@@ -85,7 +85,7 @@ c     Temporary, for writing/printing:
        if(syncrad.eq."gyro")then !YuP[2023-06-28] added if()
         !Shorter printout:
         write(*,'(a,i3,1p2e12.5)')' synchrad:  l_,  synca,  syncd=',
-     &    indxlr_, synca(iyh,jx,indxlr_), syncd(iyh,jx,indxlr_)
+     &    indxlr_, synca(iyh,jx), syncd(iyh,jx)
        endif
        if (syncrad.eq."geom" .or. syncrad.eq."gyrogeom") then
         !syncrad.eq."gyrogeom" is N/A to a mirror machine (getting NaNs)

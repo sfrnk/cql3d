@@ -143,7 +143,6 @@ c.......................................................................
       call tmr_start(kt_step)
 
 CMPIINSERT_BARRIER
-CMPIINSERT_STARTTIMESTEP
       call cpu_time(t_n_start) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 
 c.......................................................................
@@ -468,17 +467,6 @@ cBH131109: fix the counter resetting for ll=ilend,1,-1.
 
             do ll=1,ilend
                call tdnflxs(ll)  !get l_,lr_,..
-CMPIINSERT_MPIWORKER
-              ! It will insert :
-              ! if(soln_method.eq.'direct' .and. lrzmax.gt.1) then
-              !    ! Parallelization for the impavnc0 solver is limited 
-              !    ! to soln_method='direct' (for now)
-              !    mpiworker= MOD(ll-1,mpisize-1)+1  !1...(mpisize-1)
-              ! else
-              !    ! In all other cases, perform calculations 
-              !    ! for all flux surfaces on mpirank=0, then broadcast results
-              !    mpiworker=0
-              ! endif
       call tmr_start(kt_achiefn)
                call achiefn(kopt) !kopt=3 here !Increments n by 1, for each ll
       call tmr_stop(kt_achiefn)
@@ -491,9 +479,6 @@ CMPIINSERT_MPIWORKER
                ! YuP test/printout: 
                !Confirmed that f() remains unchanged during
                !iterations in this it loop, and it remains equal to f_()
-CMPIINSERT_SEND_RECV_AMPF
-               !It will send or recv data (each ll), but only in case of
-               !soln_method='direct' (for now)
             enddo ! ll
 CMPIINSERT_BARRIER
             !Restore distribution f from f_ (done on all cores):
@@ -502,15 +487,8 @@ CMPIINSERT_BARRIER
      &                              f(0:iymax+1,0:jx+1,1:1,1:lrors),1) !ampfmod=enabled
       call tmr_stop(kt_copyf)
             
-! broadcast fh and fg for iyjx2*1*lrz index range:
-CMPIINSERT_BCAST_DISTRIBUTION_AMPF
-CMPIINSERT_BCAST_COLL_COEFFS
-CMPIINSERT_BCAST_SCAL
-CMPIINSERT_BCAST_VELSOU
-CMPIINSERT_BCAST_SOURCE
-CMPIINSERT_BCAST_XLNCUR
-CMPIINSERT_BCAST_SORPW_NBI
-CMPIINSERT_BARRIER
+            call own_gthr(fh(0,0,1,1),iyjx2)
+            call own_gthr(fg(0,0,1,1),iyjx2)
             ! Solve for iteratively updated tor electric field
             ! n is time advanced value
             !YuP: just in case, for proper vaue of n:
@@ -676,53 +654,19 @@ c       the coefficient matrix, and then solves for time advanced distn
 c       at last flux surface, ll=lrz.
 c......................................................................
 
-CMPIINSERT_MPIWORKER
-c    It will insert :
-c      if(soln_method.eq.'direct' .and. lrzmax.gt.1) then
-c         ! Parallelization for the impavnc0 solver is limited 
-c         ! to soln_method='direct' (for now)
-c         mpiworker= MOD(ll-1,mpisize-1)+1  !1...(mpisize-1)
-c      else
-c         ! In all other cases, perform calculations 
-c         ! for all flux surfaces on mpirank=0, then broadcast results
-c         mpiworker=0
-c      endif
-
       call tmr_start(kt_achiefn)
         call achiefn(0)  !--> if implct='enabled', calls impavnc0
       call tmr_stop(kt_achiefn)
 
-CMPIINSERT_SEND_RECV
-c     It will send or recv data, but only in case of
-c     soln_method='direct' (for now)
-
  1    continue ! End loop over radius (or point along fld line, for CQLP):
                !  New f is obtained for each l_
                
-!      Checked: sum(da),etc, are same in run2(restart) and run3(no restart)
-CMPIINSERT_IF_RANK_EQ_0
-      if(sum(srckotot).gt.0.d0)then !YuP[2020-10-20] print only if >0
-      do ll=1,ilend
-         WRITE(*,'(a,2i4,1e14.7)')'sourceko: n,ll,srckotot',
-     +   n,ll,srckotot(ll) 
-      enddo
-      endif
-CMPIINSERT_ENDIF_RANK
-
       write(*,*)'=====> tdchief[828] after FPE soln, aft.profiles. n=',n
       write(*,*)' '
-CMPIINSERT_BARRIER
-CMPIINSERT_BCAST_DISTRIBUTION
-CMPIINSERT_BCAST_COLL_COEFFS
-CMPIINSERT_BCAST_SCAL
-CMPIINSERT_BCAST_VELSOU
-CMPIINSERT_BCAST_SOURCE
-CMPIINSERT_BCAST_XLNCUR
-CMPIINSERT_BCAST_SORPW_NBI
       call cpu_time(t_after_soln) !-.-.-.-.-.-.-.-.-.-.-.-.-.
       call tmr_start(kt_diagscal)
 
-      do ll=1,ilend  ! Re-scale f if needed; 
+      do ll=l1own,min(l2own,ilend)  ! Re-scale f if needed; 
         call tdnflxs(ll) ! determine l_,lr_, etc.
         do k=1,ngen  ! Compute density gains and losses, and powers.
            ! For lbdry0='disabled',  Redefine f at v=0 so it is unique:
@@ -759,6 +703,7 @@ c..................................................................
          if (n. le. noncntrl) go to 21
          write(*,*)'TDCHIEF/EFLDITER: Time step=',n,
      ~             '    Starting iteration #',nefiter
+         call own_gthr(f(0,0,1,1),iyjx2*ngen)
          nefiter_all=0 ! Summ-up nefiter_out (output of eflditer)
          do ll=1,ilend ! Check current for each flux surface
             ! determine local variables depending on flux surface (l_, iy,..)
@@ -792,8 +737,6 @@ c..................................................................
       
  21   continue
 
-CMPIINSERT_BARRIER
-
 c     Accumulate favg time average, if tavg.ne."disabled"
       if (tavg.ne."disabled") then
          do ii=1,ntavga
@@ -807,7 +750,7 @@ c     Accumulate favg time average, if tavg.ne."disabled"
            ! then the averaging process never happens, 
            ! and so sumdtr remains zero.
            sumdtr=sumdtr+dtr   !Accumulate dtr, for denom in time-avg
-           do ll=1,ilend
+           do ll=l1own,min(l2own,ilend)
            do k=1,ngen   
                do i=0,iy_(ll) ! !YuP[2021-03-11] iy-->iy_(ll)
                   do j=0,jx
@@ -832,7 +775,7 @@ CMPIINSERT_IF_RANK_EQ_0
            WRITE(*,*)'tdchief WARNING: the last available f() will be'
            WRITE(*,*)'tdchief WARNING: saved into mnemonic.nc file. '
 CMPIINSERT_ENDIF_RANK
-             do ll=1,ilend
+             do ll=l1own,min(l2own,ilend)
              do k=1,ngen   
                do i=0,iy_(ll) ! !YuP[2021-03-11] iy-->iy_(ll)
                do j=0,jx
@@ -842,7 +785,7 @@ CMPIINSERT_ENDIF_RANK
              enddo  ! On k
              enddo  ! On ll
            else  ! sumdtr>0
-             do ll=1,ilend
+             do ll=l1own,min(l2own,ilend)
              do k=1,ngen   
                do i=0,iy_(ll) ! !YuP[2021-03-11] iy-->iy_(ll)
                do j=0,jx
@@ -852,11 +795,13 @@ CMPIINSERT_ENDIF_RANK
              enddo  ! On k
              enddo  ! On ll
            endif ! sumdtr =0 or >0
+           call own_gthr(favg(0,0,1,1),iyjx2*ngen)
          endif  ! On n.eq.nstop
       endif  ! On tavg
       
       
-      do ll=1,ilend  ! perform diagnostics [Power transfer diagnostics].
+c     Power transfer diagnostics, by the rank which has the surface
+      do ll=l1own,min(l2own,ilend)
         call tdnflxs(ll) ! determine l_,lr_, etc.
         call cfpgamma ! Re-calc. Coul.Log for the new distr.func.
         do k=1,ngen  ! Compute density gains and losses, and powers.
@@ -875,6 +820,28 @@ CMPIINSERT_ENDIF_RANK
            call diagimpd(k) !->diagentr , get sgain(1:8,k)
       call tmr_stop(kt_diagimpd)
         enddo ! k
+      enddo ! ll
+
+c     Now f and the diagnostics go to all ranks
+CMPIINSERT_BARRIER
+      call own_gthr(f(0,0,1,1),iyjx2*ngen)
+      call own_diag(1,lrors)
+      if (urfmod.ne."disabled" .and. urfdmp.eq."secondd")
+     +  call own_gthr(dj(0,0,1,1),(iyp1+1)*(jx+1)*ngen)
+      if (transp.eq."enabled" .and. adimeth.eq."enabled")
+     +  call own_gthr(velsou(0,0,1,1),iyjx2*ngen)
+CMPIINSERT_IF_RANK_EQ_0
+      if(sum(srckotot).gt.0.d0)then !YuP[2020-10-20] print only if >0
+      do ll=1,ilend
+         WRITE(*,'(a,2i4,1e14.7)')'sourceko: n,ll,srckotot',
+     +   n,ll,srckotot(ll) 
+      enddo
+      endif
+CMPIINSERT_ENDIF_RANK
+
+      do ll=1,ilend  ! density, energy, currents, plots
+        call tdnflxs(ll) ! determine l_,lr_, etc.
+        call cfpgamma ! Re-calc. Coul.Log for the new distr.func.
       call tmr_start(kt_diagnde)
         call achiefn(1) !-> call diaggnde: <energy>, density, energy transfer
       call tmr_stop(kt_diagnde)
@@ -1276,6 +1243,3 @@ c.......................................................................
       return
       end
 
-CMPIINSERT_SUB_SEND_DATA
-
-CMPIINSERT_SUB_SEND_DATA_AMPF

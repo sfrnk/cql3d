@@ -7,14 +7,17 @@ c
 
 c..................................................................
 c     compute coefficients required to represent parallel
-c     electric field (flux surface averaged) due to ohmic current
+c     electric field (flux surface averaged) due to ohmic current.
+c     cex and cet are for one surface, lcetx, and do not change during
+c     the run: call this again only if lcetx.ne.l_.
 c..................................................................
 
       include 'param.h'
       include 'comm.h'
 
-      call bcast(cex(1,1,l_),zero,iymax*jx) !YuP[2021-03-11] iy-->iymax
-      call bcast(cet(1,1,l_),zero,iymax*jx)
+      lcetx=l_
+      cex=zero
+      cet=zero
 c     Division by 300. below is conversion to cgs: 300 volts/statvolt.
       if (cqlpmod .ne. "enabled") then
          if (efflag .eq. "toroidal") then
@@ -42,10 +45,10 @@ cBH000926 Adding option for specification electric field parallel to B.
       do 40 i=1,iend
         ii=iy_(l_)+1-i !YuP[2021-03-11] iy-->iy_(l_)
         do 50 j=1,jx
-          cex(i,j,l_)=coefld*coss(i,l_)*xsq(j)
-          cex(ii,j,l_)=-cex(i,j,l_)
-          cet(i,j,l_)=-coefld*sinn(i,l_)**2*x(j)
-          cet(ii,j,l_)=cet(i,j,l_)
+          cex(i,j)=coefld*coss(i,l_)*xsq(j)
+          cex(ii,j)=-cex(i,j)
+          cet(i,j)=-coefld*sinn(i,l_)**2*x(j)
+          cet(ii,j)=cet(i,j)
  50     continue
  40   continue
       return

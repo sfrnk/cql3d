@@ -4,8 +4,8 @@
 usage: timing_report.py FILE.csv [FILE2.csv ...] [--min PERCENT]
 
 For each timer: calls, exclusive seconds (min / mean / max over ranks),
-share of the run, flops and GF/s of the ranks that did the work. The last
-lines check that exclusive times add up to the run time on every rank.
+share of the run, flops and GF/s of the ranks that did the work, and the
+peak memory per rank. The last lines check that exclusive times add up to the run time on every rank.
 """
 import argparse, csv
 from collections import defaultdict
@@ -19,17 +19,20 @@ a = p.parse_args()
 
 for name in a.files:
     rows = defaultdict(dict)
-    bad = {}
+    bad, mem = {}, {}
     with open(name) as f:
         for r in csv.DictReader(f):
             rank = int(r['rank'])
             rows[r['timer']][rank] = [float(r[c]) for c in
                                       ('calls', 'inclusive_s', 'exclusive_s', 'flops')]
             bad[rank] = int(r['mismatches'])
+            mem[rank] = float(r.get('peak_gb') or 0)
     ranks = sorted(rows['total'])
     total = {k: rows['total'][k][1] for k in ranks}
     wall = max(total.values())
-    print(f'\n{name}: {len(ranks)} rank(s), {wall:.3f} s')
+    print(f'\n{name}: {len(ranks)} rank(s), {wall:.3f} s, '
+          f'peak memory per rank {min(mem.values()):.2f}-{max(mem.values()):.2f} GB, '
+          f'sum {sum(mem.values()):.2f} GB')
     print(f'{"timer":10s} {"calls":>9s} {"min s":>9s} {"mean s":>9s} {"max s":>9s}'
           f' {"% mean":>7s} {"Gflop":>9s} {"GF/s":>7s}')
     table = []

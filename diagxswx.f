@@ -28,14 +28,14 @@ c     sgain(i,k) will contain the local gain in density due to
 c     process i for species k during this time step.
 c..................................................................
 
-      sgain(1,k)=0.
-      sgain(2,k)=0.
-      sgain(3,k)=0.
-      sgain(4,k)=0.
-      sgain(5,k)=0.
-      sgain(6,k)=0.
-      sgain(7,k)=0.
-      sgain(8,k)=0.
+      sgain(1,k,l_)=0.
+      sgain(2,k,l_)=0.
+      sgain(3,k,l_)=0.
+      sgain(4,k,l_)=0.
+      sgain(5,k,l_)=0.
+      sgain(6,k,l_)=0.
+      sgain(7,k,l_)=0.
+      sgain(8,k,l_)=0.
       call bcast(tam5,zero,jx)
       call bcast(tam6,zero,jx)
       call bcast(tam7,zero,jx)
@@ -50,7 +50,7 @@ c..................................................................
         do 210 j=1,jx
           tam5(j)=tam5(j)+vptb(i,lr_)*dtr*gon(i,j)*
      1      temp2(i,j)*cynt2(i,l_)
-          tam6(j)=tam6(j)-vptb(i,lr_)*dtr/taulos(i,j,indxlr_)
+          tam6(j)=tam6(j)-vptb(i,lr_)*dtr/taulos(i,j)
      1      *temp2(i,j)*cynt2(i,l_)
           tam7(j)=tam7(j)-vptb(i,lr_)*dtr*tam8(j)
      1      *temp2(i,j)*cynt2(i,l_)
@@ -62,9 +62,9 @@ c     integrate over velocity.
 c..................................................................
 
       do 230 j=1,jx
-        sgain(5,k)=sgain(5,k)+tam5(j)*cint2(j)*one_
-        sgain(6,k)=sgain(6,k)+tam6(j)*cint2(j)*one_
-        sgain(7,k)=sgain(7,k)+tam7(j)*cint2(j)*one_
+        sgain(5,k,l_)=sgain(5,k,l_)+tam5(j)*cint2(j)*one_
+        sgain(6,k,l_)=sgain(6,k,l_)+tam6(j)*cint2(j)*one_
+        sgain(7,k,l_)=sgain(7,k,l_)+tam7(j)*cint2(j)*one_
  230  continue
 
 c..................................................................
@@ -74,7 +74,7 @@ c     due to particles leaving the domain at the high velocity end.
 c..................................................................
 
       do 310 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-        sgain(4,k)=sgain(4,k)+one_*gfu(i,jx,k)*cynt2(i,l_)*dtr
+        sgain(4,k,l_)=sgain(4,k,l_)+one_*gfu(i,jx,k)*cynt2(i,l_)*dtr
         do 311 j=1,jx
           vflux(j,k,l_)=vflux(j,k,l_)+one_*gfu(i,j,k)*cynt2(i,l_)
  311    continue
@@ -94,7 +94,7 @@ c..................................................................
 c     Particle source term.
 c..................................................................
 
-      sgain(3,k)=xlncur(k,l_)*dtr*0.5 !YuP[2022-02-11] now l_ (was lr_)
+      sgain(3,k,l_)=xlncur(k,l_)*dtr*0.5 !YuP[2022-02-11] now l_ (was lr_)
 
 c..................................................................
 c     if ineg  .eq. "enabled" set negative values of f to zero.
@@ -141,8 +141,8 @@ c     values of distribution to 0.
 c..................................................................
 
       call diagdens(xline,xmidp,eline)
-      engain(k)=eline*one_
-      sgain(1,k)=xline*one_
+      engain(k,l_)=eline*one_
+      sgain(1,k,l_)=xline*one_
  400  continue
 
 c..................................................................

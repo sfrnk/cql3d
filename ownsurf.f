@@ -1,0 +1,254 @@
+c
+c
+c     Flux surfaces and MPI ranks. [SF, 2026-12-27]
+c
+c     Each surface l_ belongs to one rank, iowner(l_), which does the
+c     time advance and the power diagnostics for it. A rank owns a
+c     contiguous block of surfaces, l1own to l2own. The large
+c     coefficient arrays (cal ... cfl, eal, ebl, scal, di, cet, ...)
+c     are only allocated for these surfaces, with the usual surface
+c     index. tdnflxs sets lown_ (.true. if this rank owns l_): do not
+c     use these arrays where it is .false.
+c     f and the small arrays are complete on all ranks after own_gthr
+c     and own_diag. For plots and flux output rank 0 borrows the
+c     coefficients of a surface with own_swap.
+c     Without MPI the one rank owns all surfaces.
+c
+      subroutine ownsurf
+c     Set iowner, l1own, l2own. Call after inewjx_ has been set.
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+CMPIINSERT_INCLUDE
+      nranks=1
+      myrank=0
+CMPIINSERT_TIMER_RANK
+      iowner=0
+      if (lrzmax.eq.1 .and. cqlpmod.ne."enabled") then
+c       One surface: all ranks do the same.
+        l1own=1
+        l2own=lrors
+        return
+      elseif (soln_method.eq."direct" .and. cqlpmod.ne."enabled") then
+c       Blocks with about the same number of unknowns.
+        wtot=0.d0
+        do ll=1,lrors
+          wtot=wtot+dble(inewjx_(ll))
+        enddo
+        wsum=0.d0
+        do ll=1,lrors
+          wmid=wsum+0.5d0*dble(inewjx_(ll))
+          iowner(ll)=min(int(dble(nranks)*wmid/wtot),nranks-1)
+          wsum=wsum+dble(inewjx_(ll))
+        enddo
+      endif
+c     Otherwise rank 0 does all surfaces.
+      l1own=1
+      l2own=0
+      do ll=lrors,1,-1
+        if (iowner(ll).eq.myrank) then
+          if (l2own.eq.0) l2own=ll
+          l1own=ll
+        endif
+      enddo
+      return
+      end
+c
+c
+      subroutine ownalloc
+c     Allocate the arrays which a rank only needs for its own surfaces.
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+      if (associated(cal)) return
+      call ownsurf
+      l1=l1own
+      l2=l2own
+      istat=0
+      allocate(cal(iy,jx,ngen,l1:l2),cbl(iy,jx,ngen,l1:l2),
+     +  ccl(iy,jx,ngen,l1:l2),cdl(iy,jx,ngen,l1:l2),
+     +  cel(iy,jx,ngen,l1:l2),cfl(iy,jx,ngen,l1:l2),
+     +  eal(iy,jx,ngen,2,l1:l2),ebl(iy,jx,ngen,2,l1:l2),
+     +  scal(iyjx*ngen,l1:l2),di(0:iy,0:jxp1,ngen,l1:l2),STAT=istat)
+      if (istat.ne.0) goto 90
+      cal=zero
+      cbl=zero
+      ccl=zero
+      cdl=zero
+      cel=zero
+      cfl=zero
+      eal=zero
+      ebl=zero
+      scal=zero
+      di=zero
+c     urfdamp2 needs dj at all surfaces
+      if (urfmod.ne."disabled" .and. urfdmp.eq."secondd") then
+        allocate(dj(0:iyp1,0:jx,ngen,lrors),STAT=istat)
+      else
+        allocate(dj(0:iyp1,0:jx,ngen,l1:l2),STAT=istat)
+      endif
+      if (istat.ne.0) goto 90
+      dj=zero
+c     tdtrchk, tdtrflx and wpcheck use fxsp at all surfaces
+      if (transp.eq."enabled") then
+        allocate(fxsp(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
+      else
+        allocate(fxsp(0:iy+1,0:jx+1,ngen,l1:l2),STAT=istat)
+      endif
+      if (istat.ne.0) goto 90
+      fxsp=zero
+c     No particle source with nso=0
+      if (nso.gt.0) then
+        allocate(source(0:iy+1,0:jx+1,ngen,l1:l2),STAT=istat)
+      else
+        allocate(source(1,1,1,1),STAT=istat)
+      endif
+      if (istat.ne.0) goto 90
+      source=zero
+c     The next ones are for one surface at a time
+      allocate(egylosa(0:iy+1,0:jx+1),taulos(iy,jx),cet(iy,jx),
+     +  cex(iy,jx),synca(iy,jx),syncd(iy,jx),STAT=istat)
+      if (istat.ne.0) goto 90
+      egylosa=zero
+      taulos=zero
+      cet=zero
+      cex=zero
+      synca=zero
+      syncd=zero
+      lcetx=0
+      lsync=0
+      return
+ 90   WRITE(*,*)'ownalloc: not enough memory for the coefficients'
+      stop 'ownalloc'
+      end
+c
+c
+      subroutine own_gthr(a,n1)
+c     Complete a(n1,lrors) on all ranks from the owners.
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+CMPIINSERT_INCLUDE
+      real*8 a(n1,lrors)
+CMPIINSERT_OWN_GATHER
+      return
+      end
+c
+c
+      subroutine own_diag(la,lb)
+c     Complete the small results of the time advance (sourcee, diagscal,
+c     diagimpd) on all ranks, for all surfaces (la,lb=1,lrors) or for
+c     one (la=lb).
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+      real*8, allocatable, save :: pk(:,:)
+      npk=ngen*(3*jx+33)+5
+      if (.not.allocated(pk)) allocate(pk(npk,lrors))
+      do ipass=1,2
+        if (ipass.eq.2 .and. la.lt.lb) call own_gthr(pk,npk)
+        if (ipass.eq.2 .and. la.eq.lb) call own_bcst(pk(1,la),npk,la)
+        do ll=la,lb
+          lr=lrindx(ll)
+          if (ipass.eq.1 .and.
+     +      (ll.lt.l1own .or. ll.gt.l2own)) cycle
+          m=0
+          do k=1,ngen
+            do j=1,jx
+              call pack1(vflux(j,k,ll))
+              call pack1(pwrrf(j,k,ll))
+              call pack1(pwrrfs(j,k,ll))
+            enddo
+            do i=1,8
+              call pack1(sgain(i,k,ll))
+            enddo
+            do i=-1,15
+              call pack1(entr(k,i,ll))
+            enddo
+            call pack1(engain(k,ll))
+            call pack1(ratio(k,lr))
+            call pack1(sorpw_rf(k,lr))
+            call pack1(sorpw_nbi(k,lr))
+            call pack1(xlncur(k,ll))
+            call pack1(eoe0(k,lr))
+            call pack1(ucrit(k,ll))
+            xj=dble(jxcrit(k,ll))
+            call pack1(xj)
+            jxcrit(k,ll)=nint(xj)
+          enddo
+          call pack1(xlncurt(ll))
+          call pack1(srckotot(lr))
+          call pack1(elecr(lr))
+          call pack1(tauee(lr))
+          call pack1(denfl(ll))
+        enddo
+      enddo
+      return
+
+      contains
+      subroutine pack1(v)
+      real*8 v
+      m=m+1
+      if (ipass.eq.1) then
+        pk(m,ll)=v
+      else
+        v=pk(m,ll)
+      endif
+      end subroutine pack1
+      end
+c
+c
+      subroutine own_bcst(a,n1,ll)
+c     Send a(n1), for surface ll, from the owner to all ranks.
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+CMPIINSERT_INCLUDE
+      real*8 a(n1)
+CMPIINSERT_OWN_BCAST
+      return
+      end
+c
+c
+      subroutine own_swap(iway)
+c     Plots and flux output are made by rank 0, one surface at a time.
+c     iway=1: rank 0 gets the coefficients of surface l_ from the owner.
+c             All ranks call this.
+c     iway=2: rank 0 returns to the arrays for its own surfaces.
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+CMPIINSERT_INCLUDE
+      real*8, dimension(:,:,:,:), pointer, save ::
+     +  q1,q2,q3,q4,q5,q6,q7,q8,q9,q10
+      myrank=0
+CMPIINSERT_TIMER_RANK
+      if (iowner(l_).eq.0) return
+      if (myrank.ne.0 .and. (iway.eq.2 .or. .not.lown_)) return
+      call swap(cal,q1)
+      call swap(cbl,q2)
+      call swap(ccl,q3)
+      call swap(cdl,q4)
+      call swap(cel,q5)
+      call swap(cfl,q6)
+      call swap(di,q7)
+      call swap(dj,q8)
+      call swap(fxsp,q9)
+      if (nso.gt.0) call swap(source,q10)
+      return
+
+      contains
+      subroutine swap(p,q)
+c     p: the array, q: keeps the storage which rank 0 has itself
+      real*8, dimension(:,:,:,:), pointer :: p,q,b
+      if (iway.eq.2) then
+        deallocate(p)
+        p=>q
+        return
+      endif
+      m1=lbound(p,1)
+      m2=lbound(p,2)
+      nb=size(p,1)*size(p,2)*size(p,3)
+CMPIINSERT_OWN_SWAP
+      end subroutine swap
+      end

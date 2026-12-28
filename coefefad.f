@@ -15,6 +15,7 @@ c.......................................................................
 cl    Include electrostatic field
 c.......................................................................
 
+      if (lcetx.ne.l_) call coefefld
       do 20 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         if(cqlpmod.eq."enabled") then !YuP[2021-03-18] Added
          ztrda=-elparnw(l_)*charge/vnorm*coss(i,l_) !elparnw(): only for CQLP
@@ -24,9 +25,9 @@ c.......................................................................
          ztrdd=0.d0
         endif
         do 21 j=1,jx
-          da(i,j)=da(i,j)+bnumb(k)/fmass(k)*(elecfld(lr_)*cex(i,j,l_)+
+          da(i,j)=da(i,j)+bnumb(k)/fmass(k)*(elecfld(lr_)*cex(i,j)+
      +      ztrda*xsq(j))
-          dd(i,j)=dd(i,j)+bnumb(k)/fmass(k)*(elecfld(lr_)*cet(i,j,l_)+
+          dd(i,j)=dd(i,j)+bnumb(k)/fmass(k)*(elecfld(lr_)*cet(i,j)+
      +      ztrdd*x(j))
  21     continue
  20   continue

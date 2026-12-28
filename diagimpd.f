@@ -39,7 +39,6 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
-CMPIINSERT_INCLUDE
 
       include 'advnce.h'
 
@@ -56,14 +55,15 @@ c..................................................................
       temp2(0:iymax+1,0:jx+1)= f(0:iymax+1,0:jx+1,k,l_)
             !YuP[2021-03-11] Changed iy-->iymax 
             !(just in case if iy is changed by iy=iy_(l_) somewhere)
-      sgain(1,k)=0.
-      sgain(2,k)=0.
-      sgain(3,k)=0.
-      sgain(4,k)=0.
-      sgain(5,k)=0.
-      sgain(6,k)=0.
-      sgain(7,k)=0.
-      sgain(8,k)=0.
+      sgain(1,k,l_)=0.
+      sgain(2,k,l_)=0.
+      sgain(3,k,l_)=0.
+      sgain(4,k,l_)=0.
+      sgain(5,k,l_)=0.
+      sgain(6,k,l_)=0.
+      sgain(7,k,l_)=0.
+      sgain(8,k,l_)=0.
+      engain(k,l_)=0.
       lefcti(1)=-1
       lefcti(2)= 0
       lefcti(3)= 1
@@ -96,7 +96,7 @@ c     Bad orbits..
      *      cynt2(i,l_)
 c
 c     Toroidal losses
-          tam6(j)=tam6(j)-vptb(i,lr_)*dtreff/taulos(i,j,indxlr_)
+          tam6(j)=tam6(j)-vptb(i,lr_)*dtreff/taulos(i,j)
      1      *temp2(i,j)*cynt2(i,l_)
  2      continue
  10   continue
@@ -108,8 +108,8 @@ c..................................................................
 
       sden=0.
       do 3 j=1,jx
-        sgain(5,k)=sgain(5,k)+tam5(j)*cint2(j)*one_ ! Bad orbits
-        sgain(6,k)=sgain(6,k)+tam6(j)*cint2(j)*one_ ! Tor. losses
+        sgain(5,k,l_)=sgain(5,k,l_)+tam5(j)*cint2(j)*one_ ! Bad orbits
+        sgain(6,k,l_)=sgain(6,k,l_)+tam6(j)*cint2(j)*one_ ! Tor. losses
         sden=sden+tam4(j)*cint2(j)*one_
 c     For diagnostic purposes to compare with tem5 at end of diaggnde:
 c     Summing tam7 over j will give flux surface averaged density.
@@ -120,7 +120,7 @@ c..................................................................
 c     Ion source (freyasou) or electron_KO (sourceko) gain..
 c..................................................................
 
-      sgain(3,k)=xlncur(k,l_)*dtreff !YuP[2022-02-11] now l_ (was lr_)
+      sgain(3,k,l_)=xlncur(k,l_)*dtreff !YuP[2022-02-11] now l_ (was lr_)
 
 c..................................................................
 c     Compute:
@@ -137,7 +137,7 @@ c..................................................................
 c     Compute density lost at upper terminator (j=jx)
 c..................................................................
 
-      sgain(4,k)=vflux(jx,k,l_)*dtreff ! Note: j=jx here
+      sgain(4,k,l_)=vflux(jx,k,l_)*dtreff ! Note: j=jx here
 
 c..................................................................
 c     Compute normalized flux
@@ -164,15 +164,8 @@ c..................................................................
       do lfct=1,11 ! cpu-intensive calc. for lefct= -1:3; 11 and 12
         lefct=lefcti(lfct) ! == -1:3; 5:8; 11,12; 
         !(4 is skipped because it's a sum;  9,10 calc-ed below)
-CMPIINSERT_MPIWORKER_LFCT
-CMPIINSERT_IF_RANK_EQ_MPIWORKER
         call diagentr(lefct,k)
-CMPIINSERT_ENDIF_RANK
-CMPIINSERT_SEND_RECV_ENTR
       enddo ! lfct 
-      
-CMPIINSERT_BARRIER
-CMPIINSERT_BCAST_ENTR
 
       if (k.eq.kelecg) sorpw_rf(kelecg,lr_)=entr(k,3,l_) !-YuP
       if (k.eq.kiong(k)) sorpw_rf(k,lr_)=entr(k,3,l_) !-YuP RF source
@@ -207,6 +200,7 @@ c..................................................................
       if (ineg.ne."enabled1") then
                 !If source is present, jmin_nosource.gt.1 will be found.
       do j=jx,1,-1 ! Scan from largest v towards zero
+        if (nso.eq.0) goto 409 ! no source, and it is not allocated
         source_j=sum(abs(source(:,j,k,l_))) !Sum over i ![2022-02-11]
         if (source_j .ne.zero) then !source is present for this j-level
           jmin_nosource= j+1 ! Smallest j above which there is no source
@@ -255,8 +249,8 @@ c     routine diagdens will compute density gained by setting negative
 c     values of distribution to 0.
 c
       call diagdens(xline,xmidp,eline)
-      sgain(8,k)=xline*one_ ! from f<0 being set to 0.
-      engain(k)=eline*one_
+      sgain(8,k,l_)=xline*one_ ! from f<0 being set to 0.
+      engain(k,l_)=eline*one_
 
       elseif(ineg.eq."renorm") then
 
@@ -291,8 +285,8 @@ c         renormalize f to old density
  531        continue
  530      continue
 c     change of line density (/2) and line energy density 
-          sgain(8,k)=(xline1-xline0)*one_
-          engain(k)=(eline1-eline0)*one_
+          sgain(8,k,l_)=(xline1-xline0)*one_
+          engain(k,l_)=(eline1-eline0)*one_
         endif ! on fmin
         
       endif  ! on ineg
@@ -300,11 +294,7 @@ c     change of line density (/2) and line energy density
 
  141  continue
  
-CMPIINSERT_IF_RANK_EQ_0      
-CMPIINSERT_ENDIF_RANK
       call dcopy(iyjx2,temp1(0,0),1,f(0,0,k,l_),1)
-CMPIINSERT_IF_RANK_EQ_0      
-CMPIINSERT_ENDIF_RANK
       
       if (n .gt. 0 .and. n/nchec*nchec .eq. n) then
         call diagentr(9,k)
@@ -313,5 +303,3 @@ CMPIINSERT_ENDIF_RANK
 
       return
       end
-      
-CMPIINSERT_SUB_SEND_ENTR      

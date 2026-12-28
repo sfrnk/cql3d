@@ -51,7 +51,7 @@ c..................................................................
 
       do 50 j=1,jx
          do i=1,iymax !YuP[2021-03-11] iy-->iymax
-            taulos(i,j,indxlr_)=ep90
+            taulos(i,j)=ep90
          enddo
  50   continue
 
@@ -69,11 +69,11 @@ c..................................................................
           if (j .eq. 1) then
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
                 !YuP[2019-07-03] Was i=i,iy  BUG?
-                taulos(i,j,indxlr_)=tauloss(1,k)
+                taulos(i,j)=tauloss(1,k)
              enddo
           else
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-                taulos(i,j,indxlr_)=tauloss(1,k)*(1.+tauloss(2,k)
+                taulos(i,j)=tauloss(1,k)*(1.+tauloss(2,k)
      1               *(x(j)*vnorm)**tauloss(3,k))
              enddo
           endif
@@ -83,17 +83,17 @@ c..................................................................
         do 12 j=1,jx
           if (j .eq. 1) then
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-                taulos(i,j,indxlr_)=tauloss(1,k)
+                taulos(i,j)=tauloss(1,k)
              enddo
           else
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-                taulos(i,j,indxlr_)=tauloss(1,k)/(1.+tauloss(2,k)
+                taulos(i,j)=tauloss(1,k)/(1.+tauloss(2,k)
      1               *(x(j)*vnorm)**tauloss(3,k))
              enddo
           endif
           if (torloss(k).eq."flutter1") then
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-                taulos(i,j,indxlr_)=taulos(i,j,indxlr_)
+                taulos(i,j)=taulos(i,j)
      +               *gamcub(j)*gamsqr(j)
              enddo
           endif
@@ -102,7 +102,7 @@ c..................................................................
 c     These flutter losses apply only to transiting particles:
          do j=1,jx
             do i=itl,itu
-               taulos(i,j,indxlr_)=ep90
+               taulos(i,j)=ep90
             enddo
          enddo
 
@@ -119,7 +119,7 @@ c     Magnetic fluctuation loss model, for given delta-B/B:
          do 13 j=1,jx
             if (j .eq. 1) then
                do i=1,itl-1
-                  taulos(i,j,indxlr_)=ep90
+                  taulos(i,j)=ep90
                enddo
             else
 c              Max nu_perp_ei collision freq occurs at v_th_ion.
@@ -129,13 +129,13 @@ c              Max nu_perp_ei collision freq occurs at v_th_ion.
                do i=1,itl-1
                   reffi=(1./(pi*2.*rmag)) +c1/(x4*coss(i,l_)
      +                 /gamma(j)**2)
-                  taulos(i,j,indxlr_)=min(c2*reffi
+                  taulos(i,j)=min(c2*reffi
      +                 /(x(j)*coss(i,l_)/gamma(j)), ep90)
                enddo
             endif
             if (torloss(k).eq."flutter3") then
                do i=1,itl-1
-                  taulos(i,j,indxlr_)=taulos(i,j,indxlr_)
+                  taulos(i,j)=taulos(i,j)
      +                 *gamcub(j)*gamsqr(j)
                enddo
             endif
@@ -144,10 +144,10 @@ c              Max nu_perp_ei collision freq occurs at v_th_ion.
 c     These flutter losses apply only to transiting particles:
          do j=1,jx
             do i=itl,iyh
-               taulos(i,j,indxlr_)=ep90
+               taulos(i,j)=ep90
             enddo
             do i=1,iyh
-               taulos(iy_(l_)+1-i,j,indxlr_)=taulos(i,j,indxlr_)
+               taulos(iy_(l_)+1-i,j)=taulos(i,j)
                !YuP[2021-03-11] iy-->iy_(l_)
             enddo
          enddo
@@ -157,18 +157,18 @@ c     These flutter losses apply only to transiting particles:
       elseif (torloss(k) .eq. "relativ") then
         do 20 j=1,jx
            do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-              taulos(i,j,indxlr_)=tauloss(1,k)*gamcub(j)
+              taulos(i,j)=tauloss(1,k)*gamcub(j)
            enddo
  20     continue
       elseif (torloss(k) .eq. "energy") then
         do 30 j=1,jx
           if (fions(k)*tcsgm1(j) .le. enloss(k)) then
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-                taulos(i,j,indxlr_)=tauloss(1,k)
+                taulos(i,j)=tauloss(1,k)
              enddo
           else
              do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-                taulos(i,j,indxlr_)=ep90
+                taulos(i,j)=ep90
              enddo
           endif
  30     continue
@@ -177,11 +177,11 @@ c     These flutter losses apply only to transiting particles:
            do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
               ej=fions(k)*tcsgm1(j)
               if (ej .le. enloss(k)) then
-                 taulos(i,j,indxlr_)=tauloss(1,k)
+                 taulos(i,j)=tauloss(1,k)
               elseif (ej .gt. .9*enorm) then
-                 taulos(i,j,indxlr_)=tauloss(2,k)
+                 taulos(i,j)=tauloss(2,k)
               else
-                 taulos(i,j,indxlr_)=ep90
+                 taulos(i,j)=ep90
               endif
            enddo
  40     continue

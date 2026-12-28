@@ -149,25 +149,21 @@ cYuP,BH180918: adding enein_t
          do j=1,jx
           sden_new=sden_new+tam4(j)*cint2(j)/zmaxpsi(lr_)  !<n>_new
          enddo
-CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,'(a,3i4,4e17.9)')
      &   'diagscal: n,k,lr=; f is adjusted. ratio1, nold, nnew,reden=',
      &              n,k,lr_,  ratio1, 
      &     sden, sden_new, reden(k,l_) 
-CMPIINSERT_ENDIF_RANK
          
       else  !---> nbctime=0 (not a time-dependent profile)
       
          ratio(k,lr_)=xlndn00(k,lr_)/(sden*zmaxpsi(lr_)) ! field-line-aver <n>
            !Note: xlndn(k,lr_) is the field line density, reden*zmaxpsi at t=0
          call dscal(iyjx2,ratio(k,lr_),f(0,0,k,l_),1) !rescale f
-CMPIINSERT_IF_RANK_EQ_0
          if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
          WRITE(*,'(a,3i4,e16.9)')
      &   'diagscal: n,k,lr=;  f is rescaled by ratio()=',
      &              n,k,lr_,  ratio(k,lr_) 
          endif
-CMPIINSERT_ENDIF_RANK
          ! Note: it is not always a good idea to rescale the distr.func.
          ! Example: When there is a large-power NBI source, 
          ! comparing to the initial background 

@@ -70,10 +70,7 @@ c....................................................
           call finit ! Note: at n=0 finit is called from ainitial.
       endif          ! First call to achiefn is with n=0, then advanced.
 
-      call lossegy !YuP[2020-06-22] added: need to recompute egylosa(),
-                                    ! because vth() could change;
-                                    !(Also, impurity content could change)
-CMPIINSERT_IF_RANK_EQ_MPIWORKER
+      if (lown_) then ! this MPI rank does surface l_, see ownsurf.f
       !YuP[2020-02-06] Moved call_sourcee into MPI (at each ll index)
       !Determine particle sources...
 !YuP[2020-02-11] no need in n.ne.1   if (n.ne.1 .and. nefiter.eq.1) call sourcee
@@ -92,14 +89,13 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
       call tmr_start(kt_impavnc)
       if (implct .eq. "enabled") call impavnc0(kopt)
       call tmr_stop(kt_impavnc)
-CMPIINSERT_ENDIF_RANK
-
 c...........................................................
 c     call splitting time advancement if implct = "disabled"
 c...........................................................
       call tmr_start(kt_impavnc)
       if (implct .ne. "enabled") call exsweep
       call tmr_stop(kt_impavnc)
+      endif ! lown_
       
       go to 999 !-> return/end
 
@@ -130,7 +126,7 @@ cBH131107:  NEED to check this n=0 issue.
         ! Note: at n=0 finit is called from ainitial.
         ! First call to achiefn is with n=0, then advanced.
         
-CMPIINSERT_IF_RANK_EQ_MPIWORKER
+      if (lown_) then ! this MPI rank does surface l_, see ownsurf.f
 
 !YuP[2020-02-11] no need in n.ne.1  if (n.ne.1 .and.(it_ampf.eq.1)) call sourcee !determine particle sources..(sourceko)
       call tmr_start(kt_source)
@@ -149,8 +145,7 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
       call tmr_start(kt_impavnc)
         if (implct .eq. "enabled") call impavnc0(kopt) ! kopt=3
       call tmr_stop(kt_impavnc)
-cBH110309:  Restore n
-CMPIINSERT_ENDIF_RANK
+      endif ! lown_
       endif  !On kopt.eq.3
 
 
