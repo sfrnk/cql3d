@@ -1,0 +1,17 @@
+SUBROUTINE ADCERC(PTE,PNE)
+!
+!**********************************************
+!     CALL ELECTRON RATE COEFFICIENT ROUTINES
+!**********************************************
+!
+  IMPLICIT REAL*8 (A-H,O-Z)
+  IMPLICIT INTEGER (I-N)
+!
+  CALL ADCECI(PTE,PNE)
+  CALL ADCDREC(PTE,PNE)
+  CALL ADCRREC(PTE,PNE)
+  CALL ADCECEX(PTE,PNE)
+  CALL ADCBREM(PTE,PNE)
+!
+  RETURN
+END

@@ -1,0 +1,209 @@
+!
+!
+subroutine aclear
+  implicit integer (i-n), real*8 (a-h,o-z)
+  save
+
+!..................................................................
+!     This routine clears some arrays, especially radial arrays, before
+!     starting the calculus
+!..................................................................
+
+  include 'param.h'
+  include 'comm.h'
+!.......................................................................
+
+!     Scalars
+  iupdn=0
+  timet=0.d0 ! YuP[2017] added
+  n=0 ! YuP[2017] added
+
+!.......................................................................
+!l    1. 1-D arrays
+!.......................................................................
+
+!     lrza
+  do l=1,lrza
+    currt(l)=0.0
+    currtp(l)=0.0
+    curtor(l)=0.0
+    curpol(l)=0.0
+    qsafety(l)=0.0
+    curreq(l)=0.0
+    psimx(l)=0.0
+    r0geom(l)=0.0
+    rgeom(l)=0.0
+    zgeom(l)=0.0
+    rovs(l)=0.0
+    rovsn(l)=0.0
+    xlbnd(l)=0.0
+    xlndn0(l)=0.0
+    bdre(l)=0.0
+    bdrep(l)=0.0
+    sorpwt(l)=0.0
+    area(l)=0.0
+    areamid(l)=0.0
+    volmid(l)=0.0
+    currtpz(l)=0.0
+    currtz(l)=0.0
+    currtzi(l)=0.0
+    currtpzi(l)=0.0
+    bpolsqaz(l)=0.0
+    h_r(l)=0.0
+    totcurzi(l)=0.0
+    totcurz(l)=0.0
+    fpsiz2(l)=0.0
+    jparb(l)=0.0
+    jparbt(l)=0.0
+    jparbp(l)=0.0
+    prestp(l)=0.0
+    prest(l)=0.0
+    dvol(l)=0.0
+    darea(l)=0.0
+    psyncz(l)=0.0
+    vol(l)=0.0
+    onovrpz(l,1)=0.0
+    onovrpz(l,2)=0.0
+    areacon(l)=0.0
+    bpolsqa(l)=0.0
+    epsicon(l)=0.0
+    erhocon(l)=0.0
+    fpsi(l)=0.0
+    flxavgd(l)=0.0
+    psiavg(1,l)=0.0
+    psiavg(2,l)=0.0
+    rpcon(l)=0.0
+    rmcon(l)=0.0
+    zpcon(l)=0.0
+    zmcon(l)=0.0
+    es_bmax(l)=0.0
+    bpsi_max(l)=0.0
+    bpsi_min(l)=0.0
+    lbpsi_max(l)=0
+    lbpsi_min(l)=0
+    z_bmax(l)=0.0
+    bpsi_z_bmax(l)=0.0
+    lz_bmax(lrza)=0
+    volcon(l)=0.0
+    powrft(l)=0.0
+    currpar(l)=0.
+    zreshin(l)=0.
+    tauii(l)=0.
+    tau_neo(l)=0.
+    drr_gs(l)=0.
+    rhol(l)=0.
+    rhol_pol(l)=0.
+    taubi(l)=0.
+    tau_neo_b(l)=0.
+    drr_gs_b(l)=0.
+    rhol_b(l)=0.
+    rhol_pol_b(l)=0.
+  end do
+  xlncurt(:)=0.d0 !YuP[2022-02-11] now l_ (was lr_)
+
+  call bcast(bscurm,zero,size(bscurm))
+  call bcast(bscurmi,zero,(lrza+1)*4)
+  call bcast(bscurma,zero,4)
+
+  do l=0,lrza
+    sorpwti(l)=0.0
+    rya(l)=0.0
+    rz(l)=0.0
+    rrz(l)=0.0
+    ccurtor(l)=0.0
+    ccurpol(l)=0.0
+    do kk=0,nmodsa
+      powurfi(l,kk)=0.0
+    end do
+  end do
+  rya(lrza+1)=0.0
+
+!     lrorsa
+  !YuP[2021-03-18] Moved most of these initializations into ainalloc,
+  ! next to their allocations
+  do l=1,lrorsa ! FPE grid (can be smaller than full grid)
+    tbnd(l)=0.0 ! in namelist: dimensioned as (lrorsa)
+    irzplt(l)=0 ! in namelist: dimensioned as (lrorsa)
+  end do
+
+
+!.......................................................................
+!l    2. 2-D arrays
+!.......................................................................
+
+!     (ntotala,lrza) ; (ntotala,lrors)
+  do k=1,ntotala
+    reden(k,0)=0.0
+    temp(k,0)=0.0
+    do l=1,lrza
+      energy(k,l)=0.0
+      reden(k,l)=0.0
+      temp(k,l)=0.0
+      vth(k,l)=0.0
+    end do
+    denpar(k,0)=0.0
+    temppar(k,0)=0.0
+    do l=0,lsa1 ! Over full s-grid (lsmax points)
+      enrgypa(k,l)=0.0
+      vthpar(k,l)=0.0
+      if (cqlpmod == "enabled") then
+        denpar(k,l)=0.0
+        temppar(k,l)=0.0
+      endif
+    end do
+  end do
+
+!     (ngena,.)
+  do k=1,ngena
+
+!     (ngena,lrza)
+    do l=1,lrza
+      curr(k,l)=0.0
+      hnis(k,l)=0.0
+      ratio(k,l)=0.0
+      tauegy(k,l)=0.0
+      eparc(k,l)=0.0
+      eperc(k,l)=0.0
+      wpar(k,l)=0.0
+      wperp(k,l)=0.0
+      xlndn00(k,l)=0.0
+      xlndn(k,l)=0.0
+      xlndnr(k,l)=0.0
+      energyr(k,l)=0.0
+      currr(k,l)=0.0
+      xlndnv(k,l)=0.0
+      energyv(k,l)=0.0
+      currv_(k,l)=0.0
+      currz(k,l)=0.0
+      gkpwrz(k,l)=0.0
+      rfpwrz(k,l)=0.0
+      pegyz(k,l)=0.0
+      pplossz(k,l)=0.0
+    end do
+    xlncur(k,:)=0.d0 !YuP[2022-02-11] Now as lrors
+
+!     (ngen,lrors)
+  end do ! k
+
+!     (lrza,nmodsa)
+  do l=1,nmodsa
+    do k=1,lrza
+      powrf(k,l)=0.0
+      powrfc(k,l)=0.0
+      powrfl(k,l)=0.0
+    end do
+  end do
+
+!     (nplota)
+  do i=1,nplota
+    tplot(i)=-one
+    tplt3d(i)=-one
+  enddo
+!     (nsavea)
+  do i=1,nsavea
+    tsave(i)=-one
+  enddo
+
+
+  return
+end

@@ -1,0 +1,47 @@
+!
+!
+subroutine coefload(k)
+  implicit integer (i-n), real*8 (a-h,o-z)
+
+!..................................................................
+!     This routine adds in the krook operator contribution to the
+!     coefficients employed in time advancement..
+!..................................................................
+
+  include 'param.h'
+  include 'comm.h'
+
+
+!..................................................................
+!     toroidal loss term
+!..................................................................
+
+  call losstor(k)
+
+!..................................................................
+!     orbit loss term - see subroutine losscone.
+!..................................................................
+
+  do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+    do j=1,jx
+      if(gone(i,j,k,lgone(indxlr_)) < zero) then ! lost
+        !SF[2026-12-27] Speed is u/gamma (was: u)
+        gon(i,j)=vnorm*x(j)/gamma(j) &
+           *gone(i,j,k,lgone(indxlr_))/tau(i,lr_)
+      elseif(gone(i,j,k,lgone(indxlr_)) == zero)then ! confined
+        gon(i,j)=zero
+      else
+        gon(i,j)=(1.-exp(dtreff*gone(i,j,k,lgone(indxlr_))))/dtreff
+      endif
+
+!..................................................................
+!     Add in the contributions from subroutine losstor (taulos)
+!     cah when multiplied by vptb(i,lr_) and by F becomes the Krook opera
+!..................................................................
+
+      cah(i,j)=gon(i,j)-1./taulos(i,j)
+    end do
+  end do
+
+  return
+end

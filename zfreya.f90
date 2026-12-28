@@ -1,0 +1,3587 @@
+
+subroutine chek(x,xmin,xmax,imin,imax,ick)
+  implicit integer (i-n), real*8 (a-h,o-z)
+  ick = 0
+  if(imin == 0) go to 10
+  if(x >= xmin) go to 10
+  ick = 1
+  return
+10 continue
+  if(imax == 0) return
+  if(x > xmax) ick = 1
+  return
+end subroutine chek
+
+!Kinsey substituted crsecs version below (from onetwo)
+!
+subroutine crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam,zne, &
+                  zni,zte,zzi,dtemax,dnemax,dzemax, &
+                  sgvxne,sgxn,sgxnmi,ibstart) !for iexcit.le.0 only
+!YuP: subr.crsecs might have bugs in sgxn() array usage.
+!
+!     This subroutine calculates charge exchange, proton ionization, and
+!     electron ionization cross sections from the fitted results of
+!     freeman and jones, clm-r137, culham (1974).
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!      include 'params.inc'   BH: The file is in Kinsey's cql3d update.
+!                                 Not needed except in standalone freya.
+  include 'param.h'
+!MPIINSERT_INCLUDE
+!
+  integer mb, nion, ibion
+  real*8 atw(kion), ebkev(kb), vbeam(ke,kb), zne(kz), zni(kz,kion), &
+      zte(kz), zzi(kz,kion), sgvxne(kz)
+  real*8 sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb)  ! stand alone code
+!
+  real*8  cfione(7), cfionp(7)
+!
+  data cfione / -3.173850D+01, 1.143818D+01, -3.833998D0, &
+      7.046692D-01, -7.431486D-02, 4.153749D-03, -9.486967D-05/
+  data cfionp / -4.203309D+01, 3.557321D0, -1.045134D0, &
+      3.139238D-01, -7.454475D-02, 8.459113D-03, -3.495444D-04/
+!
+!---:----1----:----2----:----3----:----4----:----5----:----6----:----7-c
+!
+!... initializations
+!
+!MPIINSERT_IF_RANK_EQ_0
+  WRITE(*,*)'crsecs might have a bug... Use iexcit=5' !YuP[2022-12]
+  !It could be ok if only one beam is used. See "BUG?" below.
+!MPIINSERT_ENDIF_RANK
+
+  if (ibstart == 1) then
+    do ib=1,kb
+      do j=1,ke
+        sgxnmi(j,ib)=0.D0
+        !      sgxn(k,i,j,ib)=0.D0 !YuP[2022-12-15] BUG?
+        !      !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+      enddo
+    enddo
+    sgxn=0.d0 !!YuP[2022-12-15] Replaced the above
+  endif  !On ibstart.eq.1
+  do i=1,kz
+    sgvxne(i)=0.D0
+  enddo
+!
+  if (iexcit == -1) go to 200
+!
+  do i = 1, mfm1
+    alogt = 0.
+    teev = 1.D3 * zte(i)
+    if (teev > 1.D0) alogt = dlog(teev)
+    if (teev > 1.D5) alogt = 11.51D0
+    expo = cfione(7)
+    do ii = 1, 6
+      if7 = 7 - ii
+      expo = expo * alogt + cfione(if7)
+    end do
+    sgvxne(i) = dexp(expo) * zne(i)
+  end do
+!
+  do ib=ibstart,mb
+    do j=1,ke !was 3
+      index=ke*(ib-1)+j !YuP[2023-01-24] combined energy&beam_index
+      veli= 1.0 / vbeam(j,ib)
+      do i=1,mfm1
+        !sgxn(4,i,j,ib) = sgvxne(i) * veli  !YuP[2022-12-15] BUG?
+        !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+        !YuP: Need to change j->ke*(ib-1)+j, ib->1
+        sgxn(4,i,index,1) = sgvxne(i) * veli !YuP[2023-01-24]
+      end do
+    end do
+  end do
+!
+  do ib=ibstart,mb
+    do ion=1,nion
+      do j=1,ke !was 3
+        index=ke*(ib-1)+j !YuP[2023-01-24] combined energy&beam_index
+        if (atw(ion) <= 3.01) then
+          e= 1.D3 * ebkev(ib) / (j*atw(ibion))
+          aloge= dlog10(e)
+          sigcx= .6937D-14 * (1.D0-.155D0*aloge) ** 2 / &
+              (1.D0+.1112D-14*e**3.3D0)
+          aloge= aloge * 2.302585093D0 - 6.907755279D0
+          if (aloge > -2.30258) then
+            expo= cfionp(7)
+            do ii=1, 6
+              if7= 7 - ii
+              expo= expo * aloge + cfionp(if7)
+            end do
+            sigi= dexp(expo)
+          else
+            sigi = 0.D0  !YuP[2018-01-23] corrected sig to sigi
+          endif
+!
+          do i=1,mfm1
+            sgxncx= sigcx * zni(i,ion)
+            sgxni= sigi * zni(i,ion)
+            !sgxn(4,i,j,ib) = sgxn(4,i,j,ib) + sgxncx + sgxni !YuP[2022-12-15] BUG?
+            !      !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+            !YuP: Need to change j->ke*(ib-1)+j, ib->1
+            sgxn(4,i,index,1)=sgxn(4,i,index,1)+sgxncx+sgxni !YuP[2023-01-24]
+          end do
+!
+        else
+!------------------------------------------------------------
+!  r.e. olson et al., phys. rev. lett. 41, 163 (1978)
+!------------------------------------------------------------
+          ebi= ebkev(ib) / (j*atw(ibion))
+          do i=1,mfm1
+            rpath = 1.0D-17 * zni(i,ion) * 46.D0 * zzi(i,ion) * &
+               (32.D0*zzi(i,ion)/ebi) * &
+               (1.D0-dexp(-ebi/(32.D0*zzi(i,ion))))
+            !sgxn(4,i,j,ib) = sgxn(4,i,j,ib) + rpath !YuP[2022-12-15] BUG?
+            !      !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+            !YuP: Need to change j->ke*(ib-1)+j, ib->1
+            sgxn(4,i,index,1)= sgxn(4,i,index,1) +rpath !YuP[2023-01-24]
+          end do
+        endif
+!------------------------------------------------------------
+      end do
+    end do
+  end do
+!
+  do ib=ibstart,mb
+    if (ib <= 1.or.ebkev(ib) /= ebkev(1)) then
+      do j=1,ke !was 3
+        index=ke*(ib-1)+j !YuP[2023-01-24] combined energy&beam_index
+        !sgxnm = sgxn(4,1,j,ib) !YuP[2022-12-15] BUG?
+        !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+        sgxnm = sgxn(4,1,index,1) !YuP[2023-01-24]
+        do i=2,mfm1
+          !if (sgxnm.lt.sgxn(4,i,j,ib)) sgxnm = sgxn(4,i,j,ib) !YuP[2022-12-15] BUG?
+          !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+          !YuP: Need to change j->ke*(ib-1)+j, ib->1
+          if (sgxnm < sgxn(4,i,index,1)) sgxnm=sgxn(4,i,index,1) !YuP[2023-01-24]
+        end do
+        sgxnmi(j,ib) = 1.D0 / sgxnm
+      end do
+    else
+      do j=1,ke !was 3
+        sgxnmi(j,ib) = sgxnmi(j,1)
+      end do
+    endif
+  end do
+!
+  return
+!
+!..................................................................
+!     Stearns formula
+!..................................................................
+!
+200 continue
+  do ib=ibstart,mb
+    do j=1,ke !was 3
+      index=ke*(ib-1)+j !YuP[2023-01-24] combined energy&beam_index
+      sigeff1=7.D-19*(dzemax+.2)**.65
+      sigeff2=(3.*dnemax/(2.*dtemax+1.))**.118
+      tem=dfloat(j)*atw(ibion)
+      tem1=-(.7+.02*dzemax)
+      sigeff3=(ebkev(ib)/(1000.*tem))**tem1
+      sigeff=sigeff1*sigeff2*sigeff3
+      do i=1,mfm1
+        !sgxn(4,i,j,ib)=sigeff*zne(i) !YuP[2022-12-15] BUG?
+        !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+        !YuP: Need to change j->ke*(ib-1)+j, ib->1
+        sgxn(4,i,index,1)=sigeff*zne(i) !YuP[2023-01-24]
+      end do
+      !sgxnmi(j,ib)=1./sgxn(4,1,j,ib) !YuP[2022-12-15] BUG?
+      !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+      !YuP: Need to change j->ke*(ib-1)+j, ib->1
+      sgxnmi(j,ib)=1./sgxn(4,1,index,1) !YuP[2023-01-24]
+    end do
+  end do
+!
+  return
+end subroutine crsecs
+!
+!
+subroutine freyorb(atw, codeid, drutpi, drini, droti, &
+  ic, iskip, izi, mfm1, norb, pinsid, potsid, pzone, &
+  rinsid, rotsid, rzone, ri, zetai, v, zi, &
+  ipass, iaxis, ier, izp, wid, wt, zeta,angmtp)
+  implicit integer (i-n), real*8 (a-h,o-z)
+  save
+!
+!     This subroutine calculates the following orbit parameters for a
+!     fast ion:
+!     ipass : 1, particle is passing
+!     0, particle is trapped
+!     iaxis : 1, particle encircles the axis
+!     0, particle does not encircle the axis
+!     ier   : 1, routine had difficulty determining orbit
+!     0, routine obtained reasonable orbit
+!     izp   : outermost zone of orbit
+!     wid   : weight giving approximate fraction of time spent
+!     by fast ion in each zone
+!     zeta  : approximate pitch angle cosine in each zone along
+!     orbit
+!     The fast ion is assumed to be initially traveling in the
+!     co-current direction.
+!
+  dimension pinsid(*), potsid(*), rinsid(*), rotsid(*)
+  dimension wt(*), zeta(*), angmtp(*)
+  character*8 codeid,flagm,flagp
+  data eoverc / 1.6e-20 /
+  data xmassp / 1.673e-24 /
+!
+  zero=0.d0
+  one=1.d0
+  onem5=1.d-5
+  onep5=1.d5
+  onem3=1.d-3
+
+!     initialize parameters
+!
+  flagp = ' '
+  flagm = ' '
+  ier   = 0
+  itm   = 0
+  izm   = izi
+  psim  = 0.
+  rm    = 0.
+  wid   = 0.
+  do i=1,mfm1
+    wt(i) = 0.
+    angmtp(i) = 0.
+!     angmtp will be used for orbit smearing aof angular momentum
+!     this option will be implemented later
+    zeta(i) = 0.
+  end do
+  wt(izi) = 1.
+  zeta(izi) = zetai
+!
+!     calculate ion mass times c/e; initialize rmajor and psiax
+!
+  xmass  = atw*xmassp/eoverc
+  rmajor = rotsid(1)
+  psiax  = potsid(1)
+!
+!     calculate poloidal magnetic flux at the fast ion birth point
+!
+  psii = pzone
+  if(codeid /= 'onedee') go to 5
+  call inter(droti,0,mfm1,zero,potsid,rzone,psii)
+5 continue
+!
+!     determine whether fast ion is passing or trapped
+!
+  pang = xmass*v*zetai*ri - psii
+  ipass = 1
+  if(abs(zetai) == 1.) go to 40
+  if(zetai == zero) go to 30
+  rt = (1.-zetai**2)*ri
+  if(rt > rmajor) go to 10
+  call inter(drini,0,mfm1,rmajor,pinsid,rt,psit)
+  go to 20
+10 call inter(droti,0,mfm1,rmajor,potsid,rt,psit)
+20 pangt = -psit
+  if(pang > pangt) go to 40
+30 ipass = 0
+40 continue
+!
+!     determine whether ion encircles the magnetic axis
+!
+  iaxis = 1
+  zetax2 = 1. - (1.-zetai**2)*ri/rmajor
+  if(zetax2 <= 0.) go to 50
+  zetax = sqrt(zetax2)
+  if(ipass == 0) zetax = -zetax
+  pangx = xmass*v*zetax*rmajor - psiax
+  if(ipass /= 0 .and. pang < pangx) go to 60
+  if(ipass == 0 .and. pang > pangx) go to 60
+50 iaxis = 0
+60 continue
+!
+!     calculate poloidal magnetic flux and zone index at outer major
+!     radius of orbit
+!
+  c1 = (1.-zetai**2)*ri
+  c2 = 1./(xmass*v)
+  c3 = zetai*ri - c2*psii
+  if(codeid /= 'onedee') go to 110
+  ra = rmajor + rzone
+  go to 115
+110 call inter(drutpi,1,mfm1,psiax,rotsid,psii,ra)
+115 ra = ra + 2.
+
+  call scalit(ra, rp, zero, onep5, 1, 1, itp, 10,onem5,onem3,one,0, &
+    c1, c2, c3, droti, mfm1, psip, potsid, rmajor)
+  if(rp < ri-0.01 .or. rp < rmajor .or. itp < 0) flagp = '*'
+  if(flagp == '*') go to 340
+  if(codeid /= 'onedee') go to 150
+  xzp = (rp-rmajor)*droti + 1.
+  go to 160
+150 xzp = sqrt(psip-psiax)*drutpi + 1.
+160 izp = xzp
+  izp = max0(izp,izi)
+  izp = min0(izp,mfm1+1)
+  zetap = (pang+psip)/(xmass*v*rp)
+!
+!     determine whether ion is confined or lost; return if it is lost
+!
+  if(izp > mfm1) go to 350
+!
+!     calculate poloidal magnetic flux and zone index at inner major
+!     radius of orbit
+!
+  if(iaxis == 0) go to 220
+  if(codeid /= 'onedee') go to 210
+  ra = rmajor - rzone
+  go to 215
+210 call inter(drutpi,1,mfm1,psiax,rinsid,psii,ra)
+215 call scalit(ra, rm, zero, onep5, 1, 1, itm,10,onem5,-onem3,one,0, &
+    c1, c2, c3, drini, mfm1, psim, pinsid, rmajor)
+  go to 240
+220 ra = rmajor + 0.25*(rp-rmajor)
+  call scalit(ra, rm, zero, onep5, 1, 1, itm,10,onem5,onem3,one,0, &
+    c1, c2, c3, droti, mfm1, psim, potsid, rmajor)
+240 continue
+  if(ipass == 0 .and. rm > ri+0.01) flagm = '*'
+  if(iaxis /= 0 .and. rm > rmajor) flagm = '*'
+  if(itm < 0) flagm = '*'
+  if(rm > rp-0.01) flagm = '*'
+  if(flagm == '*') go to 340
+  if(codeid /= 'onedee') go to 250
+  xzm = abs(rmajor-rm)*droti + 1.
+  go to 260
+250 xzm = sqrt(psim-psiax)*drutpi + 1.
+260 izm = xzm
+  izm = min0(izm,izi)
+  zetam = (pang+psim)/(xmass*v*rm)
+!
+!     calculate orbit width
+!
+  wid = (rp-rmajor) - abs(rmajor-rm)
+  wid = max(wid,zero)
+!
+!     calculate weights by zone; assume ion spends equal time in each
+!     zone it fully traverses and proportionately less time in the
+!     innermost and outermost zones of the orbit
+!
+  if(izp == izm) go to 350
+  wtm = 1. - (xzm - izm)
+  wtp = xzp - izp
+  wtx = 1./(wtm+wtp+izp-izm-1.)
+  wt(izm) = wtm*wtx
+  wt(izp) = wtp*wtx
+  if(izp == izm+1) go to 320
+  do i=izm+1,izp-1
+    wt(i) = wtx
+  end do
+320 continue
+!
+!     calculate pitch angle cosines by zone; assume cosine varies
+!     linearly with zone index
+!
+  zdif = zetap - zetam
+  zeta(izm) = zetam + 0.5*wt(izm)*zdif
+  zeta(izp) = zetap - 0.5*wt(izp)*zdif
+  if(izp == izm+1) go to 350
+  do i=izm+1,izp-1
+    zeta(i) = zeta(i-1) + wt(i)*zdif
+  end do
+  go to 350
+!
+!     set error flag if error was detected
+!
+340 izp = izi
+  ier = 1
+!
+!     print out selected results
+!
+350 continue
+  if(norb == 0) return
+  nout = iabs(norb)
+  if(ic == 1) write(nout,1010)
+  if(mod(ic-1,iskip) /= 0) return
+  write(nout,1020) ic, ipass, iaxis, zetai, ri, zi, psii, rp, flagp, &
+    psip, rm, flagm, psim, itp, itm, izi, izm, izp
+  if(norb < 0) return
+  if(izp > mfm1) return
+  write(nout,1030) (wt(i), i=1,mfm1)
+  write(nout,1040) (zeta(i), i=1,mfm1)
+  return
+!
+1010 format(/' orbit parameters'// &
+    4x,'ic ip ix',7x,'zetai',10x,'ri',10x,'zi',8x,'psii', &
+    10x,'rp',8x,'psip',10x,'rm',8x,'psim', &
+    ' itp itm izi izm izp')
+1020 format(i6,2i3,f12.4,2f12.2,e12.3,2(f12.2,a1,e11.3),5i4)
+1030 format(' wt',f9.4,9f12.4/(10f12.4))
+1040 format(' zeta',f7.4,9f12.4/(10f12.4))
+end
+!
+!
+subroutine inter(dxi,iroot,nxm1,x0,ytab,x,y)
+  implicit integer (i-n), real*8 (a-h,o-z)
+!
+!     this subroutine performs a fast linear interpolation (or extrapo-
+!     lation) for y vs. x for either of two cases:
+!     1.  if iroot.eq.0, then x is uniformly spaced with
+!     spacing 1/dxi,
+!     2.  if iroot.ne.0, then sqrt(x) is uniformly spaced with
+!     spacing 1/dxi.
+!
+  dimension ytab(*)
+
+  xtab = abs(x-x0)
+  if(iroot /= 0) xtab = sqrt(xtab)
+  xx = xtab*dxi + 1.
+  i  = xx
+  i  = min0(i,nxm1)
+  wt = xx - i
+  y  = (1.-wt)*ytab(i) + wt*ytab(i+1)
+  return
+end
+!
+!
+subroutine itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,r,fcap)
+  implicit integer (i-n), real*8 (a-h,o-z)
+  dimension ptab(*)
+!
+  call inter(drtabi,0,mfm1,rmajor,ptab,r,psival)
+  fcap = r**2 - c1*r - c2**2*psival**2 - 2.*c2*c3*psival - c3**2
+  fcap = fcap/r
+  return
+end
+!
+!
+subroutine logint(x,y)
+  implicit integer (i-n), real*8 (a-h,o-z)
+  save
+!cc
+!cc   interpolates y(x) quadratically and logarithmically
+!cc
+  dimension xdat(15),ydat(15)
+!cc
+  data xdat/4.,6.,8.,10.,20.,30.,40.,60.,80.,100., &
+    200.,300.,400.,600.,800./
+  data ydat/8.95D-01,8.75D-01,8.70D-01,8.65D-01,8.20D-01, &
+    7.25D-01,6.25D-01,4.40D-01,2.90D-01,1.90D-01,2.40D-02, &
+    5.25D-03,1.20D-03,1.60D-04,5.40D-05/
+!cc
+  mdat=15
+  mdatm=mdat-1
+  do i0=2,mdatm
+    if(xdat(i0) >= x) go to 11
+  end do
+11 if(i0 > mdatm) i0=mdatm
+  im=i0-1
+  ip=i0+1
+  ylogp=log(ydat(ip))
+  ylog0=log(ydat(i0))
+  ylogm=log(ydat(im))
+  dm=x-xdat(im)
+  d0=x-xdat(i0)
+  dp=x-xdat(ip)
+  d0m=xdat(i0)-xdat(im)
+  dp0=xdat(ip)-xdat(i0)
+  dpm=xdat(ip)-xdat(im)
+  dm0=-d0m
+  d0p=-dp0
+  dmp=-dpm
+  facm=d0*dp/(dm0*dmp)
+  fac0=dm*dp/(d0m*d0p)
+  facp=dm*d0/(dpm*dp0)
+  ylog=facm*ylogm+fac0*ylog0+facp*ylogp
+  y=exp(ylog)
+!cc
+  return
+end
+!
+!
+subroutine pfit(p,x,y,xv,yv,nx,f,dfdx,dfdy)
+!YuP[2021-01-12] Commented lines related to output dfdx,dfdy.
+! All calls to this subroutine do not need such output.
+  implicit none ! integer (i-n), real*8 (a-h,o-z)
+!yup/was      dimension p(nx,*),x(*),y(*)
+  real*8 p(4,4),x(4),y(4) !YuP[2018-01-24] Only 4 points are used
+  integer nx
+  real*8 xv,yv
+  real*8 cx(4),cy(4),cxp(4),cyp(4)
+  real*8 c2xp(4),c2yp(4)
+  real*8 a1,a2,a3,a4, b1,b2,b3,b4
+  real*8 f, dfdx, dfdy, d2fdx2, d2fdy2
+  integer i,j
+!
+!-----------------------------------------------------------------------
+!
+!     bi-quadratic interpolator
+!
+!     input
+!     1.  p     - effectivly a 4x4 matrix of function values
+!     but for generality the first dimension of
+!     p is nx.
+!     2.  x     - associates a grid to the first dimension of p
+!     3.  y     - associates a grid to the second dimension of p
+!     4.  xv    - location at which bi-quadratic function is evaluated
+!     5.  yv    - location at which bi-quadratic function is evaluated
+!     6.  nx    - first dimension of p in calling program
+!
+!     output
+!     1.  f     - interpolated value of p at (xv,yv)
+!     2.  dfdx  - interpolated value of x-partial of p at (xv,yv)
+!     3.  dfdy  - interpolated value of y-partial of p at (xv,yv)
+!
+!-----------------------------------------------------------------------
+!
+!
+  cx(1:4)=0.d0
+  cy(1:4)=0.d0
+  cxp(1:4)=0.d0
+  cyp(1:4)=0.d0
+  c2xp(1:4)=0.d0
+  c2yp(1:4)=0.d0
+  f=0.d0
+  dfdx=0.d0
+  dfdy=0.d0
+  d2fdx2=0.d0
+  d2fdy2=0.d0
+
+  a1=(x(1)-x(2))*(x(1)-x(3))*(x(1)-x(4))
+  a2=(x(2)-x(1))*(x(2)-x(3))*(x(2)-x(4))
+  a3=(x(3)-x(1))*(x(3)-x(2))*(x(3)-x(4))
+  a4=(x(4)-x(1))*(x(4)-x(2))*(x(4)-x(3))
+  if(a1 == 0.d0)write(*,*)'pfit: a1=0'
+  if(a2 == 0.d0)write(*,*)'pfit: a2=0'
+  if(a3 == 0.d0)write(*,*)'pfit: a3=0'
+  if(a4 == 0.d0)write(*,*)'pfit: a4=0'
+  cx(1)=(xv-x(2))*(xv-x(3))*(xv-x(4))/a1
+  cx(2)=(xv-x(1))*(xv-x(3))*(xv-x(4))/a2
+  cx(3)=(xv-x(1))*(xv-x(2))*(xv-x(4))/a3
+  cx(4)=(xv-x(1))*(xv-x(2))*(xv-x(3))/a4
+
+!      !write(*,*)'c2xp=',c2xp
+
+  b1=(y(1)-y(2))*(y(1)-y(3))*(y(1)-y(4))
+  b2=(y(2)-y(1))*(y(2)-y(3))*(y(2)-y(4))
+  b3=(y(3)-y(1))*(y(3)-y(2))*(y(3)-y(4))
+  b4=(y(4)-y(1))*(y(4)-y(2))*(y(4)-y(3))
+  if(b1 == 0.d0)write(*,*)'pfit: b1=0'
+  if(b2 == 0.d0)write(*,*)'pfit: b2=0'
+  if(b3 == 0.d0)write(*,*)'pfit: b3=0'
+  if(b4 == 0.d0)write(*,*)'pfit: b4=0'
+  cy(1)=(yv-y(2))*(yv-y(3))*(yv-y(4))/b1
+  cy(2)=(yv-y(1))*(yv-y(3))*(yv-y(4))/b2
+  cy(3)=(yv-y(1))*(yv-y(2))*(yv-y(4))/b3
+  cy(4)=(yv-y(1))*(yv-y(2))*(yv-y(3))/b4
+
+!      !write(*,*)'cyp=',cyp
+!
+!      !write(*,*)'c2yp=',c2yp
+
+  do i=1,4
+    do j=1,4
+      f=f+cx(i)*cy(j)*p(i,j)
+    end do
+  end do
+
+  return
+end subroutine pfit
+!
+!
+real*8 function ranorm(iseed)
+  implicit integer (i-n), real*8 (a-h,o-z)
+  save
+!     generate one normal (0,1) pseudo random number using a method
+!     based on central limit theorem and power residue method
+!     output becomes truly normal as k (below) goes to infinity.
+!     general formula for the deviate is
+!     y=(sum of x(i),i=1,k) -k/2. )/ sqrt(k/12.)
+!     where x(i) are are uniformally distributed on 0,1.
+!     method is borrowed thru ibm. they use k=12.
+!
+!     drand(iflag) is [0.,1.] random number; iflag is real*4.
+!     iflag=0 gives next number in sequence.  See Absoft f77.
+!     For Cray f90: Use ranf
+!     Portable: (from GA portlib.f, 000114, bh) Use RANDOM_my(seed0)
+  parameter (k=12,rtkd12=1.0000000)
+
+  data       seed0 /0.0d0/  !I.E. Continue with intialized random_my
+
+!     rtkd12=sqrt(k/12.)
+!
+  a=0.
+  do i=1,k
+    y=RANDOM_my(seed0)
+    a=a+y
+  end do
+  ranorm=(a-0.5*k)/rtkd12
+  return
+end function ranorm
+!
+!
+subroutine rotate(naptr, iatype, aheigh, awidth, alen, bhofset, &
+  bvofset, cangv, cangh, ib, isourc, &
+  costp, sintp, costpp, sintpp, blenp, &
+  nsourc, sangv, sangh, rpivot, zpivot, &
+  mlost, x0, y0, z0, vx0, vy0, vz0)
+  implicit integer (i-n), real*8 (a-h,o-z)
+!cc
+!     this subroutine advances a particle from source to the pivot point,
+!     and transforms coordinates.
+!
+!     translation(s):  Particle to each aperature aligned along the souce
+!     axis.  Return with mlost=1 if particle hits aperature.
+!     rotations:       about y-axis so z-axis is aligned vertically;
+!     about new z-axis so x-axis parallel to beamline axis.
+!     translation:     coordinates to intersection of beamline axis with
+!     source exit plane.
+!     translation:     particles to each of beamline axis centered aperatures,
+!     checking for mlost=1 condition.
+!     translation:     particle and then coordinate axis to pivot point.
+!     rotation:        x-axis through pivot point and torus center.
+!     translation:     origin to torus center.
+!
+!     ONETWO DIVERGENCE
+  parameter(nap=10)
+  dimension iatype(nap,*), aheigh(nap,*), awidth(nap,*), &
+    alen(nap,*), bhofset(*), bvofset(*), blenp(*), cangv(*), &
+    cangh(*), sangv(*), sangh(*), rpivot(*), zpivot(*), &
+    costp(*), sintp(*), costpp(*),  sintpp(*)
+!cc
+  zero=0.d0
+
+!BH110314:  Define iap for nsourc=1 case
+  if(nsourc == 1)  then
+    iap=0
+    go to 19
+  endif
+
+!     Move particle to each of source-axis centered aperatures, and
+!     test for particle passage.
+  alen1=0.0
+  alen2=0.0
+!
+  do 10  i=1,naptr
+!     iatype.le.4 are source centered aperatures.
+    if(iatype(i,ib) > 4)  go to 11
+    alen1=alen(i,ib)-alen2
+    alen2=alen(i,ib)
+    tpvt=-alen1/vx0
+    x0=x0+vx0*tpvt
+    y0=y0+vy0*tpvt
+    z0=z0+vz0*tpvt
+!
+    mlost=0
+    go to (12,13,14,15),  iatype(i,ib)
+12  if((y0**2+z0**2) <= (0.5*awidth(i,ib))**2) go to 10
+    go to 16
+13  if(abs(y0) <= 0.5*awidth(i,ib).and. &
+      abs(z0) <= 0.5*aheigh(i,ib))  go to 10
+    go to 16
+14  if(abs(z0) <= 0.5*aheigh(i,ib))  go to 10
+    go to 16
+15  if(abs(y0) <= 0.5*awidth(i,ib))  go to 10
+16  mlost=1
+    return
+10  iap=i
+11 continue
+!
+!     Source center is taken to lie at vertical distance
+!     bvofset and horiz. distance bhofset from beam line axis.
+!     Source centerline intesects beam line axis at distance
+!     bleni from source.  Coords. are changed from source
+!     coordinates to those with x-axis along beamline axis
+!     directed in +R direction, z in the vertical direction, and
+!     origin in source exit plane.
+!
+!     Rotate about y-axis of source coordinate system so x-axis
+!     is vertical and in exit plane defined by beam axis
+!     and source centers.
+  temp=x0*costp(ib)-isourc*z0*sintp(ib)
+  z0=isourc*x0*sintp(ib)+z0*costp(ib)
+  x0=temp
+  temp=vx0*costp(ib)-isourc*vz0*sintp(ib)
+  vz0=isourc*vx0*sintp(ib)+vz0*costp(ib)
+  vx0=temp
+!
+!     Rotate about z-axis of source system so y-axis lies
+!     in source exit plane.
+  temp=x0*costpp(ib)-isourc*y0*sintpp(ib)
+  y0=isourc*x0*sintpp(ib)+y0*costpp(ib)
+  x0=temp
+  temp=vx0*costpp(ib)-isourc*vy0*sintpp(ib)
+  vy0=isourc*vx0*sintpp(ib)+vy0*costpp(ib)
+  vx0=temp
+!
+!     Translate coordinate axes to beamline axis.
+  x0=x0
+  y0=y0+isourc*bhofset(ib)
+  z0=z0+isourc*bvofset(ib)
+!
+!
+!     Translate particle to beamline centered aperatures and set
+!     mlost=1 if particle lost.
+19 continue
+  if(iap == naptr)  go to 29
+  alen1=0.0
+  alen2=abs(x0)
+  do i=iap+1,naptr
+    alen1=alen(i,ib)-alen2
+    if(alen1 < 0.)  stop 'zfreya: rotate'
+    alen2=alen(i,ib)
+    tpvt=-alen1/vx0
+    x0=x0+vx0*tpvt
+    y0=y0+vy0*tpvt
+    z0=z0+vz0*tpvt
+    mlost=0
+    go to (22,23,24,25,26),  iatype(i,ib)-4
+22  if((y0**2+z0**2) <= (0.5*awidth(i,ib))**2) cycle
+    go to 27
+23  if(abs(y0) <= 0.5*awidth(i,ib).and. &
+      abs(z0) <= 0.5*aheigh(i,ib))  cycle
+    go to 27
+24  if(abs(z0) <= 0.5*aheigh(i,ib))  cycle
+    go to 27
+25  if(abs(y0) <= 0.5*awidth(i,ib))  cycle
+    go to 27
+!     DIII-D  special case:
+26  if(abs(z0) > 24.75)  go to 27
+    if(abs(y0) <= 13.45)  cycle
+    if(abs(y0) > 21.7)  go to 27
+    if(abs(z0) > 24.75*((abs(y0)-13.45)/(-8.25)+1))  go to 27
+    cycle
+27  mlost=1
+    return
+  end do
+29 continue
+!
+!     translate particle and then coordinate axes to pivot point
+!
+  tpvt=-(blenp(ib)+x0)/vx0
+  x0=0.0
+  y0=y0+vy0*tpvt
+  z0=z0+vz0*tpvt
+!cc
+  if(sangv(ib) == zero) go to 30
+  zcos=cangv(ib)
+  zsin=sangv(ib)
+  temp=x0*zcos+z0*zsin
+  z0=-x0*zsin+z0*zcos
+  x0=temp
+  temp=vx0*zcos+vz0*zsin
+  vz0=-vx0*zsin+vz0*zcos
+  vx0=temp
+30 continue
+!cc
+  if(sangh(ib) == 0.) go to 40
+  zcos=cangh(ib)
+  zsin=sangh(ib)
+  temp=x0*zcos+y0*zsin
+  y0=-x0*zsin+y0*zcos
+  x0=temp
+  temp=vx0*zcos+vy0*zsin
+  vy0=-vx0*zsin+vy0*zcos
+  vx0=temp
+40 continue
+!cc
+  x0 = x0 + rpivot(ib)
+  z0 = z0 + zpivot(ib)
+!cc
+  return
+end
+!
+!
+subroutine scalit(xa,xb,xmin,xmax,imin,imax,ifail,maxit,toler &
+  ,pertf,trans,iprint &
+  ,c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor)
+  implicit integer (i-n), real*8 (a-h,o-z)
+  save
+!
+!
+!*****************************************************************
+!
+!**   subroutine for scalar iteration.
+!     scalit is a non-subscripted simplification of vectit, a more
+!     general code for iteration with vectors.
+!
+!**   method - an extension of the secant method.  the procedure
+!     resembles newton's method.  after each iteration a linear
+!     extrapolation to the root is made.  the slope used for
+!     extrapolation is computed by two methods.  the first
+!     method is to perturb x a small amount, giving a good
+!     approximation to the tangent.  this is accurate, but it
+!     does not lead to productive iterations.  the second
+!     method is to do one more ordinary iteration and calculate
+!     a secant.  this is more productive and sufficiently
+!     accurate provided one is already quite close to the
+!     solution.  a transition from method 1 to method 2 is made
+!     when the test quantity (dx/x) is less than a prescribed
+!     value = 'trans'.  the method is quadratically convergent
+!     and works even when the uncorrected iteration is
+!     divergent.  as with newton's method it is not guaranteed
+!     to work unless the first guess is 'sufficiently close' to
+!     the desired root.  a false guess correction is provided
+!     to force the root (if one exists) to lie within a given
+!     interval.
+!
+!**   summary of arguments
+!
+!     name      definition
+!
+!     xa      - first guess - destroyed during calculation.
+!     xb      - final guess (converged value if ifail > 0).
+!     xmin    - allowable lower limit to x if imin.ne.0
+!     xmax    - allowable upper limit to x if imax.ne.0
+!     imin    - if = 0, ignore xmin criterion.
+!     imax    - if = 0, ignore xmax criterion.
+!     ifail   - results indicator -
+!     > 0  - converged within ifail cycles,
+!     = 0  - abnormal exit,
+!     = -1 - failed to converge in maxit cycles.
+!     maxit   - upper limit to number of iteration cycles.
+!     note - 2 local iterations per cycle.
+!     maxit = 10 should be sufficient.
+!     toler   - convergence criterion for ratio of  abs(dx/x).
+!     pertf   - perturbation factor.  deltax = pertf*abs(x).
+!     see above.  typically  0.1
+!     trans   - transition value of (dx/x) for solution method.
+!     typically .01
+!     iprint  - if ne.0, debug print of all x iterations
+!     is provided in the printout.
+!**   subroutines required by scalit
+!
+!     fortran name        description
+!
+!     chek      -  checks to see if a given x is between xmax and xmin.
+!
+!     itorb     -  a user-supplied external subroutine that defines
+!     the basic uncorrected iteration. given x, calculates
+!
+!**   use of the program scalit
+!
+!     user supplies calling program.  calling program initializes xa.
+!     calling program then calls scalit.  entire iteration up to point
+!     of convergence is done in scalit.  scalit returns converged value
+!     of x in xb.
+!     basic uncorrected iteration must also be defined by user in an
+!     external subroutine named 'itorb(x,dx)'.  itorb has arguments
+!     x  - the input value of a guess x (must be saved)
+!     dx - the output value of a change in x
+!
+!     p. d. smith   5/10/74
+!
+!***********************************************************************
+!
+  dimension ptab(*)
+  data icall/0/
+  icall = icall + 1
+  iter = 0
+  test = 1.0e6
+  if(iprint /= 0) write(6,800) icall
+  if(iprint /= 0) write(6,801) iter,xa
+800 format(/' debug print for call',i4,' to scalit'/ &
+    ,' x value at end of each iteration printed below',/)
+801 format(' cycle',i3,3x,e15.8)
+!
+!*    ** now begin iteration/extrapolation cycles.
+!
+  ifail = 0
+200 continue
+!
+!*    ** start of an iteration cycle
+  iter = iter + 1
+!
+!*    ** check to see if maximum iteration criterion is exceeded
+  if(iter <= maxit) go to 210
+  ifail = -1
+  return
+210 continue
+!
+!*    ** o k to do another cycle.
+!
+  if(test < trans) go to 150
+!
+!*    ** use perturbation method to estimate slope.
+!*    ** whenever the iteration is still not close to the solution.
+!
+!*    ** first iteration.
+  call itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,xa,dxa)
+  xb = xa + dxa
+  xbmag = abs(xb)
+  deltax = pertf*xbmag
+!
+!*    ** perturb xa
+  xa = xa + deltax
+!
+!*    ** iterate using perturbed xa.
+  call itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,xa,dxb)
+!
+!*    ** change xa back to initial value.
+  xa = xa - deltax
+!
+!*    ** calculate slope.
+  slope = (dxb - dxa)/deltax
+!
+!*    ** negative inverse of slope is correction factor.
+  fc = -1./slope
+150 continue
+!
+!*    ** now begin extrapolation/iteration cycle, assuming that the
+!*    ** difference method will work.  if it doesn't work, the solution
+!*    ** will be cycled back to the perturbation method.
+!
+!
+!*    ** first extrapolate previous xa and dxa to get a value for xb.
+  dxb = fc*dxa
+  xb = xa + dxb
+  if(iprint /= 0) write(6,801) iter,xb
+!
+!*    ** check limits of xb
+  call chek(xb,xmin,xmax,imin,imax,ick)
+  if(ick == 0) go to 220
+!
+!*    ** overshot boundary. increase effectiveness of damping.
+  fc = .5*fc
+!
+!*    ** start iteration over again.
+  go to 200
+220 continue
+!
+!*    ** extrapolation was successful.  continue
+!
+!*    ** check convergence and return if test is passed.
+  xbmag = abs(xb)
+  dxmag = abs(dxb)
+  if(dxmag <= 0.)    go to 240
+  if(xbmag <= 0.) go to 250
+  test = dxmag/xbmag
+  if(test < trans) go to 230
+!
+!*    ** solution is not sufficiently close.  must use perturbation.
+!*    ** update extrapolation prior to next perturbation.
+  xa = xb
+225 continue
+  go to 200
+!
+230 continue
+  if(test > toler)  go to 250
+240 continue
+!
+!*    ** converged
+  ifail = iter
+  return
+250 continue
+!
+!*    ** no convergence - continue with calculations.
+!
+!*    ** perform an iteration with xb to get dxb.
+  call itorb(c1,c2,c3,drtabi,mfm1,psival,ptab,rmajor,xb,dxb)
+!
+!*    ** calculate new secant slope
+  slope = (dxb - dxa)/(xb - xa)
+!
+!*    ** update xa and dxa prior to next iteration/extrapolation.
+  xa = xb
+  dxa = dxb
+!
+!*    ** calculate another correction factor.
+  fc = -1./slope
+!
+!*    ** go back and do another iteration cycle
+  go to 200
+end
+!
+!
+subroutine setrz(ndim,rmin,rmax,zmin,zmax,dr,dz,nr,nz)
+  implicit integer (i-n), real*8 (a-h,o-z)
+!-----------------------------------------------------------------------
+!     this subroutine sets up (r,z) grid parameters for freya when the
+!     optional two-dimensional deposition calculation is used.  default
+!     parameters correspond to original eqdisk grid
+!-----------------------------------------------------------------------
+  dimension ndim(2)
+  nr=ndim(1)
+  nz=ndim(2)
+  dr=(rmax-rmin)/(nr-1)
+  dz=(zmax-zmin)/(nz-1)
+  return
+end
+!
+!
+!BH130915:  Kinsey replaces sorspt with sorspt1
+!
+subroutine sorspt1(nbshape,bheigh,bwidth,bhfoc,bvfoc, &
+                  bhdiv,bvdiv,ib,ie,isourc,nsourc,sfrac1,vbeam, &
+                  x0,y0,z0,vx0,vy0,vz0)
+
+!... generates a particle at the injector surface with
+!    coordinates and velocities x0,y0,z0,vx0,vy0,vz0
+!    These coordinates are attached to the source center, with the
+!    x-direction perp to the source along the source centerline.
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+  include 'param.h'
+!
+  integer nsourc
+  real*8  bheigh(kb), bwidth(kb), bhfoc(kb), bvfoc(kb), &
+          bhdiv(kb), bvdiv(kb), sfrac1(kb), vbeam(ke,kb)
+  character*8 nbshape(kb)
+!
+  data pio180 /0.017453293D0/
+  data rt2 /1.414213562D0/
+  data seed0 /0.d0/
+!
+  x0 = 0.D0
+  isourc=1 !YuP/note: This line changes isourc from 0 to 1 at 1st call
+  if (nsourc == 1) goto 10
+!
+!     two sources (DIII-D case)
+!     sfrac1 is fraction of source current coming from source 1 (upper
+!     or rightmost source, assuming positive offsets).
+
+  if (RANDOM_my(seed0) > sfrac1(ib)) isourc=-1 !Only if nsourc>1
+10 if (nbshape(ib) /= 'circ') go to 20
+!
+12 y0 = RANDOM_my(seed0) - 0.5D0
+  z0 = RANDOM_my(seed0) - 0.5D0
+  zsqu = y0 ** 2 + z0 ** 2
+  if (zsqu > 0.25) go to 12
+  y0 = y0 * bwidth(ib)
+  z0 = z0 * bwidth(ib)
+  go to 30
+!
+20 continue
+  y0 = bwidth(ib) * (RANDOM_my(seed0)-0.5D0)
+  z0 = bheigh(ib) * (RANDOM_my(seed0)-0.5D0)
+!
+!  Special coding for DIII-D Long Pulse Sources
+!
+30 if (nbshape(ib) /= 'rect-lps')  go to 32
+  if (   ABS (z0) > 12.0     )  go to 31
+!
+!  particle on central 2 modules
+!
+  vdx = -1.0
+  vdy =  0.0
+  vdz =  0.0
+  go to 33
+!
+!  particle on upper or lower modules
+!
+31 vdx = -1.D0
+  vdy = 0.D0
+  vdz = -z0 / bvfoc(ib)
+  go to 33
+!
+32 vdx = -1.0
+  vdy = -y0 / bhfoc(ib)
+  vdz = -z0 / bvfoc(ib)
+!
+33 vsqrt = 1.D0 / dsqrt(vdx**2+vdy**2+vdz**2)
+  vx0 = vbeam(ie,ib) * vdx * vsqrt
+  vy0 = vbeam(ie,ib) * vdy * vsqrt
+  vz0 = vbeam(ie,ib) * vdz * vsqrt
+!
+  thz = ranorm(1) * bvdiv(ib) / rt2
+  thy = ranorm(1) * bhdiv(ib) / rt2
+  vz0 = vz0 + thz * pio180 * vx0
+  vy0 = vy0 + thy * pio180 * vx0
+!
+  return
+end subroutine sorspt1
+!
+!
+subroutine timtor(rin, rmax, x0, y0, z0, vx0, vy0, vz0, &
+  zmin, zmax, tenter, texit)
+  implicit none !integer (i-n), real*8 (a-h,o-z)
+!
+!     This subroutine calculates the times for a particle to enter and
+!     exit a toroidal box surrounding the plasma starting from the
+!     point (x0,y0,z0) and moving with velocity (vx0,vy0,vz0).
+!
+  real*8 rin,rmax,zmin,zmax, x0, y0, z0, vx0, vy0, vz0 !IN
+  real*8 tenter, texit !OUT
+  real*8 edge(4),timsol(6) !local
+  real*8 zero,aa,bb,cc,arg,sqr,xx,yy,zz,rr,tt !local
+  integer isol,i,iin !local
+
+!
+  zero=0.d0
+
+!     specify edges of toroidal box surrounding plasma
+!
+
+  edge(1)=rin
+  edge(2)=rmax
+  edge(3)=zmin
+  edge(4)=zmax
+!
+!     find times for particle to intersect inside and outside of box
+!
+  isol=0
+  aa=vx0**2+vy0**2
+  if(aa == zero) go to 50
+  bb=2.*(vx0*x0+vy0*y0)
+  do i=1,2
+    cc=x0**2+y0**2-edge(i)**2
+    arg=bb**2-4.*aa*cc
+    if(arg) 40,30,10
+10  sqr=sqrt(arg)
+    tt=(-bb-sqr)/(2.*aa)
+    zz=z0+vz0*tt
+    if(zz < zmin) go to 20
+    if(zz > zmax) go to 20
+    isol=isol+1
+    timsol(isol)=tt
+20  tt=(-bb+sqr)/(2.*aa)
+    zz=z0+vz0*tt
+    if(zz < zmin) cycle
+    if(zz > zmax) cycle
+    isol=isol+1
+    timsol(isol)=tt
+    cycle
+30  tt=-bb/(2.*aa)
+    zz=z0+vz0*tt
+    if(zz < zmin) cycle
+    if(zz > zmax) cycle
+    isol=isol+1
+    timsol(isol)=tt
+40  continue
+  end do
+!
+!     find times for particle to intersect top and bottom of box
+!
+50 if(vz0 == zero) go to 70
+  do i=3,4
+    tt=(edge(i)-z0)/vz0
+    xx=x0+vx0*tt
+    yy=y0+vy0*tt
+    rr=sqrt(xx**2+yy**2)
+    if(rr < rin) cycle
+    if(rr > rmax) cycle
+    isol=isol+1
+    timsol(isol)=tt
+  end do
+70 continue
+!
+!     return if particle misses box
+!
+  tenter = -1.d10 !YuP[2022-12] was -1.e10
+  if(isol == 0) return
+
+  if(isol > 6)then
+    WRITE(*,*)'subr.timtor: isol>6  BUG?'
+    STOP
+  endif
+!
+!     calculate times to enter and exit box
+!
+  tenter=timsol(1)
+  iin=1
+  do i=2,isol
+    if(timsol(i) >= tenter) cycle
+    iin=i
+    tenter=timsol(i)
+  end do
+  texit=1.d10 !YuP[2022-12] was 1.e10
+  do i=1,isol
+    if(i == iin) cycle
+    if(timsol(i) < texit) texit=timsol(i)
+  end do
+
+  return
+end subroutine timtor
+
+real*8 function RANDOM_my(seed)
+!
+! --- basic uniform (0,1) pseudo-random number generator (portable) ----
+!     From GA portlib.f (Jan. 14, 2000, bh).
+!
+!     BH131015 comment:
+!     If called with seed.ne.0.d0, it will start a random number
+!     sequence with the given seed.  Subsequent calls with seed=0.0d0
+!     will get the ensuing RNs in a sequence.
+!
+  implicit none
+!
+  save         saved_seed
+  real*8 seed, saved_seed, &
+         big,                  big_minus_1
+  data   big /2147483648.0d0/, big_minus_1 /2147483647.0d0/
+!
+  if (seed /= 0.0d0)  saved_seed = seed
+  saved_seed = MOD (16807.0d0*saved_seed, big_minus_1)
+  RANDOM_my  = saved_seed / big
+  return
+!
+end
+
+!.......................................................................
+!BH130915:  Rest of this file down through spline_12 subroutine are
+!BH130915:  additions per Kinsey upgrade of freya stopping.
+!.......................................................................
+
+subroutine inject_old (atw,codeid,drutpi,droti,dri,dzi,elongi, &
+    ib,ie,mfm1,mim1,mjm1,newpar,psiax,psi,r,rmajor,rin,rmax,sgxn, &
+    sgxnmi,x0,y0,z0,vx0,vy0,vz0,vbeam,z,zax,zmin,zmax,izone,pzone, &
+    rzone,rpos,xpos,ypos,zpos) !for iexcit.le.0 only
+!YuP: subr.inject_old might have bugs in sgxn() array usage.
+
+!     This subroutine follows the particle from the pivot point
+!     into, through, or around the plasma. It is the older version
+!     of sub. inject to be used when crsecs (iexcit=0) is used.
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+  include 'param.h'
+  real*8 psi(ki,kj), sgxn(kcmp1,kz,kbe,ksge), sgxnmi(ke,kb), &
+       r(ki), z(kj), vbeam(ke,kb)
+  real*8 atw(kion), rin, rmax, zax, zmin, zmax
+  character*8 codeid
+  data  seed0  /0.0d0/
+!
+  if (newpar /= 0.or.isol /= 0) then
+    if (newpar /= 0) then
+!
+!... Calculate times for particle to enter and exit toroidal box
+!    surrounding plasma:
+!
+      call timtor(rin,rmax,x0,y0,z0,vx0,vy0,vz0,zmin,zmax,tenter, &
+          texit)
+      if (tenter <= -1.d10) go to 20
+       !YuP[2022-12] was -1.e10
+!
+!... advance particle to edge of box
+!
+      x0 = x0 + vx0 * tenter
+      y0 = y0 + vy0 * tenter
+      z0 = z0 + vz0 * tenter
+!
+    endif ! newpar.ne.0
+!
+!... set coordinates and time for entering box
+!
+    xpos = x0
+    ypos = y0
+    zpos = z0
+    tt = tenter
+!
+!... follow particle into plasma
+!
+10  continue
+    dfac = -LOG(RANDOM_my (seed0))
+    tstep = dfac * sgxnmi(ie,ib) / vbeam(ie,ib)
+    tt = tt + tstep
+    if (tt < texit) then
+      xpos = xpos + vx0 * tstep
+      ypos = ypos + vy0 * tstep
+      zpos = zpos + vz0 * tstep
+      rpos = dsqrt(xpos**2+ypos**2)
+!
+!... determine zone in which particle collides for 'onedee' geometry
+!
+      if (codeid == 'onedee') then
+        rzone2 = (rpos-rmajor) ** 2 + (elongi*(zpos-zax)) ** 2
+        rzone = SQRT (rzone2)
+        izone= INT(rzone * droti + 1.d0)  !YuP[2022-12] INT()
+      else
+!
+!... Determine zone in which particle collides for general geometry;
+!    use bilinear interpolation away from magnetic axis and
+!    biquadratic interpolation near the axis
+!
+        i = (rpos-r(1)) * dri + 1.
+        j = (zpos-z(1)) * dzi + 1.
+        if (i > mim1) i = mim1
+        if (j > mjm1) j = mjm1
+        psix = dmin1(psi(i,j),psi(i+1,j),psi(i,j+1),psi(i+1,j+1))
+        ptest = (psix-psiax) * (drutpi/mfm1)
+        if (ptest >= 0.02) then
+          area1 = (rpos-r(i)) * (zpos-z(j))
+          area2 = (r(i+1)-rpos) * (zpos-z(j))
+          area3 = (r(i+1)-rpos) * (z(j+1)-zpos)
+          area4 = (rpos-r(i)) * (z(j+1)-zpos)
+          pzone = (area3*psi(i,j)+area4*psi(i+1,j)+area1* &
+              psi(i+1,j+1)+area2*psi(i,j+1)) * dri * dzi
+        else
+          call pfit(psi(i-1,j-1),r(i-1),z(j-1),rpos,zpos,ki,pzone, &
+              dum,dum)
+        endif
+        pzone= MAX(pzone,psiax)
+        izone= izone_psi(pzone,psiax,drutpi,mfm1) !SF[2026-12-27]
+      endif ! codeid
+!
+!... If particle has psuedo-collision, continue following particle;
+!    If particle has real collision, return
+!
+      if (izone > mfm1) go to 10
+!YuP/was          if (RANDOM_my(seed0) .gt.
+!YuP/was     .       sgxn(4,izone,ie,ib)*sgxnmi(ie,ib))  go to 10
+      !YuP[2022-12-15] BUG in inject_old?
+      !See above: real*8 sgxn(kcmp1,kz,kbe,ksge)
+      index=ke*(ib-1)+ie !YuP[2023-01-24] combined energy&beam_index
+      !YuP[2023-01-24] Changed to:
+      if (RANDOM_my(seed0) > &
+         sgxn(4,izone,index,1)*sgxnmi(ie,ib))  go to 10
+      return
+!
+    endif ! tt.lt.texit
+!
+  endif  ! newpar.ne.0.or.isol.ne.0
+!
+!... set flag to indicate that particle hit wall
+!
+20 izone= mfm1 + 1
+!
+  return
+end subroutine inject_old
+
+
+subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
+                   elongi,ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1, &
+                   mjm1,nebin,newpar,nout,psiax,psi,r,rmajor,rin, &
+                   rmax,sgxn,sgxnloc,sgxnmi,x0,y0,z0,vx0,vy0,vz0, &
+                   vbeam,z,zangrot,zax,zmin,zmax,izone, &
+                   pzone,rzone,rpos,xpos,ypos,zpos,tenter, &
+                   smax,texit)
+!
+  implicit none ! integer (i-n), real*8 (a-h, o-z)
+!
+! ----------------------------------------------------------------------
+!  This subroutine follows the particle from the pivot point into,
+!  through, or around the plasma.  note:  bilinear interpolation is
+!  used to obtain psi as a function of track length along a
+!  collisionless neutral trajectory (rotating discharges only).
+!  bicubic spline interpolation was tested, but found to provide no
+!  appreciable increase in accuracy.
+! ----------------------------------------------------------------------
+!
+  integer ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1,mjm1,newpar !IN
+  integer nebin !IN  nebin==ne_tk in cqlinput
+  integer nout !IN
+  integer izone !OUT
+  integer izone_psi !external func
+  real*8 x0,y0,z0,vx0,vy0,vz0 !IN/OUT
+  real*8 dzi,dri,psiax,droti !IN
+  real*8 debin !IN debin==de_tk in cqlinput
+  real*8 ds1 !IN  ds1==ds_tk in cqlinput
+  real*8 pzone,rzone,rpos,xpos,ypos,zpos !IN/OUT
+  real*8 atw,zax,zmin,zmax,elongi,rmajor,rin,rmax !IN
+  real*8 drutpi !IN
+  real*8 smax !OUT
+  real*8 texit,tenter !to be found in subr.timtor
+  real*8 x1,y1,z1,delt,dt1,area1,area2,area3,area4,p1,r1,tt !local
+  real*8 vrel1,ptest,smin_time,rzone2,eova,vrel2,dum,dfac,tstep !local
+  real*8 psix,smin_step,xnorm,vdotu,usq !local
+  integer i,j,n1,ktk,ir,iz,izone1,ne1,index !local
+  real*8 cvec(200) !local
+  data      cvec &
+       /  1.0,  2.0,  3.0,  4.0,  5.0,  6.0,  7.0,  8.0,  9.0, 10.0, &
+         11.0, 12.0, 13.0, 14.0, 15.0, 16.0, 17.0, 18.0, 19.0, 20.0, &
+         21.0, 22.0, 23.0, 24.0, 25.0, 26.0, 27.0, 28.0, 29.0, 30.0, &
+         31.0, 32.0, 33.0, 34.0, 35.0, 36.0, 37.0, 38.0, 39.0, 40.0, &
+         41.0, 42.0, 43.0, 44.0, 45.0, 46.0, 47.0, 48.0, 49.0, 50.0, &
+         51.0, 52.0, 53.0, 54.0, 55.0, 56.0, 57.0, 58.0, 59.0, 60.0, &
+         61.0, 62.0, 63.0, 64.0, 65.0, 66.0, 67.0, 68.0, 69.0, 70.0, &
+         71.0, 72.0, 73.0, 74.0, 75.0, 76.0, 77.0, 78.0, 79.0, 80.0, &
+         81.0, 82.0, 83.0, 84.0, 85.0, 86.0, 87.0, 88.0, 89.0, 90.0, &
+         91.0, 92.0, 93.0, 94.0, 95.0, 96.0, 97.0, 98.0, 99.0,100.0, &
+        101.0,102.0,103.0,104.0,105.0,106.0,107.0,108.0,109.0,110.0, &
+        111.0,112.0,113.0,114.0,115.0,116.0,117.0,118.0,119.0,120.0, &
+        121.0,122.0,123.0,124.0,125.0,126.0,127.0,128.0,129.0,130.0, &
+        131.0,132.0,133.0,134.0,135.0,136.0,137.0,138.0,139.0,140.0, &
+        141.0,142.0,143.0,144.0,145.0,146.0,147.0,148.0,149.0,150.0, &
+        151.0,152.0,153.0,154.0,155.0,156.0,157.0,158.0,159.0,160.0, &
+        161.0,162.0,163.0,164.0,165.0,166.0,167.0,168.0,169.0,170.0, &
+        171.0,172.0,173.0,174.0,175.0,176.0,177.0,178.0,179.0,180.0, &
+        181.0,182.0,183.0,184.0,185.0,186.0,187.0,188.0,189.0,190.0, &
+        191.0,192.0,193.0,194.0,195.0,196.0,197.0,198.0,199.0,200.0/
+!
+  parameter (ktk = 100)
+  character*8  codeid
+  integer i1(ktk) !local
+  real*8 sgxn(4,kz,kbe,ksge)
+  real*8 sgxnmi(ke,kb), vbeam(ke,kb)
+  real*8 sgxnloc(4) !YuP[2022-12-15] Was (kbe)
+  real*8 r(*), z(*), psi(ki,*)
+  real*8 zangrot(kz) !INPUT
+  real*8 e1(ktk), sgxntab(ktk)
+
+  real*8 seed0 !local
+  data   seed0 /0.d0/
+
+  real*8 kevperg, xmassp
+  data xmassp / 1.67262310d-24 /    ! proton   mass   (g)
+  data kevperg /6.2415064d+08/
+!
+  real*8 wk_r(4),wk_z(4), wk_p(4,4)
+
+  real*8 amaxaf,random_my !external func
+
+!     the following assumes that data from previous
+!     particle is saved. this ok only if passed through
+!     argument list. HSJ
+!
+  do i=1,ktk
+    i1(i)=0
+    e1(i)=0.D0
+    sgxntab(i)=0.D0
+  enddo
+  sgxnloc=0.D0 !initialize for all (:)
+!
+  if (newpar == 0)  go to 100
+!
+! calculate times for particle to enter and exit toroidal box surrounding plasma
+!
+  call timtor(rin,rmax,x0,y0,z0,vx0,vy0,vz0,zmin,zmax,tenter,texit)
+  if(tenter <= -1.0d10)then !just a printout
+    write(*,'(a,1pe11.3,a,1p2e11.3)') 'after timtor: tenter=', &
+             tenter,' x0,vx0= ',x0,vx0
+  endif !printout
+  if (tenter <= -1.0d10)  go to 140 !izone=mfm1+1, exit
+!
+! advance particle to edge of box
+!
+  x0 = x0 + vx0*tenter
+  y0 = y0 + vy0*tenter
+  z0 = z0 + vz0*tenter
+!
+  if (nebin /= 0) then !toroidal rotation (ne_tk>0)
+!
+! ----------------------------------------------------------------------
+! follow collisionless neutral trajectory to obtain minimum mean free path.
+! this is required to account for toroidal rotation.
+!
+! ALSO:
+!    Only include those energy groups that fall in a valid flux zone,
+!    (izone1 .le. mfm1) for the search in subroutine GETSGXN. The array
+!    of energy values e1 is now ne1 elements long rather than n1.
+!                                            Daniel Finkenthal    9-6-95
+! ----------------------------------------------------------------------
+!
+    smax = vbeam(ie,ib) * (texit-tenter)
+    n1   = 2.0 + smax/ds1 !ds1==ds_tk in cqlinput
+    if (n1 > ktk) then
+      n1  = ktk
+      ds1 = smax / dble(n1-1) !YuP[2022-12-19] was FLOAT
+      write (nout, 200) ds1
+    endif
+    dt1 = smax / (dble(n1-1) * vbeam(ie,ib)) !YuP[2022-12-19] was FLOAT
+    ne1 = 0
+!
+    if (codeid == 'onedee') then
+      do i=1,n1
+        delt   = (cvec(i) - 1.0) * dt1
+        x1     = x0 + delt*vx0
+        y1     = y0 + delt*vy0
+        z1     = z0 + delt*vz0
+        r1     = SQRT (x1**2 + y1**2)
+        ir     = (r1-r(1))*dri + 1.0
+        iz     = (z1-z(1))*dzi + 1.0
+        ir     = MIN0 (ir,mim1)
+        iz     = MIN0 (iz,mjm1)
+        if (ir <= 0 .or. iz <= 0)go to 10  !HSJ 1/28/2000
+        p1     = SQRT ((r1-rmajor)**2+(elongi*(z1-zax))**2)
+        izone1 = p1*droti + 1.0
+        if (izone1 <= mfm1) then
+          ne1     = ne1 + 1
+          i1(ne1) = izone1
+          usq     = ( x1**2 + y1**2 ) * zangrot(i1(ne1))**2
+          vdotu   = (x1*vy0 - y1*vx0) * zangrot(i1(ne1))
+          vrel1   = vbeam(ie,ib)**2 + usq - 2.0*vdotu
+          e1(ne1) = 0.5 * xmassp * vrel1 * kevperg
+          e1(ne1) = ABS (e1(ne1))
+        endif
+      enddo
+    else !(codeid .ne. 'onedee')
+      do i=1,n1
+        delt  = (cvec(i) - 1.0) * dt1
+        x1    = x0 + delt*vx0
+        y1    = y0 + delt*vy0
+        z1    = z0 + delt*vz0
+        r1    = SQRT (x1**2+y1**2)
+        ir    = (r1-r(1))*dri + 1.0
+        iz    = (z1-z(1))*dzi + 1.0
+        ir    = MIN0 (ir,mim1)
+        iz    = MIN0 (iz,mjm1)
+        if (ir <= 0 .or. iz <= 0)go to 10  !HSJ 1/28/2000
+        area1 = (r1-r(ir))*(z1-z(iz))
+        area2 = (r(ir+1)-r1)*(z1-z(iz))
+        area3 = (r(ir+1)-r1)*(z(iz+1)-z1)
+        area4 = (r1-r(ir))*(z(iz+1)-z1)
+        p1    = (area3*psi(ir,iz)   + area4*psi(ir+1,iz) &
+              +  area2*psi(ir,iz+1) + area1*psi(ir+1,iz+1))*dri*dzi
+        p1     =  MAX (p1,psiax)
+        izone1 = izone_psi(p1,psiax,drutpi,mfm1) !SF[2026-12-27]
+        if (izone1 <= mfm1) then
+          ne1     = ne1 + 1
+          i1(ne1) = izone1
+          usq     = (x1**2+y1**2)*zangrot(i1(ne1))**2
+          vdotu   = (x1*vy0-y1*vx0)*zangrot(i1(ne1))
+          vrel1   = vbeam(ie,ib)**2 + usq - 2.0*vdotu
+          e1(ne1) = 0.5 * xmassp * vrel1 * kevperg
+          e1(ne1) = ABS (e1(ne1))
+        endif
+      enddo
+    endif !(codeid)
+!
+10  call getsgxn (e1, i1, ne1, ktk, ib, ie, sgxn, nebin, debin, kbe, & !Tor.rot.case
+                  ksge, kz, nout, sgxntab)
+    xnorm         = amaxaf (sgxntab, 1, ne1)
+    sgxnmi(ie,ib) = 1.0 / xnorm
+  end if ! nebin.ne.0
+
+
+! ----------------------------------------------------------------------
+! inject neutral into plasma
+! ----------------------------------------------------------------------
+!
+!... set coordinates and time for entering box
+!
+100 xpos      = x0
+  ypos      = y0
+  zpos      = z0
+  tt        = tenter
+  izone= mfm1 + 1     ! initially neutral is outside the plasma
+  smin_step = 0.1                           ! 0.1 cm min step or
+  smin_step = MIN (smin_step, smax/1000.0)  ! make scale-independent
+  smin_time = smin_step / SQRT (vx0**2 + vy0**2 + vz0**2)
+!
+!... follow particle into plasma
+!
+110 dfac  = -LOG(RANDOM_my(seed0))
+!
+!     if neutral is not yet in the plasma (izone ge mf) then take steps
+!     of minimum size 1 mm until we enter the plasma. we could find the
+!     exact plasma boundary but that would be overkill. with 1mm step
+!     size we certainly are within any physics scales we could resolve
+!     near the plasma edge. this avoids wasting a lot of steps outside
+!     the plasma and will be a significant savings if the cross sections
+!     are large. dfac is 1/exponentially distributed, so for large steps
+!     don't modify tstep. --------------------------- 27 Oct 95 ---- HSJ
+!
+
+  if (izone <= mfm1) then                     !  inside the plasma
+    tstep =      dfac * sgxnmi(ie,ib) / vbeam(ie,ib)
+  else
+    tstep = MAX (dfac * sgxnmi(ie,ib) / vbeam(ie,ib), &
+                 smin_time)                     ! outside the plasma
+  endif
+!
+  tt    = tt  + tstep
+  if (tt >= texit)  then
+    go to 140 !izone=mfm1+1, exit
+  endif
+  xpos = xpos + vx0*tstep
+  ypos = ypos + vy0*tstep
+  zpos = zpos + vz0*tstep
+  rpos = SQRT (xpos**2 + ypos**2)
+!
+!  determine zone in which particle collides for 'onedee' geometry
+!
+  if (codeid == 'onedee') then
+    rzone2 = (rpos-rmajor)**2 + (elongi*(zpos-zax))**2
+    rzone= SQRT (rzone2)
+    izone= INT(rzone*droti + 1.d0)  !YuP[2022-12] INT()
+  else
+!
+!  determine zone in which particle collides for general geometry;
+!     use bilinear interpolation away from magnetic axis,
+!     and biquadratic interpolation near the axis.
+!
+    i     = (rpos-r(1))*dri+1.0
+    j     = (zpos-z(1))*dzi+1.0
+    i     = MIN0 (i,mim1)
+    j     = MIN0 (j,mjm1)
+
+    psix  = MIN  (psi(i,j),psi(i+1,j),psi(i,j+1),psi(i+1,j+1))
+    ptest = (psix-psiax)*(drutpi/mfm1)**2
+
+    if (ptest >= 0.02) then
+      area1 = (rpos-r(i))*(zpos-z(j))
+      area2 = (r(i+1)-rpos)*(zpos-z(j))
+      area3 = (r(i+1)-rpos)*(z(j+1)-zpos)
+      area4 = (rpos-r(i))*(z(j+1)-zpos)
+      pzone = (area3*psi(i,j) + area4*psi(i+1,j) &
+            + area1*psi(i+1,j+1) + area2*psi(i,j+1))*dri*dzi
+    else
+     !YuP160330: Avoiding out of bounds occuring near R=0 for mirror geometry
+      if (i /= 1) then
+        !YuP[2018-01-24] Small mod. of input for pfit:
+        ! Note: subroutine pfit(p,x,y, xv,   yv,  nx,  f,   dfdx,dfdy)
+        ! It uses: p(4,4),x(4),y(4)
+        dum=0.d0
+        pzone=0.d0
+        wk_r(1:4)=r(i-1:i+2)
+        wk_z(1:4)=z(j-1:j+2)
+        wk_p(1:4,1:4)=psi(i-1:i+2,j-1:j+2)
+        call pfit(wk_p, wk_r, wk_z, rpos, zpos, ki, pzone, dum, dum)
+      else
+        dum=0.d0
+        pzone=0.d0
+        wk_r(1:4)=r(1:4)
+        wk_z(1:4)=z(j-1:j+2)
+        wk_p(1:4,1:4)=psi(1:4,j-1:j+2)
+        call pfit(wk_p, wk_r, wk_z, rpos, zpos, ki, pzone, dum, dum)
+      endif
+
+    endif
+    pzone=  MAX(pzone,psiax)
+    izone= izone_psi(pzone,psiax,drutpi,mfm1) !SF[2026-12-27]
+  endif
+!
+!... if particle has psuedo-collision, continue following particle.
+!    if particle has real collision, return.
+!
+
+  if (izone > mfm1)  go to 110 ! the particle is inside the box..
+!                                     ..but still outside the plasma
+  if (nebin /= 0) then !toroidal rotation case (ne_tk>0)
+    usq   = (rpos*zangrot(izone))**2
+    vdotu = (xpos*vy0-ypos*vx0)*zangrot(izone)
+    vrel2 = vbeam(ie,ib)**2 + usq - 2.0*vdotu
+    eova  = 0.5 * xmassp*vrel2*kevperg
+    eova  = ABS (eova)
+    call getsgxn (eova, izone, 1, ktk, ib, ie, sgxn, nebin, & !tor.rot.case
+                  debin, kbe, ksge, kz, nout, sgxnloc)
+  else ! nebin==ne_tk=0
+    index      = ke*(ib-1) + ie
+    sgxnloc(1)= sgxn(1,izone,index,1) !Here: inject1(nebin=0; no rotation)
+    sgxnloc(2)= sgxn(2,izone,index,1) !Here: inject1(nebin=0; no rotation)
+    sgxnloc(3)= sgxn(3,izone,index,1) !Here: inject1(nebin=0; no rotation)
+    !YuP[2023-01] In present logic, we only need sgxnloc(4)= sgxn(4,*)
+    !In fact, other sgxnloc(1:3)=sgxn(1:3,*) are computed with old nbsgold
+    !and are used for printout/comparison only]
+    sgxnloc(4)= sgxn(4,izone,index,1) !Here: inject1(nebin=0; no rotation)
+  end if
+  if (RANDOM_my(seed0) > sgxnloc(4) * sgxnmi(ie,ib))  go to 110
+  return
+!
+!... set flag to indicate that particle hit wall
+!
+140 izone= mfm1 + 1
+200 format (' WARNING from subroutine INJECT1:'                  / &
+          '         maximum number of grid elements exceeded' / &
+          '         increasing ds1 to ', e10.3, ' cm')
+  return
+!
+end subroutine inject1
+
+!
+!
+subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
+                   nion,atw_beam,atw,ebkev,ebfac,ibion,vbeam, &
+                   zne,zni,zte,zti,zzi,debin,dtemax,dnemax,dzemax, &
+                   hxfrac,sgxn,sgxnmi,ibstart)
+!
+! ----------------------------------------------------------------------
+!
+!  this subroutine calculates the neutral beam attenuation array, sgxn.
+!
+!     input:
+!          iexcit         - atomic excitation model
+!                           0=Freeman-Jones, 5=ADAS, 6=Boley parameterization
+!          namei          - name of ith impurity ion species
+!          nprim, nimp
+!          atw(k)         - atomic mass of ion species k
+!          ebkev(mb)      - maximum energy of mb-th neutral beamline
+!                           (keV)
+!          ebfac          - factor defining upper bound on energy bin
+!                           range,  > 1.0
+!                           (cqlinput: set fe_tk for ebfac)
+!          atw_beam         mass no. of beam
+!
+!          mb             - number of beamlines modeled
+!          mfm1           - number of flux zones minus one
+!          nebin          - number of energy bins (rotation case only)
+!                           (cqlinput: set ne_tk for nebin)
+!          vbeam(ie,mb)   - speed of ie-th energy group of the mb-th
+!                           beamline (cm/sec)
+!          zne(mfm1)      - local electron density (cm**-3)
+!          zni(mfm1,nion) - local density of nion-th ion species
+!                           (cm**-3)
+!          zzi(mfm1,nion) - local average charge state of nion-th ion
+!                           species
+!          dtemax,dnemax,dzemax - used in crsecs Stearn formula
+!     ONETWO stuff:
+!     input from common /io/:
+!          ncrt,nout,nouthx,ncorin
+!     input from common /ions/:
+!          namei, atw
+!     input from common /nub3/:
+!          iexcit,ilorent,mstate,ncont,kdene,kdeni,kdenz,ksvi,ksvz,ksve,
+!          krad,ngh,ngl,znipm,atwpm,iz,zti,izstrp
+!     input from common /numbrs/:
+!          nprim,nimp,nion
+!     END ONETWO stuff
+!
+!     output:
+!          sgxn(i,j,k,l)
+!               i - mode index
+!                   = 1, fraction of reactions producing electrons;
+!                   = 2, fraction of reactions producing species 1 ion;
+!                   = 3, fraction of reactions producing species 2 ion;
+!                   = 4, total inverse mean free path;
+!               j - FREYA zone index
+!               k - beam&energy index
+!                   k = ke*(ib-1) + ie, where ib is the beam index and ie
+!                                      is the beam energy group index
+!                                      and ke=3 (three energy groups).
+!               l - index for relative energy.  bins are equispaced in
+!                   delta(energy) between 0 and max(ebkev(ib))*ebfac,
+!                   with bin width given by
+!                             delta(energy) = ebmax*ebfac/nebin.
+!                   ebfac .ge. 1.0 and nebin are user supplied namelist
+!                   variables.
+!          sgxnmi(ie,mb)
+!                 - minimum inverse mean free path for ie-th energy
+!                   group of mb-th beamline.  calculated for stationary
+!                   target case only.  otherwise, calculated for each
+!                   neutral trajectory in subroutine INJECT.
+!          hxfrac(ie,mb)
+!                 - fractional density of n = 3 excited state neutral.
+!                   calculated in stationary target case only.
+!          debin
+!                 - width of energy bins (keV/amu)
+! ----------------------------------------------------------------------
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!
+  include 'param.h'
+!
+  parameter (ksrc = 3)
+  character*8 namei(kimp), namep(kprim)   ! added for cql3d
+  integer mb, mfm1, nion, nprim
+  real*8  ebkev(kb), vbeam(ke,kb)
+  real*8  hxfrac(ke,kb),sgxnmi(ke,kb),sgxne(kbe) !YuP[2022-12]BUG? Was sgxne(kz)
+  real*8  sgvxne(kz), sgxn(kcmp1,kz,kbe,ksge)  ! stand alone code
+! here, atw(kion)=atw(5), atwpm(kprim)=atwpm(3), atwim(kimp)=atwim(2)
+! and iz(kimp)=iz(2) in ONETWO
+! nimpeqdsk, nprimedsk, and nioneqdsk are read in in prenub.f
+! kcm = 3, kcmp1 = kcm + 1 in param.i in Onetwo
+!
+  integer ibion, iz(kion)
+  real*8 ebfac, atw_beam
+  real*8 atw(kion), atwpm(kion), atwim(kion)
+  real*8 znipm(kion), zniim(kion)
+  real*8 zne(kz), zni(kz,kion), zte(kz), zti(kz), zzi(kz,kion)
+!
+! ----------------------------------------------------------------------
+! Original Freeman-Jones routine (iexcit.le.0)
+!   -1 for Stearn formula
+!    0 for Freeman-Jones
+! ----------------------------------------------------------------------
+  if (iexcit <= 0) then
+    write(*,*) 'Calling Freeman-Jones routine...'
+    call crsecs(iexcit,atw,ebkev,ibion,mb,mfm1,nion,vbeam, &
+                zne,zni,zte,zzi,dtemax,dnemax,dzemax, &
+                sgvxne,sgxn,sgxnmi,ibstart)
+!
+    return
+  endif
+! ----------------------------------------------------------------------
+! Use ADAS routines (iexcit = 5)
+! ----------------------------------------------------------------------
+  if (iexcit == 5) then
+    call adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
+                   ebkev,ebfac,ibion,nebin,vbeam,zne,zni,zte, &
+                   zti,zzi,debin,sgxn,sgxnmi,atw_beam,ibstart)
+    !Note the flow:
+    !freya[621]
+    !  |-> nbsgxn(case of nebin=0, no rotation) -->
+    !      |->adassgxn->nbsgold() where sgxn(1:4,*) are computed.
+    !      |->adassgxn->adasqh6: get sgxeff(1:3)==qrat(1:3), then
+    !                   [adasqh6 only changes sgxn(4,*)]
+!
+    return  !-> exit from iexcit=5 option; No further changes in sgxn()
+  endif
+!
+! ---------------------------------------------------- HSJ-2/5/98 ------
+! Boley's parametrization including MSI effects (iexcit=6)
+! ----------------------------------------------------------------------
+  if (iexcit == 6) then
+    return
+  endif
+!
+! ----------------------------------------------------------------------
+! HEXNB (iexcit.ne.0)
+! ----------------------------------------------------------------------
+!
+  if (iexcit /= 0) then
+    if (nouthx > 0) &
+      open (unit = nouthx, file = 'hexnbout', status = 'UNKNOWN')
+    istart = 1
+!
+!       separate primary and impurity ions
+!
+    do j=1,nion
+      if (j <= nprim) then
+        atwpm(j) = atw(j)
+      else
+        k = j - nprim
+        atwim(k) = atw(j)
+      endif
+    enddo
+!
+!       get atomic number of impurities
+!
+    do i=1,nimp
+      if(trim(namei(i)) == 'he' .or. &
+         trim(namei(i)) == 'HE' .or. &
+         trim(namei(i)) == 'He')  iz(i) =  2
+
+      if(trim(namei(i)) == 'b' .or. &
+         trim(namei(i)) == 'B' )  iz(i) =  5  ! YuP added [2015]
+
+      if(trim(namei(i)) == 'c' .or. &
+         trim(namei(i)) == 'C' )  iz(i) =  6
+
+      if(trim(namei(i)) == 'o' .or. &
+         trim(namei(i)) == 'O' )  iz(i) =  8
+
+      if(trim(namei(i)) == 'si' .or. &
+         trim(namei(i)) == 'SI' .or. &
+         trim(namei(i)) == 'Si')  iz(i) = 14
+
+      if(trim(namei(i)) == 'ar' .or. &
+         trim(namei(i)) == 'AR' .or. &
+         trim(namei(i)) == 'Ar')  iz(i) = 18
+
+      if(trim(namei(i)) == 'cr' .or. &
+         trim(namei(i)) == 'CR' .or. &
+         trim(namei(i)) == 'Cr')  iz(i) = 24
+
+      if(trim(namei(i)) == 'fe' .or. &
+         trim(namei(i)) == 'FE' .or. &
+         trim(namei(i)) == 'Fe')  iz(i) = 26
+
+      if(trim(namei(i)) == 'ni' .or. &
+         trim(namei(i)) == 'NI' .or. &
+         trim(namei(i)) == 'Ni')  iz(i) = 28
+
+      if(trim(namei(i)) == 'kr' .or. &
+         trim(namei(i)) == 'KR' .or. &
+         trim(namei(i)) == 'Kr')  iz(i) = 36
+
+      if(trim(namei(i)) == 'mo' .or. &
+         trim(namei(i)) == 'MO' .or. &
+         trim(namei(i)) == 'Mo')  iz(i) = 42
+
+      if(trim(namei(i)) == 'w' .or. &
+         trim(namei(i)) == 'W' )  iz(i) = 74
+    enddo
+!
+!... no Lorentz ionization limit
+!
+    bperp = 0.0
+  endif
+!
+! ----------------------------------------------------------------------
+! stationary plasma case
+! ----------------------------------------------------------------------
+!
+  if (nebin == 0) then
+
+    do ib=ibstart,mb
+      do ie=1,ke
+        sgxnmi(ie,ib) = 0.D0
+        ind  = ke*(ib-1) + ie
+        eova = 1.D3*ebkev(ib)/(dFLOAT(ie)*atw_beam) !YuP[2022-12-19] was FLOAT
+        vbin = vbeam(ie,ib)
+        do i=1,mfm1
+          teev = 1.D3*zte(i)
+          if (iexcit /= 0) then
+            tiev = 1.D3*zti(i)
+            do j=1,nion
+              if (j <= nprim) then
+                znipm(j) = zni(i,j)
+              else
+                k = j - nprim
+                zniim(k) = zni(i,j)
+              endif
+            enddo
+          endif
+          sgxne(ind) = fsgxne(vbin,teev,zne(i))
+          sgxn(1,i,ind,1) = 0.D0
+          do k=1,nion
+            sgxn(1,i,ind,1) = sgxn(1,i,ind,1) &
+                            + fsgxni(atw(k),eova,zni(i,k),zzi(i,k))
+            if ((k <= nprim) .and. (k <= 2.0)) &
+              sgxn(k+1,i,ind,1) = fsgxncx(atw(k),eova,zni(i,k))
+          enddo
+          sgxn(1,i,ind,1) = sgxn(1,i,ind,1) + sgxne(ind)
+          sgxn(4,i,ind,1) = sgxn(1,i,ind,1) + sgxn(2,i,ind,1) &
+                          + sgxn(3,i,ind,1)
+          sgxn(1,i,ind,1) = sgxn(1,i,ind,1)/sgxn(4,i,ind,1)
+          sgxn(2,i,ind,1) = sgxn(2,i,ind,1)/sgxn(4,i,ind,1)
+          sgxn(3,i,ind,1) = sgxn(3,i,ind,1)/sgxn(4,i,ind,1)
+          if (iexcit /= 0) then
+            if (ihxerr /= 0) write (ncrt, 1000) ihxerr
+            if (ihxerr == 1) then
+              write (ncrt, 1010)
+              write (nout, 1010)
+              call STOP ('subroutine NBSGXN: problem #1', 45)
+            end if
+            sgxn(4,i,ind,1) = 1.D0/rmfp
+            if (i == 1) hxfrac(ie,ib) = hexfrac
+          endif
+          sgxnmi(ie,ib) = MAX (sgxnmi(ie,ib),sgxn(4,i,ind,1))
+        enddo
+      enddo
+    enddo
+    do ib=ibstart,mb
+      do ie=1,ke
+        sgxnmi(ie,ib) = 1.D0 / sgxnmi(ie,ib)
+      enddo
+    enddo
+
+  else !nebin>0
+!
+! ----------------------------------------------------------------------
+! rotating plasma case
+! ----------------------------------------------------------------------
+!
+    ebmax = 0.D0
+    do ib=ibstart,mb
+      ebmax = MAX (ebmax,ebkev(ib))
+    enddo
+    ebmax = ebmax/atw_beam
+    debin = ebmax*ebfac/dFLOAT(nebin) !YuP[2022-12-19] was FLOAT
+!
+    do i=1,mfm1
+      teev = 1.D3 * zte(i)
+      if (iexcit /= 0) then
+        tiev = 1.D3 * zti(i)
+        do j=1,nion
+          if (j <= nprim) then
+            znipm(j) = zni(i,j)
+          else
+            zniim(j-nprim) = zni(i,j)
+          endif
+        enddo
+      endif !(iexcit .ne. 0)
+!
+!       electron impact ionization independent of rotation speed
+!
+      do ib=ibstart,mb
+        do ie=1,ke
+          ind = ke*(ib-1) + ie
+          sgxne(ind) = fsgxne(vbeam(ie,ib),teev,zne(i))
+        enddo
+      enddo
+      !Here ind= ke*(mb-1) + ke
+!
+      do j=1,nebin
+        ebin = dFLOAT(j) * debin !YuP[2022-12-19] was FLOAT
+        eova = 1.D3 * ebin
+        sgxn(1,i,1,j) = 0.D0
+        do kk=1,nion
+          sgxn(1,i,1,j) = sgxn(1,i,1,j) &
+                        + fsgxni(atw(kk),eova,zni(i,kk),zzi(i,kk))
+          if ((kk <= nprim) .and. (kk <= 2.0)) &
+            sgxn(kk+1,i,1,j) = fsgxncx(atw(kk),eova,zni(i,kk))
+        enddo
+        if (iexcit /= 0) then
+          if (ihxerr /= 0) write (ncrt, 1000) ihxerr
+          if (ihxerr == 1) then
+            write (ncrt, 1010)
+            write (nout, 1010)
+            call STOP ('subroutine NBSGXN: problem #2', 46)
+          endif
+        endif
+
+!BH171014: Use of ind below is strange.  It has only been set in
+!BH171014: above do 320 loop, with final value ind=ke*(mb-1)+ke.
+!BH171014: It's initial value is ke*(ibstart-1)+1.
+!BH171014: OK, I'll take this as final value in following loop.
+        do k=ind,ke*(ibstart-1)+1,-1  !ind=ke*(ib-1)+ie,beam energy index
+          sgxn(1,i,k,j) = sgxn(1,i,1,j) + sgxne(k)
+          sgxn(4,i,k,j) = sgxn(1,i,k,j) + sgxn(2,i,1,j) + sgxn(3,i,1,j)
+          sgxn(1,i,k,j) = sgxn(1,i,k,j)/sgxn(4,i,k,j)
+          sgxn(2,i,k,j) = sgxn(2,i,1,j)/sgxn(4,i,k,j)
+          sgxn(3,i,k,j) = sgxn(3,i,1,j)/sgxn(4,i,k,j)
+          if (iexcit /= 0)  sgxn(4,i,k,j) = 1.D0/rmfp
+        end do !i=1,mfm1 ; j=1,nebin ; k=ind,ke*(ibstart-1)+1,-1
+      end do
+    end do
+        !YuP: Same label for different loops - ok?
+
+  endif !nebin
+!
+1000 format (' subroutine NBSGXN reports a HEXNB return code of ', i5)
+1010 format (' ERROR: execution terminated - file "coronb" not found')
+!
+  return
+!
+end subroutine NBSGXN
+
+!=======================================================================
+real*8 function fsgxncx (atw, e, zni)
+!
+  implicit integer (i-n), real*8 (a-h, o-z)
+!
+! ----------------------------------------------------------------------
+! this subprogram calculates inverse mean free path due to charge exchange
+! from the fitted results of freeman and jones, clm-r137, culham (1974).
+!
+!     input:
+!             atw - atomic weight of target ion
+!             e   - relative energy of impinging neutral (ev/amu)
+!             zni - density of target ion (cm**-3)
+! ----------------------------------------------------------------------
+!
+  if (atw > 3.01) then
+    sigcx = 0.0
+  else
+    aloge = LOG10 (e)
+    sigcx = 0.6937D-14 * (1.0 - 0.155*aloge)**2 / &
+                         (1.0 + 0.1112D-14*e**3.3)
+  endif
+  fsgxncx = sigcx*zni
+!
+  return
+end function fsgxncx
+
+real*8 function fsgxne (vb, te, zne)
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!
+! ----------------------------------------------------------------------
+! this subprogram evaluates local inverse mean free path for electron impact
+! ionization from fitted results of freeman and jones, clm-r137,culham (1974).
+!
+!     input:
+!             vb  - speed of impinging neutral (cm/sec)
+!             te  - target electron temperature (ev)
+!             zne - target electron density (cm**-3)
+! ----------------------------------------------------------------------
+!
+  dimension cfione(7)
+  data      cfione /-3.173850D+01,  1.143818D+01, -3.833998    , &
+                     7.046692D-01, -7.431486D-02,  4.153749D-03, &
+                    -9.486967D-05/
+!
+  alogt = 0.0
+  if (te > 1.0    )  alogt = LOG (te)
+  if (te > 1.0D+05)  alogt = 11.51
+  expo = (((((cfione(7) *alogt + cfione(6))*alogt + cfione(5))*alogt &
+            + cfione(4))*alogt + cfione(3))*alogt + cfione(2))*alogt &
+            + cfione(1)
+  fsgxne = EXP (expo) * zne / vb
+  return
+!
+end
+!
+real*8 function fsgxni (atw, eova, zni, zzi)
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!
+! ----------------------------------------------------------------------
+!  this subprogram calculates inverse mean free path due to proton and
+!     impurity impact ionization.  proton impact ionization cross
+!     sections from fitted results of freeman and jones,clm-r137, culham
+!     (1974).  impurity impact ionization cross sections from r.e. olson
+!     et al., Phys. Rev. Lett. 41, 163 (1978).
+!
+!     input:
+!             atw  - atomic weight of target ion
+!             eova - relative energy of impinging neutral (ev/amu)
+!             zni  - density of target ion (cm**-3)
+!             zzi  - average charge state of target ion
+! ----------------------------------------------------------------------
+!
+  dimension cfionp(7)
+  data      cfionp /-4.203309D+01,  3.557321    , -1.045134, &
+                     3.139238D-01, -7.454475D-02,  8.459113D-03, &
+                    -3.495444D-04/
+!
+  if (atw <= 3.01) then
+    aloge = LOG10 (eova)
+    aloge = aloge * 2.302585093 - 6.907755279
+    if (aloge <= -2.30258) then
+      sigi = 0.0
+    else
+      expo = (((((cfionp(7) *aloge + cfionp(6))*aloge &
+                + cfionp(5))*aloge + cfionp(4))*aloge &
+                + cfionp(3))*aloge + cfionp(2))*aloge &
+                + cfionp(1)
+      sigi = EXP (expo)
+    endif
+    fsgxni = sigi*zni
+  else
+    ekev   = 1.0D-3*eova
+    fsgxni = 1.0D-17*zni*46.0*zzi*(32.0*zzi/ekev)* &
+                (1.0 - EXP (-ekev/(32.0*zzi)))
+  endif
+  return
+!
+end
+!
+!
+subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
+                    debin, kbe, ksge, kz, nout, sgxnloc)
+!Only for nebin.ne.0 (Tor. rot. case)
+!
+  implicit integer (i-n), real*8 (a-h, o-z)
+!
+! ----------------------------------------------------------------------
+! this subroutine locates n*sigma in the lookup table, sgxn
+! ----------------------------------------------------------------------
+!
+! --- input through argument list:
+!          debin          - energy bin width     (keV/amu)
+!          e(ns)          - energy to be located (keV/amu)
+!          ib             - beam line index
+!          ie             - beam energy group index
+!          iz(ns)         - flux zone index
+!          nbins          - total number of energy bins
+!          ns             - total number of points to be evaluated
+!          sgxn(i,iz,j,k) - array of neutral stopping data
+!                           i  - data type index
+!                                =1, fraction of interactions producing
+!                                    electrons;
+!                                =2, fraction of interactions producing
+!                                    neutral species 1; (via CX)
+!                                =3, fraction of interactions producing
+!                                    neutral species 2; (via CX)
+!                                =4, inverse mean free path (cm**-1)
+!                           iz - flux zone index
+!                           j  - beam/energy index, j = 3*(ib-1)+ie
+!                           k  - energy bin index
+!
+! --- output through argument list:
+!          sgxnloc(i=1:4) - local neutral stopping data (cm**-1)
+!                           i - data type index (see above)
+!                           note:  if ns>1, only the inverse mean free
+!                           path is evaluated (i = 4) and ns data points
+!                           are passed.  this facilitates faster
+!                           execution when evaluating the max imfp along
+!                           the collisionless neutral trajectory (used
+!                           in rotating discharges only).  otherwise
+!                           more detailed information is passed in the
+!                           first four elements only (ns = 1).
+! ----------------------------------------------------------------------
+!
+!   Created:    Glenn Sager?               Date:  ??-???-????
+!
+!   changes from original version:
+!      1) The code will now terminate if the maximum rotational energy
+!         bin is exceeded. Detailed Error message provide to both the
+!         OUTONE file (nout) and the standard output device (ncrt = 6).
+!      2) Fixed some math in array index calculations.
+!      3) Today is the 50th Aniversary of Hiroshima. NEVER AGAIN!
+!
+!                                  D.F. Finkenthal 6-AUG-95
+!
+! ----------------------------------------------------------------------
+!
+  real*8 e(ns) !YuP[2019-06-17]: was e(ktk)   BUG?
+  real*8 sgxn(4,kz,kbe,ksge)
+  real*8 sgxnloc(4) !YuP[2022-12-15] Was (kbe)
+  integer iz(ns) !YuP[2019-06-17]: was iz(ktk)   BUG?
+  integer imaxa(200)
+  integer,save :: imax
+!
+  ncrt = 6
+!
+  ind = 3 * (ib - 1) + ie
+  if (ns > 1) then
+    !note:  if ns>1, only the inverse mean free
+    ! path is evaluated (i = 4) and ns data points
+    ! are passed.  this facilitates faster
+    ! execution when evaluating the max imfp along
+    ! the collisionless neutral trajectory (used
+    ! in rotating discharges only).  otherwise
+    ! more detailed information is passed in the
+    ! first four elements only (ns = 1).
+    do i=1,ns
+      ibin       = e(i) / debin + 1.0
+      imaxa(i)   = ibin
+      ibin       = MIN0 (ibin, nbins)
+      !YuP[2022-12-15] Probably a BUG? Maybe sgxnloc(4)=...
+      !YuP[2023-07-11] In other parts of zfreya, the usage is
+      !sgxn(1:4,1:kz,1:kbe,1:ksge), where kbe=kb*ke,ksge=20
+      if(ibin > ksge) then
+        WRITE(*,*)'subr.getsgxn(a): ibin,ksge=',ibin,ksge
+        STOP 'subr.getsgxn ibin>ksge, Increase ksge' !YuP[2023-07-11]added
+      endif
+      sgxnloc(4) = sgxn(4, iz(i), ind, ibin) !YuP[2023-07-11]
+    end do
+    imax = maxaf (imaxa, 1, ns)
+  else    !ns=1
+    ibin       = e(1) / debin + 1.0
+    imax       = MAX0 (ibin, imax )
+    ibin       = MIN0 (ibin, nbins)
+    if(ibin > ksge) then
+      WRITE(*,*)'subr.getsgxn(b): ibin,ksge=',ibin,ksge
+      STOP 'subr.getsgxn ibin>ksge, Increase ksge' !YuP[2023-07-11]added
+    endif
+    !YuP[2023-07-11] In other parts of zfreya, the usage is
+    !sgxn(1:4,1:kz,1:kbe,1:ksge), where kbe=kb*ke,ksge=20
+    sgxnloc(1) = sgxn(1, iz(1), ind, ibin) !here: getsgxn, ns=1
+    sgxnloc(2) = sgxn(2, iz(1), ind, ibin) !here: getsgxn, ns=1
+    sgxnloc(3) = sgxn(3, iz(1), ind, ibin) !here: getsgxn, ns=1
+    sgxnloc(4) = sgxn(4, iz(1), ind, ibin) !here: getsgxn, ns=1
+  end if
+!
+  if (imax > nbins) then
+    emax = amaxaf (e, 1, ns)
+    write (nout, 110)  nbins * debin, emax
+    write (ncrt, 110)  nbins * debin, emax
+    call STOP ('subroutine GETSGXN: max bin energy exceeded', 51)
+  end if
+!
+110 format (/ &
+    ' ERROR in GETSGXN: maximum rotational energy bin exceeded'     / &
+    ' The highest calculated energy bin is now ', f10.2, ' keV/amu' / &
+    ' but GETSGXN tried to look up a value of  ', f10.2, ' keV/amu' / &
+    ' The FE_TK input parameter must be increased to overcome', &
+    ' this problem!'                                                / &
+    ' ONETWO will be terminated to avoid further problems.')
+!
+  return
+!
+end subroutine getsgxn
+!
+!
+subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
+                     ebkev,ebfac,ibion,nebin,vbeam,zne,zni,zte, &
+                     zti0,zzi,debin,sgxn,sgxnmi,atw_beam,ibstart)
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!MPIINSERT_INCLUDE
+!
+! ----------------------------------------------------------------------
+!
+!  ADASSGXN calculates the effective neutral beam stopping cross sections
+!  using the JET Atomic Data and Analysis Structure (ADAS). The cross
+!  sections are returned in array sgxn for each beam, beam energy
+!  component, and FREYA flux zone.
+!
+!  The plasma ions are assumed to be fully stripped. Only ion species
+!  H, He, B, Be, C, O, N, and Ne are available from ADAS. Any other ion
+!  will terminate the code. This can be improved later.
+!
+!  The routine was made to be as compatible as possible with the existing
+!  code. A call is made to the original cross section package in order to
+!  determine relative deposition fractions only. The HEXNB package is
+!  totally avoided.
+!
+!  Reference:   Finkenthal, Ph.D. Thesis, UC-Berkeley, 1994
+!
+!  Created  :   06-jul-1995    by  D. Finkenthal
+! ----------------------------------------------------------------------
+!
+!  Input:
+!
+!     nprim,nimp,nion
+!     atw
+!     ebkev(mb)      - full energy of mb-th neutral beamline
+!                      (keV)
+!     ebfac          - factor defining upper bound on energy bin
+!                      range,  .gt. 1.0 (cqlinput: set fe_tk for ebfac)
+!     ibion          - index of beam ion species
+!                      (e.g. atwb = atw(ibion))
+!                      if ibion = -1 beam is dt mixture
+!     atw_beam         (use atw_beam for mass in this case)
+!     mb             - number of beamlines modeled
+!     mfm1           - number of flux zones minus one
+!     nebin          - number of energy bins (rotation case only)
+!                      (cqlinput: set ne_tk for nebin)
+!     vbeam(ie,mb)   - speed of ie-th energy group of the mb-th
+!                      beamline (cm/sec)
+!     zne(mfm1)      - local electron density (cm**-3)
+!     zni(mfm1,nion) - local density of nion-th ion species
+!                      (cm**-3)
+!     zte(mfm1)      - local electron temperature (KeV)
+!     zti0(mfm1)     - local ion temperature (KeV)
+!     zzi(mfm1,nion) - local average charge state of nion-th ion
+!                           species
+!     ONETWO stuff:
+!     input from common /io/:
+!          ncrt,nout
+!     input from common /ions/:
+!          namei, atw
+!     input from common /numbrs/:
+!          nprim,nimp,nion
+!     END ONETWO stuff
+!
+!  Output:
+!
+!      sgxn(i,j,k,l)
+!        i - mode index
+!            = 1, fraction of reactions producing electrons;
+!            = 2, fraction of reactions producing species 1 ion;
+!            = 3, fraction of reactions producing species 2 ion;
+!            = 4, total inverse mean free path;
+!        j - FREYA zone index
+!        k - beam index
+!            k = 3*(ib-1) + ie, where ib is the beam index and ie
+!                is the beam energy group index
+!        l - index for relative energy.  bins are equispaced in
+!            delta(energy) between 0 and max(ebkev(ib))*ebfac,
+!            with bin width given by
+!                   delta(energy) = ebmax*ebfac/nebin.
+!            ebfac.ge.1.0 and nebin are user given namelist variables.
+!      sgxnmi(ie,mb)
+!         - minimum inverse mean free path for ie-th energy
+!           group of mb-th beamline.  calculated for stationary
+!           target case only.  otherwise, calculated for each
+!           neutral trajectory in subroutine INJECT.
+!      debin
+!         - width of energy bins (keV/amu)
+!           Used only for rotatation case.
+! ----------------------------------------------------------------------
+!
+  include 'param.h'
+!
+  character*8 namei(kimp), namep(kprim)   ! added for cql3d
+  integer mb, mfm1, nion, nprim
+  real*8 ebkev(kb),vbeam(ke,kb)
+  real*8 zne(kz),zni(kz,kion),zte(kz),zti0(kz),zzi(kz,kion)
+  real*8 sgxn(kcmp1,kz,kbe,ksge),sgxnmi(ke,kb)  ! stand alone code
+!
+  real*8 ebfac, debin, atw_beam, atw(kion)
+  real*8 sgxeff(3), cnz(kz,20), zeffx(kz), izatom(kion)
+  save init, izatom, atwb, izbm
+  data init /0/
+!
+  do i=1, kz
+    do k=1,20
+      cnz(i,k) = 0.D0
+    enddo
+  enddo
+!
+  if (ibstart == 1) then
+!          sgxn(4,i,j,k)=0.D0 !YuP: BUG?
+!               !See above declaration: real*8 sgxn(kcmp1,kz,kbe,ksge)
+    sgxn=0.d0 !YuP[2022-12-15] replaced the above.
+  endif
+!
+  do i=1,3
+    sgxeff(i)=0.D0
+  enddo
+
+!
+  if (init == 0) then
+!
+! ----------------------------------------------------------------------
+! determine atomic number of primary ions
+! ----------------------------------------------------------------------
+!
+    do i=1,nprim
+      izatom(i) = 1 ! for H,D,T
+      if (trim(namep(i)) == 'he'   .or. &
+          trim(namep(i)) == 'HE'   .or. &
+          trim(namep(i)) == 'He') izatom(i) = 2
+    enddo
+!
+! ----------------------------------------------------------------------
+! determine atomic number of impurity ions
+! ----------------------------------------------------------------------
+!
+    if (nimp == 0)  go to 3430
+    do i=1,nimp
+      k = nprim + i
+      izatom(k) = 0
+      if(trim(namei(i)) == 'he' .or. &
+         trim(namei(i)) == 'HE' .or. &
+         trim(namei(i)) == 'He')  izatom(k) =  2
+
+      if(trim(namei(i)) == 'b' .or. &
+         trim(namei(i)) == 'B' )  izatom(k) =  5  ! YuP added [2015]
+
+      if(trim(namei(i)) == 'c' .or. &
+         trim(namei(i)) == 'C' )  izatom(k) =  6
+
+      if(trim(namei(i)) == 'o' .or. &
+         trim(namei(i)) == 'O' )  izatom(k) =  8
+
+      if(trim(namei(i)) == 'si' .or. &
+         trim(namei(i)) == 'SI' .or. &
+         trim(namei(i)) == 'Si')  izatom(k) = 14
+
+      if(trim(namei(i)) == 'ar' .or. &
+         trim(namei(i)) == 'AR' .or. &
+         trim(namei(i)) == 'Ar')  izatom(k) = 18
+
+      if(trim(namei(i)) == 'cr' .or. &
+         trim(namei(i)) == 'CR' .or. &
+         trim(namei(i)) == 'Cr')  izatom(k) = 24
+
+      if(trim(namei(i)) == 'fe' .or. &
+         trim(namei(i)) == 'FE' .or. &
+         trim(namei(i)) == 'Fe')  izatom(k) = 26
+
+      if(trim(namei(i)) == 'ni' .or. &
+         trim(namei(i)) == 'NI' .or. &
+         trim(namei(i)) == 'Ni')  izatom(k) = 28
+
+      if(trim(namei(i)) == 'kr' .or. &
+         trim(namei(i)) == 'KR' .or. &
+         trim(namei(i)) == 'Kr')  izatom(k) = 36
+
+      if(trim(namei(i)) == 'mo' .or. &
+         trim(namei(i)) == 'MO' .or. &
+         trim(namei(i)) == 'Mo')  izatom(k) = 42
+
+      if(trim(namei(i)) == 'w' .or. &
+         trim(namei(i)) == 'W' )  izatom(k) = 74
+    enddo
+!
+! Get beam species
+!
+3430 if (ibion > 0) then
+      atwb = atw(ibion)
+      izbm = izatom(ibion)
+    else
+      atwb = atw_beam
+      izbm = 1
+    endif
+!
+! ----------------------------------------------------------------------
+!... Check to make sure that the impurities requested are compatable
+!    with ADAS (i.e., H, He, B, Be, C, O, N, or Ne). Terminate with
+!    error if an invalid impurity is listed.
+! ----------------------------------------------------------------------
+!
+    do k=1,nion
+      if (izatom(k) > 10) then
+        write (ncrt, 1010)
+        write (nout, 1010)
+        call STOP ('subroutine ADASSGXN: unallowed impurity', 181)
+      end if
+1010  format &
+         (' *** Execution Terminated:'                                 / &
+          '     The ADAS database only contains atomic cross-sections' / &
+          '     for fully-stripped H, He, B, Be, C, O, N, and Ne ions.'/ &
+          '     You must restrict your choice of impurity species to'  / &
+          '     these ions.')
+    end do
+!
+    init = 1
+  endif    ! init
+!
+! ----------------------------------------------------------------------
+!... Get original cross sections-Used to determine relative deposition
+!    fractions only [YuP: does it refer to sgxn(1:3)?].
+!    Total [YuP:sgxn(4)?] cross section is determined using ADAS [subr.adasqh6].
+! ----------------------------------------------------------------------
+!
+  ![Evaluate old cross sections based on Freeman&Jones,
+  ! just for comparison with the newer ADAS]:
+  call nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
+                ebfac,ibion,vbeam,zne,zni,zte,zzi, &
+                debin,sgxn,sgxnmi,atw_beam,ibstart)
+  do j=1,3
+    write(*,'(a,4f8.5)')' adassgxn/aft.nbsgold: sgxn(1:4,1,ie)=', &
+         sgxn(1:4,1,j,1) !Note: sgxn(4,*) is recomputed by adasqh6().
+  enddo
+!
+! ----------------------------------------------------------------------
+!... Set up the cnz arrays (concentrations of plasma ions) and Zeffx
+!    zni and zne are the (FREYA zone) densities of electron and ions:
+! ----------------------------------------------------------------------
+!
+  cnz= 0.D0 !YuP[2022-12-20] Initialize ALL values to 0.
+  !(was cnz(i,k)=0 inside the k=1,nion loop below,
+  !which means - not for all k=1:10)
+  do i=1, mfm1
+    do k=1, nion
+      if (izatom(k) == 1)  cnz(i, 1) = zni(i,k)/zne(i)
+      if (izatom(k) == 2)  cnz(i, 2) = zni(i,k)/zne(i)
+      if (izatom(k) == 4)  cnz(i, 4) = zni(i,k)/zne(i)
+      if (izatom(k) == 5)  cnz(i, 5) = zni(i,k)/zne(i)
+      if (izatom(k) == 6)  cnz(i, 6) = zni(i,k)/zne(i)
+      if (izatom(k) == 7)  cnz(i, 7) = zni(i,k)/zne(i)
+      if (izatom(k) == 8)  cnz(i, 8) = zni(i,k)/zne(i)
+      if (izatom(k) == 10)  cnz(i,10) = zni(i,k)/zne(i)
+    enddo
+!
+! The Zeff(i=1,...mfm1) array has been stored in zzi(i,nion+1)
+    zeffx(i) = zzi(i,nion+1)
+!
+  enddo
+!
+! ----------------------------------------------------------------------
+!     stationary plasma case
+! ----------------------------------------------------------------------
+!
+  if (nebin == 0) then
+    ierr = 0
+    do i=1,mfm1
+      do ib=ibstart,mb
+        tiev = 1.D3 * zti0(i)
+        ecol = 1.D3 * ebkev(ib) / (atwb)
+        call adasqh6 (tiev,ecol,izbm,0,zne(i),zeffx(i), &
+                      cnz(i,2),cnz(i,4),cnz(i,5),cnz(i,6), &
+                      cnz(i,7),cnz(i,8),cnz(i,10), &
+                      sgxeff(1:3),ierr) !sgxeff(1:3)==qrat(1:3)
+        if (ierr == 1) then
+          call STOP ('subroutine ADASSGXN: problem #1', 183)
+        end if
+        do ie = 1,ke
+          ind  = ke*(ib-1) + ie
+          sgxn(4,i,ind,1) = zne(i)*sgxeff(ie)
+          sgxnmi(ie,ib)= MAX(sgxnmi(ie,ib),sgxn(4,i,ind,1))
+        enddo !ie
+      enddo !ib
+    enddo ! i
+
+    !For printout of cross-sections (fractions of total)
+!  sgxn(i,j,k,l)
+!  i - mode index
+!    = 1, fraction of reactions producing electrons
+!         (impact e+neut -> 2e+i,  impact ion+neut -> ion+ion+e)
+!    = 2, fraction of reactions producing species 1 ion
+!         (CX   fast_neutral+ion -> FI+slow_neut)
+!    = 3, fraction of reactions producing species 2 ion;
+!         (CX   fast_neutral+ion -> FI+slow_neut)
+!    = 4, total inverse mean free path (normalized above to include ne)
+!  j - FREYA zone index (radial)
+!  k - beam&energy index = ke*(ib-1) + ie
+!  l - related to nebin.ne.0 (normally nebin=0, then l=1 only)
+
+!MPIINSERT_IF_RANK_EQ_0
+    !Just a printout of Impact and CX rates, for each ib and ie
+    do ib= ibstart,mb
+      do ie= 1,ke
+        ind= ke*(ib-1) + ie
+        WRITE(*,'(a,2i2,3f8.5)') &
+          ' adassgxn/aft.adasqh6: ib,ie,sgxn(1:3,ir=1,ind,1)=', &
+                                ib,ie,sgxn(1:3,1,ind,1)
+      enddo !ie
+    enddo !ib
+!MPIINSERT_ENDIF_RANK
+!
+  else !nebin>0
+!
+! ----------------------------------------------------------------------
+!     rotating plasma case
+! ----------------------------------------------------------------------
+!
+    ebmax = 0.D0
+    do ib=ibstart,mb
+      ebmax = MAX (ebmax,ebkev(ib))
+    end do
+    ebmax = ebmax/atwb
+    debin = ebmax*ebfac/dFLOAT(nebin) !YuP[2022-12-19] was FLOAT
+!
+    do i=1,mfm1
+      tiev  = 1.D3*zti0(i)
+      jreff = 0
+      do j=1,nebin
+        ebin = dFLOAT(j) * debin !YuP[2022-12-19] was FLOAT
+        ecol =     1.D3 *  ebin
+!
+!... Only call ADAS if beam energy (ecol) is greater than 5 keV/amu.
+!    Skip over the energy bins that are less than 5 keV/amu. These
+!    low energy bins will be calculated using the old cross sections
+!    scaled to the adas data at some reference energy.
+!
+        if (ecol >= 5000.0) then
+          call adasqh6 (tiev,ecol,izbm,1,zne(i),zeffx(i), &
+                        cnz(i,2),cnz(i,4),cnz(i,5),cnz(i,6), &
+                        cnz(i,7),cnz(i,8),cnz(i,10), &
+                        sgxeff,ierr)
+          if (ierr == 1) then
+            call STOP ('subroutine ADASSGXN: problem #2', 184)
+          endif
+!
+!... Calculate a scaling factor from the first available (ge. 5.0)
+!    ADAS bin energy This will be used to scale the old cross
+!    sections to fit in with ADAS for the low energy bins.
+!
+          if (jreff == 0) then
+            jreff     = j
+            sgxnscale = zne(i)*sgxeff(1)/sgxn(4,i,1,j)
+          endif
+          !YuP/commented do k=ke*ibstart,ke*mb
+          do k= ke*(ibstart-1)+1, ke*mb
+          !YuP[2018-01-24] Originally (one beam species), it was k=1,ke*mb
+          !Maybe now it should be ke*(ibstart-1)+1 ?
+          !Then when ibstart=1, k starts with 1, as before.
+          !Note: mb=(ibstart-1)+nbeams1(kbsp)
+            sgxn(4,i,k,j) = zne(i)*sgxeff(1)
+          enddo
+!
+        endif  ! if ecol
+!
+      enddo ! j-loop
+!
+!... Now scale the old cross sections to match the first available ADAS
+!    datapoint for the energy bins below 5.0 keV/amu
+!
+      if (jreff > 1) then
+        do  j=1,jreff-1
+          !YuP/commented do k=ke*ibstart,ke*mb
+          do k= ke*(ibstart-1)+1, ke*mb
+          !YuP[2018-01-24] Originally (one beam species), it was k=1,ke*mb
+          !Maybe now it should be ke*(ibstart-1)+1 ?
+          !Then when ibstart=1, k starts with 1, as before.
+          !Note: mb=(ibstart-1)+nbeams1(kbsp)
+            sgold=sgxn(4,i,k,j)
+            sgxn(4,i,k,j) = sgxn(4,i,k,j)*sgxnscale
+          enddo
+        enddo
+      endif
+!
+    enddo  ! i-loop
+  endif  ! if nebin
+!
+  return
+end subroutine adassgxn
+!
+!
+subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
+                    concbe,concb,concc,concn,conco,concne, &
+                    qrat,ierr)
+!
+!  Calculate and return the rate coefficient for beam stopping
+!  This routine is a modified version of L.D. Horton's (JET)
+!  QHIOCH6 routine used to access and evaluate the ADAS beam
+!  stopping cross sections from ion-specific effective data files.
+!
+!   changes from QHIOCH6:
+!      1) The need for the NAG library has been eliminated using
+!         the spline routines SPLINE and SEVAL.
+!      2) Only the full-energy component can be calculated by
+!         setting iflag=1. This allows lower energies to be
+!         read from the ion-specific files.
+!
+!                                  D.F. Finkenthal 6-JUL-95
+!
+!   changes from QHIOCH5:
+!      1) modified to force rereading of input files when beam
+!         species has changed from the last call (using ipass)
+!
+!                                  L.D. Horton    2 June 92
+!
+!   changes from QHIOCH4:
+!      1) modified to accept beam species as input and to then
+!         calculate the beam stopping for either hydrogen or
+!         helium beams
+!
+!                                  L.D. Horton   16 August 91
+!
+!   changes from QHIOCH3:
+!      1) incorporated Fritsch's new calculation for excitation by
+!         Be4+ and He2+
+!      2) improved calculation of Maxwellian averages in bundled-n
+!         code
+!      3) proper inclusion of beam energy dependence
+!          - stopping rate is now read from a matrix on beam energy
+!            and target density; only the temperature dependence is
+!            done separately
+!      4) included boron, nitrogen and neon as input concentrations
+!          - the code skips all zero concentrations
+!
+!                                  L.D. Horton   31 July 91
+!
+!   also:  back to Wilhelm's 3 energies-at-a-time so that all spline
+! fits can be done at once. Only if the beam energy has changed by
+! more than 1% will the density splines be redone.  Since only one
+! energy is used per bank, this means that the spline will be done
+! only twice per call of ATTS4.
+!
+!                                  L.D. Horton   14 August 91
+!
+! ti        : REAL   : ion temperature in eV
+! ecol      : REAL   : collision (=beam) energy in eV/amu
+! bmz       : INTEGER: beam nuclear charge
+! iflag     : INTEGER: flag for full energy calculation only
+! ne        : REAL   : electron density in m**-3
+! conche    : REAL   : relative Helium concentration   ( 0 < CHE < 1)
+! concbe    : REAL   : relative Beryllium concentration
+! concb     : REAL   : relative Boron concentration
+! concc     : REAL   : relative Carbon concentration
+! concn     : REAL   : relative Nitrogen concentration
+! conco     : REAL   : relative Oxygen concentration
+! concne    : REAL   : relative Neon concentration
+! qrat(3)   : REAL   : requested cross section m**2 for full, half,
+!                      and third energy beam components
+!
+!
+!      USE param
+!      USE io
+!      USE ext_prog_info, only : nchars_12,onetwo_xsct
+!
+  implicit none ! integer (i-n), real*8 (a-h, o-z)
+  include 'param.h'
+!MPIINSERT_INCLUDE
+
+!
+! ipass : file read switch.  Reread files if beam species has changed
+!
+  integer    ipass, nchars_12
+  character*256 code_xsct
+  character  dsn(8,2)*35
+  data       ipass/0/
+  data       dsn  / 'data/adas/h_h1.dat'  , &
+                    'data/adas/h_he2.dat' , &
+                    'data/adas/h_be4.dat' , &
+                    'data/adas/h_b5.dat'  , &
+                    'data/adas/h_c6.dat'  , &
+                    'data/adas/h_n7.dat'  , &
+                    'data/adas/h_o8.dat'  , &
+                    'data/adas/h_ne10.dat', &
+                    'data/adas/he_h1.dat' , &
+                    'data/adas/he_he2.dat', &
+                    'data/adas/he_be4.dat', &
+                    'data/adas/he_b5.dat' , &
+                    'data/adas/he_c6.dat' , &
+                    'data/adas/he_n7.dat' , &
+                    'data/adas/he_o8.dat' , &
+                    'data/adas/he_ne10.dat'/
+!
+! Physics Constants
+!
+  real*8 amu, eV
+  parameter (amu = 1.6605D-24)
+  parameter (eV  = 1.6022D-12)
+!
+! Local variables
+!
+  integer    bmz, iflag
+  integer,save :: nebeam
+  real*8     ti, ecol, ne, qrat(3)
+  real*8 zeff  !IN
+  real*8 zeff8 !local
+  integer ncrt,nout,ierror,nunadas !local
+  integer LENGTH ! integer function
+  real*8     conche, concbe, concb, concc, concn, conco, concne
+  integer    nsp, maxe, maxn, maxt, ierr
+  parameter (nsp = 8) ! 8 different ion species available
+!YuP/was      parameter (maxe=15, maxn=10, maxt=10) !Grids: energy,density,temperature
+  parameter(maxe=13, maxn=10, maxt=9) !Grids: energy,density,temperature
+  !From printout:
+  ! ADASQH6: neb(isp)=            13
+  ! ADASQH6: ndens(isp)=          10
+  ! ADASQH6: ntemp(isp)=           9
+  integer    isp, z(nsp), neb(nsp), ndens(nsp), ntemp(nsp), i, j, k
+  real*8     eb(maxe,nsp), dens(maxn,nsp), temp(maxt,nsp)
+  real*8     tref(nsp), ebref(nsp), denref(nsp), svref(nsp)
+  real*8     sven(maxe,maxn,nsp), svt(maxt,nsp), seval
+  character  line*80
+  data       z /1, 2, 4, 5, 6, 7, 8, 10/
+!
+  real*8     ti8, ne8, qrat8(3)
+  real*8,    save  :: ecol8
+  real*8     conc(nsp)
+!
+  integer ifail !YuP: Not really used
+  real*8 be(maxe,maxn,nsp),ce(maxe,maxn,nsp),de(maxe,maxn,nsp)
+  real*8 bt(maxt,nsp),ct(maxt,nsp),dt(maxt,nsp)
+  real*8 bn(maxn,nsp,3),cn(maxn,nsp,3),dn(maxn,nsp,3)
+  real*8 svintn(maxn,nsp,3),svintt,svtot(nsp),svtcor(nsp)
+!
+  real*8 zeffm1, vbeam
+  save neb, ndens, ntemp !(nsp) Grids in ADAS tables
+  save z, svref, tref, eb, dens, sven
+  save ebref, denref, temp, svt
+  save svintn !(maxn,nsp,3)  YuP[2022-12-30] added
+
+  save be,ce,de !YuP[2022-12] added: save spline coeffs
+  save bt,ct,dt !YuP[2022-12] added: save spline coeffs
+  save bn,cn,dn !YuP[2022-12] added: save spline coeffs
+!
+
+!BH171118      code_xsct is the name of directory where ADAS directory
+!BH171118      data/ is to be found. We first choose to either put this
+!BH171118      directory in the local execution directory, or put a
+!BH171118      link to it therein. A copy of adas_dir data comes with
+!BH171118      the code distribution.
+!BH171118      Alternative, cql3d will search /usr/local/ for adas_dir.
+  code_xsct="./adas_dir/"
+  ierr    = 0
+  qrat(1) = 0.d0
+  qrat(2) = 0.d0
+  qrat(3) = 0.d0
+  ti8     = ti
+  zeff8   = zeff
+  ne8     = ne * 1.0D-13
+  conc(2) = conche
+  conc(3) = concbe
+  conc(4) = concb
+  conc(5) = concc
+  conc(6) = concn
+  conc(7) = conco
+  conc(8) = concne
+  nchars_12 = LENGTH(code_xsct)
+
+  svtcor=0.d0 !YuP[2022-12] added initialization. (local array)
+  svtot= 0.d0 !YuP[2022-12] added initialization. (local array)
+!
+! open and read input file only once
+! ** need to save data
+
+!
+  ncrt=6 !YuP[2018-01-23] ncrt was not defined here
+  nout=6 !YuP[2018-01-23] nout was not defined here
+  !-----------
+  !Note: bmz==izbm==izatom(ibion)
+  !----------
+  if (ipass /= bmz) then !YuP: This part is only called once, to read ADAS
+
+  !OUTPUT from spline_12() / INPUT for func.seval() :
+    be=0.d0 !YuP[2022-12] added initialization.
+    ce=0.d0 !YuP[2022-12] added initialization.
+    de=0.d0 !YuP[2022-12] added initialization.
+    bt=0.d0 !YuP[2022-12] added initialization.
+    ct=0.d0 !YuP[2022-12] added initialization.
+    dt=0.d0 !YuP[2022-12] added initialization.
+    bn=0.d0 !YuP[2022-12] added initialization.
+    cn=0.d0 !YuP[2022-12] added initialization.
+    dn=0.d0 !YuP[2022-12] added initialization.
+
+!MPIINSERT_IF_RANK_EQ_0
+    write (ncrt, 1100)
+    write (nout, 1100)
+!MPIINSERT_ENDIF_RANK
+!
+    ecol8 = ecol !saved
+!
+    nunadas=10001 !YuP/added: any number (except 6) within integer*4 range
+
+    do isp=1,nsp
+      print *,'file =',code_xsct(1:nchars_12)//dsn(isp,bmz) !jmp.den
+      open (unit = nunadas, &
+         file = code_xsct(1:nchars_12)//dsn(isp,bmz),status='OLD', &
+         action='read',iostat=ierror)
+      write(*,*)' isp=',isp,' ierror=',ierror, ' nunadas=',nunadas
+      if (ierror /= 0) then
+        print *,'file = ','/usr/local/adas_dir/'//dsn(isp,bmz) !jmp.den
+        open (unit = nunadas, &
+          file='/usr/local/adas_dir/'//dsn(isp,bmz),status='OLD', &
+          action='read',iostat=ierror)
+        if (ierror /= 0) then
+          WRITE(*,*)
+          WRITE(*,*) 'Error finding adas_dir: It is neither in'
+          WRITE(*,*) 'the execution directory, or in /usr/local .'
+          WRITE(*,*) 'Refer to zfreya.f for more information'
+          stop
+        endif
+      endif
+      read (nunadas,  1000) z(isp),svref(isp)
+      read (nunadas, '(a)') line
+      read (nunadas,  1001) neb(isp),ndens(isp),tref(isp)
+      read (nunadas, '(a)') line
+      read (nunadas,  1002) (eb(j,isp),j=1,neb(isp))
+      read (nunadas,  1002) (dens(k,isp),k=1,ndens(isp))
+      read (nunadas, '(a)') line
+      do k=1,ndens(isp)
+        read (nunadas, 1002) (sven(j,k,isp),j=1,neb(isp))
+      end do
+      read  (nunadas, '(a)') line
+      read  (nunadas,  1003) ntemp(isp),ebref(isp),denref(isp)
+      read  (nunadas, '(a)') line
+      read  (nunadas,  1002) (temp(j,isp),j=1,ntemp(isp))
+      read  (nunadas, '(a)') line
+      read  (nunadas,  1002) (svt(j,isp),j=1,ntemp(isp))
+      call giveupus_cql3d(nunadas)
+      close (nunadas)
+!
+      write(*,*)'  ADASQH6: neb(isp)=  ',neb(isp) !should not exceed maxe
+      write(*,*)'  ADASQH6: ndens(isp)=',ndens(isp) !should not exceed maxn
+      write(*,*)'  ADASQH6: ntemp(isp)=',ntemp(isp) !should not exceed maxt
+      if(neb(isp) > maxe)then !YuP[2022-12]added this check:
+        WRITE(*,*)'  ADASQH6: neb(isp)>maxe   Increase maxe'
+        STOP
+      endif
+      if(ndens(isp) > maxn)then !YuP[2022-12]added this check:
+        WRITE(*,*)'  ADASQH6: ndens(isp)>maxn   Increase maxn'
+        STOP
+      endif
+      if(ntemp(isp) > maxt)then !YuP[2022-12]added this check:
+        WRITE(*,*)'  ADASQH6: ntemp(isp)>maxt   Increase maxt'
+        STOP
+      endif
+
+      do k = 1, ndens(isp)
+        dens(k,isp) = dens(k,isp) * 1.0D-13
+      enddo
+!
+! spline the data on energy and temperature
+!
+      do k=1,ndens(isp)
+        ifail = 0 !YuP: There is no ifail flag in spline_12 ???
+        call spline_12 (neb(isp),eb(1,isp),sven(1,k,isp), &
+                     be(1,k,isp),ce(1,k,isp),de(1,k,isp))
+        !OUT: be(maxe,maxn,nsp),ce(maxe,maxn,nsp),de(maxe,maxn,nsp)
+        ![ b,c,d spline coeffs for energy grid eb(1:neb),
+        !  saved for each species 'isp' and each k-grid point ]
+        if (ifail /= 0) then
+          write (6, '(a)')  ' spline error #1 in ADASQH6'
+          ierr = 1
+          return
+        endif
+      enddo
+!
+      ifail = 0 !YuP: There is no ifail flag in spline_12 ???
+      call spline_12 (ntemp(isp),temp(1,isp),svt(1,isp), &
+                   bt(1,isp),ct(1,isp),dt(1,isp))
+        !OUT: bt(maxt,nsp),ct(maxt,nsp),dt(maxt,nsp)
+        ![ b,c,d spline coeffs for T-grid temp(1:ntemp),
+        !  saved for each species 'isp' ]
+      if (ifail /= 0) then
+        write (6, '(a)')  ' spline error #2 in ADASQH6'
+        ierr = 1
+        return
+      endif
+!
+! Determine if only the full energy component is requested
+! Default is that all three beam energy components are to be determined
+! Only the full energy component is interesting for He beams
+!
+      nebeam = 3
+      if (iflag > 0)  nebeam = 1
+      if (  bmz == 2)  nebeam = 1
+!
+! spline on density for each requested energy component (1 or all 3)
+!
+      do i=1,nebeam
+        do k=1,ndens(isp)
+          svintn(k,isp,i) = seval(neb(isp),ecol8/i,eb(1,isp), &
+               sven(1,k,isp),be(1,k,isp),ce(1,k,isp),de(1,k,isp))
+        enddo
+!
+        ifail = 0 !YuP: There is no ifail flag in spline_12 ???
+        call spline_12(ndens(isp),dens(1,isp),svintn(1,isp,i), &
+                    bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
+        !OUT: bn(maxn,nsp,3),cn(maxn,nsp,3),dn(maxn,nsp,3)
+        ![ b,c,d spline coeffs for density-grid dens(1:ndens),
+        !  saved for each species 'isp' and each energy point 'i']
+        if (ifail /= 0) then
+          write (6, '(a)')  ' spline error #3 in ADASQH6'
+          ierr = 1
+          return
+        endif
+      enddo ! i (energy grid)
+    enddo !isp
+!
+1000 format (i5, 8x, d9.3)
+1001 format (2i5, 7x, d9.3)
+1002 format (8(1x, d9.3) / 8(1x, d9.3))
+1003 format (i5, 7x, d9.3, 7x, d9.3)
+1100 format (/ &
+      ' Using ADAS, the effective beam stopping cross sections:' / &
+      ' ***** Opening and Reading the Atomic Data Tables *****'  /)
+!
+    ipass = bmz !YuP: at next call to freya, this portion will be skipped.
+!
+  else ! ipass
+!
+!  redo density splines only if beam energy has changed by more than 1%
+!
+    if (ABS (ecol8-ecol) / ecol8 > 0.01) then
+      write(*,*)'  ADASQH6: Recalc. density spline coeffs bn,cn,dn'
+      do isp=1,nsp
+        ecol8 = ecol
+        do i=1,nebeam
+          do k=1,ndens(isp)
+            svintn(k,isp,i) = seval(neb(isp),ecol8/i,eb(1,isp), &
+                  sven(1,k,isp),be(1,k,isp),ce(1,k,isp),de(1,k,isp))
+          enddo
+          ifail = 0 !YuP: There is no ifail flag in spline_12 ???
+          call spline_12 (ndens(isp),dens(1,isp),svintn(1,isp,i), &
+                       bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
+          if (ifail /= 0) then
+            write (6, '(a)')  ' spline error #4 in ADASQH6'
+            ierr = 1
+            return
+          endif
+        enddo
+      enddo
+    endif
+
+  endif ! ipass
+
+! !YuP[2022-12] Moved conc()-related part in front of the rest.
+! scale the input concentrations to match the required zeff
+!
+  zeffm1 = 0.d0
+  do isp=2,nsp
+    zeffm1 = zeffm1 +dfloat(z(isp)*(z(isp)-1))*conc(isp)
+  enddo
+
+  if (zeffm1 > 1.0D-5) then
+    do isp=2,nsp
+      conc(isp) = (zeff8-1.0) / zeffm1 * conc(isp)
+    enddo
+  endif
+
+  conc(1) = 1.d0
+  do isp=2,nsp
+    conc(1) = conc(1) - dfloat(z(isp))*conc(isp)
+  enddo
+
+!
+! calculate correction to requested temperature
+!
+  do isp=1,nsp
+    if(conc(isp) > 0.d0)then !YuP[2022-12-20] added
+      if (ti8 <= temp(1,isp)) then
+        svtcor(isp) = svt(1,isp)/svref(isp)
+      else
+        svintt      = seval(ntemp(isp),ti8,temp(1,isp), &
+                      svt(1,isp),bt(1,isp),ct(1,isp),dt(1,isp))
+        svtcor(isp) = svintt/svref(isp) ! usually ~1.0
+      endif
+    endif !(conc(isp).gt.0.d0) !YuP[2022-12-20] added
+  enddo !isp
+!c
+!c scale the input concentrations to match the required zeff
+!c
+! evaluate at three energy components
+!
+  do i=1,nebeam
+!
+! interpolate to requested density
+!
+    do isp=1,nsp
+      if(conc(isp) > 0.d0)then !YuP[2022-12-20] added:
+       !skip species that give no contribution.
+        if (ne8 <= dens(1,isp)) then
+          svtot(isp) = seval(ndens(isp),dens(1,isp),dens(1,isp), &
+                svintn(1,isp,i),bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
+        else
+          svtot(isp) = seval(ndens(isp),ne8,dens(1,isp), &
+                svintn(1,isp,i),bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
+        endif
+      endif !(conc(isp).gt.0.d0) !YuP[2022-12-20] added
+    enddo
+!
+!  construct the total stopping cross section
+!
+    qrat8(i) = 0.d0
+    do isp=1,nsp
+      if(conc(isp) > 0.d0) then !YuP[2022-12-20] added
+       !skip species that give no contribution.
+        qrat8(i)= qrat8(i) &
+                 +svtot(isp)*svtcor(isp)*dfloat(z(isp))*conc(isp)
+      endif !(conc(isp).gt.0.d0) !YuP[2022-12-20] added
+    enddo
+!
+!  divide by the beam speed to get a cross section and convert to m**2
+!
+    vbeam   = SQRT (2.0 * ecol8 / i * ev / amu)
+    qrat(i) = qrat8(i) / vbeam
+  enddo !i=1,nebeam
+!
+  return
+end subroutine adasqh6
+!
+!
+subroutine nbsgold (mb,mfm1,nebin,nprim,nimp,nion,atw,ebkev, &
+                    ebfac,ibion,vbeam,zne,zni,zte,zzi,debin, &
+                    sgxn,sgxnmi,atw_beam,ibstart)
+!
+!
+! ----------------------------------------------------------------------
+!
+!     This subroutine calculates the neutral beam attenuation array sgxn
+!     using the old cross sections based on Freeman & Jones (1972).
+!     No excited state effects are included. These cross sections have
+!     been found to be outdated and are not to be used except for purposes
+!     of comparison to the newer ADAS data.
+!
+!     Created:     12-JUL-1995     Daniel Finkenthal
+!
+!     input:
+!
+!          ebkev(mb)      - maximum energy of mb-th neutral beamline
+!                           (keV)
+!          ebfac          - factor defining upper bound on energy bin
+!                           range,  > 1.0 (cqlinput: set fe_tk for ebfac)
+!          ibion          - index of beam ion species
+!                           (e.g., atwb = atw(ibion))
+!          mb             - number of beamlines modeled
+!          mfm1           - number of flux zones minus one
+!          nebin          - number of energy bins (rotation case only)
+!                           (cqlinput: set ne_tk for nebin)
+!          vbeam(ie,mb)   - speed of ie-th energy group of the mb-th
+!                           beamline (cm/sec)
+!          zne(mfm1)      - local electron density (cm**-3)
+!          zni(mfm1,nion) - local density of nion-th ion species
+!                           (cm**-3)
+!          zzi(mfm1,nion) - local average charge state of nion-th ion
+!                           species
+!     input from common /io/:
+!          ncrt,nout,nouthx,ncorin
+!     input from common /ions/:
+!          namei, atw
+!     input from common /numbrs/:
+!          nprim,nimp,nion
+!
+!     output:
+!          sgxn(i,j,k,l)
+!               i - mode index
+!                   = 1, fraction of reactions producing electrons;
+!                   = 2, fraction of reactions producing species 1 ion;
+!                   = 3, fraction of reactions producing species 2 ion;
+!                   = 4, total inverse mean free path;
+!               j - FREYA zone index
+!               k - beam index
+!                   k = 3*(ib-1) + ie, where ib is the beam index and ie
+!                                      is the beam energy group index
+!               l - index for relative energy.  bins are equispaced in
+!                   delta(energy) between 0 and max(ebkev(ib))*ebfac,
+!                   with bin width given by
+!                             delta(energy) = ebmax*ebfac/nebin.
+!                   ebfac .ge. 1.0 and nebin are user supplied namelist
+!                   variables.
+!          sgxnmi(ie,mb)
+!                 - minimum inverse mean free path for ie-th energy
+!                   group of mb-th beamline.  calculated for stationary
+!                   target case only.  otherwise, calculated for each
+!                   neutral trajectory in subroutine INJECT.
+!          debin
+!                 - width of energy bins (keV/amu)
+! ----------------------------------------------------------------------
+!
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+  include 'param.h'
+!
+  integer mb, mfm1, ibion, nebin, nprim, nimp, nion
+  real*8 ebfac,debin,atw(kion),ebkev(kb),vbeam(ke,kb)
+  real*8 zne(kz),zni(kz,kion),zte(kz),zzi(kz,kion)
+  real*8 sgxn(kcmp1,kz,kbe,ksge),sgxnmi(ke,kb)  ! stand alone code
+  real*8 sgxne(kbe)
+!
+  if (ibstart == 1) then
+    do ib=1,kb   !YuP[07-2016] Bug: was 1,ke
+      do ie=1,ke !YuP[07-2016] Bug: was 1,kb
+        sgxnmi(ie,ib) = 0.D0
+      enddo
+    enddo
+!
+!          sgxn(4,i,j,k)=0.D0 !YuP[2022-12-15]: BUG?
+!          !See above declaration: real*8 sgxn(kcmp1,kz,kbe,ksge)
+    sgxn=0.d0 !YuP[2022-12-15] replaced the above.
+  endif  !On ibstart.eq.1
+!
+! ----------------------------------------------------------------------
+! stationary plasma case
+! ----------------------------------------------------------------------
+!
+  if (nebin == 0) then
+    do ib=ibstart,mb
+      do ie=1,ke
+        sgxnmi(ie,ib) = 0.0
+        ind  = ke*(ib-1) + ie
+        eova = 1.0e3*ebkev(ib)/(dFLOAT(ie)*atw_beam) !YuP[2022-12-19] was FLOAT
+        vbin = vbeam(ie,ib)
+        do i=1,mfm1
+          teev = 1.0e3 * zte(i)
+          sgxne(ind) = fsgxne(vbin,teev,zne(i))
+          sgxn (1,i,ind,1) = 0.0
+          do k=1,nion
+            sgxn(1,i,ind,1) = sgxn(1,i,ind,1) &
+                            + fsgxni(atw(k),eova,zni(i,k),zzi(i,k))
+            if ((k <= nprim) .and. (k <= 2.0)) &
+              sgxn(k+1,i,ind,1) = fsgxncx(atw(k),eova,zni(i,k))
+          end do
+          sgxn(1,i,ind,1) = sgxn(1,i,ind,1) + sgxne(ind)
+          sgxn(4,i,ind,1) = sgxn(1,i,ind,1) + sgxn(2,i,ind,1) &
+                          + sgxn(3,i,ind,1)
+          sgxn(1,i,ind,1) = sgxn(1,i,ind,1)/sgxn(4,i,ind,1)
+          sgxn(2,i,ind,1) = sgxn(2,i,ind,1)/sgxn(4,i,ind,1)
+          sgxn(3,i,ind,1) = sgxn(3,i,ind,1)/sgxn(4,i,ind,1)
+          sgxnmi(ie,ib) = MAX (sgxnmi(ie,ib),sgxn(4,i,ind,1))
+        end do
+      end do
+    end do
+    do ib=ibstart,mb
+      do ie=1,ke
+        sgxnmi(ie,ib) = 1.0 / sgxnmi(ie,ib)
+      end do
+    end do
+
+  else !nebin>0
+!
+! ----------------------------------------------------------------------
+! rotating plasma case
+! ----------------------------------------------------------------------
+!
+    ebmax = 0.0
+    do ib=ibstart,mb
+      ebmax = MAX (ebmax,ebkev(ib))
+    end do
+    ebmax = ebmax/atw_beam
+    debin = ebmax*ebfac/dFLOAT(nebin) !YuP[2022-12-19] was FLOAT
+!
+    do i=1,mfm1
+      teev = 1.0e3*zte(i)
+
+!       electron impact ionization independent of rotation speed
+      do ib=ibstart,mb
+        do ie=1,ke
+          ind=ke*(ib-1) + ie
+          sgxne(ind) = fsgxne(vbeam(ie,ib),teev,zne(i))
+        end do
+      end do
+        !Here ind= ke*(mb-1) + ke
+
+      do j=1,nebin
+        ebin = dFLOAT(j)*debin !YuP[2022-12-19] was FLOAT
+        eova = 1.0e3*ebin
+        sgxn(1,i,1,j) = 0.0
+        do k=1,nion
+          sgxn(1,i,1,j) = sgxn(1,i,1,j) &
+                        + fsgxni(atw(k),eova,zni(i,k),zzi(i,k))
+          if ((k <= nprim) .and. (k <= 2.0)) &
+            sgxn(k+1,i,1,j) = fsgxncx(atw(k),eova,zni(i,k))
+        end do
+
+!BH171014: Use of ind below is strange.  It has only been set in
+!BH171014: above do 320 loop, with final value ind=ke*(mb-1)+ke.
+!BH171014: It's initial value is ke*(ibstart-1)+1.
+!BH171014: OK, I'll take this as final value in following loop.
+
+        do k=ind,ke*(ibstart-1)+1,-1  !ind=ke*(ib-1)+ie,beam energy index
+          sgxn(1,i,k,j) = sgxn(1,i,1,j) + sgxne(k)
+          sgxn(4,i,k,j) = sgxn(1,i,k,j) + sgxn(2,i,1,j) + sgxn(3,i,1,j)
+          sgxn(1,i,k,j) = sgxn(1,i,k,j)/sgxn(4,i,k,j)
+          sgxn(2,i,k,j) = sgxn(2,i,1,j)/sgxn(4,i,k,j)
+          sgxn(3,i,k,j) = sgxn(3,i,1,j)/sgxn(4,i,k,j)
+        end do !i=1,mfm1 ; j=1,nebin ; k=ind,ke*(ibstart-1)+1,-1
+      end do
+    end do
+        !YuP: Same label for different loops - ok?
+
+  endif !nebin
+!
+  return
+end subroutine nbsgold
+!
+!
+real*8  function AMAXAF (array, first, last)
+!
+! --- replacement for this LIBMATH function in UNICOS ------------------
+!
+  implicit none
+
+  character what_id*45
+  save      what_id
+  data      what_id/"@(#)portlib.f      17 Nov 98  General Atomics"/
+!
+  integer   first, last, index
+  real*8    array(last), maximum
+!
+  maximum = array(first)
+!
+  do index=first,last
+    if (array(index) > maximum)  maximum = array(index)
+  end do
+!
+  AMAXAF = maximum
+  return
+!
+end
+!
+!
+integer function MAXAF (array, first, last)
+!
+! --- replacement for this LIBMATH function in UNICOS ------------------
+!
+  implicit none
+!
+  integer   first, last, index
+  integer   array(last), maximum
+!
+  maximum = array(first)
+!
+  do index=first,last
+    if (array(index) > maximum)  maximum = array(index)
+  end do
+!
+  MAXAF = maximum
+  return
+!
+end
+!
+!
+integer function LENGTH (string)
+!
+! --- return trimmed (no trailing spaces or tabs) length of a string ---
+!
+  implicit none
+!
+  character  last*1, string*(*)
+!
+  LENGTH = LEN (string)
+  if (LENGTH /= 0) then
+    last = string(LENGTH:LENGTH)
+    do while (last == ' ' .or. last == '        ')
+      LENGTH = LENGTH - 1
+      if (LENGTH /= 0) then
+        last = string(LENGTH:LENGTH)
+      else
+        last = '#'
+      end if
+    end do
+  end if
+  return
+!
+end
+!
+subroutine giveupus_cql3d(unitno)
+!YuP[2017] renamed to avoid conflicts with TRANSP
+! dummy replacement for Basis's giveupus, which gives up io unit-no. unitno.
+  integer unitno
+  return
+end
+!
+!
+subroutine STOP (message, status)
+!
+! --- print specified message and then exit with the specified status --
+!
+  implicit none
+!
+  integer   status
+  character message*(*)
+!
+  if (status == 0) then
+    write (*, '(/ '' STOP in '', a /)') &
+      message
+  else
+    write (*, '(/ '' STOP in '', a / '' EXIT status is'', i4 /)') &
+      message, status
+  end if
+  call EXIT (status)
+!
+end
+!======================================================================
+
+real*8 function seval (n, u, x, y, b, c, d)
+!YuP: Only used by subr. adasqh6().
+!Should be called after spline_12(),
+!to get the b, c, d coeffs.
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!.......................................................................
+!      BH: explicitly including:
+!-----Include file, FILEIOU.INC, 03/01/92
+!-----This file includes the unit numbers of the different I/O files
+!-----for the NFREYA project, as well as the title:
+
+  integer ntty, nin, nout, nmhd, ngrf
+  common/iou/ntty, nin, nout, nmhd, ngrf
+  character*80 title
+  common/titl/title
+!.......................................................................
+!
+  integer n
+  real*8 u, x(n), y(n), b(n), c(n), d(n)
+!
+! this subroutine evaluates the cubic spline function
+!
+!    seval = y(i) + b(i)*(u-x(i)) + c(i)*(u-x(i))**2 + d(i)*(u-x(i))**3
+!
+!    where  x(i) < u < x(i+1), using Horner's rule
+!
+!  if  u .lt. x(1)  then  i = 1  is used.
+!  if  u .ge. x(n)  then  i = n  is used.
+
+!  ---------------------------HSJ Modification 1/30/98------------------
+!  The above two rules are not acceptible in the context in which
+!  this routine is used in the ONETWO code. (actually they are not
+!  acceptable in any context in my opinion.
+!  Interpolating outside the cubic spline fit is totally bogus.)
+!  I have changed the rules to read
+!   if u .gt. x(n) then use Y(n) as the most reasonable
+!   approximation if you dont actually want to stop the code.
+!   similarly if u .lt. x(1) then use y(1) as the returned value.
+!  using the first or last point may not be much better in some circumstances
+!  but at least we will get physically relevant values !!!!!!!!!!!HSJ
+!  Note that the switch extend_seval must be set to 1 to get this
+!  behavior. Otherwise an error stop is taken when trying to interpoalte
+!  outside the tables.
+! -----------------------------------------------------------------------
+!
+!  input..
+!
+!    n     = the number of data points
+!    u     = the abscissa at which the spline is to be evaluated
+!    x,y   = the arrays of data abscissas and ordinates
+!    b,c,d = arrays of spline coefficients computed by subr.spline_12()
+!
+!  if  u  is not in the same interval as the previous call, then a
+!  binary search is performed to determine the proper interval.
+!
+  integer i, j, k
+  real*8  dx
+  integer extend_seval
+  data    i/1/, extend_seval/1/ ! YuP[07-2016] changed extend_seval from 0 to 1
+  !YuP: Had problem with extend_seval=0 in mirror machine runs:
+  ! Code quits with a message:
+  !Subroutine Seval,a spline fit evaluater,
+  !has detected that out of bounds interpolation
+  !is occuring. The value at which the cubic spline
+  !is to be evaluated is     4.16666667E+03
+  !the interpolating table extends from     5.00000000E+03 to     1.00000000E+06
+  !You can set extend_seval=1 in the first namelist
+  !in inone if you want to ignore this problem
+  !subroutine SEVAL: Bad Interpolation
+!
+!
+!  added  1/29/98  HSJ
+!
+  if (u < x(1)) then
+    if(extend_seval == 1)then
+      seval=y(1) !It means: if u is to the left of lower boundary,
+      return      ! use data from {x(1),y(1)} point in ADAS table.
+    else
+      write(*,100)u,x(1),x(n)
+      write(nout,100)u,x(1),x(n)
+      write(nout,*)'subroutine SEVAL: Bad Interpolation'
+      STOP
+    endif
+  else if(u > x(n)) then
+    if(extend_seval == 1)then
+      seval=y(n)
+      return
+    else
+      write(*,100)u,x(1),x(n)
+      write(nout,100)u,x(1),x(n)
+      write(nout,*)'subroutine SEVAL: Bad Interpolation'
+      STOP
+    endif
+  endif
+!
+  if (i >= n)  i = 1
+  if (u < x(i))  go to 10
+  if (u <= x(i+1))  go to 30
+!
+!  binary search
+!
+
+10 i = 1
+  j = n+1
+20 k = (i+j)/2
+  if (u < x(k))  j = k
+  if (u >= x(k))  i = k
+  if (j > i+1 )  go to 20
+!
+!  evaluate spline
+!
+30 dx = u - x(i)
+  seval = y(i) + dx*(b(i) + dx*(c(i) + dx*d(i)))
+  return
+!
+100 format('Subroutine Seval,a spline fit evaluater,',/, &
+         ' has detected that out of bounds interpolation',/, &
+         ' is occuring. The value at which the cubic spline',/, &
+         ' is to be evaluated is ',1pe18.8,/, &
+         ' the interpolating table extends from ',1pe18.8, &
+         ' to ',1pe18.8,/, &
+         ' You can set extend_seval=1 in the first namelist',/, &
+         ' in inone if you want to ignore this problem')
+!
+end function seval
+!
+!======================================================================
+
+subroutine spline_12 (n, x, y, b, c, d)
+!
+  implicit  integer (i-n), real*8 (a-h, o-z)
+!
+  integer n
+  real*8  x(n), y(n), b(n), c(n), d(n)
+!
+!  the coefficients b(i), c(i), and d(i), i = 1,2,...,n are computed
+!  for a cubic interpolating spline
+!
+!    s(x) = y(i) + b(i)*(x-x(i)) + c(i)*(x-x(i))**2 + d(i)*(x-x(i))**3
+!
+!    for  x(i) .le. x .le. x(i+1)
+!
+!  input..
+!
+!    n = the number of data points or knots (n .ge. 2)
+!    x = the abscissas of the knots in strictly increasing order
+!    y = the ordinates of the knots
+!
+!  output..
+!
+!    b, c, d  = arrays of spline coefficients as defined above.
+!
+!  using  p  to denote differentiation,
+!
+!    y(i) = s(x(i))
+!    b(i) = sp(x(i))
+!    c(i) = spp(x(i))/2
+!    d(i) = sppp(x(i))/6  (derivative from the right)
+!
+!  the accompanying function subprogram  seval()  can be used
+!  to evaluate the spline.
+!
+  integer nm1, ib, i
+  real*8  t
+!
+  nm1 = n - 1
+  if (n < 2)  return
+  if (n < 3)  go to 50
+!
+!  set up tridiagonal system
+!
+!  b = diagonal, d = offdiagonal, c = right hand side.
+!
+  d(1) = x(2) - x(1)
+  c(2) = (y(2) - y(1))/d(1)
+  do i=2, nm1
+    d(i)   = x(i+1) - x(i)
+    b(i)   = 2.0 * (d(i-1) + d(i))
+    c(i+1) = (y(i+1) - y(i))/d(i)
+    c(i)   = c(i+1) - c(i)
+  end do
+!
+!  end conditions.
+!  third derivatives at x(1) and x(n) obtained from divided differences
+!
+  b(1) = -d(1)
+  b(n) = -d(n-1)
+  c(1) = 0.0
+  c(n) = 0.0
+  if (n == 3)  go to 15
+  c(1) = c(3)/(x(4)-x(2)) - c(2)/(x(3)-x(1))
+  c(n) = c(n-1)/(x(n)-x(n-2)) - c(n-2)/(x(n-1)-x(n-3))
+  c(1) = c(1)*d(1)**2/(x(4)-x(1))
+  c(n) = -c(n)*d(n-1)**2/(x(n)-x(n-3))
+!
+!  forward elimination
+!
+15 do i=2, n
+    t    = d(i-1)/b(i-1)
+    b(i) = b(i) - t*d(i-1)
+    c(i) = c(i) - t*c(i-1)
+  end do
+!
+!  back substitution
+!
+  c(n) = c(n)/b(n)
+  do ib=1, nm1
+    i = n-ib
+    c(i) = (c(i) - d(i)*c(i+1))/b(i)
+  end do
+!
+!  c(i) is now the sigma(i) of the text
+!
+!  compute polynomial coefficients
+!
+  b(n) = (y(n) - y(nm1))/d(nm1) + d(nm1)*(c(nm1) + 2.0*c(n))
+  do i=1, nm1
+    b(i) = (y(i+1) - y(i))/d(i) - d(i)*(c(i+1) + 2.0*c(i))
+    d(i) = (c(i+1) - c(i))/d(i)
+    c(i) = 3.0*c(i)
+  end do
+  c(n) = 3.0*c(n)
+  d(n) = d(n-1)
+  return
+!
+50 b(1) = (y(2)-y(1))/(x(2)-x(1))
+  c(1) = 0.0
+  d(1) = 0.0
+  b(2) = b(1)
+  c(2) = 0.0
+  d(2) = 0.0
+  return
+!
+end subroutine spline_12
+!
+!

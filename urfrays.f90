@@ -1,0 +1,69 @@
+!
+!
+subroutine urfrays(initrf,nrayptlh,nrayptec,nrayptfw)
+  implicit integer (i-n), real*8 (a-h,o-z)
+
+!.................................................................
+!     This routine calls ray tracing code(s), if namelist
+!     variables, call_lh, call_ech, or call_fw are "enabled".
+!.................................................................
+
+  include 'param.h'
+  include 'comm.h'
+
+!..................................................................
+!     Determine whether to call the ray tracing code or just to assume
+!     that a disk file with r.t. output already exists
+!     xbr holds the name of the r.t. controllee.
+!..................................................................
+
+  if (call_lh == "enabled".and.lh == "enabled") then
+
+!..................................................................
+!     Set up a disk file to control LH ray tracing code.
+!     initrf=0 for first call..
+!     nraypts is the maximum number of ray elements allowed per ray.
+!..................................................................
+
+    if (nrayptlh > nrayelts) nraypts=nrayelts
+    open(unit=21,file='iraylh',status='new')
+    write(21,102) initrf,nraypts,ieqbrurf
+    close(unit=21)
+    write (*,101) n,1
+    write (*,100) n,1
+  endif
+  if (call_ech == "enabled".and.ech == "enabled") then
+
+!..................................................................
+!     Set up a disk file to control ECH ray tracing code.
+!     initrf=0 for first call..
+!     nraypts is the maximum number of ray elements allowed per ray.
+!..................................................................
+
+    if (nrayptec > nrayelts) nraypts=nrayelts
+    open(unit=22,file='irayec',status='new')
+    write(22,102) initrf,nraypts,ieqbrurf
+    close(unit=22)
+    write (*,101) n,2
+    write (*,100) n,2
+  endif
+  if (call_fw == "enabled".and.fw == "enabled") then
+
+!..................................................................
+!     Set up a disk file to control FW ray tracing code.
+!     initrf=0 for first call..
+!     nraypts is the maximum number of ray elements allowed per ray.
+!..................................................................
+
+    if (nrayptfw > nrayelts) nraypts=nrayelts
+    open(unit=25,file='irayec',status='new')
+    write(25,102) initrf,nraypts,ieqbrurf
+    close(unit=25)
+    write (*,101) n,2
+    write (*,100) n,2
+  endif
+100 format("Call for n=",i5, " mode=",i5,"complete for ray tracing")
+101 format("Call for n=",i5," mode=",i5, "begins for ray tracing")
+102 format(3i5)
+  return
+end

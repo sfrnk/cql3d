@@ -1,0 +1,29 @@
+!
+!
+subroutine coeffpad(k)
+  implicit integer (i-n), real*8 (a-h,o-z)
+
+!..................................................................
+!     This routine adds in the collisional contribution to the
+!     coefficients employed in time advancement..
+!     scatfrac=0. disables pitch angle scattering (along with
+!       mx=0, see cqlinput_help. scatfrac=1. by default).
+!..................................................................
+
+  include 'param.h'
+  include 'comm.h'
+
+  do j=1,jx
+    scatfrac_j=scatfrac ! Or uncomment these lines:
+    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+      da(i,j)=da(i,j)+cal(i,j,k,l_)
+      db(i,j)=db(i,j)+cbl(i,j,k,l_)
+      dc(i,j)=dc(i,j)+scatfrac_j*ccl(i,j,k,l_)
+      dd(i,j)=dd(i,j)+scatfrac_j*cdl(i,j,k,l_) !YuP[2019-11-18] Added scatfrac
+      de(i,j)=de(i,j)+scatfrac_j*cel(i,j,k,l_)
+      df(i,j)=df(i,j)+scatfrac_j*cfl(i,j,k,l_)
+    end do
+  end do
+
+  return
+end

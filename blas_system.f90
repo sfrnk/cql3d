@@ -1,0 +1,12 @@
+!
+!
+!     blas_system.f: use of a BLAS and LAPACK library which the compiler
+!     links by itself, such as LibSci with the Cray compiler wrappers,
+!     instead of r8blas.f.
+!     !SF[2026-12-27]
+!
+subroutine blasinit
+!     Called once, at the start. Nothing to set. Use a library without
+!     threads: the work is distributed with MPI.
+  return
+end
