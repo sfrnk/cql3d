@@ -36,7 +36,20 @@ subroutine tdtrflx
       frn(:,:,1:ngen,l)=f(:,:,1:ngen,l)
     enddo
   endif
-  if (soln_method /= 'it3drv') then
+  if (ltrend == lrors) then ! f_bc_out >= 0: outer face of the last surface
+
+    do k=1,ngen
+      do j=1,jx
+        do i=1,iytr(lrors)
+          id=idx(i,lrors)
+          flxout=flxout-cosovb(id,lrors)*yout(i)*frn(id,j,k,lrors)* &
+            vptb_(id,lrindx(lrors))*zmaxpsii(lrindx(lrors))* &
+            cynt2_(id,lrors)*cint2(j)*4.*pi**2*radmaj
+        end do
+      end do
+    end do
+
+  else if (soln_method /= 'it3drv') then
     do k=1,ngen
       do j=1,jx
         do i=1,iytr(lrors)

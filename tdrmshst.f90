@@ -253,6 +253,7 @@ subroutine tdrmshst
     end do
     call terp1(lrzmax,rz(1),volcon(1),d2volcon(1),radmin,1,tab,itab)
     h_r(lrzmax)=tab(2)/(4.*pi**2*radmaj)
+    drp5(lrzmax)=drp5(lrzmax-1) !SF[2026-12-28] for f_bc_out >= 0
   endif ! (lrzmax.gt.1)
 
 !.......................................................................

@@ -141,6 +141,9 @@ subroutine tdtrvint ! CQL3D only (not CQLP)
       endif
     end do
   end do
+  do i=1,iytr(lrors) !SF[2026-12-28] outer face, for f_bc_out >= 0
+    bovcos(idx(i,lrors),lrors)=1./cosovb(idx(i,lrors),lrors)
+  end do
 500 continue
   do i=1,iymax
     bovcos(i,0)=0.

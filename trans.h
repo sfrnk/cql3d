@@ -21,7 +21,7 @@
 
 real(dp), external :: cvmgt
 real(dp) :: ztr, ztrp, ytr, xtr, alpr, alprp, betr, betrp, gamr, gamrp, delr, f1l, &
-  sfu, sfup
+  sfu, sfup, yout, betro, betrop
 
 ztr(i,l)=cosovb(idx(i,l),l)/dvol(lrindx(l))*4.*pi**2*radmaj
 ztrp(i,l)=cosovb(idx(i,l),l)/dvol(lrindx(l))*4.*pi**2*radmaj* &
@@ -51,6 +51,19 @@ gamr(i,l)=ztr(i,l)*(ytr(i,l-1)-xtr(i,l-1)*dl(idx(i,l-1),j,k,l-1))
 gamrp(i,l)=ztrp(i,l)*(ytr(i,l-1)-xtr(i,l-1)* &
   dl(idx(i,l-1),j,k,l-1))* &
   vptb_(idx(i,l-1),lrindx(l-1))*zmaxpsii(lrindx(l-1))
+! SF[2026-12-28] The last surface with f_bc_out >= 0: the flux through its
+! outer face is diffusive, to a point at the distance drp5(lrzmax) with 
+! f*vptb/zmaxpsi equal to f_bc_out times that of the last surface. d_rr is
+! that of the last surface, or of the one before if it is not set there.
+yout(i)=h_r(lrindx(lrors))*drrt(k)*merge(d_rr(idx(i,lrors),j,k,indxlr(lrors)), &
+  d_rr(idx(i,lrors-1),j,k,indxlr(lrors-1)), &
+  d_rr(idx(i,lrors),j,k,indxlr(lrors)) /= 0.)/drp5(lrindx(lrors))* &
+  bovcos(idx(i,lrors),lrors)*(1.-f_bc_out)
+betro(i)=ztr(i,lrors)*(yout(i)+ytr(i,lrors-1)+xtr(i,lrors-1)* &
+  (1.-dl(idx(i,lrors-1),j,k,lrors-1)))+1./dttr
+betrop(i)=ztrp(i,lrors)*(yout(i)+ytr(i,lrors-1)+xtr(i,lrors-1)* &
+  (1.-dl(idx(i,lrors-1),j,k,lrors-1)))* &
+  vptb_(idx(i,lrors),lrindx(lrors))*zmaxpsii(lrindx(lrors))
 delr(i,l)=frn(idx(i,l),j,k,l)/dttr*vptb_(idx(i,l),lrindx(l))* &
   zmaxpsii(lrindx(l)) + velsou(idx(i,l),j,k,l)* &
   zmaxpsii(lrindx(l))

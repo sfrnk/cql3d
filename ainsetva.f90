@@ -1447,6 +1447,15 @@ subroutine ainsetva(kopt)
     endif
   endif
 
+  !SF[2026-12-28] Transport equation for the last surface
+  if (transp == "enabled" .and. f_bc_out >= zero) then
+    if (cqlpmod == "enabled" .or. adimeth == "enabled") then
+      if (lroot) write(*,*)'ainsetva: f_bc_out >= 0 is not for cqlpmod or '// &
+        'adimeth="enabled"'
+      STOP 'ainsetva: f_bc_out'
+    endif
+  endif
+
   if (lroot) then
     if (transp == "enabled" .and. &
        (pinch /= "simple"  .or. pinch /= "simplen" .or. &

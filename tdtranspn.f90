@@ -66,17 +66,12 @@ subroutine tdtranspn
 !     l_lower(i) with corresponding i mesh point.
 !     [Presently, only use ymesh="fixed_y" (not "fixed_mu) is fully
 !     implemented, which gives l_lower(i)=1.]
-!     Boundary conditions are zero-radial-flux at the inner
-!     edge of the rya(l=l_lower(i)) radial bin, and a specified
-!     Maxwellian at the outer radius rya(l=lrz).
-!     Better BCs might be future mod [BH071107]:
-!        Boundary conditions presently are zero-radial-flux at the
-!        inner edge of the rya(l=l_lower(i)) radial bin, and a
-!        specified Maxwellian at the outer radius rya(l=lrz+1/2)=1.0
-!        [The outer bc is slightly different from the splitting method
-!        setup, in which the distribution at rya(l=lrz) is taken
-!        to be Maxwellian for the radial split (but general for the
-!        velocity split).]
+!     Boundary conditions, as in tdtrsweep: zero-radial-flux at the
+!     inner edge of the rya(l=l_lower(i)) radial bin. At the outer edge,
+!     the surface l=lrz has no radial terms, and its f is the boundary
+!     value; or, with f_bc_out >= 0, it has, and the flux through its
+!     outer face follows from f_bc_out (betrop in trans.h).
+!     !SF[2026-12-28]
 !
 !     At the outer radius, l=lrz, the trapping fraction is
 !     greater than towards the magnetic axis.  Therefore, some of the
@@ -190,7 +185,7 @@ subroutine tdtranspn
 !     in the CSR arrays, and threads can work on different surfaces.
   if (l2own >= l1own) icsr(l1own)=1
   do l=l1own,l2own
-    if (l == lrz) then
+    if (l > ltrend) then
       icsr(l+1)=icsr(l)+inewjx_(l)
     else
       npair=0
@@ -199,7 +194,7 @@ subroutine tdtranspn
           .or. itl_(l) == iyh_(l))) npair=npair+1
       enddo
       nrow=3
-      if (l == 1) nrow=2
+      if (l == 1 .or. l == lrz) nrow=2
       icsr(l+1)=icsr(l)+inew_(l)+(jx-1)*(inew_(l)*nrow+npair)
       if (lcons) icsr(l+1)=icsr(l+1)+nrow-1
     endif
@@ -269,12 +264,17 @@ subroutine tdtranspn
 
 !             Radial coupling of this point: ccm to l-1 (ccmm to l-1 at
 !             the mirror angle ii), cc0 to l, ccp to l+1.
-        if (l < lrz) then
+        if (l <= ltrend) then
           ii=iyy+1-i
           ccm=0.d0
           ccmm=0.d0
-          cc0=betrp(i,l)
-          ccp=alprp(i,l)
+          if (l < lrz) then
+            cc0=betrp(i,l)
+            ccp=alprp(i,l)
+          else
+            cc0=betrop(i)
+            ccp=0.d0
+          endif
           if (l > 1) then
             ccm=gamrp(i,l)
             if (l == lpt(i)) then !at inner radius for trapping
@@ -282,11 +282,15 @@ subroutine tdtranspn
                                   !passing at smaller l.
               ccm=0.5*gamrp(i,l)
               ccmm=0.5*gamrp(ii,l)
-              cc0=0.5*(betrp(i,l)+betrp(ii,l))
+              if (l < lrz) then
+                cc0=0.5*(betrp(i,l)+betrp(ii,l))
+              else
+                cc0=0.5*(betrop(i)+betrop(ii))
+              endif
             endif
           endif
         endif
-        lpair= l > 1 .and. l < lrz .and. l == lpt(i)
+        lpair= l > 1 .and. l <= ltrend .and. l == lpt(i)
 
 !             j=1 (v=0), conservative cases: impavnc0 replaces the last
 !             equation (i=iyy) by the sum of the equations of all i, and
@@ -294,7 +298,7 @@ subroutine tdtranspn
 !             gets the radial terms of all i. !SF[2026-12-27] It had only
 !             the terms of i=iyy, and only for lbdry="conserv".
 !             !SF[2026-12-28] The terms are weighted as in impavnc0.
-        lsum= j == 1 .and. lcons .and. l < lrz
+        lsum= j == 1 .and. lcons .and. l <= ltrend
         if (lsum) then
           if (indexsww == 1) then
             sum1m=0.d0
@@ -312,7 +316,7 @@ subroutine tdtranspn
           lpair=.false.
         endif
 
-        if (l < lrz) then
+        if (l <= ltrend) then
 
           if (j == 1 .and. .not.(lsum.and.indexsww == inew)) then
             icoeff=icoeff+1
@@ -334,14 +338,17 @@ subroutine tdtranspn
             icoeff=icoeff+1
             ar_csr(icoeff)=scal(kku,l)*cc0
             jar_csr(icoeff)=ieq
-            icoeff=icoeff+1
-            ar_csr(icoeff)=-scal(kku,l)*ccp
-            jar_csr(icoeff)=ieq_(l+1)-1+ &
-                            (j-1)*inew_(l+1)+ipofi(i,l+1)
+            if (l < lrz) then
+              icoeff=icoeff+1
+              ar_csr(icoeff)=-scal(kku,l)*ccp
+              jar_csr(icoeff)=ieq_(l+1)-1+ &
+                              (j-1)*inew_(l+1)+ipofi(i,l+1)
+            endif
           endif
 
-        elseif (l == lrz) then  !no transp for now, just vel distn bc.
-                                !Put placeholders in the CSR matrix
+        else   !l=lrz without transport (f_bc_out < 0): just the velocity
+               !distribution as boundary condition.
+               !Put placeholders in the CSR matrix
 
           icoeff=icoeff+1
           ar_csr(icoeff)=0.0

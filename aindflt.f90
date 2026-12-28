@@ -81,6 +81,7 @@ subroutine aindflt
     enddo
   enddo
   difusr=1.d4
+  f_bc_out=-1.d0
   difus_rshape(1)=1.d0
   difus_rshape(2)=3.d0
   difus_rshape(3)=3.d0

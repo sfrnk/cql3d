@@ -5,6 +5,10 @@ module trans_m
 
   real(dp) :: dttr, dtreff, drrt(ngena), drt(ngena)
   integer :: n_d_rr
+  !     Last surface with a radial transport equation: lrors-1, or lrors for
+  !     f_bc_out >= 0. For pitch angles i that are not trapped on any of
+  !     these surfaces, lpt(i)=ltrend+1.
+  integer :: ltrend
 
   !..............................................................
   !     Allocatable arrays for transport model.

@@ -41,6 +41,7 @@ python3 audit/compare_nc.py A.nc B.nc --ignore version                         #
 ```
 
 - Each case takes seconds. The ray data for test 4 comes from `test_results_201026.zip`; test 7 is three runs in sequence. Cases 7i, 3i and 5i are tests 7, 3 and 5 with an iterative solver. `tests.sh` has the steps by hand.
+- `python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran` (10 s) compares radial transport, split and `it3drv`, with a 1D diffusion equation, for each boundary condition at the edge (`f_bc_out`). Run it after changing `td*tr*`, `trans.h` or the v=0 equation in `impavnc0`.
 - No regression test covers Ampere-Faraday, CQLP, `vlh`/`vlf`, the fully relativistic operator, knock-on electrons or restart. `audit/trial_runs.py` runs these too, several at once (about a minute), and compares with the output of an earlier run (`--against DIR`). It shows changes, not whether results are right; see `audit/coverage.md`.
 - To compare MPI builds exactly after changing loops, build old and new with `-ffp-contract=off`: fused multiply-adds change rounding. If results change for no visible reason, look for a variable without a value with `valgrind --track-origins=yes` on the serial build (a few minutes for one step).
 - A completed run prints `>>> END OF CQL3D PROGRAM <<<`. The present references are `test_results_261228.zip`. A change that should not affect results must give bitwise identical serial `.nc` files; serial and MPI agree to roundoff. One and ten threads must give bitwise identical files; repeat it a few times, since races show only sometimes.

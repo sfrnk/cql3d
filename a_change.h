@@ -45,6 +45,20 @@ c[415] Density is now conserved at v=0 (lbdry="conserv", the default,
   New reference results for c[414] and c[415]: test_results_261228.zip.
   [SF, 2026-12-28]
 
+c[416] New namelist variable f_bc_out (trsetup), boundary condition of
+  radial transport at the outer edge, for splitting and it3drv. The
+  default, -1., is as before: the last surface is not transported, and
+  its f is the boundary value. With f_bc_out >= 0 it is transported, 
+  with a point outside where f is f_bc_out*f(lrz); 1. means no flux.
+  From CQL3D-m (c[385], c[389] there), with these differences: also for
+  it3drv; exactly no flux with f_bc_out=1., also if d_rr is set at the 
+  last surface; and pitch angles which become trapped at the last 
+  surface get the binding equation. annulus and f_bc_in not ported.
+  New test audit/diffusion_test.py: the density against a 1D diffusion
+  equation. Number of particles within 1%, before c[414] and c[415]
+  12% too many with splitting and 58% with it3drv.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

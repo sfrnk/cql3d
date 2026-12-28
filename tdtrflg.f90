@@ -28,13 +28,15 @@ subroutine tdtrflg ! CQL3D only (not CQLP)
 !     define lpt(i); the transport mesh point l such that
 !     the particle characterized by transport pitch angle index i
 !     is passing at l-1 and trapped at l. If this never happens
-!     set equal to lrors.
+!     set equal to ltrend+1 (which is lrors, unless f_bc_out >= 0).
 !..............................................................
 
+  ltrend=lrors-1
+  if (f_bc_out >= 0.) ltrend=lrors
   do i=1,iytr(lrors)/2
-    lpt(i)=lrors
+    lpt(i)=ltrend+1
     if (idx(i,lrors) < itl_(lrors)) cycle
-    do l=lrors-1,2,-1
+    do l=ltrend,2,-1
       if (ipacktp == 3) then !Older system for soln_method=direct,tfac=1.
         if (idx(i,l) > itl_(l) .and. idx(i,l-1) < itl_(l-1)) then
           if (idx(i,l-1) /= 0) lpt(i)=l
@@ -57,7 +59,7 @@ subroutine tdtrflg ! CQL3D only (not CQLP)
     if (iytr(l-1) < iytr(l)) then
       do i=iytr(l-1)/2+1,iytr(lrors)-iytr(l-1)/2
         l_lower(i)=l
-        if (lpt(i) == l_lower(i)) lpt(i)=lrors
+        if (lpt(i) == l_lower(i)) lpt(i)=ltrend+1
       end do
     endif
   end do

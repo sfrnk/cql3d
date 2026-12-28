@@ -185,7 +185,7 @@ module input_m
 
   character(256) :: difus_io_file
 
-  real(dp) :: difusr, advectr, enmin, enmax, bootsign, fds, f3d_rho, rfacz, roveram, &
+  real(dp) :: difusr, f_bc_out, advectr, enmin, enmax, bootsign, fds, f3d_rho, rfacz, roveram, &
     relaxden, enmin_npa, enmax_npa, fds_npa, curr_edge, efrelax, efrelax1, &
     efrelax_exp, currerr
   integer :: mmsv, msxr, njene, njte, njti, nonboot, jhirsh, nrskip, nen, nv, nen_npa, &
@@ -443,6 +443,7 @@ module input_m
     difus_io,difus_io_file, &
     difus_io_drrscale,difus_io_drscale,difus_io_t, &
     drr_scale, & !YuP[2021-08]
+    f_bc_out, & !SF[2026-12-28]
     pinch, &
     relaxden,relaxtsp, &
     transp,pltdrr,adimeth,nonadi, &

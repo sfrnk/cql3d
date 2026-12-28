@@ -4378,9 +4378,32 @@
 **         =0., gives zero radial pinch term. 
 **
 **
+**  f_bc_out: boundary condition for radial transport at the outer edge
+**    [SF, 2026-12-28; the same variable as in CQL3D-m].
+**    There is never a flux through the magnetic axis.
+**    default: -1.
+**    <0.  The last surface (l=lrz) takes no part in the transport. It has
+**         only collisions, RF, etc., and its distribution is the boundary
+**         value for the surfaces inside. So it supplies or removes any
+**         number of particles: its density stays the same.
+**    >=0. The last surface takes part, and the flux through its outer face
+**         is given by a point outside, f(lrz+1)=f_bc_out*f(lrz), at the
+**         distance dr=rz(lrz)-rz(lrz-1).
+**         =1.  no flux: transport does not change the number of particles
+**         =0.  f is zero at the point outside: largest loss
+**         =1.-dr/L gives the gradient length L of the density at the edge.
+**         The pinch does not act on the outer face. With pinch, density is 
+**         kept on all surfaces but the last.
+**    lbdry(k)="scale" or "consscal" brings the density of each surface back
+**    after each velocity step, so use "conserv" to follow the density.
+**    Not for adimeth="enabled" and cqlpmod="enabled".
+**
 **  relaxtsp="enabled", then average distribution functions over 
 **    previous time steps, before taking next velocity time step 
-**    (adimeth="enabled").
+**    (transp="enabled", not for soln_method="it3drv").
+**    f after each step is the mean of the results of this step and the one
+**    before. A steady state is the same, but evolution in time, for example
+**    loss of particles by transport, is slower by a factor of about 2/3.
 **    default: "disabled"
 **
 **  {meshy, which is in namelist "setup" affects the radial diffusion.

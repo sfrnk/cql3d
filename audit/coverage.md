@@ -51,6 +51,11 @@ All trial runs with the serial version run 27,612 of 41,864 executable lines (66
 
 These run, but nothing says whether they are right: `ampfmod` (the field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps of test 2), `relativ="fully"` (current differs by 11% and runaway rate by 39% from `"disabled"` in test 1.0), knock-on electrons (too few steps for an avalanche), `vlhmod`, `bootcalc="method1"`, `npa_diag`, `efiter`, `pinch`.
 
+## Radial transport against a 1D diffusion equation
+`audit/diffusion_test.py`, since c[416]. With D independent of velocity, the density must follow the 1D equation. Particles left after 200 ms, D=1 m2/s, edge density held: 0.539 (1D), 0.541 (both solvers); before c[414] 0.605 (split) and 0.854 (`it3drv`). The profile agrees within 2.4, 0.6 and 0.05% with `iy`=80, 160, 320. `f_bc_out`=0, 0.8 and 1 agree as well. Not covered by it: the pinch, D that depends on velocity, `meshy="fixed_mu"`.
+
+`relaxtsp="enabled"`, which most test inputs set, averages f over two steps and slows down any evolution in time to 2/3 with split transport. It is only right for steady states.
+
 ## `it3drv` against split transport
 Test 7 (first run) to the same end time, both on the uniform pitch-angle mesh (`tfac=-1`, which the code sets for `it3drv`) and with constant time step (`nondtr1` switched off). Total toroidal current at the edge:
 
