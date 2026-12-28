@@ -3,14 +3,12 @@
 ## script for converting CQL3D files into parallel form
 ## usage: doparallel.py in.f out.f insertions.f
 ## files: patterns.mpi - strings for cleaning (like "write(*,*)")
-##        block.mpi    - list of output modules for blocking
-## YuP[07-2016] removed usage of block.mpi as it was inserting lines at wrong place
-##        dec.mpi      - list of fortran declaration insructions
+## To let only rank 0 run a subroutine, put CMPIINSERT_IF_RANK_NE_0_RETURN in it.
 ## SF[08-2023] updated to python3 syntax
 ###########################################################################
 
 
-import sys, string
+import sys
 
 inf = []  ## input lines
 out = []  ## output lines
@@ -102,59 +100,6 @@ def clean():
     procbuf()
 
 ###########################################################################
-## blocking all outputs from working processes (out->out)
-###########################################################################
-
-## detecting endpoint of declaration
-def start(s, D):
-    if s=='':
-        return False
-    if s[0] in 'cC!':
-        return False
-    if len(s)>5 and s[5]!=' ':
-        return False
-    c = s[6:].strip()
-    if len(c)==0:
-        return False
-    pos = 0
-    com = ''
-    while c[pos] in string.ascii_letters:
-        com += c[pos]
-        pos += 1
-        if pos==len(c):
-            break
-    if com.lower() in D:
-        return False
-    return True
-
-## main blocking module
-## YuP[07-2016] removed usage of block.mpi as it was inserting lines at wrong place.
-## YuP: Instead, use appropriate lines from mpins_par.f 
-##     (such as CMPIINSERT_IF_RANK_NE_0_RETURN) in subroutines which are
-##     supposed to be called by mpirank=0 only.
-def block():
-    ## blocking lines
-    ins = ' '*6+"include 'mpilib.h'\n"+' '*6+"if(mpirank.ne.0) return"
-    ## checking that current file is in the list of blocked files
-    check = False
-    for l in open('mpi/block.mpi','r').readlines():
-        if l.strip()==sys.argv[1]:
-            check = True
-            break
-    if not check: ## current file shouldn't be blocked
-        return
-    ## reading delcaration instructions for detecting inserting point
-    D = open('mpi/dec.mpi','r').readlines()
-    for i in range(len(D)):
-        D[i] = D[i].strip()
-    ## searching insertion point and inserting blocking instruction
-    state = 0
-    for i in range(len(out)):
-        if state == 0 and start(out[i],D):
-            out.insert(i,ins)
-            break
-
-###########################################################################
 ## inserting mpi instructons (out->inf)
 ###########################################################################
 
@@ -207,7 +152,6 @@ def main():
     
     ## doing parallelizing    
     clean() ## clear all outputs on terminal (write(*,*) and so on)
-    block() ## block all outputs for workers 
     dompi() ## inserting mpi instructions into code
 
     ## writing result

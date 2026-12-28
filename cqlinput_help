@@ -658,7 +658,7 @@
 **    This option only applied if lbdry(i)="conserv" or "conserv_scale".
 **  lbdry0=.ne."enabled" means use old system which computed non-unique
 **    f(v=0) and then set f(v=0) to density conserving average.  Uses
-**    subroutine impavnc. (Applies for implct="enabled").
+**    subroutine impavnc0. (Applies for implct="enabled").
 **
 **  taunew="enabled" means use new fully numerical calculation of dtau
 **          and tau times (BobH, 970210).
