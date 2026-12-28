@@ -211,7 +211,7 @@ c..................................................................
      1  gszb,gsb,gsem,gsep,gszm,gszp,gseb,gszm2,gszp2,gszb2,gsla2,
      1  gslb2,gsnm,half,
      1  iyh,istate,itl,itu,
-     1  impcoef,imprf,impelec,impcah,irstart,impadi,
+     1  impadi,
      1  jxm1,jlwr,jmdl,
      1  kgnande,kelecg,kelecm,kelec,kionn,kiong(ngena),kiongg(ngena),
      1  kionm(nmaxa),

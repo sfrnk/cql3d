@@ -54,7 +54,6 @@ c..................................................................
       !
 c..................................................................
       data naccel/100/
-      impcoef=0
       if (n.eq.1) then
         continue
       elseif (mod(n,ncoef).eq.1 .or. ncoef.eq.1) then
@@ -62,7 +61,6 @@ c..................................................................
       else
         return
       endif
-      impcoef=1
       nccoef=nccoef+1
       call bcast(cal(1,1,1,l_),zero,iyjx*ngen)
       call bcast(cbl(1,1,1,l_),zero,iyjx*ngen)

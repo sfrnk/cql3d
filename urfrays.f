@@ -11,9 +11,6 @@ c.................................................................
       include 'param.h'
       include 'comm.h'
 
-      save icall
-      data icall /0/
-
 c..................................................................
 c     Determine whether to call the ray tracing code or just to assume
 c     that a disk file with r.t. output already exists
@@ -68,7 +65,5 @@ c..................................................................
  100  format("Call for n=",i5, " mode=",i5,"complete for ray tracing")
  101  format("Call for n=",i5," mode=",i5, "begins for ray tracing")
  102  format(3i5)
-      if (icall.eq.0) imprf=1
-      icall=1
       return
       end

@@ -49,8 +49,6 @@ c..................................................................
 c     rf coefficients
 c..................................................................
 
-      if (n.eq.nonrf(k).and.(nrf.gt.0)) imprf=1
-      if (urfmod.eq."enabled" .and. n.eq.nonrf(k)) imprf=1
       if (vlhplse.ne."disabled" .and. (vlhmod.eq."enabled".or.
      +  vlfmod.eq."enabled")) then
         if (vlhplse.eq."tauee") then
@@ -74,11 +72,9 @@ c..................................................................
 c     parallel electric field
 c..................................................................
 
-      impelec=0
       if (elecfld(lr_) .ne. 0. .and.(nonel.le.n) .and.(noffel.gt.n))then
         call coefefad(k)
       endif
-      if (n.eq.nonel .or. n.eq.noffel) impelec=1
 
 c..................................................................
 c     Add in the krook operator loss term..

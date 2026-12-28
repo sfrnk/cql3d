@@ -70,7 +70,6 @@ c...................................................................
 c     Control logic
 c...................................................................
       
-      imprf=0
       iurfncf=urfncoef*ncoef
       if(n/iurfncf*iurfncf.ne.n)  return
 
@@ -266,8 +265,6 @@ c..................................................................
 CMPIINSERT_IF_RANK_EQ_0
       WRITE(*,'(a,f10.3)')'tcpu_URFB0=',t_urf2-t_urf1
 CMPIINSERT_ENDIF_RANK
-
-      imprf=1
 
 
       do 50 ll=1,lrz

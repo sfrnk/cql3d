@@ -393,23 +393,15 @@ c.................................................................
       call tmr_stop(kt_coefstup)
         
 c.................................................................
-c     Determine whether matrix factorization and related space
-c     allocation and de-allocation are to be done.
-c     To save memory, if ngen (the number of general species) is
-c     greater than 1, factorization is done every time step.
+c     The matrix is factorized at every call. A factorization is used
+c     again only by the second solve for ampfmod="enabled" (kopt=3),
+c     which follows on the same surface: see go to 10 below.
+c     SF[2026-12-27] With ncoef>1 and ngen=1, the factorization of the
+c     previous time step was used, but only the one of the last solved
+c     surface is kept: f was NaN after two steps.
 c.................................................................
 
-        impchg=impcoef+imprf+impelec+impcah+irstart
-
-c..................................................................
-c     Logic for LU factorization..
-c..................................................................
-
-        factor="disabled" !Using prior factorization
-        if (ngen.gt.1 ) then
-          factor="enabled" ! Factorize
-        endif
-        if (impchg.gt.0) factor="enabled" ! Factorize
+        factor="enabled"
 
 c.................................................................
 c     The coefficients of the equation are currently defined on the
@@ -508,54 +500,6 @@ c     See below for comments on unknowns numbering
 c.................................................................
 
         if (factor.eq."disabled") then   !Using prior factorization...
-          if (.not.(ampfmod.eq."enabled". and. kopt.eq.3
-     +         .and.cqlpmod.ne."enabled" .and. k.eq.kelec)) then  
-
-          WRITE(*,*)'impavnc0:  factor.eq."disabled", OK?'
-          ipassbnd=iyh+1-itl
-          if (symtrap.ne."enabled" .or. nadjoint.eq.1) ipassbnd=0
-          do 2002 j=1,jx
-            ihalf=0
-            icntsww=1
-            if (iyh.eq.itl) icntsww=0
-            if (symtrap .ne. "enabled") icntsww=itl-iyh
-            if (nadjoint.eq.1 .and. symtrap.eq."enabled") then
-              icntsww=0
-              ihalf=1
-            endif
-            do 2003 indexsww=1,inew
-              ieq=ieq+1
-              if (j .eq. 1 .and. (lbdry(k).ne."conserv" .and. 
-     +          lbdry(k).ne."consscal" .and.
-     +          lbdry(k).ne."conscalm")) then !SF[2026-12-27] +conscalm
-                rhs(ieq)=f_(iyh,1,k,l_) ! YuP: Why iyh?  BH: all same
-              else ! includes j=1 when lbdry(k).eq."conserv"
-                if(indexsww.le.ipassbnd) then
-                  i=iyh+1-indexsww
-                elseif(ihalf.eq.0) then
-                  i = itl - icntsww
-                  ihalf = 1
-                else
-                  i = itu + icntsww
-                  ihalf = 0
-                  icntsww = icntsww + 1
-                endif
-                !For scal(neq,l_) :
-                neq=ieq+(k-1)*iyjx   ! for multiple species (k.gt.1)
-
-                alambda= vptb(i,lr_) ! ZOW or Hybrid-FOW
-
-                rhs(ieq)=z00(i,j,k)
-                rhs(ieq)=rhs(ieq)*scal(neq,l_)
-
-                if (nadjoint.eq.1 .and. symtrap.eq."enabled"
-     +            .and. i.eq.itu) rhs(ieq)=zero !YuP[2019-04-24] was 0.
-                
-              endif  ! On if j.eq.1.and.lbdtry(k).ne.conserv;  else
-
- 2003       continue ! On indexsww
- 2002     continue  ! On j
-          endif  ! On .not.(ampfmod....
 
                 
 c.......................................................................
@@ -2379,7 +2323,6 @@ c..................................................................
          !-YuP  Problem: called during first iteration of eflditer;
          ! Should be after last nefiter iteration (which is unknown).
          ! Not really necessary to deallocate?
-      irstart=0
  999  continue
 
 

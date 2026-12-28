@@ -10,6 +10,17 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.4"
+------------------------------
+c[386] Bug fix, ncoef>1 with one general species and more than one
+  surface (impavnc0.f): the factorized matrix of another surface was
+  used when the coefficients had not changed, and f was NaN after 2
+  steps. Now the matrix is factorized at every call, except in the
+  second Ampere-Faraday solve on the same surface. Removed impcoef,
+  imprf, impelec, impcah, irstart, which only served to decide this.
+  [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.3"
 ------------------------------
 c[385] Commented-out code removed (about 7,000 lines, 221 files), and
