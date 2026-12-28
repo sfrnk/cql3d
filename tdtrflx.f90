@@ -29,6 +29,13 @@ subroutine tdtrflx
 
   call bcast(fxsp,zero,iyjx2*ngen*lrors)  !BH080428, why?
   flxout=0.
+!     For it3drv frn has f before the time step, but the flux is
+!     implicit: it is given by the new f. !SF[2026-12-28]
+  if (soln_method == 'it3drv') then
+    do l=1,lrors
+      frn(:,:,1:ngen,l)=f(:,:,1:ngen,l)
+    enddo
+  endif
   if (soln_method /= 'it3drv') then
     do k=1,ngen
       do j=1,jx

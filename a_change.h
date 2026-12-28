@@ -10,6 +10,25 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.3"
+------------------------------
+c[414] Radial transport with meshy="fixed_y" did not conserve particles
+  between surfaces: what left surface l was not what arrived at l+1.
+  The pitch angle cells next to the trapped-passing boundary have a
+  different width on each surface, but tdtrvint set cosovb=bovcos=1.
+  Now cynt2_*cosovb is the same on all surfaces, as it was already for
+  "fixed_mu". Test 3 with difusr=1.e4, no pinch, 6 steps, change of the
+  number of particles inside, for iy=80, 160, 320 (converged: -15.9%):
+    split,  before: -15.3  -15.7  -15.8%   now: -15.9  -15.9  -15.9%
+    it3drv, before: -13.0  -12.0  -14.2%   now: -15.9  -15.9  -15.8%
+  This changes all runs with transp="enabled" and fixed_y: in test 7 
+  the density by up to 0.8%, f by 4%, fusion power by 1.4%.
+  tdtrflx, soln_method="it3drv": the flux of particles at the edge was
+  that of f before the time step. It is now that of the new f, as it
+  is in the equations. Only the conservation diagnostic uses it.
+  [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261228.2"
 ------------------------------
 c[412] baviorbto: with many surfaces (test 7 with 56 or more), B/B_min

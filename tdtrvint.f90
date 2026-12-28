@@ -104,13 +104,25 @@ subroutine tdtrvint ! CQL3D only (not CQLP)
           bmidplne(lrindx(lrors))
       end do
     else if (meshy == "fixed_y") then
+!     The cells in pitch angle next to the trapped-passing boundary have
+!     a different width on each surface. As for fixed_mu, cynt2_*cosovb
+!     must not depend on l, else particles get lost between surfaces.
+!     !SF[2026-12-28] cosovb and bovcos were 1.
       do i=1,iytr(lrors)
         il=idx(i,l)
-        cosovb(il,l)=1.
-        bovcos(il,l)=1.
+        cosovb(il,l)=cynt2_(idx(i,lrors),lrors)/cynt2_(il,l)
       end do
     endif
   end do
+  if (meshy == "fixed_y") then
+    do l=1,lrors
+      m=min(l+1,lrors)
+      do i=1,iytr(lrors)
+        il=idx(i,l)
+        bovcos(il,l)=.5*(1./cosovb(il,l)+1./cosovb(idx(i,m),m))
+      end do
+    end do
+  endif
   if (meshy /= "fixed_mu") go to 500
   do l=1,lrors-1
     do i=1,iytr(l)/2

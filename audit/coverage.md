@@ -62,7 +62,7 @@ Test 7 (first run) to the same end time, both on the uniform pitch-angle mesh (`
 | 0.025 | -2.577 | -2.769 | 0.192 |
 | 0.0125 | -2.658 | -2.733 | 0.075 |
 
-Without the pinch (`difusr=1e4`) the difference is 0.026, 0.014 and 0.0075 for 0.2, 0.05 and 0.025 ms. So both solve the same equations, and the 32% difference at the time step of the test is splitting error. These numbers are from before c[387], which changes `it3drv` by 0.1 to 0.5%.
+Without the pinch (`difusr=1e4`) the difference is 0.026, 0.014 and 0.0075 for 0.2, 0.05 and 0.025 ms. So both solve the same equations, and the 32% difference at the time step of the test is splitting error. These numbers are from before c[387], which changes `it3drv` by 0.1 to 0.5%, and before c[414], which makes both conserve particles between surfaces.
 
 ## Proposed tests
 
