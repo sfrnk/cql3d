@@ -1,39 +1,62 @@
-# Source list and build rules shared by the WSL2/Ubuntu MPI makefiles.
-# Not used directly; run make -f makefile_mpi.wsl_gfortran
-#                      or make -f makefile_mpi.wsl_intel
+# Source list and build rules shared by all makefiles. Not used directly; run
+#   make -j8 -f makefile_gfortran64.Ubuntu      serial, gfortran
+#   make -j8 -f makefile_mpi.wsl_gfortran       MPI, WSL2/Ubuntu, gfortran
+#   make -j8 -f makefile_mpi.wsl_intel          MPI, WSL2/Ubuntu, Intel ifx
+#   make -j8 -f makefile_mpi_gnu.perl           MPI, Perlmutter (NERSC), GNU
+#   make -j8 -f makefile_mpi_intel.perl         MPI, Perlmutter (NERSC), Intel
 #
-# The including makefile sets NAME, OBJDIR, COMPILER, CSPECIAL, OPTIMIZE and,
-# if needed, LDSPECIAL and EXTRALIBS.
+# Options on the command line, for any of them:
+#   DEBUG=1            bounds checks and no optimization; separate objects and
+#                      executable (name ending in _debug)
+#   BLAS=, SPARSELU=   see below
+#   clean              remove the objects and the executable
 #
-# As in the other makefile_mpi.* files, each source is first processed by
-# mpi/doparallel.py, which replaces the CMPI comments with the code in
-# mpi/mpins_par.f.  Objects and preprocessed sources go in OBJDIR, so builds
-# with different compilers do not mix.
+# The including makefile sets NAME, OBJDIR, MPI (yes or no), COMPILER, CSPECIAL,
+# OPTIMIZE, DEBUGFLAGS and, if needed, BLAS, SPARSELU, INCLUDE, NETCDF, X11,
+# LDSPECIAL and EXTRALIBS.
+#
+# With MPI=yes each source is first processed by mpi/doparallel.py, which
+# replaces the CMPI comments with the code in mpi/mpins_par.f. Objects and
+# preprocessed sources go in OBJDIR, so different builds do not mix.
 
 SHELL     = /bin/sh
 PYTHON    = python3
+
+ifeq ($(filter yes no,$(MPI)),)
+$(error The makefile must set MPI to yes or no)
+endif
+ifeq ($(DEBUG),1)
+NAME     := $(NAME)_debug
+OBJDIR   := $(OBJDIR)_debug
+OPTIMIZE  = $(DEBUGFLAGS)
+endif
 
 ifneq ($(MAKECMDGOALS),clean)
 ifeq ($(PGPLOT_DIR),)
 $(error Set PGPLOT_DIR to the directory containing the PGPLOT library)
 endif
-ifeq ($(shell command -v $(COMPILER)),)
+ifeq ($(shell command -v $(COMPILER) 2>/dev/null),)
 $(error $(COMPILER) not found. See the notes at the top of $(firstword $(MAKEFILE_LIST)))
 endif
 endif
 
-# BLAS and LAPACK: "openblas" (tuned; sudo apt install libopenblas-dev), or
-# "reference" (r8blas.f, included here; no library needed, but 5-50 times slower
-# for matrix products). Run "make clean" when changing it.
+# BLAS and LAPACK. Run "make clean" when changing it.
+#   openblas    tuned; sudo apt install libopenblas-dev
+#   system      whatever the compiler links by itself, such as LibSci with ftn
+#   reference   r8blas.f, included here; no library needed, but 5-50 times
+#               slower for matrix products
 BLAS     ?= openblas
 ifeq ($(BLAS),openblas)
 BLASSRC   = blas_openblas.f
 BLASLIB   = -lopenblas
+else ifeq ($(BLAS),system)
+BLASSRC   = blas_system.f
+BLASLIB   =
 else ifeq ($(BLAS),reference)
 BLASSRC   = r8blas.f
 BLASLIB   =
 else
-$(error BLAS must be openblas or reference)
+$(error BLAS must be openblas, system or reference)
 endif
 
 # Sparse LU for the velocity-space equations (lu_method in cqlinput): "umfpack"
@@ -51,8 +74,7 @@ endif
 
 INCLUDES  = advnce.h comm.h frcomm.h frname.h frname_decl.h name.h  \
 	param.h trans.h wpadvnc.h name_decl.h mpilib.h timers.h
-# adc*.f are needed by ainpla.f, which calls ADCDO.
-# mpilib.f is omitted: mpi/mpins_par.f inserts newer versions of its routines.
+# A new .f file must be added here.
 SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	adcerc.f  adcexc.f  adcfnm.f  adcinit.f  adcout.f  adcrrc.f  \
 	adcset.f  adcstd.f  adctip.f  adcxxs.f  \
@@ -132,9 +154,11 @@ SOURCES  = adcaut.f  adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 OBJECTS   = $(SOURCES:%.f=$(OBJDIR)/%.o)
 
 # -I. finds the cql3d headers from OBJDIR; /usr/include has netcdf.inc.
-INCLUDE   = -I. -I/usr/include
+INCLUDE  ?= -I. -I/usr/include
+NETCDF   ?= -lnetcdff -lnetcdf
+X11      ?= -lX11
 LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
-LIBS      = -lnetcdff -lnetcdf -lpgplot -lX11 $(LULIB) $(BLASLIB) $(EXTRALIBS)
+LIBS      = $(NETCDF) -lpgplot $(X11) $(LULIB) $(BLASLIB) $(EXTRALIBS)
 COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OPTIMIZE) $(INCLUDE)
 LOAD      = $(COMPILER) -o $(NAME) $(LDSPECIAL)
 
@@ -144,13 +168,20 @@ LOAD      = $(COMPILER) -o $(NAME) $(LDSPECIAL)
 $(NAME): $(OBJECTS)
 	$(LOAD) $(OBJECTS) $(LOCATION) $(LIBS)
 
+ifeq ($(MPI),yes)
 $(OBJDIR)/%.o: %.f $(INCLUDES) mpi/doparallel.py mpi/mpins_par.f mpi/patterns.mpi | $(OBJDIR)
 	$(PYTHON) mpi/doparallel.py $< $(OBJDIR)/$*_mpitmp.f mpi/mpins_par.f
 	$(COMPILE) $(OBJDIR)/$*_mpitmp.f -o $@
+else
+$(OBJDIR)/%.o: %.f $(INCLUDES) | $(OBJDIR)
+	$(COMPILE) $< -o $@
+endif
 
-# Optimization above -O1 has broken the construction of the adas_dir file names in zfreya.f
-# (BH180825, see makefile_gfortran64.Ubuntu).
+# Optimization above -O1 has broken the construction of the adas_dir file names
+# in zfreya.f (BH180825).
+ifneq ($(DEBUG),1)
 $(OBJDIR)/zfreya.o: OPTIMIZE = -O1
+endif
 
 $(OBJDIR):
 	mkdir -p $@

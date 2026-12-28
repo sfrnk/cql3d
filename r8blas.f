@@ -2,7 +2,7 @@ c
 c     r8blas.f: reference BLAS and LAPACK routines used in cql3d.
 c     !SF[2026-12-27] Moved here from r8subs.f, so that a tuned library
 c     can be used instead: compile either this file, or blas_openblas.f 
-c     and link with OpenBLAS. See BLAS in makefile_mpi.wsl_common.
+c     and link with OpenBLAS. See BLAS in makefile_common.
 c
 
       subroutine blasinit

@@ -1,21 +1,23 @@
 # makefile for the MPI version of CQL3D on WSL2/Ubuntu with gfortran and OpenMPI
 #
 # Packages:  sudo apt install gfortran libopenmpi-dev openmpi-bin \
-#                             libnetcdf-dev libnetcdff-dev libx11-dev libopenblas-dev
+#                             libnetcdf-dev libnetcdff-dev libx11-dev \
+#                             libopenblas-dev libsuitesparse-dev
 # PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     make -j8 -f makefile_mpi.wsl_gfortran
-# Run:       mpirun.openmpi -np 4 ./xcql3d_mpi.wsl_gfortran   (needs -np 2 or more)
+# Run:       mpirun.openmpi -np 4 ./xcql3d_mpi.wsl_gfortran
+# Options:   see makefile_common
 
-NAME      = xcql3d_mpi.wsl_gfortran
-OBJDIR    = obj_wsl_gfortran
+NAME       = xcql3d_mpi.wsl_gfortran
+OBJDIR     = obj_wsl_gfortran
+MPI        = yes
 # Named explicitly because MPICH can be installed alongside OpenMPI.
-COMPILER  = mpifort.openmpi
+COMPILER   = mpifort.openmpi
 
 # -fdefault-real-8 is the setting recommended in README (190724).
-CSPECIAL  = -std=legacy -fdefault-real-8 -fdefault-double-8 -march=native
+CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8 -march=native
 # -O3 rather than -O2: gfortran 11 only vectorizes loops at -O3.
-OPTIMIZE  = -O3
-# For debugging:
-#OPTIMIZE  = -g -O0 -fbacktrace -fcheck=bounds
+OPTIMIZE   = -O3
+DEBUGFLAGS = -g -O0 -fbacktrace -fcheck=bounds
 
-include makefile_mpi.wsl_common
+include makefile_common

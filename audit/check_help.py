@@ -43,7 +43,7 @@ for f in ('name.h', 'frname.h'):
             groups[m.group(1).lower()] = [v.strip().lower() for v in m.group(2).split(',') if v.strip()]
 names = sorted({v for g in groups.values() for v in g})
 
-mk = rd('makefile_mpi.wsl_common')
+mk = rd('makefile_common')
 src = sorted(set(re.findall(r'\b(\w+\.f)\b', mk[mk.index('SOURCES'):])))
 src = [s for s in src if os.path.exists(s)]
 code = {f: statements(f) for f in src}

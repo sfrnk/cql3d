@@ -4,17 +4,17 @@
   dead_code.py [--files]    --files adds the per-file commented-out line counts
 
 Lists routines that cannot be reached from the main program, commented-out code
-per file, source files no makefile in use compiles, and variables in the shared
+per file, source files that are not compiled, and variables in the shared
 include files that no compiled routine refers to. It works on text, for the
 serial source plus the MPI blocks; a routine reached only through a branch that
 never runs still counts as reachable here (see coverage.md for those).
 """
-import glob, os, re, sys
+import os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(REPO)
 rd = lambda p: open(p, encoding='latin-1').read().replace('\r', '')
-mk = rd('makefile_mpi.wsl_common')
+mk = rd('makefile_common')
 src = [s for s in sorted(set(re.findall(r'\b([\w.]+\.f)\b', mk[mk.index('SOURCES'):]))) if os.path.exists(s)]
 
 
@@ -123,11 +123,9 @@ print(f'\nCommented-out code: about {tot} lines in {sum(v > 0 for v in per.value
 top = sorted(per.items(), key=lambda x: -x[1])
 print('  ' + ', '.join(f'{f} {k}' for f, k in (top if '--files' in sys.argv else top[:25]) if k))
 
-allmk = [m for m in glob.glob('makefile*')]
-used = {s for m in allmk for s in re.findall(r'\b([\w.]+\.f)\b', rd(m))}
+used = set(re.findall(r'\b([\w.]+\.f)\b', mk))      # with the alternatives for BLAS and LU
 tracked = os.popen('git ls-files').read().split('\n')
-print('\nFortran files in no makefile:', ', '.join(f for f in tracked if f.endswith('.f') and '/' not in f and f not in used))
-print('\nIn some makefile but not in the WSL ones:', ', '.join(sorted(s for s in used if s not in src)))
+print('\nFortran files not compiled:', ', '.join(f for f in tracked if f.endswith('.f') and '/' not in f and f not in used))
 print('\nDated or backup copies:', ', '.join(f for f in tracked if '/' not in f and re.search(r'\.(f|h)[_.]|\.bak|_before|^original', f)))
 inc = {h for f in src for h in re.findall(r"include\s+['\"]([\w./]+)['\"]", rd(f), re.I)}
 inc |= {h for i in list(inc) if os.path.exists(i) for h in re.findall(r"include\s+['\"]([\w./]+)['\"]", rd(i), re.I)}
