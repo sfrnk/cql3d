@@ -33,9 +33,9 @@ Done on 2026-12-27, c[382]-c[385]. **The last commit that has everything below i
 
 | Item | Question |
 |---|---|
-| `soln_method="itsol1"` | The help calls it a cross-check only, and it stops in the smoke run |
+| `soln_method="itsol1"` | The help calls it a cross-check only. It runs with `precond="lu"`, where it is the same as `itsol`, and stops with `ilut` |
 | `implct="disabled"` | Its current differed by 58% from the implicit solver in a trial run on test 2 |
-| `achief1.f` for `lrzmax=1` | Duplicates `tdinitl` initialization, and no test runs it. Fold it into `tdinitl`? |
+| `achief1.f` for `lrzmax=1` | Duplicates `tdinitl` initialization, and no test runs it. It had missed two calls, so that no such run started before c[391]. Fold it into `tdinitl`? |
 | `noplots="enabled1"` and PGPLOT | Keep in-code plotting, or move plots to a script reading the .nc file? |
 | Namelist variables that are read but not used | `check_help.py` lists them. Removing them breaks old input files |
 | Restart for CQLP | `tdreadf.f` would have to read all `ls` points; the .nc file has them |

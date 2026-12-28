@@ -37,8 +37,8 @@ python3 00_Cql3d_Regression_Tests/check_results.py DIR                         #
 python3 audit/compare_nc.py A.nc B.nc --ignore version                         # two outputs, exact
 ```
 
-- Each case takes seconds. The ray data for test 4 comes from `test_results_201026.zip`; test 7 is three runs in sequence. `tests.sh` has the steps by hand.
-- No regression test covers Ampere-Faraday, the iterative and 3D solvers, CQLP, `vlh`/`vlf`, the fully relativistic operator, knock-on electrons or restart. Trial inputs are described in `audit/coverage.md`; also run the case for the part you change.
+- Each case takes seconds. The ray data for test 4 comes from `test_results_201026.zip`; test 7 is three runs in sequence. Cases 7i, 3i and 5i are tests 7, 3 and 5 with an iterative solver. `tests.sh` has the steps by hand.
+- No regression test covers Ampere-Faraday, CQLP, `vlh`/`vlf`, the fully relativistic operator, knock-on electrons or restart. `audit/trial_runs.py` runs these too, several at once, and compares with the output of an earlier run (`--against DIR`). It shows changes, not whether results are right; see `audit/coverage.md`.
 - A completed run prints `>>> END OF CQL3D PROGRAM <<<`. The present references are `test_results_261227.zip`. A change that should not affect results must give bitwise identical serial `.nc` files; serial and MPI agree to roundoff.
 
 ## MPI is inserted by a preprocessor
@@ -49,7 +49,11 @@ There is one source for serial and MPI. In MPI builds, `mpi/doparallel.py` proce
 - Any statement containing lowercase `write(*,`, `print*` or `write(6,` (`mpi/patterns.mpi`) is commented out. The match is case-sensitive: output that must appear in MPI runs is written in uppercase (`WRITE(*,*)`, `PRINT *,`), usually inside `CMPIINSERT_IF_RANK_EQ_0` ... `CMPIINSERT_ENDIF_RANK`.
 - Compiler errors from MPI builds refer to `obj_wsl_*/<name>_mpitmp.f`. Fix the original `.f`, not that file.
 
-Work is distributed over flux surfaces for `soln_method="direct"` (rank 0 takes its share) and over rays for the QL coefficients. Other `soln_method` settings solve on rank 0 and broadcast. New state computed inside a parallel loop needs a matching send/recv or broadcast block in `mpins_par.f`.
+Work is distributed over flux surfaces, and over rays for the QL coefficients. Each surface belongs to one rank (`ownsurf.f`): `iowner(ll)`, and a contiguous block `l1own:l2own` per rank. Rank 0 owns all surfaces for CQLP, and for `it3dv`/`it3drv` with `precond="ilut"`.
+
+- The owner alone computes the coefficients, solves for `f` and does the power diagnostics. Only it has `cal`...`cfl`, `eal`, `ebl`, `scal`, `di`, `dj`, `fxsp`, `source`, `ss`, `ssy`, `ssyy`, `tot` and `rdcb`...`rdcf` for that surface: they are allocated for `l1own:l2own` only (`ownalloc`). Test `lown_`, set by `tdnflxs`, before using them.
+- `f` and the small arrays are complete on all ranks after `own_gthr` and `own_diag` in `tdchief`. New state computed by the owner has to be added there. For plots and flux output rank 0 borrows coefficients with `own_swap`.
+- Arrays of an option that is off have one surface or none (`lgone(l)`, `lspas_`). A build with `-fsanitize=address` finds uses of data that a rank does not have.
 
 ## Architecture
 
@@ -57,13 +61,13 @@ Work is distributed over flux surfaces for `soln_method="direct"` (rank 0 takes 
 
 - `tdinitl` does the initialization for normal runs. `lrzmax=1` runs instead go through `achief1`, which repeats much of the same initialization sequence, so changes to initialization may be needed in both.
 - `achiefn(kopt)` advances one surface: sources (`sourcee`), collisional coefficients (`cfpcoefc`, which calls `cfpcoefn`, or `cfpcoefr` for the fully relativistic operator), then `impavnc0`, which builds and solves the implicit matrix (`exsweep` is the operator-splitting alternative, `implct="disabled"`). `kopt=1` is diagnostics only; `kopt=3` is for the Ampere-Faraday iteration.
-- `soln_method` selects the solver in `impavnc0`: `direct` (LAPACK, per surface), `itsol` (SPARSKIT GMRES, per surface), `it3dv` (all surfaces at once), or `it3drv` (all surfaces including radial transport, with terms from `tdtranspn`). Except with `it3drv`, transport is done by splitting in `tdtransp`.
+- `soln_method` selects the solver in `impavnc0`: `direct` (LU per surface, `lu_method` UMFPACK or LAPACK), or GMRES with `itsol` (per surface), `it3dv` (all surfaces at once), or `it3drv` (all surfaces including radial transport, with terms from `tdtranspn`; one general species). For GMRES, `precond="lu"` (default with UMFPACK) uses `it3dlu.f`, which `tdchief` calls after the loop over surfaces; `precond="ilut"` is SPARSKIT in `impavnc0` and needs `gmres_tol=1.d-10` for correct currents. Except with `it3drv`, transport is done by splitting in `tdtransp`.
 
 **CQL3D and CQLP modes share the code.** With `cqlpmod="enabled"` the code solves along the magnetic field line on one flux surface, without bounce averaging. The same arrays are used, but the spatial index runs over distance along the field instead of radius, and `lrors` is `ls` instead of `lrz`. Check which mode a routine is used in before changing how it uses `l_`.
 
 **Current-surface state is global.** `tdnflxs(ll)` sets `l_` (index of the surface being solved), `lr_` (its index on the full radial mesh), `lmdpln_`, and per-surface values such as `itl`, `itu`, `iyh`, `n`. Most routines use these implicitly, so call `tdnflxs` in any new loop over surfaces. The distribution function is `f(i,j,k,l_)`: pitch angle, momentum, general species, surface.
 
-**Shared data.** Nearly all routines use `implicit integer (i-n), real*8 (a-h,o-z)` and include `param.h` (size limits, version) then `comm.h` (all common blocks, which includes `name_decl.h`). A misspelled variable is therefore silently a new local variable. Large arrays are pointers in common, allocated in `ainalloc` or the module allocators (`eqalloc`, `urfalloc`, `tdtraloc`, `it3dalloc`, `wpalloc`, ...).
+**Shared data.** Nearly all routines use `implicit integer (i-n), real*8 (a-h,o-z)` and include `param.h` (size limits, version) then `comm.h` (all common blocks, which includes `name_decl.h`). A misspelled variable is therefore silently a new local variable, and declaring a local name that is also in common shifts the common block. After moving code to a new routine, compile it with `gfortran -O1 -Wall` and look for "may be used uninitialized". Large arrays are pointers in common, allocated in `ainalloc` or the module allocators (`ownalloc`, `eqalloc`, `urfalloc`, `tdtraloc`, `it3dalloc`, `wpalloc`, ...).
 
 **File prefixes:** `ain*` input, defaults and initialization; `cfp*` collision operator; `coef*` assembly of the FP coefficients; `diag*` density, energy and power diagnostics; `eq*` equilibrium and flux surfaces; `fr*`, `freya*`, `zfreya` NBI deposition (NFREYA, from ONETWO, with its own common blocks in `frcomm.h`); `mic*` velocity/pitch-angle/poloidal meshes; `netcdf*` output; `plt*` plots; `sou*` particle sources; `td*` radial dimension, with `tdtr*` transport, `tdsxr*` soft X-ray and `tdnpa*` neutral particle diagnostics; `urf*` RF from ray-tracing data; `vlf*`, `vlh*` simplified RF models; `rdc_multi` externally computed diffusion coefficients; `wp*` CQLP; `adc*` atomic data.
 

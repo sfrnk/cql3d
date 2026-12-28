@@ -7,7 +7,7 @@ Measured with gcov on the serial code (`-O0`), one coverage directory per case, 
 | Regression tests 1.0, 1.1, 2, 3, 5, 6, 7 | 20,847 (44%) | 340 |
 | + test 4, beam, ITER, and 12 smoke runs of untested options | 27,228 (58%) | 258 |
 
-Of the 258 routines, 116 cannot be reached at all (see `dead_code.md`) and 142 (6,792 lines) can. A line that ran is not a line that was checked: no case has an automatic pass criterion.
+Of the 258 routines, 116 cannot be reached at all (see `dead_code.md`) and 142 (6,792 lines) can. A line that ran is not a line that was checked: no case had an automatic pass criterion then. Now `check_results.py` checks the regression tests and 7i, 3i, 5i, and `trial_runs.py` compares runs of most options below with an earlier version.
 
 The MPI blocks are not in these numbers. gcov was run on the serial build only.
 
@@ -22,12 +22,12 @@ Each is a regression input plus the settings shown, run once. "Runs" means it re
 
 | Option | Base test | Result |
 |---|---|---|
-| `soln_method="itsol"` | 2, 3 | Runs. Test 2: current within 6e-5. **Test 3: current off by 38%** with the default `droptol=1e-3`, 10% at 1e-5, 0.3% at `droptol=1e-8, lfil=300`. `f` agrees to 1e-7, so the error is in the small net current. |
-| `soln_method="it3dv"` | 1.0, 2, 3 | Runs. Test 1.0 within 8e-4, test 2 within 6e-5, test 3 current off by 58% with default tolerances. |
-| `soln_method="it3drv"` | 7, 3 | Now cases `7i` and `3i` of `run_cases.py`. Agrees with split transport as `dtr` falls, see below. |
-| `soln_method="itsol"` | 5 | Now case `5i`. **The current at the outermost surface depends on `droptol`**: 3.94 A/cm2 with `direct`, 4.05 with the default, 1.73 with `droptol=1e-8, lfil=300`. |
+| `soln_method="itsol"`, `"it3dv"` | 2, 3 | Run. With `precond="lu"` the current agrees with `direct` within 3e-6. With `precond="ilut"` and `gmres_tol=1e-5` it is off by 18-58% in test 3 (small net current; `f` agrees to 2e-7), with `gmres_tol=1e-10` within 3e-5. |
+| `soln_method="it3drv"` | 7, 3 | Now cases `7i` and `3i` of `run_cases.py`. `lu` and `ilut` agree within 3e-5 in current. Agrees with split transport as `dtr` falls, see below. |
+| `soln_method="itsol"` | 5 | Now case `5i`. `lu` and `ilut` agree within 1e-7. |
 | `ncoef=3` | 1.0, 3 | Was NaN after 2 steps. Fixed, c[386]. |
-| `soln_method="itsol1"` | 2 | **Stops**: no convergence in GMRES by default, `ilut` error -5 with tighter settings. |
+| `soln_method="itsol1"` | 2 | Runs with `precond="lu"`, same results as `itsol`. **Stops** with `ilut`: no convergence. |
+| One surface, `lrz=lrzmax=1` | 1.0, 2, 3, 6 | Never started before c[391]. Tests 1.0, 2 and 6 run, serial and 3 ranks agree within 1e-3. **Test 3 stops** with a division by zero in `urfchief`: RF ray tracing with one surface has never worked. |
 | `ampfmod="enabled"` | 2 | Runs. The field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps. Not checked against theory. |
 | `cqlpmod="enabled"` | 2 | Runs with `lrz=lrzmax=1`, `taunew="disabled"`, `rya(1)=0.4`. The recipe in `cqlinput_help` does not work as written: `lrzmax>1` stops in `tdrmshst` unless there are more than 3 surfaces, and `taunew` is not mentioned. On test 1.0 it stops for lack of trapped-region resolution. |
 | `vlhmod="enabled"` | 2 | Runs and changes the current by 0.4%. |
@@ -37,7 +37,7 @@ Each is a regression input plus the settings shown, run once. "Runs" means it re
 | `knockon="enabled"`, `nonko=0` | 1.0, 6 | Runs. Too few steps for an avalanche, effect below 1e-4. |
 | `bootcalc="method1"` | 2 | Runs. |
 | `npa_diag="enabled"` | 5 | Runs. |
-| `implct="disabled"` | 2 | Runs, but the current differs by 58% after 2 steps. Expected to some degree from operator splitting; not studied. |
+| `implct="disabled"` | 2 | Runs, also with MPI (17% wrong there before c[391]), but the current differs by 58% after 2 steps. Expected to some degree from operator splitting; not studied. |
 | Restart, `nlrestrt="ncdfdist"` | 1.0 | Works: the first step after a restart equals step 9 of the continuous run in current, energy and density to the 5 digits compared. |
 | `efiter="enabled"` | 2 | No result. My input did not define the target current, and it gave NaN. |
 
@@ -76,8 +76,8 @@ The four modes you want kept come first. "Known" means a run with trusted result
 | # | Test | Kind | Pass criterion |
 |---|---|---|---|
 | 1 | **ITER `rdcmod`** at 60x80 (1 min) and full size | known, have it | archived RF power per species, with matching Maxwellian species |
-| 2 | **Solvers**: `itsol`, `it3dv` against `direct` on tests 2 and 3 | synthetic | current within 1e-3 at stated tolerances |
-| 3 | **`it3drv`** against split transport on test 7 as `dtr` shrinks | synthetic | difference falls in proportion to `dtr` |
+| 2 | **Solvers**: `itsol`, `it3dv` against `direct` on tests 2 and 3. Done | synthetic | current within 1e-3: 3e-6 with `precond="lu"` |
+| 3 | **`it3drv`** against split transport on test 7 as `dtr` shrinks. Done | synthetic | difference falls in proportion to `dtr` |
 | 4 | **Ampere-Faraday**: ohmic plasma, step in edge field | synthetic | decay time equals the resistive time of a circular case; then a known shaped case, because of the area element (see `formulation.md`, D1) |
 | 5 | **CQLP**: nearly uniform field | synthetic | matches a CQL3D run on the axis surface; density conserved |
 | 6 | **`vlhmod`** | synthetic | current drive efficiency against manual section 3.6; symmetric spectrum gives zero current |

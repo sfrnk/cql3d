@@ -2,7 +2,7 @@
 
 Branch `audit`, local. The audit itself changed only the timers (c[365]), which leave results unchanged.
 
-**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Dead code, old makefiles and commented-out code are removed (c[382]-c[385]), about 72,000 lines, with unchanged results; see [dead_code.md](dead_code.md). The findings below describe the code before these changes, so their line numbers fit commit f4868a9.
+**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Dead code, old makefiles and commented-out code are removed (c[382]-c[385]), about 72,000 lines, with unchanged results; see [dead_code.md](dead_code.md). The second round (c[386]-c[396]) cut the memory from 6.1 to 2.0 GB per rank on 3 ranks, made 6 and 10 ranks useful (ITER in 15 and 14 s), and gave the iterative solvers a parallel LU preconditioner. The findings below describe the code before these changes, so their line numbers fit commit f4868a9.
 
 | Report | Content |
 |---|---|
@@ -51,6 +51,7 @@ To be asked from B. Harvey and Yu. Petrov; also noted in the source (`freya.f`, 
 ```bash
 python3 audit/run_cases.py --help                    # stage and run cases; ITER needs sample_data/iter_sn2
 python3 00_Cql3d_Regression_Tests/check_results.py DIR # pass/fail against the reference results
+python3 audit/trial_runs.py --help                   # tests and untested options at once, compared with an earlier run
 python3 audit/compare_nc.py A.nc B.nc                # compare two outputs
 python3 audit/timing_report.py RUN_timing.csv        # timer table
 python3 audit/coverage.py GCNO_DIR GCDA_ROOT         # coverage, needs a --coverage build

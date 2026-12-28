@@ -13,9 +13,9 @@ prints PASSED or FAILED. Tolerances are based on the spread between serial
 gfortran, MPI gfortran and MPI Intel builds. After an intended change of
 results, make a new archive, see "check_results.py --help".
 
-test_results_261227.zip: present reference, version git_cql3d_261227.2, after
-  the bug fixes c[366]-c[377] in a_change.h. Test 4 uses the ray data saved in 
-  test_results_201026.zip.
+test_results_261227.zip: present reference, version git_cql3d_261227.9, see
+  c[366]-c[377], c[390], c[394] and c[396] in a_change.h. Test 4 uses the
+  ray data saved in test_results_201026.zip.
 test_results_201026.zip: results of 2020, for the record. Differences from the
   present results: volume and area of the outermost bin are the same, while they 
   were wrong in versions from a1ea4e9 to c[365]; Zeff (test 7), beam deposition 
@@ -211,6 +211,8 @@ from the input files above (--cases 7i,3i,5i):
 7i: soln_method="it3drv", radial transport not split from velocity space
 3i: same, and transp="enabled": diffusion together with RF, colmodl=3
 5i: soln_method="itsol", beam, RF and two species
+All with gmres_tol=1.d-10. The reference is from the serial build, which has 
+no UMFPACK and so uses precond="ilut"; the MPI builds use "lu".
 The current of 7i differs from test 7 by about 30%: splitting error of
 test 7 at this time step, see audit/coverage.md.
 

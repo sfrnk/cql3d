@@ -2,7 +2,44 @@
 
 All numbers were measured on 2026-12-27 on an i9-13900H (WSL2, 10 cores, 46 GB), gfortran 11.4 at `-O3`, with the timers of c[365]. "Core-seconds" are summed over ranks. Estimates are marked as such.
 
-## Results so far (2026-12-27, c[378]-c[381])
+## Second round (2026-12-27, c[390]-c[396]): memory, scaling, iterative solver
+
+ITER case, 300 x 600, 60 surfaces, 2 species, gfortran with UMFPACK. Repeated runs differ by up to 2 s on 6 and 10 ranks.
+
+| Ranks | Before: time, memory per rank | Now: time, memory per rank | Memory, all ranks |
+|---|---|---|---|
+| 3 | 32.6 s, 6.1 GB | 22.4 s, 2.0 GB | 6.0 GB |
+| 6 | no faster than 3 ranks | 15 s, 1.4 GB | 8.6 GB |
+| 10 | does not fit (60 GB) | 14 s, 1.2 GB | 12 GB |
+
+"Before" is the state after the first round, measured again on the same day. What changed:
+- **Each surface belongs to one rank** (`ownsurf.f`). Coefficients are neither sent nor stored elsewhere, and the power diagnostics are done once.
+- **Memory only for options in use**, and Legendre tables only for own surfaces.
+- **RF coefficient files**: each rank reads the planes of its own surfaces. So the files must be visible to all ranks.
+- **Fusion-rate setup** (`sigsetup.f`) with the long loop inside: 10 times faster.
+
+Mean time per rank now, on 6 ranks (14.9 s): LU 6.4 s, initialization 2.0, ordering 1.1, power diagnostics 1.0, barriers 0.9, everything else below 0.6 each. About 0.35 GB per rank are `f` and `f_`, which every rank needs.
+
+### Iterative solver
+Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps:
+
+| Preconditioner | Ranks | Time | Iterations per step |
+|---|---|---|---|
+| `ilut`, `gmres_tol=1e-5` | 1 (more do not help) | 58 s | |
+| `ilut`, `gmres_tol=1e-7` | 1 | no convergence | |
+| `lu` | 2 | 3.9 s | 9 |
+| `lu` | 6 | 3.4 s | 9 |
+| for comparison: `direct`, split transport | 6 | 3.5 s | |
+
+The iterations do not depend on the number of ranks. `lu` keeps the factors of every surface, 110-135 MB each at 300 x 600.
+
+### LU: what was tried, and what is left
+On three matrices from the ITER run UMFPACK takes 0.18-0.22 s each when alone (10-13 GF/s), and about 0.3 s with 6 ranks at work. Block sizes 16 to 96, front allocation and aggressive absorption change this by less than 5%. METIS ordering needs 10% fewer operations but 20% more time, and 7 times the ordering time. Not tried:
+- A multifrontal LU written for this grid (two passing arms and a trapped one, times speed), with most work in DGEMM. I guess a factor of 2 on the LU. Postponed by the user.
+- Single precision with refinement. UMFPACK has no single-precision version, so it needs the item above.
+- For runs with many steps: use the LU of an earlier step as preconditioner also for `itsol`. It saves most factorizations but needs the memory for all of them.
+
+## First round (2026-12-27, c[378]-c[381])
 
 Wall time of whole runs, in seconds. "Default" is a build without UMFPACK (OpenBLAS and the banded LU).
 
@@ -26,12 +63,11 @@ ITER kernels, in core-seconds (all ranks added). "Floor" is operations / 68 GF/s
 
 What changed: matrix products for the collision sums, Legendre moments and fusion rates (`cfpsumlm.f`, `cfplegm`, `sigv5d.f`); OpenBLAS; sparse LU (`lu_umfpack.f`); rank 0 does its share of the work; fast reader (`rdc_read.f`). All results agree with the references in the serial, gfortran MPI and ifx MPI builds, and the ITER distribution function agrees with the banded LU to 3e-11.
 
-**What limits it now**
+**What limited it then**
 - **LU:** a third of the time. UMFPACK runs at 7-10 GF/s because most of its dense blocks are small. On the small regression grids it is slightly slower than the tuned banded LU.
 - **Scaling:** 6 ranks take 30-38 s for ITER, no better than 3. Each rank still holds 6 GB (all surfaces), repeats the setup of the power diagnostics for every surface (`diagcoef`, `diagimpd`), and receives all coefficients.
-- Next: diagnostics by surface, no coefficient broadcasts, less memory per rank. Then a faster LU.
 
-The rest of this file is the audit as it was before these changes.
+The rest of this file is the audit as it was before both rounds.
 
 ## Summary
 

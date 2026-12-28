@@ -10,6 +10,16 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.9"
+------------------------------
+c[396] Bug fix: soln_method="itsol1" with precond="lu" stopped at the
+  end of the run, in it3ddalloc. New reference results for the
+  regression tests, test_results_261227.zip, now with the iterative
+  solver cases 7i, 3i, 5i. Changes from the first version of it: 
+  fusion rates in test 5 (c[394], up to 2.e-5), and d_r in the
+  diffusion file of test 7 (c[390]). [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.8"
 ------------------------------
 c[395] Iterative solvers (soln_method="itsol", "it3dv", "it3drv"):

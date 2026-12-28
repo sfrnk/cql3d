@@ -152,8 +152,9 @@ CMPIINSERT_ENDIF_RANK
          endif
          
       elseif ( soln_method.eq.'itsol1' ) then
-         deallocate (abd_lapack,a_csr,ja_csr,ia_csr,alu,jlu,ju,
-     +        jw_ilu,w_ilu,rhs0,sol,vv)
+c        With precond="lu" these are not used
+         if (associated(rhs0)) deallocate(abd_lapack,a_csr,ja_csr,
+     +        ia_csr,alu,jlu,ju,jw_ilu,w_ilu,rhs0,sol,vv)
          
       elseif ( soln_method.eq.'it3drv' ) then
          
