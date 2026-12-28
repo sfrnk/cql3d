@@ -154,7 +154,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	tdtrchk.f90  tdtrchkd.f90  tdtrcon.f90   \
 	tdtrdfus.f90  tdtrfcop.f90  tdtrflg.f90  tdtrflx.f90  \
 	tdtrmuy.f90  tdtrrsou.f90  tdtrrtov.f90   \
-	tdtrrtov2.f90  tdtrsavf.f90  tdtrsym.f90  tdtrvint.f90  \
+	tdtrrtov2.f90  tdtrsavf.f90  tdtrsweep.f90  tdtrsym.f90  tdtrvint.f90  \
 	tdtrvsou.f90  tdtrvtor.f90  tdtrvtor2.f90   \
 	tdtrvtor3.f90  tdtrwtl.f90  tdtry.f90  tdtscinp.f90  tdtscout.f90  \
 	tdwrng.f90  tdxin13d.f90   \

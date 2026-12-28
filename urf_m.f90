@@ -74,4 +74,7 @@ module urf_m
   !     to allocate.
 
   real(dp), allocatable :: rdcb(:,:,:,:), rdcc(:,:,:,:), rdce(:,:,:,:), rdcf(:,:,:,:)
+
+  ! For the present ray element: each thread has its own
+  !$omp threadprivate(ilim1d, ilim2d, ilim1dd, ilim2dd, ilim1, ilim2, ifct1, ifct2)
 end module urf_m

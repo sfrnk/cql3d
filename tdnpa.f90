@@ -18,7 +18,7 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
   integer :: ibinn
   real(dp) :: pitch, thpol
   integer :: j
-  real(dp) :: chidt, fdist, zz
+  real(dp) :: chidt, fdist, sigma5, zz
 
 !vt....Modified from SRX routine tdsxr for NPA calculations.......
 !vt....V. Tang, 9/29/05...................
@@ -44,7 +44,7 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
 !     surface).
 !
 !     sigmanpa(1:nen_npa,) cross-section (cm**2) is input (except
-!     sigmanpa(1:nen_npa,5) for e-recombination, which is calculated below.)
+!     sigma5 for e-recombination, which is calculated below.)
 !
 !     emitnpa(1:nen_npa) is neutral particle emittance
 !     (#/(sec*cm**3*steradian*eV) headed towards the diagnostic
@@ -94,13 +94,13 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
                                             ! ionization energy.
       zz=1 !for H/D
       chidt=ZZ*13.6d0/(1000.*temp(kelecm,ibinn))
-      sigmanpa(j,5)=5.2d-14*zz*(chidt**1.5d0*log(1.d0/chidt)+ &
+      sigma5=5.2d-14*zz*(chidt**1.5d0*log(1.d0/chidt)+ &
                        (chidt/4.d0)**1.5*log(4.d0/chidt)) &
                        /vth(kelecm,ibinn) !divide for sigma expression
       call tdfinterp(vel(j),pitch,rya(ibinn),thpol,fdist)
 
       emitnpa(j,5)= (ergtkev*1.d-3*fdist)/(vnorm3*fmass(1)) &
-                    *(sigmanpa(j,5)*vth(kelecm,ibinn)*vel(j))
+                    *(sigma5*vth(kelecm,ibinn)*vel(j))
 
       zz=1 !for H/D/T
     enddo

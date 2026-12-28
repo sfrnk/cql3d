@@ -19,15 +19,17 @@ subroutine urfdamp1(krf)
   use dist_m
   use equil_m
   use mpi_m
+  use threads_m
+  use timers_m
   use source_m
   use urf_m
   use work_m
   integer :: krf
   integer :: i, i1, i2, im1, indx, ip1, iray, is, j, jm1, jmax, jmax0, jmin, jp1, k, &
-    l, ll, locatn, lrloc, nray0
+    l, ll, locatn, lrloc, lsav, nray0
   real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
     arg_bssl, b_loc, bray, coss_, coss_sinn, dbij, dcij, del_pwr, div, dnpar, ggfij, &
-    o65535, prf_ray_sum, prf_rayel, qmc, qmca, r_loc, rr, rrr, scal_urf, signe, signi, &
+    o65535, prf_ray(nrayn), prf_rayel, qmc, qmca, r_loc, rr, rrr, scal_urf, signe, signi, &
     sinn_, slngth, sum_i, tem, thtf1i, thtf2i, trapfac, uloc, uloc3, ulocg, urfp1, &
     urfp2, urfp3, urfpt, vnorm2i, vpar_res, wc_w, wcn_w, z_loc, zfact, zz
 
@@ -98,9 +100,18 @@ subroutine urfdamp1(krf)
 !     Loop over rays
 !..................................................................
 
+  lsav=l_
+  prf_ray=0.d0 !For print-out only: sum of prf_rayel over rayel
+  !$omp parallel private(i,i1,i2,im1,indx,ip1,iray,is,j,jm1,jmax,jmax0,jmin,jp1, &
+  !$omp&  ll,locatn,lrloc,abssl,alf_rayel,alf_rayelt,alfaj,anpar0,anpar02,anper0, &
+  !$omp&  arg_bssl,b_loc,bray,coss_,coss_sinn,dbij,dcij,del_pwr,div,dnpar,ggfij, &
+  !$omp&  prf_rayel,r_loc,rr,rrr,scal_urf,sinn_,slngth,sum_i,tem,thtf1i,thtf2i, &
+  !$omp&  uloc,uloc3,ulocg,urfp1,urfp2,urfp3,urfpt,vpar_res,wc_w,wcn_w,z_loc, &
+  !$omp&  zfact,zz,cwz,cwxyp,cwxym)
+  call tmr_start(kt_urfdamp1)
+  !$omp do schedule(dynamic)
   do iray=nray0,nray(krf)
     if (mpi_worker(iray+nrayn*(krf-1)) /= mpirank) cycle
-    prf_ray_sum=0.d0 !For print-out only: sum of prf_rayel over rayel
 
 !..................................................................
 !     Loop of ray elements - jump out if ray element does not contribute
@@ -283,7 +294,7 @@ subroutine urfdamp1(krf)
 
 200   urfpwr(is,iray,krf)=prf_rayel
 
-      prf_ray_sum= prf_ray_sum+prf_rayel ! For print-out only.
+      prf_ray(iray)= prf_ray(iray)+prf_rayel ! For print-out only.
 
 !         See scaleurf in cqlinput_help for explanation of following
 !         procedure.
@@ -315,14 +326,20 @@ subroutine urfdamp1(krf)
 
     end do ! do is=1,nrayelt(iray,krf)
 
-    if (lroot) then
-      if(prf_ray_sum > 0.1)then
-        write(*,'(a,3i4,e17.9)')'URFDAMP1: n,iray,krf, prf_ray_sum=', &
-                             n,iray,krf, prf_ray_sum
-      endif
-    endif
-
   end do ! do iray=nray0,nray(krf)
+  !$omp end do nowait
+  call threads_wait
+  call tmr_stop(kt_urfdamp1)
+  !$omp end parallel
+  call tdnflxs(lsav)
+
+  if (lroot) then
+    do iray=nray0,nray(krf)
+      if (prf_ray(iray) > 0.1) &
+        write(*,'(a,3i4,e17.9)')'URFDAMP1: n,iray,krf, prf_ray_sum=', &
+                             n,iray,krf, prf_ray(iray)
+    enddo
+  endif
 
   return
 end subroutine urfdamp1

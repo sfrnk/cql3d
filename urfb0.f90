@@ -16,10 +16,12 @@ subroutine urfb0
   use surf_m
   use equil_m
   use mpi_m
+  use threads_m
+  use timers_m
   use urf_m
   use work_m
   integer :: i, i1, i2, ii, ij, im1, indx, ip1, iray, is, j, jm1, jmax, jmin, jp1, k, &
-    krf, ll, locatn, lrloc
+    krf, l, ll, locatn
   real(dp) :: abssl, alf, alf_rayel, alf_rayelt, alfaj, anpar0, anpar02, anper0, &
     arg_bssl, b_loc, bray, coss0, del_pwr, delb, delbw, delcc, dele0, delf0, div, &
     dnpar, fact_c, fact_e, fact_f, fm, o65535, qmc, qmca, r_loc, rray, rrr, scal_urf, &
@@ -93,10 +95,19 @@ subroutine urfb0
     endif
 
 !..................................................................
-!     Loop over rays
+!     Loop over flux surfaces (divided over the threads) and rays
 !..................................................................
 
-    do iray=1,nray(krf)
+    !$omp parallel private(i,i1,i2,indx,iray,is,j,jmax,jmin,l,ll,locatn,abssl, &
+    !$omp&  alf_rayel,alf_rayelt,alfaj,anpar0,anpar02,anper0,arg_bssl,b_loc,bray, &
+    !$omp&  coss0,del_pwr,delb,div,dnpar,fact_c,fact_e,fact_f,r_loc,rray,rrr, &
+    !$omp&  scal_urf,sinn0,slngth,tem,thtf1i,uloc,uloc3,ulocg,vpar_res,wc_w,wcn_w, &
+    !$omp&  z_loc,zray,cwz,cwxyp,cwxym)
+    call tmr_start(kt_urfb0)
+    !$omp do schedule(dynamic)
+    do l=1,lrz
+     call tdnflxs(lmdpln(l)) !Determine itl,itu,indxlr_, etc.
+     do iray=1,nray(krf)
 
 !..................................................................
 !     Loop of ray elements - jump out if ray element does not contribute
@@ -106,8 +117,7 @@ subroutine urfb0
 !..................................................................
 
       do is=1,nrayelt0(iray,krf)
-!ccYuP110222   Removing this if statement, all ray elements are treated
-!cc            with one call to urfb0, rather than ouside loop over radius.
+        if (indxlr(lloc(is,iray,krf)) /= l) cycle
 !..................................................................
 !     Determine the poloidal angle on the flux surface where the ray
 !     element contributes. pol(ll,lr_) is the poloidal angle of
@@ -125,7 +135,6 @@ subroutine urfb0
         B_loc=bray    !-> store in common/orb_loc/
      !->
         ll=llray(is,iray,krf)
-        lrloc=lloc(is,iray,krf) !local to ray element point.
         ! jmin and jmax are only needed for ZOW (and 1st-order)
         jmin=jminray(is,iray,krf)
         jmax=jmaxray(is,iray,krf)
@@ -234,9 +243,6 @@ subroutine urfb0
 !..................................................................
 
           !-------------------------------------------ZOW
-          lr_=lrloc
-          l_=indxlr(lr_)
-          call tdnflxs(lmdpln(l_)) !Determine itl,itu,indxlr_, etc.
           do i=i2,i1
             temc2(i)=1.
           enddo
@@ -292,7 +298,12 @@ subroutine urfb0
         end do         ! j=jmin,jmax
       end do            ! is=1,nrayelt0(iray,krf)
 
-    end do ! iray=1,nray(krf)
+     end do ! iray=1,nray(krf)
+    end do ! l=1,lrz
+    !$omp end do nowait
+    call threads_wait
+    call tmr_stop(kt_urfb0)
+    !$omp end parallel
 
   end do                  !End loop on krf=1:mrfn
 
@@ -303,9 +314,13 @@ subroutine urfb0
   enddo
 
   ! Renormalize urf* coeffs.
+  !$omp parallel private(krf,k,fm,ll,i,ii,im1,ip1,j,jm1,jp1,delbw,delcc,dele0,delf0, &
+  !$omp&  sum_test)
+  call tmr_start(kt_urfb0)
   do krf=1,mrfn
     k=  nrfspecies(krfn(krf))
     fm= fmass(k)*symm/(vnorm*twopi)
+    !$omp do schedule(static)
     do ll=1,lrz
       call tdnflxs(lmdpln(ll)) !-> l_ and lr_
                ! 2pi*R0*dR0*(Bp0/B0)=dvol/(symm*zmaxpsi)
@@ -349,7 +364,12 @@ subroutine urfb0
         end do    ! i
       enddo          ! j
     enddo             ! ll=1,lrz
+    !$omp end do nowait
   enddo             ! krf=1,mrfn
+  call threads_wait
+  call tmr_stop(kt_urfb0)
+  !$omp end parallel
+  call tdnflxs(lmdpln(lrz))
 
   if (lroot) write(*,*) &
     'urfb0/AFTER renorm: sum(urfb)=', n,sum(urfb)

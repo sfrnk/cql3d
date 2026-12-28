@@ -89,10 +89,9 @@ subroutine tdtraloc
   call bcast(adv,zero,SIZE(adv))
   allocate(dentarget(lrz),STAT=istat)
   call bcast(dentarget,zero,SIZE(dentarget))
-  allocate(eg_(jx,2,lrz),STAT=istat)
-  call bcast(eg_,zero,SIZE(eg_))
-  allocate(fg_(jx,2,lrz),STAT=istat)
-  call bcast(fg_,zero,SIZE(fg_))
+  !$omp parallel
+  allocate(eg_(jx,2,lrz),fg_(jx,2,lrz),source=zero)
+  !$omp end parallel
 
   if (lserial) write(*,*)'tdtraloc:  Leaving tdtraloc'
 

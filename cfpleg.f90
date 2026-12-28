@@ -17,7 +17,6 @@ subroutine cfpleg(m,l,jzval)
   integer :: m, l, jzval
   integer :: i, ia, iend, iiy, j, jzmin
   real(dp) :: sa
-  save
 
 !.......................................................................
 !     This routine evaluates the Legendre coefficients given that the

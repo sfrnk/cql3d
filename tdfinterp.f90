@@ -15,12 +15,11 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
   use equil_m
   use param_m, only: dp
   real(dp) :: u, pitch, rho, polang, fdist
-  integer :: icount, ifirst, istat, iyy, iyym, jxx, k, ll, lr, lrm, lt1, lt2
+  integer :: iyy, iyym, jxx, k, ll, lr, lrm, lt1, lt2
   real(dp) :: bdb0, bdb01, bdb02, f000, f00m, f0m0, f0mm, fm00, fm0m, fmin, fmm0, &
     fmmm, pitch0, pweightl, pweightl1, pweightl2, pweightlm, pweightu, pweightu1, &
     pweightu2, pweightum, rweightl, rweightl_, rweightu, rweightu_, sin_pitch0, xvel, &
     xweightl, xweightu
-  save
 
 !..................................................................
 !
@@ -41,8 +40,7 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
 !
 !..................................................................
 
-  real(dp), dimension(:), allocatable :: rovera_
-  data ifirst/1/, icount/0/
+  real(dp) :: rovera_(lrz)
 
 !.......................................................................
 !
@@ -63,13 +61,9 @@ subroutine tdfinterp(u,pitch,rho,polang,fdist)
 !     f is given on this restricted set of surfaces f(,,,1:lrz).
 !.......................................................................
 
-  if (ifirst == 1 ) then
-    allocate (rovera_(lrz), STAT=istat)
-    do ll=1,lrz
-      rovera_(ll)=rovera(lrindx(ll))
-    enddo
-    ifirst=0
-  endif
+  do ll=1,lrz
+    rovera_(ll)=rovera(lrindx(ll))
+  enddo
 !
 !.......................................................................
 !     For given poloidal angle and pitch, determine equatorial

@@ -45,6 +45,7 @@ subroutine workalloc
     source=zero)
   allocate(egylosa(0:iy+1,0:jx+1), source=zero)
   allocate(gamefac(jx,ntotal), source=zero)
+  allocate(feta(jx,0:mmx), fetb(jx,0:mmx), source=zero)
   allocate(rhs(lnrhs), source=zero)
   lcetx=0
   lsync=0

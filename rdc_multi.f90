@@ -20,9 +20,9 @@ subroutine rdc_multi
   use mpi_m
   use param_m, only: dp, i8
   integer :: i, i_psi, i_upar, i_uprp, icoef, ii, ioff, istat, istep, iunit, j, kode, &
-    krf, l1, l2, ll, med_size4, n_psi, n_upar, n_uprp, nval
-  real(dp) :: b0f0, c0e0, dxpar, dxpdxp, dxprp, enormc, gammac, rdc_cqlbmax, &
-    rdc_cqlbmax1, rdc_cqlfmax, rdc_cqlfmax1, rdcbmax, rdcbmax0, rdcbmax1, scaled, &
+    krf, l1, l2, ll, n_psi, n_upar, n_uprp, nval
+  real(dp) :: b0f0, c0e0, dxpar, dxpdxp, dxprp, enormc, gammac, &
+    rdcbmax, rdcbmax0, rdcbmax1, scaled, &
     sum_neg_dtt, sum_neg_duu, sum_pos_dtt, sum_pos_duu, upar_max, upar_min, uprp_max, &
     uprp_min, vc_cgs, vc_cgs2, xpar_max, xpar_min, xprp_max, xprp_min
 !
@@ -34,16 +34,16 @@ subroutine rdc_multi
 !     Every MPI rank reads the data of the surfaces which it owns (see
 !     ownsurf.f) from the files. The data for one coefficient at one
 !     radius (a plane, on a upar,uperp-grid) is read, clipped and
-!     interpolated at a time, so that no more than one plane is in
-!     memory. !SF[2026-12-27] Was: rank 0 read the complete files, and
+!     interpolated at a time, so that no more than one plane per thread
+!     is in memory. !SF[2026-12-27] Was: rank 0 read the complete files, and
 !     sent them to all.
 !
 
   real(dp), allocatable :: upar(:),uprp(:),rho_a(:),plane(:,:), &
-    tmp(:,:),buf(:),rin_med(:)
-  real(dp) :: vn(4)
-  integer(i8) :: nplane,nvals,nread,nleft,irec,ipos0,lcoef,lrec,lfile
-  logical :: regular,need
+    tmp(:,:),buf(:)
+  real(dp) :: vn(4),vmax(4)
+  integer(i8) :: nplane,nvals,nread,nleft,irec,ipos,ipos0,lcoef,lrec,lfile
+  logical :: regular
   character(3) :: i_psi_index
 
   if (lserial) write(*,*) 'Begin rdc_multi'
@@ -53,10 +53,14 @@ subroutine rdc_multi
   allocate(rdcb(iy,jx,nrdc,l1:l2),rdcc(iy,jx,nrdc,l1:l2), &
     rdce(iy,jx,nrdc,l1:l2),rdcf(iy,jx,nrdc,l1:l2),STAT=istat)
   if (istat /= 0) call allocate_error("rdcb, sub rdc_multi",0,istat)
-  rdcb=zero
-  rdcc=zero
-  rdce=zero
-  rdcf=zero
+  !$omp parallel do private(ll)
+  do ll=l1,l2
+    rdcb(:,:,:,ll)=zero
+    rdcc(:,:,:,ll)=zero
+    rdce(:,:,:,ll)=zero
+    rdcf(:,:,:,ll)=zero
+  enddo
+  !$omp end parallel do
 
 3310 format(1p6e18.10)
 309 format(10i10)
@@ -125,11 +129,8 @@ subroutine rdc_multi
 
     nplane=int(n_uprp,8)*n_upar
     nvals=nplane*n_psi
-    med_size4=4
-    allocate(uprp(n_uprp),upar(n_upar),rho_a(n_psi), &
-      plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane+12), &
-      rin_med(2*med_size4+1),STAT=istat)
-    if (istat /= 0) call allocate_error("plane, sub rdc_multi",0, &
+    allocate(uprp(n_uprp),upar(n_upar),rho_a(n_psi),STAT=istat)
+    if (istat /= 0) call allocate_error("upar, sub rdc_multi",0, &
       istat)
 
 !     The velocity grids are assumed to be equi-spaced.  Renormalize
@@ -148,10 +149,7 @@ subroutine rdc_multi
     vn(3)=vnorm3
     vn(4)=vnorm2
 
-    rdc_cqlbmax=0.d0
-    rdc_cqlfmax=0.d0
-    rdc_cqlbmax1=0.d0
-    rdc_cqlfmax1=0.d0
+    vmax=0.d0
 
 !.................................................................
 !     Read the coefficients, and put them on the cql3d grid
@@ -184,41 +182,54 @@ subroutine rdc_multi
           ' every MPI rank reads all of it'
       endif
 
-      do icoef=1,4
-        nread=0
-        nleft=0
-        do i_psi=1,n_psi
-          ll=i_psi/istep
-          need=mod(i_psi,istep) == 0 .and. ll >= l1 .and. ll <= l2
-          if (regular) then
-            if (.not.need) cycle
+      close(iunit)
+
+      if (regular) then
+        !$omp parallel private(icoef,i_psi,ll,irec,ioff,ipos,kode,buf,plane,tmp) &
+        !$omp&  reduction(max:vmax)
+        allocate(plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane+12))
+        !$omp do collapse(2) schedule(dynamic)
+        do icoef=1,4
+          do i_psi=1,n_psi
+            ll=i_psi/istep
+            if (mod(i_psi,istep) /= 0 .or. ll < l1 .or. ll > l2) cycle
             irec=(i_psi-1)*nplane/6
             ioff=(i_psi-1)*nplane-6*irec
-            read(iunit,'()',advance='no', &
-              pos=ipos0+(icoef-1)*lcoef+irec*lrec)
-            call rdc_read(iunit,buf,nplane+ioff,kode)
-          else
-!             Whole lines are read: keep what belongs to the next plane
-            ioff=0
+            ipos=ipos0+(icoef-1)*lcoef+irec*lrec
+            call rdc_read(rdcfile(krf),ipos,buf,nplane+ioff,kode)
+            call readcheck
+            call setplane(icoef,ll,ioff,buf,plane,tmp,vmax)
+          enddo
+        enddo
+        !$omp end do
+        deallocate(plane,tmp,buf)
+        !$omp end parallel
+      else
+!         Whole lines are read: keep what belongs to the next plane
+        allocate(plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane+12))
+        ipos=ipos0
+        do icoef=1,4
+          nread=0
+          nleft=0
+          do i_psi=1,n_psi
+            ll=i_psi/istep
             if (nleft > 0) buf(1:nleft)=buf(nplane+1:nplane+nleft)
             nval=min((nplane-nleft+5)/6*6,nvals-nread)
-            call rdc_read(iunit,buf(nleft+1),int(nval,8),kode)
+            call rdc_read(rdcfile(krf),ipos,buf(nleft+1),int(nval,8),kode)
+            call readcheck
             nread=nread+nval
             nleft=nleft+nval-nplane
-          endif
-          if (kode /= 0) then
-            write(*,*)'rdc_multi: error reading rdcfile. krf,', &
-              'coefficient,radius=',krf,icoef,i_psi
-            STOP
-          endif
-          if (need) call setplane(icoef,ll,ioff)
+            if (mod(i_psi,istep) == 0 .and. ll >= l1 .and. ll <= l2) &
+              call setplane(icoef,ll,0,buf,plane,tmp,vmax)
+          enddo
         enddo
-      enddo
-      close(iunit)
+        deallocate(plane,tmp,buf)
+      endif
 
     else ! format2, from separate files
 
       close(iunit)
+      allocate(plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane+12))
       do ll=l1,l2
         i_psi=istep*ll
         write(i_psi_index,'(i3.3)') i_psi
@@ -235,27 +246,29 @@ subroutine rdc_multi
         read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
         write(*,*)'rdc_multi w format2: i_psi,rho_a', &
           i_psi,rho_a(i_psi)
+        inquire(unit=iunit,pos=ipos)
+        close(iunit)
         call setgrid
         do icoef=1,4
-          call rdc_read(iunit,buf,nplane,kode)
+          call rdc_read('du0u0_r'//i_psi_index,ipos,buf,nplane,kode)
           if (kode /= 0) then
             write(*,*)'rdc_multi: error reading du0u0_r###. ', &
               'coefficient,radius=',icoef,i_psi
             STOP
           endif
-          call setplane(icoef,ll,0)
+          call setplane(icoef,ll,0,buf,plane,tmp,vmax)
         enddo
-        close(iunit)
       enddo
+      deallocate(plane,tmp,buf)
 
     endif
 
     if (lserial) write(*,*)'rdc_multi: after read of rdcfile(krf), krf=',krf
-    if (lserial) write(*,*)'rdc_multi: rdc_cqlbmax =',rdc_cqlbmax
-    if (lserial) write(*,*)'rdc_multi: rdc_cqlfmax =',rdc_cqlfmax
-    if (lserial) write(*,*)'rdc_multi: rdc_cqlbmax.1 =',rdc_cqlbmax1
-    if (lserial) write(*,*)'rdc_multi: rdc_cqlfmax.1 =',rdc_cqlfmax1
-    deallocate(uprp,upar,rho_a,plane,tmp,buf,rin_med)
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlbmax =',vmax(1)
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlfmax =',vmax(2)
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlbmax.1 =',vmax(3)
+    if (lserial) write(*,*)'rdc_multi: rdc_cqlfmax.1 =',vmax(4)
+    deallocate(uprp,upar,rho_a)
 
 !.................................................................
 !     Symmetrize, and ensure parabolic equations
@@ -268,6 +281,9 @@ subroutine rdc_multi
     rdcbmax1=0.d0
     rdcbmax0=0.d0
     rdcbmax=0.d0
+    !$omp parallel do private(ll,i,j,ii,b0f0,c0e0,scaled) &
+    !$omp&  reduction(max:rdcbmax,rdcbmax0,rdcbmax1) &
+    !$omp&  reduction(+:sum_pos_duu,sum_neg_duu,sum_pos_dtt,sum_neg_dtt)
     do ll=l1,l2
       call tdnflxs(ll)
       do j=1,jx
@@ -376,6 +392,8 @@ subroutine rdc_multi
       endif
       rdcbmax=max(rdcbmax,maxval(rdcb(:,:,krf,ll)))
     enddo ! ll
+    !$omp end parallel do
+    if (l2 >= l1) call tdnflxs(l2)
 
     if (lserial) write(*,*)'rdc_multi: krf=',krf,' rdcbmax.1 =',rdcbmax1
     if (lserial) write(*,*)'rdc_multi: krf=',krf,' sum_pos_duu,sum_neg_duu', &
@@ -432,19 +450,29 @@ contains
     enddo
   end subroutine setgrid
 
-  subroutine setplane(ic,ls1,io)
-    integer :: ic, iimn, iimx, io, ip, jp, ls1, med_size, med_window, msp1
-    real(dp) :: out_med, sgn, trim1
+  subroutine readcheck
+    if (kode == 0) return
+    write(*,*)'rdc_multi: error reading rdcfile. krf,', &
+      'coefficient,radius=',krf,icoef,i_psi
+    STOP
+  end subroutine readcheck
+
+  subroutine setplane(ic,ls1,io,buf,plane,tmp,vmax)
 !     Coefficient ic (1 to 4 for b,c,e,f) at surface ls1, from
-!     buf(io+1:io+nplane)
+!     buf(io+1:io+nplane). Threads call this for different planes.
+    integer :: ic, io, ls1
+    real(dp) :: buf(*), plane(n_uprp,n_upar), tmp(n_uprp,n_upar), vmax(4)
+    integer, parameter :: med_size4=4
+    integer :: i, iimn, iimx, ip, j, jp, med_size, med_window, msp1
+    real(dp) :: out_med, rin_med(2*med_size4+1), sgn, trim1
 
     do jp=1,n_upar
       do ip=1,n_uprp
         plane(ip,jp)=buf(io+ip+(jp-1)*n_uprp)/vn(ic)
       enddo
     enddo
-    if (ic == 1) rdc_cqlbmax=max(rdc_cqlbmax,maxval(plane))
-    if (ic == 4) rdc_cqlfmax=max(rdc_cqlfmax,maxval(plane))
+    if (ic == 1) vmax(1)=max(vmax(1),maxval(plane))
+    if (ic == 4) vmax(2)=max(vmax(2),maxval(plane))
 
 !......................................................................
 !BH110430:  For rdc_clipping='enabled',
@@ -500,8 +528,8 @@ contains
         enddo
       enddo
     endif
-    if (ic == 1) rdc_cqlbmax1=max(rdc_cqlbmax1,maxval(plane))
-    if (ic == 4) rdc_cqlfmax1=max(rdc_cqlfmax1,maxval(plane))
+    if (ic == 1) vmax(3)=max(vmax(3),maxval(plane))
+    if (ic == 4) vmax(4)=max(vmax(4),maxval(plane))
 
 !.................................................................
 !     The momemtum-per-mass (velocity) dependent data is interpolated
@@ -516,14 +544,15 @@ contains
 !     consideration for diffusion coeffs. BH)
 !.................................................................
 
-    if (ic == 1) call interp(rdcb(:,:,krf,ls1),ls1)
-    if (ic == 2) call interp(rdcc(:,:,krf,ls1),ls1)
-    if (ic == 3) call interp(rdce(:,:,krf,ls1),ls1)
-    if (ic == 4) call interp(rdcf(:,:,krf,ls1),ls1)
+    if (ic == 1) call interp(rdcb(:,:,krf,ls1),ls1,plane)
+    if (ic == 2) call interp(rdcc(:,:,krf,ls1),ls1,plane)
+    if (ic == 3) call interp(rdce(:,:,krf,ls1),ls1,plane)
+    if (ic == 4) call interp(rdcf(:,:,krf,ls1),ls1,plane)
   end subroutine setplane
 
-  subroutine interp(q,ls1)
-    integer :: ipar, iprp, ls1
+  subroutine interp(q,ls1,plane)
+    integer :: i, ipar, iprp, j, ls1
+    real(dp) :: plane(n_uprp,n_upar)
     real(dp) :: w00, w01, w10, w11, xupar, xuprp
 !     Interpolate plane to the cql3d grid of surface ls1
     real(dp), dimension(:,:) :: q

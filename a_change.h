@@ -62,6 +62,15 @@ c[401] Bug fix, knock-on source: with pltprpp="enabled" and more than
   also changed with the number of ranks). sourceko now has its own
   mesh, xlko,dxlko. Results without plots are as before. 
   [SF, 2026-12-28]
+c[402] More loops divided over the OpenMP threads: reading and
+  interpolation of diffusion coefficients (rdc_multi; each thread 
+  reads another part of the file), fusion rates (sigsetup, sigv), RF
+  (urfpack, urfb0 by flux surface, urfdamp1, urfdamp2 by ray), soft 
+  X-ray and NPA spectra (tdsxr0, tdnpa0), and the implicit sweep of
+  radial transport. The latter was in tdtransp and again in tdtravct, 
+  and is now in tdtrsweep.f90. Results are bitwise the same. ITER 
+  test on 10 cores: 8.5-9 s with 1 rank and 10 threads, 11-11.5 s 
+  with 10 ranks. [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

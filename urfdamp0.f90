@@ -85,13 +85,9 @@ subroutine urfdamp0(irfpwr,kopt)
   if (n >= nondamp) then
     do krfmode=1,mrfn ! loop over wave modes.
       if (n > 0 .and. urfdmp == "secondd") then
-        call tmr_start(kt_urfdamp2)
         call urfdamp2(krfmode)
-        call tmr_stop(kt_urfdamp2)
       else
-        call tmr_start(kt_urfdamp1)
         call urfdamp1(krfmode)
-        call tmr_stop(kt_urfdamp1)
       endif
     end do ! krfmode=1,mrfn ! loop over wave modes.
   endif

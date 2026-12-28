@@ -19,11 +19,13 @@ subroutine urfdamp2(krf)
   use equil_m
   use fpcoef_m
   use mpi_m
+  use threads_m
+  use timers_m
   use urf_m
   use work_m
   integer :: krf
   integer :: i, i1, i2, indx, iray, is, j, jmax, jmax0, jmaxp, jmin, jminm, k, l, ll, &
-    locatn, nray0
+    locatn, lsav, nray0
   real(dp) :: alf, alfa_work, alfaj, arg_bssl, cl_itlm1, cl_itlp1, cl_itup1, dgfp, &
     div, fppj, o65535, prf_rayel, qmc, qmca, rrr, signe, signi, sinn_, slngth, sum_i, &
     tem, thtf1i, thtf2i, trapfac, urfp1, urfp2, urfp3, urfpt, vnorm4i, wce, &
@@ -105,6 +107,13 @@ subroutine urfdamp2(krf)
 !     Loop over rays
 !..................................................................
 
+  lsav=l_
+  !$omp parallel private(i,i1,i2,indx,iray,is,j,jmax,jmax0,jmaxp,jmin,jminm,ll, &
+  !$omp&  locatn,alfa_work,alfaj,arg_bssl,cl_itlm1,cl_itlp1,cl_itup1,dgfp,div, &
+  !$omp&  prf_rayel,rrr,sinn_,slngth,sum_i,tem,thtf1i,thtf2i,urfp1,urfp2,urfp3, &
+  !$omp&  urfpt,wce,wcen_omega,zfact,cwz,cwxyp,cwxym,gftp)
+  call tmr_start(kt_urfdamp2)
+  !$omp do schedule(dynamic)
   do iray=nray0,nray(krf)
     if (mpi_worker(iray+nrayn*(krf-1)) /= mpirank) cycle
 
@@ -350,6 +359,11 @@ subroutine urfdamp2(krf)
     end do ! do is=1,nrayelt(iray,krf)
 
   end do ! do iray=nray0,nray(krf)
+  !$omp end do nowait
+  call threads_wait
+  call tmr_stop(kt_urfdamp2)
+  !$omp end parallel
+  call tdnflxs(lsav)
 
   return
 end subroutine urfdamp2

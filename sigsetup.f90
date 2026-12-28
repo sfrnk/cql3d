@@ -21,7 +21,7 @@ subroutine sigsetup
     na
   real(dp) :: div, els, engymax, fact, fi, hy2, sigvh, vicp, vicp2
 !
-  real(dp) :: vsig(jx),usq(jx),sums(jx,0:mmsv)
+  real(dp) :: vsig(jx),usq(jx),sums(jx,0:mmsv),costh(iy),wth(iy)
   integer :: inum(jx)
 
 !     Written by m.g. mccoy, revised for cql3d by bobH (dec94).
@@ -62,6 +62,8 @@ subroutine sigsetup
   end do
   temc4(1)=pi*temc1(2)**2/4.
   temc4(iy)=temc4(1)
+  costh=temc2(1:iy)   ! shared by the threads below
+  wth=temc4(1:iy)
 !     The Legendre coefficients pleg are used only in this subroutine
 !     for following calculation of csv.
   do i = 1,iy
@@ -243,8 +245,10 @@ subroutine sigsetup
     end do
 
 !     Loop over velocity
-    jsum=0
+    !$omp parallel do schedule(dynamic) private(jv1,jv2,jsum,fact,sums,sigvh, &
+    !$omp&  jfee,m,usq,inum,vsig,vicp,vicp2,div)
     do jv1=1,jx
+      jsum=jv1*(jv1-1)/2
       fact=1.
       if (jv1 == jx) fact=.5
 
@@ -260,19 +264,19 @@ subroutine sigsetup
         do jfee=1,iy
           do m=0,mmsv
             sums(1:jv1,m)=sums(1:jv1,m) &
-              +sigvh/vnorm*pleg(m,jfee)*temc4(jfee)
+              +sigvh/vnorm*pleg(m,jfee)*wth(jfee)
           enddo
         enddo
       else
         do jfee=1,iy
           do jv2=1,jv1
             usq(jv2)=max(xsq(jv1)+xsq(jv2) &
-              +(-2.*x(jv1)*x(jv2))*temc2(jfee),zero)
+              +(-2.*x(jv1)*x(jv2))*costh(jfee),zero)
             inum(jv2)=min(max(int((fi*usq(jv2)+em90-elmin)/delegy+1.5) &
               ,1),mtab)
           enddo
           do jv2=1,jv1
-            vsig(jv2)=sqrt(usq(jv2))*svtab(inum(jv2))*temc4(jfee)
+            vsig(jv2)=sqrt(usq(jv2))*svtab(inum(jv2))*wth(jfee)
           enddo
           do m=0,mmsv
             do jv2=1,jv1
@@ -294,6 +298,7 @@ subroutine sigsetup
         end do
       end do  !on jv2=1,jv1
     end do  !on jv1=1,jx
+    !$omp end parallel do
   end do  !on knumb=1,6
 
   return

@@ -15,7 +15,6 @@ subroutine urfmidv_db(jmin,jmax)
   use work_m
   integer :: jmin, jmax
   integer :: i, j, jmax0, jminm
-  save
 !..................................................................
 !     This routine redefines the velocity mesh points at the
 !     half mesh points (j+1/2) so that the fluxes are defined
@@ -83,7 +82,6 @@ subroutine urfmidv_dc(jmin,jmax)
   use work_m
   integer :: jmin, jmax
   integer :: i, j, jmax0, jminm
-  save
 !..................................................................
 !     This routine redefines the velocity mesh points at the
 !     half mesh points (j+1/2) so that the fluxes are defined

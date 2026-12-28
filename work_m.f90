@@ -74,5 +74,5 @@ module work_m
   !$omp&  sg, sgx, sgxx, sh, shx, shxx, shxxx, temc1, temc2, temc3, temc4, den_of_s, &
   !$omp&  den_of_s1, fl1, fl2, cah, cthta, egg, fgg, da, db, dc, dbb, dd, de, df, dff, &
   !$omp&  gon, so, temp1, temp2, temp3, temp4, temp5, temp6, tamt1, tamt2, tem1, tem2, &
-  !$omp&  rhs, navnc, nccoef, ncentr)
+  !$omp&  rhs, feta, fetb, navnc, nccoef, ncentr)
 end module work_m

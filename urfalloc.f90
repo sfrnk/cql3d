@@ -98,18 +98,11 @@ subroutine urfalloc
   allocate(argmnt(jx),STAT=istat)
   istat_tot=istat_tot+istat
   if(istat == 0) call bcast(argmnt,zero,SIZE(argmnt))
-  allocate(ilim1d(jx),STAT=istat)
-  if(istat == 0) call ibcast(ilim1d,0,SIZE(ilim1d))
+  !$omp parallel private(istat) reduction(+:istat_tot)
+  allocate(ilim1d(jx),ilim2d(jx),ilim1dd(jx),ilim2dd(jx), &
+    ilim1(jjx),ilim2(jjx),ifct1(jjx),ifct2(jjx),source=0,STAT=istat)
   istat_tot=istat_tot+istat
-  allocate(ilim2d(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ilim2d,0,SIZE(ilim2d))
-  allocate(ilim1dd(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ilim1dd,0,SIZE(ilim1dd))
-  allocate(ilim2dd(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ilim2dd,0,SIZE(ilim2dd))
+  !$omp end parallel
   allocate(sx(jx),STAT=istat)
   istat_tot=istat_tot+istat
   if(istat == 0) call bcast(sx,zero,SIZE(sx))
@@ -137,18 +130,6 @@ subroutine urfalloc
   allocate(alfa(iy),STAT=istat)
   istat_tot=istat_tot+istat
   if(istat == 0) call bcast(alfa,zero,SIZE(alfa))
-  allocate(ilim1(jjx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ilim1,0,SIZE(ilim1))
-  allocate(ilim2(jjx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ilim2,0,SIZE(ilim2))
-  allocate(ifct1(jjx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ifct1,0,SIZE(ifct1))
-  allocate(ifct2(jjx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(ifct2,0,SIZE(ifct2))
   allocate(urftmp(nrayelts*nrayn*5),STAT=istat)
   !urftmp is also used for MPI, to recv 5 arrays nrayelts*nrayn size
   istat_tot=istat_tot+istat

@@ -849,13 +849,6 @@ subroutine ainalloc
   allocate(pleg(0:mmx,iy),STAT=istat)
   istat_tot=istat_tot+istat
   call bcast(pleg,zero,SIZE(pleg))
-  ! feta(:,:) is used both in mx-loops and msxr-loops
-  allocate(feta(jx,0:mmx),STAT=istat)
-  istat_tot=istat_tot+istat
-  call bcast(feta,zero,SIZE(feta))
-  allocate(fetb(jx,0:mmx),STAT=istat)
-  istat_tot=istat_tot+istat
-  call bcast(fetb,zero,SIZE(fetb))
 
   allocate(wflux(jx,ngen,0:11),STAT=istat)
   istat_tot=istat_tot+istat

@@ -16,16 +16,16 @@ subroutine urfpack
   use mesh_m
   use species_m
   use surf_m
-  use diag_m
   use equil_m
   use urf_m
   use mpi_m
-  integer :: icount_outside_er, icount_outside_ez, ii1, ilwjx, iray, is, iupjx, j, &
+  use threads_m
+  use timers_m
+  integer :: icount_outside_er, icount_outside_ez, iold(jx), ii1, ilwjx, iray, is, iupjx, j, &
     jmax, jmin, k, krf, l, ll, locatn, luf, nray0
   real(dp) :: bcnst, omn, omn2, omomn, r1mn12, r1mn22, rad1, rad2, rnpar1, rnpar2, &
     rray, signn, signom, thetapol, upar01, upar02, upar11, upar12, upar21, upar22, &
-    uperpstr, uu01, uu02, vl, vparu, vres1, vres2, vu, wx, zray
-  save
+    uperpstr, uu01, uu02, vl, vparl, vparu, vres1, vres2, vu, wx, zray
 
 !.......................................................................
 !     This routine determines arrays which contain data
@@ -61,6 +61,13 @@ subroutine urfpack
     k=nrfspecies(krfn(krf))
     bcnst=abs(bnumb(k))*charge/(fmass(k)*clight)
 
+    !$omp parallel private(l,icount_outside_er,icount_outside_ez,iold,ii1,ilwjx, &
+    !$omp&  iray,is,iupjx,j,jmax,jmin,ll,locatn,omn,omn2,omomn,r1mn12,r1mn22,rad1, &
+    !$omp&  rad2,rnpar1,rnpar2,rray,signn,signom,thetapol,upar01,upar02,upar11, &
+    !$omp&  upar12,upar21,upar22,uperpstr,uu01,uu02,vl,vparl,vparu,vres1,vres2,vu, &
+    !$omp&  zray)
+    call tmr_start(kt_urfpack)
+    !$omp do schedule(dynamic)
     do l=1,lrz
       call tdnflxs(lmdpln(l))
 
@@ -566,18 +573,18 @@ subroutine urfpack
 
           if (signn*signom < 0.) then
             do j=1,jx
-              iota(j)=ilim2(j)
+              iold(j)=ilim2(j)
             end do
             do j=1,jx
               ilim2(j)=iy+1-ilim1(j)
-              ilim1(j)=iy+1-iota(j)
+              ilim1(j)=iy+1-iold(j)
             end do
             do j=1,jx
-              iota(j)=ifct1(j)
+              iold(j)=ifct1(j)
             end do
             do j=1,jx
               ifct1(j)=ifct2(j)
-              ifct2(j)=iota(j)
+              ifct2(j)=iold(j)
             end do
           endif
 
@@ -599,6 +606,11 @@ subroutine urfpack
 !     end of loop over flux surfaces
 !.......................................................................
     end do !  l=1,lrz
+    !$omp end do nowait
+    call threads_wait
+    call tmr_stop(kt_urfpack)
+    !$omp end parallel
+    call tdnflxs(lmdpln(lrz))
 
     do iray=1,nray(krf)
       lrayelt(iray,krf)=nrayelt(iray,krf)

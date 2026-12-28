@@ -19,17 +19,18 @@ Exit status 1 if anything is listed.
 import argparse, collections, glob, os, re, sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-SURFACE = {'l_', 'lr_', 'indxlr_', 'ls_', 'indxls_', 'lspas_', 'lsl_', 'lcof_'}
+SURFACE = {'l_', 'lr_', 'indxlr_', 'ls_', 'indxls_', 'lspas_', 'lsl_', 'lcof_', 'ldj_', 'lfxsp_'}
 
 # (routine or *, variable or module%*): why it is fine
 FIRST = 'first call, in a critical section, or at n=0 before there are threads'
 ONE = 'only for precond="ilut", for which tdchief uses one thread'
 ADI = 'only for adimeth="enabled", for which tdchief uses one thread'
+RAY = 'the ray element belongs to one surface, and that to one thread'
 EACH = 'each thread has another surface or key'
 ACCEPT = {
     ('impavnc0', 'solver_m%*'): ONE, ('it3dalloc', 'solver_m%*'): ONE, ('it3dslv', 'solver_m%*'): ONE,
     ('impavnc0', 'f'): EACH, ('impvec', 'f'): EACH, ('bsl', 'bsl_s'): EACH, ('bsu', 'bsu_s'): EACH,
-    ('umffac', 'lu_umfpack_mod%*'): EACH, ('sounorm', 'isounor'): FIRST,
+    ('umffac', 'lu_umfpack_mod%*'): EACH, ('setplane', 'urf_m%*'): EACH, ('sounorm', 'isounor'): FIRST,
     ('tmr_init', 'ktmr_rate'): 'constant', ('diagescl', 'vnorm2'): 'constant',
     ('tdtrvsou', 'velsou'): ADI, ('tdtrvtor3', 'f_vtor'): ADI,
     ('it3dput', 'it3dlu_m%*'): 'per surface; allocated in a critical section',
@@ -40,6 +41,11 @@ ACCEPT = {
     ('losstor', 'tauloss'): 'the default, the same from all threads',
     ('lossegy', 'gam1'): 'constant', ('lossegy', 'gam2'): 'constant', ('psif', 'itabl'): 'constant',
     ('soup', 'ifirst'): 'for each surface', ('soup', 'lrza'): 'parameter',
+    ('it3dmat', 'q'): EACH, ('it3dpre', 'p'): EACH, ('it3dpre', 'q'): EACH, ('it3ddot', 'p'): 'each thread has another block',
+    ('tdtrsweep', 'frn'): 'idx(i,l) is another pitch angle for each i',
+    ('sigsetup', 'csv'): 'jsum depends on jv1, the index of the loop', ('tmr_report', 'buf'): 'index it is the thread',
+    ('urfb0', 'jminray'): RAY,
+    ('urfpack', 'urf_m%*'): RAY,
 }
 # (routine, called routine): why the call is not followed
 IGNORE = {
@@ -131,6 +137,7 @@ class Unit:
         self.body, self.kids = [], []
         self.writes, self.calls, self.regions = [], [], []
         self.own = {}      # first line of a region: names which its threads have for themselves
+        self.divided = {}  # first line of a region: indices of its loops that are divided over the threads
 
 
 def declare(unit, num, text):
@@ -324,14 +331,23 @@ def main():
         return None
 
     for u in everything(tops):
+        waiting = 0
         for num, text in u.body:
+            m = re.match(r'(?:\w+\s*:\s*)?do\s+([a-z_]\w*)\s*=', text)
+            if m and waiting:
+                u.divided[u.regions[-1][0]].add(m[1])
+                waiting -= 1
             if text.startswith('!$omp'):
                 if re.match(r'!\$omp\s+parallel\b', text):
                     u.regions.append([num, 10**9])
                     own = re.findall(r'(?:private|reduction|copyin)\s*\(([^)]*)\)', text)
                     u.own[num] = set(NAME.findall(' '.join(own).replace(':', ' ')))
+                    u.divided[num] = set()
                 elif re.match(r'!\$omp\s+end\s+parallel\b', text):
                     u.regions[-1][1] = num
+                if re.match(r'!\$omp\s+(parallel\s+)?do\b', text) and u.regions:
+                    m = re.search(r'collapse\s*\((\d)\)', text)
+                    waiting = int(m[1]) if m else 1
                 continue
             out, calls = written(text)
             u.writes += [(num, n, s) for n, s in out]
@@ -379,29 +395,36 @@ def main():
         print('\n'.join(f'{n:14s} {routines[n].path:18s} from {b}' for n, b in sorted(reached.items())))
         return 0
 
-    found = 0
-    # Statements in the parallel regions themselves
-    if not a.roots:
-        for u in everything(tops):
-            for first, last in u.regions:
-                own = u.own[first]
-                for num, n, s in u.writes:
-                    m = scope(u, n)
-                    if first <= num <= last and n not in own and not set(NAME.findall(s)) & (own | SURFACE) \
-                            and not (m and n in m.private) and n not in u.private:
-                        found += 1
-                        print(f'{u.path}:{num}: {n}{s} is shared by the threads')
-    shared = collections.defaultdict(list)
-    for name in sorted(reached):
-        u = routines[name]
-        events = [(num, n, s) for num, n, s in u.writes]
+    def events(u):
+        """Everything that a routine writes, itself or as argument of a call: line, name, subscripts, callee"""
+        out = [(num, n, s, '') for num, n, s in u.writes]
         for num, callee, args in u.calls:
             hit = changed[callee] if callee in routines else {i - 1 for i in CHANGES.get(callee) or []}
             for i in hit:
                 m = re.match(r'([a-z_]\w*)\s*(?:%\s*\w+)*\s*(\(.*\))?$', args[i]) if i < len(args) else None
                 if m:
-                    events.append((num, m[1], (m[2] or '') + f' by {callee}'))
-        for num, n, s in events:
+                    out.append((num, m[1], m[2] or '', f' by {callee}'))
+        return out
+
+    found = 0
+    # Statements in the parallel regions themselves: an array element is not shared if a
+    # subscript has the index of the divided loop.
+    if not a.roots:
+        for u in everything(tops):
+            for first, last in u.regions:
+                for num, n, s, by in events(u):
+                    m = scope(u, n)
+                    if first <= num <= last and n not in u.own[first] \
+                            and not set(NAME.findall(s)) & (u.divided[first] | SURFACE) \
+                            and not (m and n in m.private) and n not in u.private \
+                            and not {(u.name, n), (u.name, m.name + '%*' if m else '')} & set(ACCEPT):
+                        found += 1
+                        print(f'{u.path}:{num}: {n}{s}{by} is shared by the threads')
+    shared = collections.defaultdict(list)
+    for name in sorted(reached):
+        u = routines[name]
+        for num, n, s, by in events(u):
+            s += by
             m = scope(u, n)
             if m is None or n in m.private or m.vars[n] in ('parameter', 'external'):
                 continue

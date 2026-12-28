@@ -34,4 +34,7 @@ module trans_m
   !     Newton iteration in tdtravct: values of the functions, and their number
   real(dp) :: newt_f(300)
   integer :: newt_n
+
+  !     eg_, fg_: sweep over the radius in tdtrsweep
+  !$omp threadprivate(eg_, fg_)
 end module trans_m

@@ -18,6 +18,8 @@ subroutine sigv(icall)
   use diag_m
   use equil_m
   use mpi_m
+  use threads_m
+  use timers_m
   use sigma_m
   use param_m, only: dp
   integer :: i, knumb, ll
@@ -42,6 +44,9 @@ subroutine sigv(icall)
   call bcast(sigft,zero,4)
   call bcast(sigmt,zero,4)
 
+  !$omp parallel private(i)
+  call tmr_start(kt_fusion)
+  !$omp do schedule(dynamic)
   do i=1,lrz
     if (mpi_worker(i) /= mpirank) cycle
     call tdnflxs(i)        !-> determine flux surface index lr_
@@ -52,6 +57,10 @@ subroutine sigv(icall)
 ! All cases of isigsgv1 are treated inside of sigv5d*.
 ! Commenting out:
   end do                  ! on i=1,lrz
+  !$omp end do nowait
+  call threads_wait
+  call tmr_stop(kt_fusion)
+  !$omp end parallel
 
 !     Every rank gets the results of the others
   do i=1,lrz

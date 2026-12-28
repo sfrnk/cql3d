@@ -1,11 +1,15 @@
 module tdsxr_mod
   use bcast_mod, only: bcast
+  use param_m, only: dp
   use cfpleg_mod, only: cfpleg
   use tdnflxs_mod, only: tdnflxs
   use tdwrng_mod, only: tdwrng
   implicit none
   private
   public :: tdsxr
+
+  real(dp), allocatable :: plegg(:)  ! kept from ien=1 for the other energies
+  !$omp threadprivate(plegg)
 
 contains
 
@@ -45,9 +49,6 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
 !..................................................................
 
   character(8) :: ione
-  real(dp), allocatable :: plegg(:)  ! local array
-
-  save  ! need to save plegg at least
 
   if (.NOT. ALLOCATED(plegg)) then
     allocate( plegg(0:msxr) )
@@ -245,12 +246,6 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
   do j=jval_(ien),jx
     edotee=edotee+tam5(j)
   end do
-!MG added 11/13/2017
-  if(allocated(plegg) &
-    .and. n == nstop .and. ien == nen) deallocate (plegg)
-  ! YuP[2017-12-04] Corrected, added n.eq.nstop. .and. ien.eq.nen
-  ! plegg is defined once and then re-used many times.
-!MG end  added 11/13/2017
 
   return
 end subroutine tdsxr

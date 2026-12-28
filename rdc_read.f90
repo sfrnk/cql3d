@@ -5,34 +5,35 @@ module rdc_read_mod
 
 contains
 
-subroutine rdc_read(iunit,a,n,ierr)
+subroutine rdc_read(fname,ipos,a,n,ierr)
 !
-!     Reads a(1:n) from the current position of the text file open on
-!     iunit, as with
+!     Reads a(1:n) from the text file fname, starting at character ipos,
+!     as with
 !       read(iunit,'(1p6e18.10)',iostat=ierr) a
 !     but about 10 times faster. For the diffusion coefficients read in
 !     rdc_multi: files are 1-2 GB, and reading them took longer than
-!     several time steps. The file has to be open for formatted stream
-!     access: open(...,access='stream',form='formatted').
-!     Values are the same, to the last digit.
+!     several time steps. ipos is then the start of the next record.
+!     Values are the same, to the last digit. Several threads can read
+!     different parts of a file at the same time.
 !     !SF[2026-12-27]
 !
   use param_m, only: dp, i8
-  integer :: iunit,ierr
-  integer(i8) :: n
+  character(*), intent(in) :: fname
+  integer(i8), intent(inout) :: ipos
+  integer(i8), intent(in) :: n
+  integer :: ierr
   real(dp) :: a(n)
 
-  integer, parameter :: lbuf=8388608, nw=18, nc=6
-  character(lbuf) :: buf
-  character(300) :: fname
+  integer, parameter :: nw=18, nc=6
+  integer :: lbuf
+  character(:), allocatable :: buf
   integer :: iu2,lb,ip,k,ie,id,mread
-  integer(i8) :: ipos,ifile,i,mant
+  integer(i8) :: ifile,i,mant
   real(dp) :: p10(0:22)
   real(16) :: q10(0:48),q
   real(dp) :: s10(4,23:48),t1,t2,t3,t4,sm,er,am
   integer :: m
   logical :: fast
-  save buf
 
   p10(0)=1.d0
   do k=1,22
@@ -53,11 +54,12 @@ subroutine rdc_read(iunit,a,n,ierr)
     enddo
   enddo
 
-  inquire(unit=iunit,pos=ipos,name=fname)
   open(newunit=iu2,file=trim(fname),access='stream', &
     form='unformatted',status='old',action='read',iostat=ierr)
   if (ierr /= 0) return
   inquire(unit=iu2,size=ifile)
+  lbuf=min(8388608_i8,(n/nc+2)*(nc*nw+2)+400)
+  allocate(character(lbuf) :: buf)
 
   lb=0       !characters in buf
   ip=0       !characters used
@@ -142,9 +144,7 @@ subroutine rdc_read(iunit,a,n,ierr)
     endif
   enddo
   ierr=0
-  !Position iunit after the last record read
   ipos=ipos-(lb-ip)
-  if (ipos <= ifile) read(iunit,'()',advance='no',pos=ipos)
 
 900 continue
   close(iu2)

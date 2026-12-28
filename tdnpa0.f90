@@ -5,6 +5,7 @@ module tdnpa0_mod
   use tdnpalam_mod, only: lam
   use tdsetnpa_mod, only: tdsetnpa
   use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
+  use tdnflxs_mod, only: tdnflxs
   implicit none
   private
   public :: tdnpa0
@@ -20,11 +21,13 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   use surf_m
   use equil_m
   use mpi_m
+  use threads_m
+  use timers_m
   use plot_m
   use sxr_m
   use work_m
   integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, &
-    iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, &
+    iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, lsav, &
     nenaa, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, den, dotprd, dpsidr, dpsidz, &
     ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, xcomp, xx, ycomp, &
@@ -728,6 +731,10 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
     atten(lrzmax,3,:)=100
     atten(1,4,:)=100
 
+    lsav=l_
+    !$omp parallel private(i,j,kk,ien,emitnpa)
+    call tmr_start(kt_npa)
+    !$omp do schedule(dynamic)
     do i=1,lrzmax   !lrzmax
       if (mpi_worker(i) /= mpirank) cycle
       do j=1,ibin2  ! Radial bin class, ibin2.le.4
@@ -764,6 +771,11 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 311     continue
       enddo ! j=1,ibin2
     enddo ! i=1,lrzmax
+    !$omp end do nowait
+    call threads_wait
+    call tmr_stop(kt_npa)
+    !$omp end parallel
+    call tdnflxs(lsav)
 
     do i=1,lrzmax ! every rank gets the results of the others
       call mpi_share_r(efluxwk(1,i),nen_npa,mpi_worker(i))

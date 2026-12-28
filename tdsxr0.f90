@@ -4,6 +4,7 @@ module tdsxr0_mod
   use tdsetsxr_mod, only: tdsetsxr
   use tdsxr_mod, only: tdsxr
   use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
+  use tdnflxs_mod, only: tdnflxs
   implicit none
   private
   public :: tdsxr0
@@ -19,10 +20,12 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   use surf_m
   use equil_m
   use mpi_m
+  use threads_m
+  use timers_m
   use sxr_m
   use work_m
   integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istat1, istat4, istat5, &
-    istat6, istep, itempp, j, l, nenaa, nn
+    istat6, istep, itempp, j, l, lsav, nenaa, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, dedotee, dedotei, den, dotprd, &
     dpsidr, dpsidz, ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, &
     xcomp, xx, ycomp, yy, zcomp, zz
@@ -628,6 +631,10 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
     call bcast(efluxwk(1,1),zero,nen*lrzmax)
 
+    lsav=l_
+    !$omp parallel private(i,j,ien,dedotei,dedotee)
+    call tmr_start(kt_sxr)
+    !$omp do schedule(dynamic)
     do i=1,lrzmax
       if (mpi_worker(i) /= mpirank) cycle
       do j=1,ibin2
@@ -643,6 +650,11 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
         endif
       enddo ! j=1,ibin2
     enddo ! i=1,lrzmax
+    !$omp end do nowait
+    call threads_wait
+    call tmr_stop(kt_sxr)
+    !$omp end parallel
+    call tdnflxs(lsav)
 
     do i=1,lrzmax ! every rank gets the results of the others
       call mpi_share_r(efluxwk(1,i),nen,mpi_worker(i))
