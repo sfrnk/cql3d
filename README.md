@@ -29,7 +29,7 @@ sudo apt install build-essential gfortran git python3 python3-numpy python3-scip
 
 If `pgplot5` is not found, run `sudo add-apt-repository multiverse` and `sudo apt update`.
 
-**2. Intel MKL (optional).** It has PARDISO, the fastest solver. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
+**2. Intel MKL (optional).** It has PARDISO, the fastest solver, also on AMD processors. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
 
 ```bash
 sudo apt install wget gpg

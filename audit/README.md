@@ -13,7 +13,7 @@ State of 2026-12-28, branch `f90-openmp`. These reports list only what is still 
 
 1. **Repeat earlier knock-on runs** that had `pltprpp="enabled"` and more than one flux surface. Their source was wrong after the first plot, by factors of 2 to 3 on some surfaces (fixed in c[401]).
 2. **Decide** D7, D8, D29, D34 and D35 in `formulation.md`.
-3. **Try the Intel and Perlmutter makefiles**, on Perlmutter for the latter. They have not been used since the conversion to modules and threads. PARDISO has not been tried on AMD processors.
+3. **Try the Intel and Perlmutter makefiles**, on Perlmutter for the latter. They have not been used since the conversion to modules and threads.
 4. **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13 in `coverage.md`). The first is ready to run.
 5. **Speed:** an LU written for this grid, if the present speed is not enough. Postponed.
 

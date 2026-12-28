@@ -51,8 +51,31 @@ All four give the same output. Use threads within a machine, and MPI ranks to go
 
 - **OpenBLAS takes a global lock in every call.** With 10 threads an 8 x 8 `dgemm` runs at 0.25 GF/s, against 7.3 with 10 processes. From 64 x 64 on there is no difference.
 - **PARDISO keeps about 110 MB of analysis per surface.** So there is one solver per thread, and only the ordering is stored for each surface.
-- PETSc was not tested, since it calls these same solvers. PARDISO was not tested on AMD processors.
+- PETSc was not tested, since it calls these same solvers. For PARDISO on AMD see the next section.
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
+
+## AMD processor
+
+Measured on 2026-12-28 on a Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, MKL 2026.3, OpenBLAS 0.3.26. One core ran at 5.24 GHz, above the standard boost, so overclocking (PBO) was probably on. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 2 steps. **Not comparable with the ITER times above.**
+
+```bash
+python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --set iy=300 --set jx=600 --np 1 --threads 8 --out DIR
+```
+
+| Solver | Ranks x threads | Time | LU factorization, mean per thread | Ordering, mean per thread | Memory, all ranks |
+|---|---|---|---|---|---|
+| PARDISO | 1 x 1 | 35.1 s | 15.2 s | 5.4 s | 1.6 GB |
+| PARDISO | 1 x 2 | 21.3 s | 8.4 s | 2.7 s | 1.9 GB |
+| PARDISO | 1 x 4 | 13.2-13.7 s | 4.1-4.3 s | 1.5-1.6 s | 2.5 GB |
+| **PARDISO** | **1 x 8** | **9.9-10.1 s** | **2.2-2.3 s** | **1.2 s** | **3.7 GB** |
+| PARDISO | 2 x 4 | 10.3-10.5 s | 2.3 s | 1.1 s | 4.2 GB |
+| PARDISO | 8 x 1 | 11.0-11.2 s | 2.4 s | 1.0-1.1 s | 7.2 GB |
+| UMFPACK | 1 x 8 | 10.7-10.8 s | 3.7-3.8 s | 0.5 s | 3.7 GB |
+
+- **PARDISO gives correct results on AMD, and is still the faster solver, but by less than on Intel.** The regression tests pass (2 x 5). The output is the same for 1 x 1, 1 x 4, 1 x 8 and 2 x 4. With UMFPACK currents differ by up to 4e-5.
+- **One factorization on one core:** PARDISO 0.24 s and UMFPACK 0.30 s, against 0.147 and 0.235 s on the i9. This is approximate: the AMD times are from the timers of the code, the others from `bench/lu_solvers.c`.
+- **MKL uses `libmkl_def` here, not `libmkl_avx2`.** `MKL_ENABLE_INSTRUCTIONS`, `MKL_CBWR` and `MKL_DEBUG_CPU_TYPE` do not change that. A large `dgemm` still has full speed (70 GF/s, as with OpenBLAS), but one of 32 x 32 runs at 31 GF/s against 51. This is a likely reason for the slower LU, but not a proven one.
+- **About 4.3 s of the 10 s** with 8 threads are in parts that use one thread, mostly the initialization. More than 8 cores were not measured.
 
 ## Iterative solver
 Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads:
@@ -80,4 +103,4 @@ The iterations do not depend on the number of ranks. `lu` keeps the factors of e
 Single precision with refinement for the LU has not been tried.
 
 ## Limits of these measurements
-One laptop, no hardware counters. Two runs for each time in the first table. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).
+One laptop, and for the AMD section one desktop with up to 8 of its 16 cores. No hardware counters. Two runs for each time in the first table and in the AMD table, there one for 1 and 2 threads. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).
