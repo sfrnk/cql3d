@@ -1,6 +1,6 @@
       subroutine tdtranspn
       implicit integer (i-n), real*8 (a-h,o-z)
-      dimension  zmatcont(12), janelt(12)
+      logical lcons,lsum,lpair
       include 'param.h'
       include 'comm.h'
       include 'trans.h'
@@ -28,10 +28,11 @@ c     diffusion + advection equation as given in the cql3d manual.
 c     At each time step, the radial advection term is chosen to
 c     keep the density of the diffusing particles near to a specified
 c     target radial profile [see cqlinput_help and tdtravct.f].
-c     For the j=1 (v=0) points, only the theta=pi (i=iy) point
-c     is explicity transported, as the other theta points are
-c     set equal to f(i=iy,j=1, l) in the velocity-space setting
-c     of coefficients (in impanvnc0.f). [lbdry()="conserv"]
+c     For the j=1 (v=0) points, only the equation of the theta=pi 
+c     (i=iy) point has transport terms: the sum over all theta. The
+c     other theta points are set equal to f(i=iy,j=1, l) in the
+c     velocity-space setting of coefficients (in impavnc0.f).
+c     [lbdry()="conserv", "consscal", or "conscalm"]
 c     For each theta point (i) on the mesh at the outermost 
 c     radial bin (l=lrz), there is a smallest minor radius
 c     l_lower(i) with corresponding i mesh point.
@@ -159,6 +160,8 @@ c.......................................................................
 c  Main loops setting up radial transport coefficients
 c.......................................................................
       k=1  ! only one gen species for time being
+      lcons= lbdry(k).eq."conserv" .or. lbdry(k).eq."consscal"
+     +  .or. lbdry(k).eq."conscalm"
       ieq=0     !equation counter
       icoeff=0  !CSR coefficient counter
 
@@ -219,83 +222,74 @@ c             index for scaling of coeffs (saved in impavnc0):
                  ! k.gt.1 not enabled for soln_method it3dv or it3drv
               endif
 
-              if (l.eq.1) then
-
-                 if (j.eq.1) then
-                    if (ieq.lt.inew .or. lbdry(k).ne."conserv") then  !0. diagonal element for 1st 
-                                           !inew-1 equations
-                       icoeff=icoeff+1
-                       ar_csr(icoeff)=0.  
-                       jar_csr(icoeff)=ieq
-                    else        !i.e., ieq.eq.inew (l=1,i=iyy),
-                                !link to 2nd flux surface, i-iyy
-                       icoeff=icoeff+1
-                       ar_csr(icoeff)=scal(kku,l)*betrp(i,l)
-                       jar_csr(icoeff)=ieq
-                       icoeff=icoeff+1
-                       ar_csr(icoeff)=-scal(kku,l)*alprp(i,l)
-                       jar_csr(icoeff)=(ieq_(2)-1)+ipofi(i,2)
-                   endif
-                 else  ! i.e., j.gt.1
-c                   No need to distinguish passing or trapped for l=1.
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=scal(kku,l)*betrp(i,l)
-                    jar_csr(icoeff)=ieq
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=-scal(kku,l)*alprp(i,l)
-                    jar_csr(icoeff)=ieq_(2)-1+(j-1)*inew_(2)+ipofi(i,2)
+c             Radial coupling of this point: ccm to l-1 (ccmm to l-1 at
+c             the mirror angle ii), cc0 to l, ccp to l+1.
+              if (l.lt.lrz) then
+                 ii=iyy+1-i
+                 ccm=0.d0
+                 ccmm=0.d0
+                 cc0=betrp(i,l)
+                 ccp=alprp(i,l)
+                 if (l.gt.1) then
+                    ccm=gamrp(i,l)
+                    if (l.eq.lpt(i)) then !at inner radius for trapping
+                                          !at the given i: couple to
+                                          !passing at smaller l.
+                       ccm=0.5*gamrp(i,l)
+                       ccmm=0.5*gamrp(ii,l)
+                       cc0=0.5*(betrp(i,l)+betrp(ii,l))
+                    endif
                  endif
+              endif
+              lpair= l.gt.1 .and. l.lt.lrz .and. l.eq.lpt(i)
 
+c             j=1 (v=0), conservative cases: impavnc0 replaces the last
+c             equation (i=iyy) by the sum of the equations of all i, and
+c             sets f(i)=f(iyy) by the others. So the last equation also
+c             gets the radial terms of all i. !SF[2026-12-27] It had only
+c             the terms of i=iyy, and only for lbdry="conserv".
+              lsum= j.eq.1 .and. lcons .and. l.lt.lrz
+              if (lsum) then
+                 if (indexsww.eq.1) then
+                    sum1m=0.d0
+                    sum10=0.d0
+                    sum1p=0.d0
+                 endif
+                 sum1m=sum1m+ccm+ccmm
+                 sum10=sum10+cc0
+                 sum1p=sum1p+ccp
+                 ccm=sum1m
+                 cc0=sum10
+                 ccp=sum1p
+                 lpair=.false.
+              endif
 
-              elseif (l.lt.lrz) then  !i.e., 1<l<lrz
-                 if (j.eq.1 .and. ((ieq-(ieq_(l)-1)).lt.inew  
-     ~                          .or. lbdry(k).ne."conserv")) then
+              if (l.lt.lrz) then
+
+                 if (j.eq.1 .and. .not.(lsum.and.indexsww.eq.inew)) then
+                    icoeff=icoeff+1
+                    ar_csr(icoeff)=0.
+                    jar_csr(icoeff)=ieq
+                 else
+                    if (l.gt.1) then
                        icoeff=icoeff+1
-                       ar_csr(icoeff)=0.
-                       jar_csr(icoeff)=ieq
-                       
-                    
-                 elseif (l.eq.lpt(i)) then !at inner radius for trapping
-                                           !at the given i: couple to passing
-                                           !at smaller l.  CHECK OUT MORE!!!  
-                                           !-YuP: corrected. Was:  elseif (i.eq.lpt(i))
-                    ii=iyy+1-i
-
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=-scal(kku,l)*0.5*gamrp(i,l)
-                    jar_csr(icoeff)=ieq_(l-1)-1+
+                       ar_csr(icoeff)=-scal(kku,l)*ccm
+                       jar_csr(icoeff)=ieq_(l-1)-1+
      +                              (j-1)*inew_(l-1)+ipofi(i,l-1)
-
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=-scal(kku,l)*0.5*gamrp(ii,l)
-                    jar_csr(icoeff)=ieq_(l-1)-1+
+                    endif
+                    if (lpair) then
+                       icoeff=icoeff+1
+                       ar_csr(icoeff)=-scal(kku,l)*ccmm
+                       jar_csr(icoeff)=ieq_(l-1)-1+
      +                              (j-1)*inew_(l-1)+ipofi(ii,l-1)
-
+                    endif
                     icoeff=icoeff+1
-                    ar_csr(icoeff)=
-     +                        scal(kku,l)*0.5*(betrp(i,l)+betrp(ii,l))
+                    ar_csr(icoeff)=scal(kku,l)*cc0
                     jar_csr(icoeff)=ieq
-
                     icoeff=icoeff+1
-                    ar_csr(icoeff)=-scal(kku,l)*alprp(i,l)
+                    ar_csr(icoeff)=-scal(kku,l)*ccp
                     jar_csr(icoeff)=ieq_(l+1)-1+
      +                              (j-1)*inew_(l+1)+ipofi(i,l+1)
-                 else  ! i.e., regular points
-
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=-scal(kku,l)*gamrp(i,l)
-                    jar_csr(icoeff)=ieq_(l-1)-1+
-     +                              (j-1)*inew_(l-1)+ipofi(i,l-1)
-
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=scal(kku,l)*betrp(i,l)
-                    jar_csr(icoeff)=ieq
-
-                    icoeff=icoeff+1
-                    ar_csr(icoeff)=-scal(kku,l)*alprp(i,l)
-                    jar_csr(icoeff)=ieq_(l+1)-1+
-     +                              (j-1)*inew_(l+1)+ipofi(i,l+1)
-
                  endif
 
               elseif (l.eq.lrz) then  !no transp for now, just vel distn bc.

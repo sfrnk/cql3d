@@ -12,6 +12,13 @@ c***********************************************************************
 ------------------------------
 version="git_cql3d_261227.4"
 ------------------------------
+c[387] Bug fix, soln_method="it3drv" (tdtranspn.f): the equation at
+  v=0 is the sum of the equations of all pitch angles, but only the
+  radial terms of the last angle were in it, and none for
+  lbdry="consscal" and "conscalm". Now all are. Changes the current
+  in test 7 by 0.1 to 0.5% and the density at the edge by up to 0.3%,
+  towards split transport. [SF, 2026-12-27]
+
 c[386] Bug fix, ncoef>1 with one general species and more than one
   surface (impavnc0.f): the factorized matrix of another surface was
   used when the coefficients had not changed, and f was NaN after 2
