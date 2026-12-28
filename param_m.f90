@@ -60,7 +60,7 @@ module param_m
 
   !     PARAMETERS CHOSEN BY USER FOLLOW
 
-  character(64), parameter :: version = "git_cql3d_261228.1"
+  character(64), parameter :: version = "git_cql3d_261228.2"
   character(64), parameter :: precursr = "cql3d_git_230113.4"  !cql3d_git_201207.0, cql3d_git_200101.3
   integer, parameter :: machinea = 2
 

@@ -10,6 +10,15 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.2"
+------------------------------
+c[412] baviorbto: with many surfaces (test 7 with 56 or more), B/B_min
+  can be cut off at 1 at two neighboring points of the z-mesh. The
+  weights for the bounce time were then 0/0, and f was NaN. Now each
+  of the two points gets half of the time.
+  [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261228.1"
 ------------------------------
 c[411] New makefile option BLAS=aocl: BLAS and LAPACK from AMD (AOCL),

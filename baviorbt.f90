@@ -437,7 +437,7 @@ subroutine baviorbto ! for taunew='disabled'
   use work_m
   use param_m, only: dp
   integer :: i, il, ilzhfs, l, l1, ll
-  real(dp) :: pt, step2, step2sww, swwtemp2, swwtemp3, wm, wp, x2, x3, xs, z2, z3
+  real(dp) :: pt, step2, step2sww, swwtemp2, swwtemp3, wm, wp, x2, x3, xa, xs, z2, z3
 !...................................................................
 !     This routine computes the quantity equal to the product of the
 !     bounce time with the particle velocity. This depends only on the
@@ -539,6 +539,13 @@ subroutine baviorbto ! for taunew='disabled'
         x3=bbpsi(l+1,lr_)
         bnc="disabled"
       endif
+      ! Where psif is cut off at 1 near the midplane, it can be the same at both
+      ! points: then each gets half of the time (it was 0/0). !SF[2026-12-28]
+      xa=x2
+      if (x3 == x2) then
+        xa=x2-1.
+        x3=x2+1.
+      endif
 !...................................................................
 !     Proceed with the calculation of wp
 !...................................................................
@@ -548,7 +555,7 @@ subroutine baviorbto ! for taunew='disabled'
         pt=z2+step2sww*.5
         do il=1,nstps
           xs=psif(pt)
-          wp=wp+step2sww*(1.-(xs-x2)/(x3-x2)) &
+          wp=wp+step2sww*(1.-(xs-xa)/(x3-xa)) &
             /sqrt(1.-sinn(i,l_)**2*xs)
           !YuP[2021-03] For CQL3D, sinn(i,l_) corr. to
           !pitch angle at midplane, for each given flux surf l_.
@@ -562,9 +569,9 @@ subroutine baviorbto ! for taunew='disabled'
         do il=1,nstps
           xs=tem1(il)
           swwtemp2=1.0/sqrt(1.-sinn(i,l_)**2*xs)
-          swwtemp3=step2*(xs-x2)/(x3-x2)*swwtemp2
+          swwtemp3=step2*(xs-xa)/(x3-xa)*swwtemp2
           temc1(i)=temc1(i)+swwtemp3
-          wp=wp+step2*(1.-(xs-x2)/(x3-x2))*swwtemp2
+          wp=wp+step2*(1.-(xs-xa)/(x3-xa))*swwtemp2
         end do
       endif
       dtau(i,l,lr_)=wp+wm
@@ -583,7 +590,7 @@ subroutine baviorbto ! for taunew='disabled'
       wm=0.
       do il=1,nstps
         xs=psif(pt)
-        wm=wm+step2sww*(xs-x2)/(x3-x2)/sqrt(1.-sinn(i,l_)**2*xs)
+        wm=wm+step2sww*(xs-xa)/(x3-xa)/sqrt(1.-sinn(i,l_)**2*xs)
           !YuP[2021-03] For CQL3D, sinn(i,l_) corr. to
           !pitch angle at midplane, for each given flux surf l_.
           !For CQLP, baviorbto is called with l_=lmdpln_=1 only,
