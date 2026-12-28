@@ -24,38 +24,6 @@ CMPIINSERT_BARRIER
       call tmr_on_barr
       call MPI_BARRIER(MPI_COMM_WORLD,mpiierr)
       call tmr_off_barr
-CMPIINSERT_BCAST_RDC_GRID
-      call tmr_on_bcast
-      call MPI_BCAST(n_uprp,1,
-     +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(n_upar,1,
-     +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(n_psi,1,
-     +     MPI_INTEGER,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(vc_cgs,1,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(upar_min,1,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(upar_max,1,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call tmr_off_bcast
-CMPIINSERT_BCAST_RDC
-      call tmr_on_bcast
-      call MPI_BCAST(rho_a,n_psi,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(uprp,n_uprp,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(upar,n_upar,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(rdc_cqlb,n_uprp*n_upar*n_psi,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(rdc_cqlc,n_uprp*n_upar*n_psi,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(rdc_cqle,n_uprp*n_upar*n_psi,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call MPI_BCAST(rdc_cqlf,n_uprp*n_upar*n_psi,
-     +     MPI_DOUBLE_PRECISION,0,MPI_COMM_WORLD,mpiierr)
-      call tmr_off_bcast
 CMPIINSERT_BCAST_NRAYN
       call tmr_on_bcast
       call MPI_BCAST(nrayn,1,

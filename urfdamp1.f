@@ -258,8 +258,10 @@ c.................................................................
               im1=max(i-1,1)
               !Check: if at least one of points across differencing 
               !is in the loss cone, skip this point:
-              if(gone(i,jp1,k,l_)+gone(i,jm1,k,l_).lt.zero) goto 50 !-> next i
-              if(gone(ip1,j,k,l_)+gone(im1,j,k,l_).lt.zero) goto 50 !-> next i
+              if(gone(i,jp1,k,lgone(l_))+gone(i,jm1,k,lgone(l_))
+     +          .lt.zero) goto 50 !-> next i
+              if(gone(ip1,j,k,lgone(l_))+gone(im1,j,k,lgone(l_))
+     +          .lt.zero) goto 50 !-> next i
               !YuP[2017-11-22] Added: check proximity to loss cone.
               ggfij=
      1             +dbij*0.5*dxi(j)*(f(i,jp1,k,l_)-f(i,jm1,k,l_))

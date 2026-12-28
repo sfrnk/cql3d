@@ -89,7 +89,7 @@ c..................................................................
               dens0=0.d0
               do j=1,jx
               do i=1,iy
-                 if(gone(i,j,k,ll).eq.zero)then !YuP[07-14-2014]
+                 if(gone(i,j,k,lgone(ll)).eq.zero)then !YuP[07-14-2014]
                  ! Only "count particles" that are NOT in the loss cone
                  ! (gone array is set to -1 in the loss cone).
                     dens0=dens0+f(i,j,k,ll)*cynt2(i,ll)*cint2(j)

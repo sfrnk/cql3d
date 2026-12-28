@@ -287,7 +287,11 @@ c     Surfaces owned by this MPI rank, see ownsurf.f
       common /owncom/ iowner(lrorsa),l1own,l2own,lown_
 c     Surface for which cet, cex and synca, syncd were computed
       integer lcetx,lsync
-      common /surfcom/ lcetx,lsync
+c     Arrays of options which are off have one surface, which is used
+c     for all: gone(i,j,k,lgone(l)), and spasou(i,j,k,lspas_), with 
+c     lspas_=min(l_,nspas) set in tdnflxs.
+      integer lgone,lspas_,nspas
+      common /surfcom/ lcetx,lsync,lgone(lrorsa),lspas_,nspas
 
 c..................................................................
 c     TWO-DIMENSIONAL ARRAYS.....

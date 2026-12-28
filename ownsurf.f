@@ -215,16 +215,24 @@ c     Plots and flux output are made by rank 0, one surface at a time.
 c     iway=1: rank 0 gets the coefficients of surface l_ from the owner.
 c             All ranks call this.
 c     iway=2: rank 0 returns to the arrays for its own surfaces.
+c     iway=3 and 4: the same for rdcb, rdcc, rdce, rdcf.
       implicit integer (i-n), real*8 (a-h,o-z)
       include 'param.h'
       include 'comm.h'
 CMPIINSERT_INCLUDE
       real*8, dimension(:,:,:,:), pointer, save ::
-     +  q1,q2,q3,q4,q5,q6,q7,q8,q9,q10
+     +  q1,q2,q3,q4,q5,q6,q7,q8,q9,q10,r1,r2,r3,r4
       myrank=0
 CMPIINSERT_TIMER_RANK
       if (iowner(l_).eq.0) return
-      if (myrank.ne.0 .and. (iway.eq.2 .or. .not.lown_)) return
+      if (myrank.ne.0 .and. (mod(iway,2).eq.0 .or. .not.lown_)) return
+      if (iway.ge.3) then
+        call swap(rdcb,r1)
+        call swap(rdcc,r2)
+        call swap(rdce,r3)
+        call swap(rdcf,r4)
+        return
+      endif
       call swap(cal,q1)
       call swap(cbl,q2)
       call swap(ccl,q3)
@@ -241,7 +249,7 @@ CMPIINSERT_TIMER_RANK
       subroutine swap(p,q)
 c     p: the array, q: keeps the storage which rank 0 has itself
       real*8, dimension(:,:,:,:), pointer :: p,q,b
-      if (iway.eq.2) then
+      if (mod(iway,2).eq.0) then
         deallocate(p)
         p=>q
         return

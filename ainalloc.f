@@ -155,15 +155,28 @@ c..................................................................
       istat_tot=istat_tot+istat
       call bcast(f_(0,0,1,1),zero,SIZE(f_))
       
-      allocate(spasou(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
+c     Sources of the splitting between velocity and space
+      if (transp.eq."enabled") then
+        nspas=lrors
+        allocate(velsou(0:iy+1,0:jx+1,ngen,0:lrors+1),STAT=istat)
+      else
+        nspas=1
+        allocate(velsou(1,1,1,1),STAT=istat)
+      endif
       istat_tot=istat_tot+istat
-      call bcast(spasou(0,0,1,1),zero,SIZE(spasou))
-      allocate(velsou(0:iy+1,0:jx+1,ngen,0:lrors+1),STAT=istat)
+      velsou=zero
+      allocate(spasou(0:iy+1,0:jx+1,ngen,nspas),STAT=istat)
       istat_tot=istat_tot+istat
-      call bcast(velsou(0,0,1,0),zero,SIZE(velsou))
+      spasou=zero
       
       
-      allocate(gone(0:iy+1,0:jx+1,ngen,lrz),STAT=istat)
+c     Loss regions, with lossmode
+      ngone=1
+      if (any(lossmode(1:ngen).ne."disabled")) ngone=lrz
+      do ll=1,lrorsa
+        lgone(ll)=min(ll,ngone)
+      enddo
+      allocate(gone(0:iy+1,0:jx+1,ngen,ngone),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(gone(0,0,1,1),zero,SIZE(gone))
       
@@ -914,15 +927,6 @@ cBH Problem if msxr.lt.mx, or mmsv.lt.mx
       allocate(pparea(jx,jfl),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(pparea,zero,SIZE(pparea))
-      allocate(wtfl0(iy,jx,lz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(wtfl0,zero,SIZE(wtfl0))
-      allocate(wtflm(iy,jx,lz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(wtflm,zero,SIZE(wtflm))
-      allocate(jflbin(iy,jx,lz),STAT=istat)
-      istat_tot=istat_tot+istat
-      call ibcast(jflbin,0,SIZE(jflbin))
       allocate(xm(jx,-5-mx:4+mx),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(xm,zero,SIZE(xm))

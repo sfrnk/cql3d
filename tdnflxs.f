@@ -30,6 +30,7 @@ c
       ls_=lsindx(l_)
       indxls_=indxls(ls_)
       lown_=l_.ge.l1own .and. l_.le.l2own
+      lspas_=min(l_,nspas)
 
       itl=itl_(l_)
       itu=itu_(l_)

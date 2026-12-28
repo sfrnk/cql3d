@@ -2,100 +2,78 @@ c
 c
       subroutine rdc_multi
       implicit integer (i-n), real*8 (a-h,o-z)
-      save
+c
+c     RF diffusion coefficients rdcb, rdcc, rdce, rdcf(iy,jx,nrdc,l_)
+c     from the files of a full-wave or orbit code (AORSA, DC),
+c     rdcmod="format1"/"aorsa": rdcfile(1:nrdc), or "format2":
+c     du0u0_grid and one file du0u0_r### for each radius.
+c
+c     Every MPI rank reads the data of the surfaces which it owns (see
+c     ownsurf.f) from the files. The data for one coefficient at one
+c     radius (a plane, on a upar,uperp-grid) is read, clipped and
+c     interpolated at a time, so that no more than one plane is in
+c     memory. !SF[2026-12-27] Was: rank 0 read the complete files, and
+c     sent them to all.
 c
       include 'param.h'
       include 'comm.h'
-      integer*8 nrdcval
-CMPIINSERT_INCLUDE
 
-c     Pointers for dynamic memory allocation, local usage:
-      real*8, dimension(:), pointer :: upar,uprp,rho_a
-      real*8, dimension(:,:), pointer :: tmpb,tmpc,tmpe,tmpf
-      real*8, dimension(:,:,:), pointer :: rdc_cqlb,rdc_cqlc,
-     +                                     rdc_cqle,rdc_cqlf,
-     +                                     ddd
-      real*8, dimension(:), allocatable:: rin_med
-
-      real*8, dimension(:), allocatable:: dd_in,dd_out  ! for debugger
-
-c-YuP-> to form file name containing i_psi-number, for "format2"
-c-YuP-> diffusion coeffs, one file for one radii, e.g., from DC code.
+      real*8, allocatable :: upar(:),uprp(:),rho_a(:),plane(:,:),
+     +  tmp(:,:),buf(:),rin_med(:)
+      real*8 vn(4)
+      integer*8 nplane,nvals,nread,nleft,irec,ipos0,lcoef,lrec,lfile
+      logical regular,need
       character*3 i_psi_index
-
-c.................................................................
-c.................................................................
-
 
       write(*,*) 'Begin rdc_multi'
 
-c.................................................................
-c     Allocate rdc diffusion arrays on iy,jx,lrz grid
-c     (pointer statements in comm.h so can use variables elsewhere).
-c.................................................................
- 
-      allocate (rdcb(iy,jx,lrz,nrdc),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("rdcb, sub rdc_multi",0,istat)
-      call bcast(rdcb,zero,SIZE(rdcb))
-      
-      allocate (rdcc(iy,jx,lrz,nrdc),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("rdcc, sub rdc_multi",0,istat)
-      call bcast(rdcc,zero,SIZE(rdcc))
-      
-      allocate (rdce(iy,jx,lrz,nrdc),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("rdce, sub rdc_multi",0,istat)
-      call bcast(rdce,zero,SIZE(rdce))
-      
-      allocate (rdcf(iy,jx,lrz,nrdc),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("rdcf, sub rdf_multi",0,istat)
-      call bcast(rdcf,zero,SIZE(rdcf))
-      
-c.................................................................
-c     Read rdc diffusion arrays on u_par,u_prp,lrz grid:
-c     first read dimensions, then allocate space, then read.
-c.................................................................
+      l1=l1own
+      l2=min(l2own,lrz)
+      allocate(rdcb(iy,jx,nrdc,l1:l2),rdcc(iy,jx,nrdc,l1:l2),
+     +  rdce(iy,jx,nrdc,l1:l2),rdcf(iy,jx,nrdc,l1:l2),STAT=istat)
+      if (istat.ne.0) call allocate_error("rdcb, sub rdc_multi",0,istat)
+      rdcb=zero
+      rdcc=zero
+      rdce=zero
+      rdcf=zero
 
  3310 format(1p6e18.10)
   309 format(10i10)
 
-c=======================================================================
+      do krf=1,nrdc
 
-      do krf=1,nrdc  !Down to line 1020
-
-      IF(rdcmod.eq.'format1'  .or.  rdcmod.eq.'aorsa') THEN
-
-
-CMPIINSERT_IF_RANK_EQ_0
+c.................................................................
+c     Dimensions and grid
+c.................................................................
 
       iunit=14
-      open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode,
-     +     access='stream',form='formatted') !as needed by rdc_read
-      if (kode.ne.0) then
-         WRITE(*,*)
+      if (rdcmod.eq.'format1' .or. rdcmod.eq.'aorsa') then
+        open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode,
+     +     action='read',access='stream',form='formatted')
+        if (kode.ne.0) then
+          WRITE(*,*)
      +        'File rdcfile(krf) cannot be opened, rdcmod.ne.disabled'
-         STOP
+          STOP
+        endif
+      else
+c       format2: coding only set up for nrdc=1.
+        open(unit=iunit,file='du0u0_grid',status='old',iostat=kode,
+     +     action='read',access='stream',form='formatted')
+        if (kode.ne.0) then
+          WRITE(*,*)
+     +     'File du0u0_grid cannot be opened, rdcmod.ne.disabled'
+          STOP
+        endif
       endif
 
       read (iunit, 309) n_uprp   !number of uprp points
       read (iunit, 309) n_upar   !number of upar points
       read (iunit, 309) n_psi    !number of radial points
-      
       read (iunit, 3310) vc_cgs  !Max vel (or momentum-rest-mass,
                                  ! if relativistic) on the grid
       read (iunit, 3310) upar_min,upar_max  !Generally, -1. +1.
-                                            !Max uprp is assumed
-                                            ! to = max upar.
-                                            ! min uprp=0.
-CMPIINSERT_ENDIF_RANK
-CMPIINSERT_BARRIER
-CMPIINSERT_BCAST_RDC_GRID
-
       uprp_min=0.d0
-      uprp_max=upar_max
+      uprp_max=upar_max  !Max uprp is assumed to = max upar.
 
       write(*,*)'rdc_multi: n_uprp,n_upar,n_psi',
      &                      n_uprp,n_upar,n_psi
@@ -104,7 +82,6 @@ CMPIINSERT_BCAST_RDC_GRID
       write(*,*)'rdc_multi: vc_cgs=',vc_cgs
 
 c     Check enorm for rf full-wave data:
-      
       vc_cgs2=vc_cgs*vc_cgs
       gammac=sqrt(1.d0+vc_cgs2/clite2)
       if ((gammac-1.d0).lt.1.e-6) then
@@ -114,355 +91,342 @@ c     Check enorm for rf full-wave data:
       endif
       write(*,*)'Enorm in rdc_multi, gammac =',enormc,gammac
 
-
-c     Allocate local pointered memory:
-
-      allocate (uprp(n_uprp),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("uprp, sub rdc_multi",0,istat)
-      call bcast(uprp,zero,SIZE(uprp))
-      
-      allocate (upar(n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("upar, sub rdc_multi",0,istat)
-      call bcast(upar,zero,SIZE(upar))
-      
-      allocate (rho_a(n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("rho_a, sub rdc_multi",0,istat)
-      call bcast(rho_a,zero,SIZE(rho_a))
-      
-      allocate (rdc_cqlb(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqlb sub rdc_multi",0,istat)
-      call bcast(rdc_cqlb,zero,SIZE(rdc_cqlb))
-      
-      allocate (rdc_cqlc(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqlc sub rdc_multi",0,istat)
-      call bcast(rdc_cqlc,zero,SIZE(rdc_cqlc))
-      
-      allocate (rdc_cqle(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqle sub rdc_multi",0,istat)
-      call bcast(rdc_cqle,zero,SIZE(rdc_cqle))
-      
-      allocate (rdc_cqlf(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqlf sub rdc_multi",0,istat)
-      call bcast(rdc_cqlf,zero,SIZE(rdc_cqlf))
-      
-      
-      allocate (tmpb(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpb, sub rdc_multi",0,istat)
-      call bcast(tmpb,zero,SIZE(tmpb))
-      
-      allocate (tmpc(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpc, sub rdc_multi",0,istat)
-      call bcast(tmpc,zero,SIZE(tmpc))
-      
-      allocate (tmpe(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpe, sub rdc_multi",0,istat)
-      call bcast(tmpe,zero,SIZE(tmpe))
-      
-      allocate (tmpf(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpf, sub rdc_multi",0,istat)
-      call bcast(tmpf,zero,SIZE(tmpf))
-
-c     Read in the grids and diffusion coeffs:
-
-CMPIINSERT_IF_RANK_EQ_0
-c     Normalized radius rho_a, uprp, upar (normalized to input vc_cgs)
-      read (iunit, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
-      read (iunit, 3310) (uprp(i_uprp), i_uprp = 1, n_uprp)
-      read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
-      
-c     !SF[2026-12-27] rdc_read: same as read(iunit,3310), but faster
-      nrdcval=int(n_uprp,8)*n_upar*n_psi
-      call rdc_read(iunit,rdc_cqlb,nrdcval,kode)
-      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqlb'
- 
-      call rdc_read(iunit,rdc_cqlc,nrdcval,kode)
-      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqlc'
-      
-      call rdc_read(iunit,rdc_cqle,nrdcval,kode)
-      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqle'
-
-      call rdc_read(iunit,rdc_cqlf,nrdcval,kode)
-      if (kode.ne.0) STOP 'rdc_multi: error reading rdcfile, cqlf'
-
-      WRITE(*,*)'rdc_multi w format1: n_psi,rho_a',
-     +          n_psi,(rho_a(i_psi),i_psi=1,n_psi)
-     
-      close(iunit)
-CMPIINSERT_ENDIF_RANK
-CMPIINSERT_BARRIER
-CMPIINSERT_BCAST_RDC
-
-c.......................................................................
-      ELSE !(rdcmod.eq.'format2') ! READ diff.coeffs from separate files
-                                  ! Coding only set up for nrdc=1.
-c.......................................................................      
-            
-      write(i_psi_index(1:3),'(3I1)') 0,0,0  ! prepare i_psi_index='000'
-
-c-1-> READ general parameters for grid, min/max, etc. ------------------
-
-CMPIINSERT_IF_RANK_EQ_0
-      iunit=14
-      open(unit=iunit,file='du0u0_grid',status='old',iostat=kode)
-      if (kode.ne.0) then
-         WRITE(*,*)
-     +     'File du0u0_grid cannot be opened, rdcmod.ne.disabled'
-         STOP
-      endif
-
-      read (iunit, 309) n_uprp   !number of uprp points
-      read (iunit, 309) n_upar   !number of upar points
-      read (iunit, 309) n_psi    !number of radial points
-      
-      read (iunit, 3310) vc_cgs  !Max vel on the grid
-      read (iunit, 3310) upar_min,upar_max  !Generally, -1. +1.
-                                            !Max uprp is assumed
-                                            ! to = max upar.
-                                            ! min uprp=0.
-      close(iunit)
-CMPIINSERT_ENDIF_RANK
-CMPIINSERT_BARRIER
-CMPIINSERT_BCAST_RDC_GRID
-
-      uprp_min=0.d0
-      uprp_max=upar_max
-
-c     Check enorm for rf full-wave data:
-      
-      vc_cgs2=vc_cgs*vc_cgs
-      gammac=sqrt(1.d0+vc_cgs2/clite2)
-      if ((gammac-1.d0).lt.1.e-6) then
-         enormc=0.5d0*fmass(1)*(vc_cgs)**2/ergtkev
-      else
-         enormc=(gammac-1.d0)*fmass(1)*clite2/ergtkev
-      endif
-      write(*,*)'Enorm in rdc_multi, gammac =',enormc,gammac
-
-c-2-> ALLOCATE ARRAYS --------------------------------------------------
-
-      allocate (uprp(n_uprp),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("uprp, sub rdc_multi",0,istat)
-      call bcast(uprp,zero,SIZE(uprp))
-      
-      allocate (upar(n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("upar, sub rdc_multi",0,istat)
-      call bcast(upar,zero,SIZE(upar))
-      
-      allocate (rho_a(n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("rho_a, sub rdc_multi",0,istat)
-      call bcast(rho_a,zero,SIZE(rho_a))
-      
-      allocate (rdc_cqlb(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqlb sub rdc_multi",0,istat)
-      call bcast(rdc_cqlb,zero,SIZE(rdc_cqlb))
-      
-      allocate (rdc_cqlc(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqlc sub rdc_multi",0,istat)
-      call bcast(rdc_cqlc,zero,SIZE(rdc_cqlc))
-      
-      allocate (rdc_cqle(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqle sub rdc_multi",0,istat)
-      call bcast(rdc_cqle,zero,SIZE(rdc_cqle))
-      
-      allocate (rdc_cqlf(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error(",rdc_cqlf sub rdc_multi",0,istat)
-      call bcast(rdc_cqlf,zero,SIZE(rdc_cqlf))
-      
-      allocate (tmpb(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpb, sub rdc_multi",0,istat)
-      call bcast(tmpb,zero,SIZE(tmpb))
-      
-      allocate (tmpc(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpc, sub rdc_multi",0,istat)
-      call bcast(tmpc,zero,SIZE(tmpc))
-      
-      allocate (tmpe(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpe, sub rdc_multi",0,istat)
-      call bcast(tmpe,zero,SIZE(tmpe))
-      
-      allocate (tmpf(n_uprp, n_upar),STAT = istat)
-      if(istat .ne. 0)
-     .     call allocate_error("tmpf, sub rdc_multi",0,istat)
-      call bcast(tmpf,zero,SIZE(tmpf))
-
-CMPIINSERT_IF_RANK_EQ_0
-      iunit=14
-c-3-> READ data for diff.coeffs from separate files --------------------
-      DO i_psi = 1,n_psi   ! Loop through i_psi, read files 'du0u0_r###'
-      
-        !-> To form file name with i_psi number in it:
-        IF(i_psi.LE.9) write(i_psi_index(3:3),'(I1)') i_psi
-        IF(i_psi.GE.10  .AND. i_psi.LE.99 ) 
-     +                 write(i_psi_index(2:3),'(I2)') i_psi
-        IF(i_psi.GE.100 .AND. i_psi.LE.999) 
-     +                 write(i_psi_index(1:3),'(I3)') i_psi
-
-        open(unit=iunit,file='du0u0_r'//i_psi_index,status='old',
-     +       iostat=kode,access='stream',form='formatted')
-        if (kode.ne.0) then
-           WRITE(*,*)
-     +       'File du0u0_r### for i_psi=',i_psi,' cannot be opened'
-           STOP
-        endif
-      
-c       Normalized radius rho_a, uprp, upar (normalized to input vc_cgs)
-        read (iunit, 3310) rho_a(i_psi)  !  one number 
-        read (iunit, 3310) (uprp(i_uprp), i_uprp = 1,n_uprp)
-        read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
-      
-        nrdcval=int(n_uprp,8)*n_upar
-        call rdc_read(iunit,rdc_cqlb(1,1,i_psi),nrdcval,kode)
-        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqlb'
- 
-        call rdc_read(iunit,rdc_cqlc(1,1,i_psi),nrdcval,kode)
-        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqlc'
-      
-        call rdc_read(iunit,rdc_cqle(1,1,i_psi),nrdcval,kode)
-        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqle'
-
-        call rdc_read(iunit,rdc_cqlf(1,1,i_psi),nrdcval,kode)
-        if (kode.ne.0) STOP 'rdc_multi: error reading du0u0_r, cqlf'
-     
-      ENDDO ! loop in i_psi
-
-      WRITE(*,*)'rdc_multi w format2: n_psi,rho_a',
-     +          n_psi,(rho_a(i_psi),i_psi=1,n_psi)
-      close(iunit)
-      
-CMPIINSERT_ENDIF_RANK
-CMPIINSERT_BARRIER
-CMPIINSERT_BCAST_RDC
-c-----------------------------------------------------------------------
-
-      ENDIF ! rdcmod
-c=======================================================================
-
-
-
-      write(*,*)'rdc_multi: after read of rdcfile(krf), krf=',krf
-
-
-
-c.................................................................
-c     The rho_a radial mesh and associated coeffc will be reduced
-c     by a factor of 2, if lrz.eq.n_psi/2, enabling cql3d to run
-c     on half the number of flux surfaces used in the full-wave code.
-c     Check if n_psi.eq.lrz.   
-c     If not, check n_psi/2.eq.lrz.  If so, omit every 2nd radial point
-c       of the diffusion coeff grid and coeffs, and reset n_psi.
-c       This enables factor of 2 reduction of the cql3d radial mesh.
-c       The cql3d and du0u0_input radial meshes are assumed to be
-c         the same (or close).
-c       Future modification:  Interpolate the du0u0_input radial mesh
-c                             to the cql3d radial mesh.
-c     Check if n_psi.eq.lrz:  if not, STOP
-     
-      if (n_psi.ne.lrz .and.
-     +    int((n_psi+1.1)/2) .eq. lrz) then
-
-c.................................................................
-c     Adjust the radial mesh to use every second one ==> 32 radial
-c     points from 64, or 64 radial points from 128.  
-c.................................................................
-
-         n_psi=n_psi/2
-         write(*,*)'rdc_multi: n_psi,lrz=',n_psi,lrz
-         do i_psi=1,n_psi
-            rho_a(i_psi)=rho_a(2*i_psi)
-            do i_upar=1,n_upar
-               do i_uprp=1,n_uprp
-                  rdc_cqlb(i_uprp,i_upar,i_psi)=
-     &                 rdc_cqlb(i_uprp,i_upar,2*i_psi)
-                  rdc_cqlc(i_uprp,i_upar,i_psi)=
-     &                 rdc_cqlc(i_uprp,i_upar,2*i_psi)
-                  rdc_cqle(i_uprp,i_upar,i_psi)=
-     &                 rdc_cqle(i_uprp,i_upar,2*i_psi)
-                  rdc_cqlf(i_uprp,i_upar,i_psi)=
-     &                 rdc_cqlf(i_uprp,i_upar,2*i_psi)
-               enddo
-            enddo
-         enddo
-         
-         write(*,*)'rdc_multi: rho_a, no. elements/2:',
-     +        (rho_a(i),i=1,n_psi)
-         
-      endif
-
-      if (n_psi.ne.lrz) then
+c     The radial mesh of the data is assumed to be the same as (or
+c     close to) the lrz surfaces, or, with istep=2, to have twice as
+c     many points. Then every 2nd point is used.
+c     Future modification: Interpolate to the cql3d radial mesh.
+      istep=1
+      if (n_psi.ne.lrz .and. int((n_psi+1.1)/2).eq.lrz) istep=2
+      if (n_psi/istep.ne.lrz) then
          WRITE(*,*)'rdc_multi:  n_psi.ne.lrz'
          STOP
       endif
 
+      nplane=int(n_uprp,8)*n_upar
+      nvals=nplane*n_psi
+      med_size4=4
+      allocate(uprp(n_uprp),upar(n_upar),rho_a(n_psi),
+     +  plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane+12),
+     +  rin_med(2*med_size4+1),STAT=istat)
+      if (istat.ne.0) call allocate_error("plane, sub rdc_multi",0,
+     +  istat)
+
+c     The velocity grids are assumed to be equi-spaced.  Renormalize
+c     to account for possible vc_cgs.ne.vnorm
+      xpar_max=upar_max*vc_cgs/vnorm
+      xpar_min=upar_min*vc_cgs/vnorm
+      xprp_max=uprp_max*vc_cgs/vnorm
+      xprp_min=uprp_min*vc_cgs/vnorm
+      dxpar=(xpar_max-xpar_min)/(n_upar-1)
+      dxprp=(xprp_max-xprp_min)/(n_uprp-1)
+      dxpdxp=dxpar*dxprp
+
+c     To put the coefficients in code units
+      vn(1)=vnorm4
+      vn(2)=vnorm3
+      vn(3)=vnorm3
+      vn(4)=vnorm2
+
+      rdc_cqlbmax=0.d0
+      rdc_cqlfmax=0.d0
+      rdc_cqlbmax1=0.d0
+      rdc_cqlfmax1=0.d0
+
+c.................................................................
+c     Read the coefficients, and put them on the cql3d grid
 c.................................................................
 
+      if (rdcmod.eq.'format1' .or. rdcmod.eq.'aorsa') then
 
-c.................................................................
-c     Printing max diffusion coefficients, as check
-c.................................................................
+c       Normalized radius rho_a, uprp, upar (normalized to vc_cgs)
+        read (iunit, 3310) (rho_a(i_psi), i_psi = 1, n_psi)
+        read (iunit, 3310) (uprp(i_uprp), i_uprp = 1, n_uprp)
+        read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
+CMPIINSERT_IF_RANK_EQ_0
+        WRITE(*,*)'rdc_multi w format1: n_psi,rho_a',
+     +          n_psi,(rho_a(i_psi),i_psi=1,n_psi)
+CMPIINSERT_ENDIF_RANK
+        call setgrid
 
-cTMP
+c       Then follow cqlb, cqlc, cqle, cqlf, each for all radii, with 6
+c       values per line. If all lines have the usual length, each
+c       plane can be read directly. This is so if the file has the
+c       expected size, with 1 or 2 characters at the end of a line.
+        inquire(unit=iunit,pos=ipos0,size=lfile)
+        do lrec=109,110
+          lcoef=nvals/6*lrec
+          if (mod(nvals,6_8).ne.0) lcoef=lcoef+18*mod(nvals,6_8)
+     +      +lrec-108
+          regular=lfile.eq.ipos0-1+4*lcoef
+          if (regular) exit
+        enddo
+        if (.not.regular) then
+CMPIINSERT_IF_RANK_EQ_0
+          WRITE(*,*)'rdc_multi: unusual line lengths in rdcfile, so',
+     +      ' every MPI rank reads all of it'
+CMPIINSERT_ENDIF_RANK
+        endif
 
-      rdc_cqlbmax=0.d0 
-      rdc_cqlfmax=0.d0 
-      do i_psi=1,n_psi
-      do i_upar=1,n_upar
-         do i_uprp=1,n_uprp
-            rdc_cqlbmax=max(rdc_cqlbmax,rdc_cqlb(i_uprp,i_upar,i_psi))
-cTMP     +                  /vnorm4
-     +                  /vnorm4
-            rdc_cqlfmax=max(rdc_cqlfmax,rdc_cqlf(i_uprp,i_upar,i_psi))
-cTMP     +                  /vnorm2
-     +                  /vnorm2
-         enddo
-      enddo
-      enddo
+        do icoef=1,4
+          nread=0
+          nleft=0
+          do i_psi=1,n_psi
+            ll=i_psi/istep
+            need=mod(i_psi,istep).eq.0 .and. ll.ge.l1 .and. ll.le.l2
+            if (regular) then
+              if (.not.need) cycle
+              irec=(i_psi-1)*nplane/6
+              ioff=(i_psi-1)*nplane-6*irec
+              read(iunit,'()',advance='no',
+     +          pos=ipos0+(icoef-1)*lcoef+irec*lrec)
+              call rdc_read(iunit,buf,nplane+ioff,kode)
+            else
+c             Whole lines are read: keep what belongs to the next plane
+              ioff=0
+              if (nleft.gt.0) buf(1:nleft)=buf(nplane+1:nplane+nleft)
+              nval=min((nplane-nleft+5)/6*6,nvals-nread)
+              call rdc_read(iunit,buf(nleft+1),int(nval,8),kode)
+              nread=nread+nval
+              nleft=nleft+nval-nplane
+            endif
+            if (kode.ne.0) then
+              WRITE(*,*)'rdc_multi: error reading rdcfile. krf,',
+     +          'coefficient,radius=',krf,icoef,i_psi
+              STOP
+            endif
+            if (need) call setplane(icoef,ll,ioff)
+          enddo
+        enddo
+        close(iunit)
+
+      else ! format2, from separate files
+
+        close(iunit)
+        do ll=l1,l2
+          i_psi=istep*ll
+          write(i_psi_index,'(i3.3)') i_psi
+          open(unit=iunit,file='du0u0_r'//i_psi_index,status='old',
+     +       iostat=kode,action='read',access='stream',form='formatted')
+          if (kode.ne.0) then
+            WRITE(*,*)
+     +       'File du0u0_r### for i_psi=',i_psi,' cannot be opened'
+            STOP
+          endif
+c         Normalized radius rho_a, uprp, upar (normalized to vc_cgs)
+          read (iunit, 3310) rho_a(i_psi)
+          read (iunit, 3310) (uprp(i_uprp), i_uprp = 1,n_uprp)
+          read (iunit, 3310) (upar(i_upar), i_upar = 1,n_upar)
+          WRITE(*,*)'rdc_multi w format2: i_psi,rho_a',
+     +      i_psi,rho_a(i_psi)
+          call setgrid
+          do icoef=1,4
+            call rdc_read(iunit,buf,nplane,kode)
+            if (kode.ne.0) then
+              WRITE(*,*)'rdc_multi: error reading du0u0_r###. ',
+     +          'coefficient,radius=',icoef,i_psi
+              STOP
+            endif
+            call setplane(icoef,ll,0)
+          enddo
+          close(iunit)
+        enddo
+
+      endif
+
+      write(*,*)'rdc_multi: after read of rdcfile(krf), krf=',krf
       write(*,*)'rdc_multi: rdc_cqlbmax =',rdc_cqlbmax
       write(*,*)'rdc_multi: rdc_cqlfmax =',rdc_cqlfmax
+      write(*,*)'rdc_multi: rdc_cqlbmax.1 =',rdc_cqlbmax1
+      write(*,*)'rdc_multi: rdc_cqlfmax.1 =',rdc_cqlfmax1
+      deallocate(uprp,upar,rho_a,plane,tmp,buf,rin_med)
 
+c.................................................................
+c     Symmetrize, and ensure parabolic equations
+c.................................................................
 
+      sum_pos_duu=0.d0
+      sum_neg_duu=0.d0
+      sum_pos_dtt=0.d0
+      sum_neg_dtt=0.d0
+      rdcbmax1=0.d0
+      rdcbmax0=0.d0
+      rdcbmax=0.d0
+      do ll=l1,l2
+        call tdnflxs(ll)
+        do j=1,jx
+          do i=1,iy
+            rdcbmax1=max(rdcbmax1,rdcb(i,j,krf,ll))
+            rdcb(i,j,krf,ll)=rdcscale(krf)*rdcb(i,j,krf,ll)
+            rdcc(i,j,krf,ll)=rdcscale(krf)*rdcc(i,j,krf,ll)
+            rdcf(i,j,krf,ll)=rdcscale(krf)*rdcf(i,j,krf,ll)
+            rdce(i,j,krf,ll)=rdcscale(krf)*rdce(i,j,krf,ll)
+c           Examining degree of non-parabolic diffusion coeffs:
+c           sum pos and neg parts over mesh volumes.
+c           [Could consider weighting by f/n, but the distns
+c           are initially Maxwln, so might not want that.]
+            sum_pos_duu= sum_pos_duu+cynt2(i,ll)*cint2(j)*
+     +           max(zero,rdcb(i,j,krf,ll))
+            sum_neg_duu= sum_neg_duu+cynt2(i,ll)*cint2(j)*
+     +           min(zero,rdcb(i,j,krf,ll))
+            sum_pos_dtt= sum_pos_dtt+cynt2(i,ll)*cint2(j)*
+     +           max(zero,rdcf(i,j,krf,ll))
+            sum_neg_dtt= sum_neg_dtt+cynt2(i,ll)*cint2(j)*
+     +           min(zero,rdcf(i,j,krf,ll))
+          enddo
+        enddo
 
-c  Put diffusion coeffs in code units
+c..................................................................
+c     Symmetrize about pi/2 in the trapped region.
+c     !SF[2026-12-27] Was iy+1-i, wrong for surfaces with iy_(ll).lt.iy
+c..................................................................
 
+        do j=1,jx
+          do i=itl,itu
+            temp1(i,j)=rdcb(i,j,krf,ll)
+            temp2(i,j)=rdcc(i,j,krf,ll)
+            temp3(i,j)=rdce(i,j,krf,ll)
+            temp4(i,j)=rdcf(i,j,krf,ll)
+          enddo
+        enddo
+        do j=1,jx
+          do i=itl,itu
+            ii=iy_(ll)+1-i
+            rdcb(i,j,krf,ll)=(temp1(i,j)+temp1(ii,j))*.5
+            rdcc(i,j,krf,ll)=(temp2(i,j)-temp2(ii,j))*.5
+            rdce(i,j,krf,ll)=(temp3(i,j)-temp3(ii,j))*.5
+            rdcf(i,j,krf,ll)=(temp4(i,j)+temp4(ii,j))*.5
+          enddo
+        enddo
 
-      do i_psi=1,n_psi
-         do i_upar=1,n_upar
-            do i_uprp=1,n_uprp
-               rdc_cqlb(i_uprp,i_upar,i_psi)=
-cTMP     &              rdc_cqlb(i_uprp,i_upar,i_psi)/vnorm4
-     &              rdc_cqlb(i_uprp,i_upar,i_psi)/vnorm4
-               rdc_cqlc(i_uprp,i_upar,i_psi)=
-cTMP     &              rdc_cqlc(i_uprp,i_upar,i_psi)/vnorm3
-     &              rdc_cqlc(i_uprp,i_upar,i_psi)/vnorm3
-               rdc_cqle(i_uprp,i_upar,i_psi)=
-cTMP     &              rdc_cqle(i_uprp,i_upar,i_psi)/vnorm3
-     &              rdc_cqle(i_uprp,i_upar,i_psi)/vnorm3
-               rdc_cqlf(i_uprp,i_upar,i_psi)=
-cTMP     &              rdc_cqlf(i_uprp,i_upar,i_psi)/vnorm2
-     &              rdc_cqlf(i_uprp,i_upar,i_psi)/vnorm2
+c.................................................................
+c     Modifying coeffs to ensure parabolic diffusion coeffs
+c.................................................................
+
+         do j=1,jx
+            do i=1,iy
+               ! rdcb= Duu*|upar|*taub*u^2 /vnorm^4  
+               ! rdcf= Dtt*sin(theta)*|upar|*taub*u^2 /vnorm^2 
+               ! Diagonal diffusion elements should not be negative:
+               rdcb(i,j,krf,ll)=max(rdcb(i,j,krf,ll),zero) 
+               rdcf(i,j,krf,ll)=max(rdcf(i,j,krf,ll),zero)
+               ! rdcc= Dut*|upar|*taub*u^2 /vnorm^3
+               ! rdce= Dtu*sin(theta)|upar|*taub*u^2 /vnorm^3
+               ! Where one is zero, another must also be zero, and
+               ! Dut=Dtu, so rdcc and rdce should have same sign: 
+               if (rdcc(i,j,krf,ll).eq.zero .or.
+     +             rdce(i,j,krf,ll).eq.zero .or.
+     +             rdcc(i,j,krf,ll)*rdce(i,j,krf,ll).lt.zero) then
+                  rdcc(i,j,krf,ll)=zero 
+                  rdce(i,j,krf,ll)=zero 
+               endif
+c     Further ensuring have parabolic equations.
+               ! Ensure that  rdcb*rdcf-rdcc*rdce =0 !-YuP: =0 or >0 ??
+               B0F0= rdcb(i,j,krf,ll)*rdcf(i,j,krf,ll)
+               C0E0= rdcc(i,j,krf,ll)*rdce(i,j,krf,ll)
+               if (B0F0 .ne. zero) then
+                  if (C0E0.gt.B0F0) then !-YuP: to enforce C0E0 =< B0F0
+                     scaled=sqrt(B0F0/C0E0)
+                     rdcc(i,j,krf,ll)=rdcc(i,j,krf,ll)*scaled
+                     rdce(i,j,krf,ll)=rdce(i,j,krf,ll)*scaled
+                  endif
+                  !-YuP: C0E0=0 => Should have rdcb*rdcf=0.
+                  !-YuP: Could be either rdcb=0 or rdcf=0
+                  !-YuP: How to choose? Leave Duu and Dtt as they are.
+               else ! B0F0=0 => Should have rdcc*rdce=0.
+                  ! Dut=Dtu so that both should be zero:
+                  rdcc(i,j,krf,ll)=zero
+                  rdce(i,j,krf,ll)=zero
+               endif
+               rdcbmax0=max(rdcbmax0,rdcb(i,j,krf,ll))
+            enddo ! i
+         enddo ! j
+
+c..................................................................
+c     Taper diffusion over last 10 points of velocity, 
+c     if ineg="trunc_d"
+c..................................................................
+
+        if (ineg.eq."trunc_d") then
+          if (jx.le.11) stop 'rdc_multi:  Need jx>11'
+          do j=jx-11,jx
+            do i=1,iy
+              rdcb(i,j,krf,ll)=truncd(j)*rdcb(i,j,krf,ll)
+              rdcc(i,j,krf,ll)=truncd(j)*rdcc(i,j,krf,ll)
+              rdce(i,j,krf,ll)=truncd(j)*rdce(i,j,krf,ll)
+              rdcf(i,j,krf,ll)=truncd(j)*rdcf(i,j,krf,ll)
             enddo
+          enddo
+        endif
+        rdcbmax=max(rdcbmax,maxval(rdcb(:,:,krf,ll)))
+      enddo ! ll
+
+      write(*,*)'rdc_multi: krf=',krf,' rdcbmax.1 =',rdcbmax1
+      write(*,*)'rdc_multi: krf=',krf,' sum_pos_duu,sum_neg_duu',
+     +                      krf,sum_pos_duu,sum_neg_duu  
+      write(*,*)'rdc_multi: sum_pos_dtt,sum_neg_dtt',
+     +                      krf,sum_pos_dtt,sum_neg_dtt
+      write(*,*)'rdc_multi: krf=',krf,' rdcbmax.2 =',rdcbmax0
+      write(*,*)'rdc_multi: krf=',krf,' rdcbmax.3 =',rdcbmax
+
+c.................................................................
+c     Plotting diffusion coefficient
+c.................................................................
+      mrfn=1
+
+      if (pltrdc.ne."disabled") then
+        do ll=1,lrz
+          call tdnflxs(ll)
+          if (pltrdc.eq."one" .or. pltrdc.eq."enabled") then
+            call rdc_bplt(1)
+          else
+            call rdc_bplt(krf)
+          endif
+        enddo
+      endif
+
+c.................................................................
+c     Writing diffusion coefficient to netcdf file
+c.................................................................
+
+      if(rdc_netcdf.ne."disabled") then
+         if (rdc_netcdf.eq."one" .or. rdc_netcdf.eq."enabled") then
+            call netcdf_rdcb(1)
+         else
+            call netcdf_rdcb(krf)
+         endif
+      endif
+
+      write(*,*)' END of rdc_multi'
+
+      enddo ! krf=1,nrdc
+
+      return
+
+      contains
+
+      subroutine setgrid
+c     upar,uprp: normalized momentum-per-rest-mass at the minimum
+c     B-field point. Normalization is adjusted to vnorm.
+      do i=1,n_upar
+         upar(i)=xpar_min+(i-1)*dxpar
+      enddo
+      do i=1,n_uprp
+         uprp(i)=xprp_min+(i-1)*dxprp
+      enddo
+      end subroutine setgrid
+
+      subroutine setplane(ic,ls1,io)
+c     Coefficient ic (1 to 4 for b,c,e,f) at surface ls1, from
+c     buf(io+1:io+nplane)
+      real*8, dimension(:,:), pointer :: q
+
+      do jp=1,n_upar
+         do ip=1,n_uprp
+            plane(ip,jp)=buf(io+ip+(jp-1)*n_uprp)/vn(ic)
          enddo
       enddo
+      if (ic.eq.1) rdc_cqlbmax=max(rdc_cqlbmax,maxval(plane))
+      if (ic.eq.4) rdc_cqlfmax=max(rdc_cqlfmax,maxval(plane))
 
 c......................................................................
 cBH110430:  For rdc_clipping='enabled',
@@ -476,34 +440,13 @@ cBH110430:  trim it.
 c......................................................................
 
       if (rdc_clipping .eq. 'enabled') then
-
          trim1=5.     ! Trimming factor Dij. Recommended: 4-5
-         med_size=2  ! number of diff coeff values on either
-                     ! side of the median value.
-                     ! Recommend 2 for Duu,Dup,Dpu;  4 for Dpp
-         !SF[2026-12-27] Was: med_size=4, and med_size4 not defined
-         med_size4=4 ! For Dpp from DC (i.e., cqlf)
-
-         allocate(rin_med(2*med_size4+1),STAT=istat)
-
-         !Allocate/use ddd for coding convenience
-         allocate (ddd(n_uprp, n_upar, 4),STAT = istat)
-         if(istat .ne. 0)
-     .        call allocate_error("ddd, sub rdc_multi",0,istat)
-         call bcast(ddd,zero,SIZE(ddd))
-
-         do i_psi=1,n_psi
-
-            call dcopy(n_upar*n_uprp,rdc_cqlb(1,1,i_psi),1,ddd(1,1,1),1)
-            call dcopy(n_upar*n_uprp,rdc_cqlc(1,1,i_psi),1,ddd(1,1,2),1)
-            call dcopy(n_upar*n_uprp,rdc_cqle(1,1,i_psi),1,ddd(1,1,3),1)
-            call dcopy(n_upar*n_uprp,rdc_cqlf(1,1,i_psi),1,ddd(1,1,4),1)
-
-         !SF[2026-12-27] Next 2 lines moved here from above the i_psi 
-         !loop, because they are changed for kk=4 below.
+         med_size=2   ! number of diff coeff values on either
+                      ! side of the median value.
+                      ! Recommend 2 for Duu,Dup,Dpu;  4 for Dpp
+         if (ic.eq.4) med_size=med_size4 ! For Dpp from DC (i.e., cqlf)
          msp1=med_size+1
          med_window=2*med_size+1
-         do kk=1,3
          do j=1,n_uprp
             do i=1,n_upar
                ! min and max index of median window
@@ -512,47 +455,14 @@ c......................................................................
                iimx= min(n_upar,i+med_size)     !limit at high i
                iimx= max(iimx,med_window)         !limit at low i
                !r8median gives median value out_med of rin_med
-               rin_med=ddd(j,iimn:iimx,kk) ! r8median rearranges input
+               ! r8median rearranges input
+               rin_med(1:med_window)=plane(j,iimn:iimx)
                out_med=r8median(msp1,med_window,rin_med)
-               if (abs(ddd(j,i,kk)).gt.abs(trim1*out_med)) 
-     +              ddd(j,i,kk)=out_med
+               if (abs(plane(j,i)).gt.abs(trim1*out_med)) 
+     +              plane(j,i)=out_med
             enddo
          enddo
-         enddo
-
-!        Added special treatment for Dpp (i.e., cqlf)
-         kk=4
-         msp1=med_size4+1
-         med_window=2*med_size4+1
-         do j=1,n_uprp
-            do i=1,n_upar
-               ! min and max index of median window
-               iimn= max(1,   i-med_size4)       !limit at low i
-               iimn =min(iimn,n_upar-med_window+1)  !limit at high i
-               iimx= min(n_upar,i+med_size4)     !limit at high i
-               iimx= max(iimx,med_window)         !limit at low i
-               !r8median gives median value out_med of rin_med
-               rin_med=ddd(j,iimn:iimx,kk) ! r8median rearranges input
-               out_med=r8median(msp1,med_window,rin_med)
-               if (abs(ddd(j,i,kk)).gt.abs(trim1*out_med)) 
-     +              ddd(j,i,kk)=out_med
-            enddo
-         enddo
-
-
-            call dcopy(n_upar*n_uprp,ddd(1,1,1),1,rdc_cqlb(1,1,i_psi),1)
-            call dcopy(n_upar*n_uprp,ddd(1,1,2),1,rdc_cqlc(1,1,i_psi),1)
-            call dcopy(n_upar*n_uprp,ddd(1,1,3),1,rdc_cqle(1,1,i_psi),1)
-            call dcopy(n_upar*n_uprp,ddd(1,1,4),1,rdc_cqlf(1,1,i_psi),1)
-
-         enddo  ! On i_psi
-
-         deallocate(ddd,STAT=istat)
-         deallocate(rin_med,STAT=istat)
-
-      endif  ! On rdc_clipping
-
-
+      endif
 
 c  Invert the order of upar coord, if rdc_upar_sign.lt.0.
 c  This is required for DC originated coeffs, since upar in DC is 
@@ -563,72 +473,21 @@ c  with cql3d, so use rdc_upar_sign=+1., regardless of btor in eqdsk.
 c  We assume here that upar grid is symmetric about parallel vel 0.
 
       if (rdc_upar_sign.lt.0.d0) then
-         do i_psi=1,n_psi
-            call dcopy(n_upar*n_uprp,rdc_cqlb(1,1,i_psi),1,tmpb,1)
-            call dcopy(n_upar*n_uprp,rdc_cqlc(1,1,i_psi),1,tmpc,1)
-            call dcopy(n_upar*n_uprp,rdc_cqle(1,1,i_psi),1,tmpe,1)
-            call dcopy(n_upar*n_uprp,rdc_cqlf(1,1,i_psi),1,tmpf,1)
-            do i_upar=1,n_upar
-               i_uparinv=n_upar-(i_upar-1)
-               do i_uprp=1,n_uprp
-                  rdc_cqlb(i_uprp,i_uparinv,i_psi)=tmpb(i_uprp,i_upar)
-                  rdc_cqlc(i_uprp,i_uparinv,i_psi)=-tmpc(i_uprp,i_upar)
-                  rdc_cqle(i_uprp,i_uparinv,i_psi)=-tmpe(i_uprp,i_upar)
-                  rdc_cqlf(i_uprp,i_uparinv,i_psi)=tmpf(i_uprp,i_upar)
-               enddo
+         tmp=plane
+         sgn=1.d0
+         if (ic.eq.2 .or. ic.eq.3) sgn=-1.d0
+         do jp=1,n_upar
+            do ip=1,n_uprp
+               plane(ip,n_upar+1-jp)=sgn*tmp(ip,jp)
             enddo
          enddo
-      endif  ! On rdc_upar_sign
-
-
-
-      rdc_cqlbmax=0.d0 
-      rdc_cqlfmax=0.d0 
-      do i_psi=1,n_psi
-      do i_upar=1,n_upar
-         do i_uprp=1,n_uprp
-            rdc_cqlbmax=max(rdc_cqlbmax,rdc_cqlb(i_uprp,i_upar,i_psi))
-            rdc_cqlfmax=max(rdc_cqlfmax,rdc_cqlf(i_uprp,i_upar,i_psi))
-         enddo
-      enddo
-      enddo
-      write(*,*)'rdc_multi: rdc_cqlbmax.1 =',rdc_cqlbmax
-      write(*,*)'rdc_multi: rdc_cqlfmax.1 =',rdc_cqlfmax
-
-         
-c  The velocity grids are assumed to be equi-spaced.  Renormalize
-c  to account for possible vc_cgs.ne.vnorm
-
-      xpar_max=upar_max*vc_cgs/vnorm
-      xpar_min=upar_min*vc_cgs/vnorm
-      xprp_max=uprp_max*vc_cgs/vnorm
-      xprp_min=uprp_min*vc_cgs/vnorm
-      
-
-c  Setup arrays of initial upar,uprp, normalized momentum-per-rest-mass
-c   at the minimum B-field point.  Normalization is adjusted to vnorm.
-c   These are du0u0_input arrays.
-
-cTMP      dupar=(upar_max-upar_min)/(n_upar-1)*vc_cgs/vnorm
-      dxpar=(xpar_max-xpar_min)/(n_upar-1)
-      do i=1,n_upar  !-YuP: was 1,n_upar-1
-         upar(i)=xpar_min+(i-1)*dxpar
-      enddo
-      
-cTMP      duprp=(uprp_max-uprp_min)/(n_uprp-1)*vc_cgs/vnorm
-      dxprp=(xprp_max-xprp_min)/(n_uprp-1)
-      do i=1,n_uprp !-YuP: was 1,n_uprp-1
-         uprp(i)=xprp_min+(i-1)*dxprp
-      enddo
-      dxpdxp=dxpar*dxprp
+      endif
+      if (ic.eq.1) rdc_cqlbmax1=max(rdc_cqlbmax1,maxval(plane))
+      if (ic.eq.4) rdc_cqlfmax1=max(rdc_cqlfmax1,maxval(plane))
 
 c.................................................................
-c     The radial mesh of data from the full-wave code is assumed
-c     to be the same as used in cql3d [it may be (slightly) different
-c     for some technical reasons].
 c     The momemtum-per-mass (velocity) dependent data is interpolated
 c     on to the cql3d grids.
-c     Bilinear Interpolate rdcb,... to bqlm on x,theta mesh:
 c     Divide through by factor symm=2., to account for
 c     AORSA calc with bounce time from banana tip to banana tip,
 c     whereas present up-down symmetric cql3d calc uses
@@ -638,14 +497,15 @@ c     as it does not introduce spurious ringing oscillations;
 c     continuity of derivatives does now appear to be a strong
 c     consideration for diffusion coeffs. BH)
 c.................................................................
-c     
 
-
-      do ll=1,lrz
+      if (ic.eq.1) q=>rdcb(:,:,krf,ls1)
+      if (ic.eq.2) q=>rdcc(:,:,krf,ls1)
+      if (ic.eq.3) q=>rdce(:,:,krf,ls1)
+      if (ic.eq.4) q=>rdcf(:,:,krf,ls1)
       do j=1,jx
          do i=1,iy
-            xupar=x(j)*coss(i,ll)
-            xuprp=x(j)*sinn(i,ll)
+            xupar=x(j)*coss(i,ls1)
+            xuprp=x(j)*sinn(i,ls1)
             if (xupar.lt.xpar_max .and. xupar.gt.xpar_min) then
                if (xuprp.lt.xprp_max .and. xuprp.ge.xprp_min) then
                   ipar=(xupar-xpar_min)/dxpar+1
@@ -654,276 +514,15 @@ c
                   w01=(upar(ipar+1)-xupar)*(xuprp-uprp(iprp))/dxpdxp
                   w10=(xupar-upar(ipar))*(uprp(iprp+1)-xuprp)/dxpdxp
                   w11=(xupar-upar(ipar))*(xuprp-uprp(iprp))/dxpdxp
-                  wsum=w00+w01+w10+w11
-                  rdcb(i,j,ll,krf)=(w00*rdc_cqlb(iprp,ipar,ll)
-     +                     +w01*rdc_cqlb(iprp+1,ipar,ll)
-     +                     +w10*rdc_cqlb(iprp,ipar+1,ll)
-     +                     +w11*rdc_cqlb(iprp+1,ipar+1,ll))/symm
-                  
-                  rdcc(i,j,ll,krf)=(w00*rdc_cqlc(iprp,ipar,ll)
-     +                     +w01*rdc_cqlc(iprp+1,ipar,ll)
-     +                     +w10*rdc_cqlc(iprp,ipar+1,ll)
-     +                     +w11*rdc_cqlc(iprp+1,ipar+1,ll))/symm
-
-                  rdce(i,j,ll,krf)=(w00*rdc_cqle(iprp,ipar,ll)
-     +                     +w01*rdc_cqle(iprp+1,ipar,ll)
-     +                     +w10*rdc_cqle(iprp,ipar+1,ll)
-     +                     +w11*rdc_cqle(iprp+1,ipar+1,ll))/symm
-
-                  rdcf(i,j,ll,krf)=(w00*rdc_cqlf(iprp,ipar,ll)
-     +                     +w01*rdc_cqlf(iprp+1,ipar,ll)
-     +                     +w10*rdc_cqlf(iprp,ipar+1,ll)
-     +                     +w11*rdc_cqlf(iprp+1,ipar+1,ll))/symm
-
-                  
+                  q(i,j)=(w00*plane(iprp,ipar)
+     +                     +w01*plane(iprp+1,ipar)
+     +                     +w10*plane(iprp,ipar+1)
+     +                     +w11*plane(iprp+1,ipar+1))/symm
                endif
             endif
          enddo
       enddo
-      enddo
-
-c.................................................................
-c     Printing max diffusion coefficient, as check
-c.................................................................
-      rdcbmax=0.d0 
-      do ll=1,lrz
-      do j=1,jx
-         do i=1,iy
-            rdcbmax=max(rdcbmax,rdcb(i,j,ll,krf))
-         enddo
-      enddo
-      enddo
-      write(*,*)'rdc_multi: krf=',krf,' rdcbmax.1 =',rdcbmax
-
-c.................................................................
-c     Scaling diffusion coeffs
-c.................................................................
-
-      do ll=1,lrz
-         do j=1,jx
-            do i=1,iy
-               rdcb(i,j,ll,krf)=rdcscale(krf)*rdcb(i,j,ll,krf)
-               rdcc(i,j,ll,krf)=rdcscale(krf)*rdcc(i,j,ll,krf)
-               rdcf(i,j,ll,krf)=rdcscale(krf)*rdcf(i,j,ll,krf)
-               rdce(i,j,ll,krf)=rdcscale(krf)*rdce(i,j,ll,krf)
-            enddo
-         enddo
-      enddo
-
-c.................................................................
-c     Examining degree of non-parabolic diffusion coeffs
-c     Summing pos and neg cqlb,cqlf over mesh volumes.
-c     [Could consider weighting by f/n, but the distns
-c      are initially Maxwln, so might not want that.]
-c     
-c.................................................................
-
-
-      sum_pos_duu=0.d0
-      sum_neg_duu=0.d0
-      sum_pos_dtt=0.d0
-      sum_neg_dtt=0.d0
-      do ll=1,lrz
-      do j=1,jx
-         do i=1,iy 
-            sum_pos_duu= sum_pos_duu+cynt2(i,ll)*cint2(j)*
-     +           max(zero,rdcb(i,j,ll,krf))
-            sum_neg_duu= sum_neg_duu+cynt2(i,ll)*cint2(j)*
-     +           min(zero,rdcb(i,j,ll,krf))
-            sum_pos_dtt= sum_pos_dtt+cynt2(i,ll)*cint2(j)*
-     +           max(zero,rdcf(i,j,ll,krf))
-            sum_neg_dtt= sum_neg_dtt+cynt2(i,ll)*cint2(j)*
-     +           min(zero,rdcf(i,j,ll,krf))
-         enddo
-      enddo
-      enddo
-
-      write(*,*)'rdc_multi: krf=',krf,' sum_pos_duu,sum_neg_duu',
-     +                      krf,sum_pos_duu,sum_neg_duu  
-      write(*,*)'rdc_multi: sum_pos_dtt,sum_neg_dtt',
-     +                      krf,sum_pos_dtt,sum_neg_dtt
-
-c     Non-parabolic cross-coeffs
-
-c..................................................................
-c     Symmetrize about pi/2 in the pass/trapped boundary.
-c..................................................................
-
-      do ll=1,lrz
-        call tdnflxs(ll)
-        do 56 j=1,jx
-          do 57 i=itl,itu
-            temp1(i,j)=rdcb(i,j,indxlr_,krf)
-            temp2(i,j)=rdcc(i,j,indxlr_,krf)
-            temp3(i,j)=rdce(i,j,indxlr_,krf)
-            temp4(i,j)=rdcf(i,j,indxlr_,krf)
- 57       continue
- 56     continue
-        do 60 j=1,jx
-          do 70 i=itl,itu
-            rdcb(i,j,indxlr_,krf)=(temp1(i,j)+temp1(iy+1-i,j))*.5
-            rdcc(i,j,indxlr_,krf)=(temp2(i,j)-temp2(iy+1-i,j))*.5
-            rdce(i,j,indxlr_,krf)=(temp3(i,j)-temp3(iy+1-i,j))*.5
-            rdcf(i,j,indxlr_,krf)=(temp4(i,j)+temp4(iy+1-i,j))*.5
- 70       continue
- 60     continue
-      enddo
-
-
-
-c.................................................................
-c     Modifying coeffs to ensure parabolic diffusion coeffs
-c.................................................................
-
-      do ll=1,lrz
-         call tdnflxs(ll)
-         do j=1,jx
-            do i=1,iy
-               ! rdcb= Duu*|upar|*taub*u^2 /vnorm^4  
-               ! rdcf= Dtt*sin(theta)*|upar|*taub*u^2 /vnorm^2 
-               ! Diagonal diffusion elements should not be negative:
-               rdcb(i,j,ll,krf)=max(rdcb(i,j,ll,krf),zero) 
-               rdcf(i,j,ll,krf)=max(rdcf(i,j,ll,krf),zero)
-               ! rdcc= Dut*|upar|*taub*u^2 /vnorm^3
-               ! rdce= Dtu*sin(theta)|upar|*taub*u^2 /vnorm^3
-               ! Where one is zero, another must also be zero:
-               if (rdcc(i,j,ll,krf).eq.zero .and. 
-     +            rdce(i,j,ll,krf).ne.zero) then
-                  rdce(i,j,ll,krf)=zero
-               endif
-               if (rdce(i,j,ll,krf).eq.zero .and.
-     +            rdcc(i,j,ll,krf).ne.zero) then
-                  rdcc(i,j,ll,krf)=zero
-               endif
-               ! Dut=Dtu, so rdcc and rdce should have same sign: 
-               if (rdcc(i,j,ll,krf)*rdce(i,j,ll,krf).lt.zero) then
-                  !-YuP: Which to reverse? C or E?
-                  rdcc(i,j,ll,krf)=-1.*rdcc(i,j,ll,krf) 
-                  !-YuP: Another possibility (~ same result) -
-                  !-YuP: set both C and E to zero:
-                  rdcc(i,j,ll,krf)=zero 
-                  rdce(i,j,ll,krf)=zero 
-               endif
-c     Further ensuring have parabolic equations.
-               ! Ensure that  rdcb*rdcf-rdcc*rdce =0 !-YuP: =0 or >0 ??
-               B0F0= rdcb(i,j,ll,krf)*rdcf(i,j,ll,krf)
-               C0E0= rdcc(i,j,ll,krf)*rdce(i,j,ll,krf)
-               if (B0F0 .ne. zero) then
-                  if (C0E0.gt.B0F0) then !-YuP: to enforce C0E0 =< B0F0
-                     scaled=sqrt(B0F0/C0E0)
-                     rdcc(i,j,ll,krf)=rdcc(i,j,ll,krf)*scaled
-                     rdce(i,j,ll,krf)=rdce(i,j,ll,krf)*scaled
-                  else ! C0E0=0 => Should have rdcb*rdcf=0.
-                     !-YuP: Could be either rdcb=0 or rdcf=0
-                     !-YuP: How to choose? Usually rdcf is small, 
-                     !-YuP: so set it to zero, but leave Duu as it is:
-                  endif
-               else ! B0F0=0 => Should have rdcc*rdce=0.
-                  ! Dut=Dtu so that both should be zero:
-                  rdcc(i,j,ll,krf)=zero
-                  rdce(i,j,ll,krf)=zero
-               endif
-            enddo ! i
-         enddo ! j
-      enddo ! ll
-
-
-
- 100  continue
-
-
-
-c..................................................................
-c     Taper diffusion over last 10 points of velocity, 
-c     if ineg="trunc_d"
-c..................................................................
-
-      rdcbmax0=0.d0 
-      do ll=1,lrz
-      do j=1,jx
-         do i=1,iy
-            rdcbmax0=max(rdcbmax0,rdcb(i,j,ll,krf))
-         enddo
-      enddo
-      enddo
-      write(*,*)'rdc_multi: krf=',krf,' rdcbmax.2 =',rdcbmax0
-
-      if (ineg.eq."trunc_d") then
-        if (jx.le.11) stop 'rdc_multi:  Need jx>11'
-        do ll=1,lrz
-        do 90 j=jx-11,jx
-          do 91 i=1,iy
-            rdcb(i,j,ll,krf)=truncd(j)*rdcb(i,j,ll,krf)
-            rdcc(i,j,ll,krf)=truncd(j)*rdcc(i,j,ll,krf)
-            rdce(i,j,ll,krf)=truncd(j)*rdce(i,j,ll,krf)
-            rdcf(i,j,ll,krf)=truncd(j)*rdcf(i,j,ll,krf)
- 91       continue
- 90     continue
-        enddo
-      endif
-c.................................................................
-c     Printing max diffusion coefficient, as check
-c.................................................................
-      rdcbmax=0.d0 
-      do ll=1,lrz
-      do j=1,jx
-         do i=1,iy
-            rdcbmax=max(rdcbmax,rdcb(i,j,ll,krf))
-         enddo
-      enddo
-      enddo
-      write(*,*)'rdc_multi: krf=',krf,' rdcbmax.3 =',rdcbmax
-
-c.................................................................
-c     Plotting diffusion coefficient
-c.................................................................
-      mrfn=1
-
-      do ll=1,lrz
-         call tdnflxs(ll)
-         if(pltrdc.ne."disabled") then
-            if (pltrdc.eq."one" .or. pltrdc.eq."enabled") then
-               call rdc_bplt(1)
-            else
-               call rdc_bplt(krf)
-            endif
-         endif
-      enddo
-
-c.................................................................
-c     Writing diffusion coefficient to netcdf file (comment out if
-c     don't need this any longer).
-c.................................................................
-      
-      if(rdc_netcdf.ne."disabled") then
-         if (rdc_netcdf.eq."one" .or. rdc_netcdf.eq."enabled") then
-            call netcdf_rdcb(1)
-         else
-            call netcdf_rdcb(krf)
-         endif
-      endif
-
-      write(*,*)' END of rdc_multi'
-
-c.................................................................
-c     Dallocate local storage
-c.................................................................
-
-      deallocate(upar,uprp,rho_a,STAT=istat1)
-      deallocate(rdc_cqlb,rdc_cqlc,rdc_cqle,rdc_cqlf,STAT=istat2)
-      deallocate(tmpb,tmpc,tmpe,tmpf,STAT=istat3)
-      if (istat1.ne.0 .or. istat2.ne.0 .or. istat3.ne.0) then
-         WRITE(*,*)'rdc_multi: dallocation error'
-         STOP
-      endif
-
-c.................................................................
-c     enddo on krf=1,nrdc, line 66
-c.................................................................
-      
-      enddo
-
-      return
+      end subroutine setplane
       end
 
 

@@ -17,15 +17,15 @@ c
         suu=0.
         do 92001 i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
           do 92002 j=1,jx
-            if(gone(i,j,k,indxlr_).lt.-.9) then
+            if(gone(i,j,k,lgone(indxlr_)).lt.-.9) then
               temp1(i,j)=vnorm*x(j)*f(i,j,k,l_)/tau(i,lr_)
-            elseif (gone(i,j,k,indxlr_).gt.0.) then
+            elseif (gone(i,j,k,lgone(indxlr_)).gt.0.) then
               temp1(i,j)=0.
-            elseif (gone(i,j,k,indxlr_) .le. 0.) then
+            elseif (gone(i,j,k,lgone(indxlr_)) .le. 0.) then
               temp1(i,j)=vnorm*x(j)*f(i,j,k,l_)
-     1          *(-gone(i,j,k,indxlr_))/tau(i,lr_)
+     1          *(-gone(i,j,k,lgone(indxlr_)))/tau(i,lr_)
             else
-              temp1(i,j)=gone(i,j,k,indxlr_)*f(i,j,k,l_)
+              temp1(i,j)=gone(i,j,k,lgone(indxlr_))*f(i,j,k,l_)
             endif
             if (temp1(i,j).ne.zero) suu=temp1(i,j)
 92002     continue

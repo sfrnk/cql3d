@@ -19,11 +19,12 @@ CMPIINSERT_INCLUDE
       data pltovlp /'enabled'/
 
 
+      if (noplots.eq."enabled1") return
+      if (pltvlhb.ne."enabled") return
+      call own_swap(3)
 CMPIINSERT_IF_RANK_NE_0_RETURN
  ! make plots on mpirank.eq.0 only
 
-      if (noplots.eq."enabled1") return
-      if (pltvlhb.ne."enabled") return
       call bcast(temp1(0,0),zero,iyjx2)  !temp1(0:iyp1,0:jxp1)
       
       write(*,*)'rdc_bplt(krf): mrfn =',mrfn,' krf=',krf
@@ -31,7 +32,7 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 c$$   do 560 k=1,mrfn
       do 561 j=1,jx
          do 562 i=1,iy
-            temp1(i,j)=rdcb(i,j,lr_,krf)
+            temp1(i,j)=rdcb(i,j,krf,l_)
  562     continue
  561  continue
       CALL PGPAGE
@@ -41,6 +42,7 @@ c$$   do 560 k=1,mrfn
       write(t_,552) lr_
  552  format(" Flux surface number",i3,";   all modes, krf=",i2)
       CALL PGMTXT('B',R410,R40,R40,t_)
+      call own_swap(4)
       
       return
       end

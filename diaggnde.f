@@ -228,13 +228,15 @@ CMPIINSERT_IF_RANK_EQ_0
           if (cqlpmod.eq."enabled") then
             WRITE(*,'(a,i4,3e12.4)')
      +      'diaggnde_n=0 ls_, denpar, gn, sum_ij(gone)',
-     +                   ls_,denpar(k,ls_),gn,sum(gone(:,1:jx,k,lr_))
+     +                   ls_,denpar(k,ls_),gn,
+     +                   sum(gone(:,1:jx,k,lgone(lr_)))
              !Is gone() array used in CQLP? It is allocated for lrz=1
              !in case of CQLP
           else
             WRITE(*,'(a,2i4,3e12.4)')
      +      'diaggnde_n=0 k,lr_, reden, gn, sum_ij(gone)',
-     +                    k,lr_,reden(k,lr_),gn,sum(gone(:,1:jx,k,lr_))
+     +                    k,lr_,reden(k,lr_),gn,
+     +                   sum(gone(:,1:jx,k,lgone(lr_)))
           endif
           endif
 CMPIINSERT_ENDIF_RANK

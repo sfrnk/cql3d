@@ -10,6 +10,27 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.6"
+------------------------------
+c[393] RF coefficients from files (rdc_multi.f, rdcmod): each MPI rank
+  reads the data for its own surfaces directly from the files, one
+  plane (coefficient, radius) at a time. Before, rank 0 read all and
+  sent it to all ranks, which took 0.6 GB per file in the ITER test.
+  The files must be visible to all ranks, like cqlinput and eqdsk.
+  rdcb...rdcf are now (iy,jx,nrdc,l_), only for own surfaces.
+  Bug fixes: symmetrization in the trapped region used iy instead of
+  iy_(l_), and netcdf_rdcb used lrindx(l_) as surface index.
+  [SF, 2026-12-27]
+
+c[392] Memory only for options in use: velsou, spasou (transp), gone
+  (lossmode) are allocated for one surface, or not at all, when the
+  option is off; see lgone and lspas_ in comm.h. frn_1, fvn_1 only
+  with relaxtsp, and wtfl0, wtflm, jflbin at first use in fle.f.
+  ITER test with c[393]: 2.2 GB per rank on 3 ranks (was 3.6), 1.6 GB
+  on 6, 1.4 GB on 10; 22.9 s, 15.6 s and 15.1 s. No change in results.
+  [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.5"
 ------------------------------
 c[391] Each flux surface belongs to one MPI rank (ownsurf.f): iowner,

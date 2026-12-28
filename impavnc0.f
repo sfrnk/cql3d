@@ -2449,7 +2449,7 @@ c  Test if bootstrap calc is needed (giving iboot=1)
      2         i.eq.itu.or.i.eq.(itu+1))) iboot=1
 
          z00f=vptb(i,lr_)*(f_(i,j,k,l_)/dtreff+so(i,j)) +
-     +        spasou(i,j,k,l_)
+     +        spasou(i,j,k,lspas_)
 
          if (iboot.eq.1) then
             if (i.eq.(itl-1)) then

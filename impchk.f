@@ -42,7 +42,7 @@ c..................................................................
           temp3(i,j)=temp3(i,j)-gfi(i,j-1,k)*qz(j)
           temp3(i,j)=temp3(i,j)+(hfi(i,j)-hfi(i-1,j))*ry(i,j)
           temp3(i,j)=(temp3(i,j)+vptb(i,lr_)
-     1      *(cah(i,j)*f(i,j,k,l_)+so(i,j))+spasou(i,j,k,l_)+
+     1      *(cah(i,j)*f(i,j,k,l_)+so(i,j))+spasou(i,j,k,lspas_)+
      1      cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j)) )
      1      *cynt2(i,l_)*cint2(j)*one_
           temp3(i,j)=temp3(i,j)*dtreff
@@ -53,7 +53,7 @@ c..................................................................
           temp1(i,j)=qz(j)*(gfi(i,j,k)-gfi(i,j-1,k))
           temp2(i,j)=ry(i,j)*(hfi(i,j)-hfi(i-1,j))
           zdns(l_)=zdns(l_)+temp3(i,j)/dtreff-
-     +      vptb(i,lr_)*spasou(i,j,k,l_)*cynt2(i,l_)*cint2(j)
+     +      vptb(i,lr_)*spasou(i,j,k,lspas_)*cynt2(i,l_)*cint2(j)
  2      continue
  10   continue
 
@@ -74,7 +74,7 @@ c%OS  should be j=1,jx? may depend on lbdry
         temp3(itl,j)=
      1    temp3(itl,j)-r2y(j)*(hfi(itl-1,j)-2.*hfi(itl,j)-hfi(itu,j))
         temp3(itl,j)=temp3(itl,j)+(cah(itl,j)*f(itl,j,k,l_)
-     1    +so(itl,j))*vptb(itl,lr_) + spasou(itl,j,k,l_)
+     1    +so(itl,j))*vptb(itl,lr_) + spasou(itl,j,k,lspas_)
         temp3(itl,j)=temp3(itl,j)*dtreff*cint2(j)*cynt2(itl,l_)
      1    *one_
         temp3(itu,j)=temp3(itl,j)

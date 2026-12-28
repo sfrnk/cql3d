@@ -1358,7 +1358,17 @@ c --- some stuff for netCDF file ---
 
       data start/1,1,1,1/, start1/1,1,1/
       
-CMPIINSERT_IF_RANK_NE_0_RETURN
+c     Rank 0 writes. The others send it the coefficients of their
+c     surfaces.
+      myrank=0
+CMPIINSERT_TIMER_RANK
+      if (myrank.ne.0) then
+         do ll=1,lrz
+            call tdnflxs(ll)
+            call own_swap(3)
+         enddo
+         return
+      endif
 
       WRITE(*,*)'Begin of netcdf_rdc, krf=',krf
 
@@ -1625,49 +1635,35 @@ c--------------------------
       istatus= NF_INQ_VARID(ncid,'tau',vid)  
       call ncvpt_doubl2(ncid,vid,start,tau_count,tem1,istatus)
 
-c     rdcb coefficient write
-
-      istatus= NF_INQ_VARID(ncid,'rdcb',vid)  
-      do ll=1,lrz
-         start1(3)=ll
-         call ncvpt_doubl2(ncid,vid,start1,count1,rdcb(1,1,lrindx(ll),
-     +              krf),istatus)
-         if (istatus.ne.NF_NOERR) WRITE(*,*) 'netcdf_rdc, ll= :',ll
-         call check_err(istatus)
-      enddo
-
-c     Additional rfc.... coefficients write
+c     Coefficients, one surface at a time. (Before SF[2026-12-27] the
+c     surface index was lrindx(ll), wrong if not all of lrzmax are used)
+      istatus= NF_INQ_VARID(ncid,'rdcb',vid)
       if (netcdfshort.eq.'long_urf') then
-
-      istatus= NF_INQ_VARID(ncid,'rdcc',vid)  
+         istatus= NF_INQ_VARID(ncid,'rdcc',ividc)
+         istatus= NF_INQ_VARID(ncid,'rdce',ivide)
+         istatus= NF_INQ_VARID(ncid,'rdcf',ividf)
+      endif
       do ll=1,lrz
+         call tdnflxs(ll)
+         call own_swap(3)
          start1(3)=ll
-         call ncvpt_doubl2(ncid,vid,start1,count1,rdcc(1,1,lrindx(ll),
-     +              krf),istatus)
+         call pack21(rdcb(1,1,krf,ll),1,iy,1,jx,tem1,iymax,jx)
+         call ncvpt_doubl2(ncid,vid,start1,count1,tem1,istatus)
          if (istatus.ne.NF_NOERR) WRITE(*,*) 'netcdf_rdc, ll= :',ll
          call check_err(istatus)
+         if (netcdfshort.eq.'long_urf') then
+            call pack21(rdcc(1,1,krf,ll),1,iy,1,jx,tem1,iymax,jx)
+            call ncvpt_doubl2(ncid,ividc,start1,count1,tem1,istatus)
+            call check_err(istatus)
+            call pack21(rdce(1,1,krf,ll),1,iy,1,jx,tem1,iymax,jx)
+            call ncvpt_doubl2(ncid,ivide,start1,count1,tem1,istatus)
+            call check_err(istatus)
+            call pack21(rdcf(1,1,krf,ll),1,iy,1,jx,tem1,iymax,jx)
+            call ncvpt_doubl2(ncid,ividf,start1,count1,tem1,istatus)
+            call check_err(istatus)
+         endif
+         call own_swap(4)
       enddo
-
-      istatus= NF_INQ_VARID(ncid,'rdce',vid)  
-      do ll=1,lrz
-         start1(3)=ll
-         call ncvpt_doubl2(ncid,vid,start1,count1,rdce(1,1,lrindx(ll),
-     +              krf),istatus)
-         if (istatus.ne.NF_NOERR) WRITE(*,*) 'netcdf_rdc, ll= :',ll
-         call check_err(istatus)
-      enddo
-
-      istatus= NF_INQ_VARID(ncid,'rdcf',vid)  
-      do ll=1,lrz
-         start1(3)=ll
-         call ncvpt_doubl2(ncid,vid,start1,count1,rdcf(1,1,lrindx(ll),
-     +              krf),istatus)
-         if (istatus.ne.NF_NOERR) WRITE(*,*) 'netcdf_rdc, ll= :',ll
-         call check_err(istatus)
-      enddo
-
-
-      endif  ! On netcdfshort
 
 c     Close netcdf file
       istatus = NF_CLOSE(ncid) !-YuP: NetCDF-f77

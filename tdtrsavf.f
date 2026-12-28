@@ -51,6 +51,7 @@ c-out for now...f(i,j,k,l)=(frn(i,j,k,l)+fvn(i,j,k,l))*.5
  50           continue
             endif
  42         continue
+            if (relaxtsp.ne."enabled") go to 30
             do 60 i=1,iy_(l)
               frn_1(i,j,k,l)=frn(i,j,k,l)
               fvn_1(i,j,k,l)=fvn(i,j,k,l)

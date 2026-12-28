@@ -14,7 +14,7 @@ c..................................................................
       call bcast(tam1,zero,jx)
       do 501 i=1,iy
         do 502 j=1,jx
-         if(gone(i,j,k,lr_).eq.zero)then !YuP[2017-11-21] added.
+         if(gone(i,j,k,lgone(lr_)).eq.zero)then !YuP[2017-11-21] added.
           !YuP: added gone() check: ONLY COUNT not-lost particles.
           !YuP: This is similar to the CQL3D-FOW version (added on 03/23/2015)
           tam1(j)=tam1(j)+source(i,j,k,l_)*cynt2(i,l_)*vptb(i,lr_) !after[2022-02-11]

@@ -33,12 +33,14 @@ c..................................................................
 
       allocate(frn_2(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
       call bcast(frn_2,zero,SIZE(frn_2))
-      allocate(frn_1(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
-      call bcast(frn_1,zero,SIZE(frn_1))
+      if (relaxtsp.eq."enabled") then
+        allocate(frn_1(0:iy+1,0:jx+1,ngen,0:lrz),
+     +    fvn_1(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
+        call bcast(frn_1,zero,SIZE(frn_1))
+        call bcast(fvn_1,zero,SIZE(fvn_1))
+      endif
       allocate(frn(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
       call bcast(frn,zero,SIZE(frn))
-      allocate(fvn_1(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
-      call bcast(fvn_1,zero,SIZE(fvn_1))
       allocate(fvn(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
       call bcast(fvn,zero,SIZE(fvn))
       

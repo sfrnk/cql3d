@@ -60,6 +60,7 @@ c     vary with poloidal angle.
       if (setup.eq."setup") then
       if (ifirst.eq."first") then
          ifirst="notfirst"
+         if (.not.associated(wtfl0)) call flealloc
  
 c     initialize density diagnostic
          den_of_s2(:)=0.0 ! for all pol.angle points
@@ -297,6 +298,7 @@ c.......................................................................
 c     At the first call, set up the mesh, binning and weighting factors.
       if (ifirst.eq."first") then
          ifirst="notfirst"
+         if (.not.associated(wtfl0)) call flealloc
 
 c     Set up the mesh:
          jflh=(jfl+1)/2
@@ -454,6 +456,7 @@ c.......................................................................
 c     At the first call, set up the mesh.  This is independent of lp.
       if (ifirst.eq."first") then
          ifirst="notfirst"
+         if (.not.associated(wtfl0)) call flealloc
 
 c     Set up the mesh:
 
@@ -529,3 +532,18 @@ c     Diagnostic check of densities:
 
  999  return
       end subroutine fle
+c
+c
+      subroutine flealloc
+c     Weights and bins for fle, fle_pol and fle_fsa. !SF[2026-12-27]
+      implicit integer (i-n), real*8 (a-h,o-z)
+      include 'param.h'
+      include 'comm.h'
+      allocate(wtfl0(iy,jx,lz),wtflm(iy,jx,lz),jflbin(iy,jx,lz),
+     +  STAT=istat)
+      if (istat.ne.0) stop 'flealloc: not enough memory'
+      wtfl0=zero
+      wtflm=zero
+      jflbin=0
+      return
+      end
