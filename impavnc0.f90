@@ -2028,7 +2028,12 @@ subroutine impavnc0(kopt)
 
         call tmr_start(kt_dgbtrf)
         if (lsparse) then
-          call luspfac(l_,ithread(),inewjx,ialu,jalu,aalu,flop,info)
+          if (ampfmod == "enabled") then ! can be used again, see above
+            call luspfac(l_,ithread(),inewjx,ialu,jalu,aalu,flop,info)
+          else
+            call luspfac(l_,ithread(),inewjx,ialu,jalu,aalu,flop,info, &
+              rhs)
+          endif
           call tmr_stop(kt_dgbtrf)
           call tmr_flops(kt_dgbtrf,flop)
         else

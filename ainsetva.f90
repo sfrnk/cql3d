@@ -1505,13 +1505,14 @@ subroutine ainsetva(kopt)
   endif
 
 !     LU solver for soln_method="direct" !SF[2026-12-27]
-  if (lu_method /= "auto" .and. lu_method /= "pardiso" .and. &
-      lu_method /= "umfpack" .and. lu_method /= "lapack") then
-    if (lroot) write(*,*)'ainsetva: lu_method should be auto, pardiso, '// &
-              'umfpack, lapack'
+  if (lu_method /= "auto" .and. lu_method /= "grid" .and. &
+      lu_method /= "pardiso" .and. lu_method /= "umfpack" .and. &
+      lu_method /= "lapack") then
+    if (lroot) write(*,*)'ainsetva: lu_method should be auto, grid, '// &
+              'pardiso, umfpack, lapack'
     STOP 'ainsetva: wrong lu_method'
   endif
-  if ((lu_method == "umfpack" .or. lu_method == "pardiso") .and. &
+  if (lu_method /= "auto" .and. lu_method /= "lapack" .and. &
       .not.lusphave(lu_method)) then
     if (lroot) write(*,*)'WARNING: compiled without lu_method=',lu_method, &
               ' Resetting to auto.'
@@ -1521,6 +1522,7 @@ subroutine ainsetva(kopt)
     lu_method="lapack"
     if (lusphave("umfpack")) lu_method="umfpack"
     if (lusphave("pardiso")) lu_method="pardiso"
+    if (lusphave("grid")) lu_method="grid"
   endif
 
 !     Necessary for some code logic:

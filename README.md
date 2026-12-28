@@ -24,12 +24,12 @@ sudo apt install build-essential gfortran git python3 python3-numpy python3-scip
 | `build-essential`, `gfortran`, `git`, `python3` | all builds (`make` calls a Python script) |
 | `libnetcdf-dev`, `libnetcdff-dev`, `libx11-dev`, `pgplot5` | all builds: output files and plots |
 | `libopenmpi-dev`, `openmpi-bin`, `libopenblas-dev` | MPI version |
-| `libsuitesparse-dev` | UMFPACK, a sparse solver for the MPI version; optional, but much faster for large meshes |
+| `libsuitesparse-dev` | UMFPACK, a sparse solver for the MPI version; optional, for comparison and as a fallback |
 | `python3-numpy`, `python3-scipy` | checking the test results |
 
 If `pgplot5` is not found, run `sudo add-apt-repository multiverse` and `sudo apt update`.
 
-**2. Intel MKL (optional).** It has PARDISO, the fastest solver, also on AMD processors. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
+**2. Intel MKL (optional).** It has PARDISO, a sparse solver. The code uses its own solver (`lu_method="grid"`) by default, which is faster, so MKL only serves for comparison and as a fallback. It comes from Intel's own package repository and takes about 2.3 GB of disk space:
 
 ```bash
 sudo apt install wget gpg

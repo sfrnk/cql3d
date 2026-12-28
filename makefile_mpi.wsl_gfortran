@@ -3,7 +3,7 @@
 # Packages:  sudo apt install gfortran libopenmpi-dev openmpi-bin \
 #                             libnetcdf-dev libnetcdff-dev libx11-dev \
 #                             libopenblas-dev libsuitesparse-dev
-#            and for the faster solver PARDISO: intel-oneapi-mkl-classic-devel
+#            and for the solver PARDISO (optional): intel-oneapi-mkl-classic-devel
 # PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     make -j8 -f makefile_mpi.wsl_gfortran
 # Run:       export OMP_NUM_THREADS=10

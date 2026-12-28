@@ -68,18 +68,20 @@ else
 $(error BLAS must be openblas, mkl, system or reference)
 endif
 
-# Sparse LU for the velocity-space equations (lu_method in cqlinput): one or both
-# of "pardiso umfpack", or "none". Default: those installed.
-#   pardiso   Intel MKL, in MKLROOT; the fastest.
+# Sparse LU for the velocity-space equations (lu_method in cqlinput): one or more
+# of "grid pardiso umfpack", or "none". Default: grid, and those installed.
+#   grid      lu_grid.f90, needs no library; the fastest.
+#   pardiso   Intel MKL, in MKLROOT.
 #             sudo apt install intel-oneapi-mkl-classic-devel
 #   umfpack   sudo apt install libsuitesparse-dev
 MKLROOT  ?= /opt/intel/oneapi/mkl/latest
-SPARSELU ?= $(or $(strip $(if $(wildcard $(MKLROOT)/lib/libmkl_core.so),pardiso) \
-	$(if $(wildcard /usr/include/suitesparse/umfpack.h),umfpack)),none)
-ifneq ($(filter-out pardiso umfpack none,$(SPARSELU)),)
-$(error SPARSELU must be none, or one or both of pardiso, umfpack)
+SPARSELU ?= $(strip grid $(if $(wildcard $(MKLROOT)/lib/libmkl_core.so),pardiso) \
+	$(if $(wildcard /usr/include/suitesparse/umfpack.h),umfpack))
+ifneq ($(filter-out grid pardiso umfpack none,$(SPARSELU)),)
+$(error SPARSELU must be none, or one or more of grid, pardiso, umfpack)
 endif
 LUSRC     = lusp.f90  lu_pattern.f90 \
+	$(if $(filter grid,$(SPARSELU)),lu_grid.f90,lu_grid_none.f90) \
 	$(if $(filter pardiso,$(SPARSELU)),lu_pardiso.f90,lu_pardiso_none.f90) \
 	$(if $(filter umfpack,$(SPARSELU)),lu_umfpack.f90,lu_umfpack_none.f90)
 LULIB     = $(if $(filter umfpack,$(SPARSELU)),-lumfpack) \

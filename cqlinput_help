@@ -541,16 +541,24 @@
 **
 **  lu_method="auto"[default], solver for soln_method="direct": the
 **               first of the following that the code was compiled with.
+**           ="grid", sparse LU made for the velocity grid 
+**               (lu_grid.f90). Needs no library.
 **           ="pardiso", sparse LU from the Intel MKL library.
 **           ="umfpack", sparse LU from the UMFPACK library. 
-**               Both have the same equations and solution (to roundoff)
-**               as "lapack", but the unknowns are eliminated in a 
-**               better order, and only nonzero coefficients are 
+**               These three have the same equations and solution (to
+**               roundoff) as "lapack", but the unknowns are eliminated
+**               in a better order, and only nonzero coefficients are 
 **               stored. Much faster and much less memory for large 
-**               iy,jx. "pardiso" is the faster one. LU with iy=300,
-**               jx=600 on one core: 0.15 s instead of 0.24 s (Intel
-**               i9-13900H), 0.24 s instead of 0.30 s (AMD Ryzen 5950X).
-**           ="lapack", banded LU, dgbtrf/dgbtrs.
+**               iy,jx. LU with iy=300, jx=600 on one core of an Intel
+**               i9-13900H: "grid" 0.08 s, "pardiso" 0.13 s (and 0.06 s
+**               for the order in the first step), "umfpack" 0.24 s.
+**               "grid" is also accurate in the far tail of f. With 
+**               "pardiso", f below 1.e-20 of its maximum can be wrong
+**               in all digits. If "grid" finds very small pivots, it
+**               uses one of the other two for this matrix and prints a
+**               message.
+**           ="lapack", banded LU, dgbtrf/dgbtrs. "auto" chooses it for 
+**               the serial version, for the reference results.
 **
 **  soln_method="direct"[default],  use lapack dgbtrf/dgbtrs direct
 **               LU factorization and solve of the velocity-space
@@ -584,8 +592,8 @@
 **               
 **  precond="auto"[default], preconditioner for the iterative solvers,
 **               soln_method="itsol", "itsol1", "it3dv", "it3drv":
-**               "lu" if the code was compiled with PARDISO or UMFPACK,
-**               else "ilut".
+**               "lu" if the code was compiled with one of the sparse
+**               solvers of lu_method, else "ilut".
 **         ="lu", LU factorization (as in lu_method) of the equations of
 **               each flux surface. The radial transport terms are left to 
 **               the iterations, about 10 for each time step. The MPI

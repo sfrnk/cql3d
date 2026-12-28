@@ -84,6 +84,18 @@ c[404] rdcmod="format1": the files rdcfile can also be binary. The code
   Text files of AORSA, which have a line with the mass at the end, are
   now read in parallel too. New timers alloc, rdcmulti, sigsetup.
   [SF, 2026-12-28]
+c[405] lu_method="grid", now the default of the MPI version: a sparse LU
+  written for the velocity grid, lu_grid.f90 (multifrontal, with nested 
+  dissection). It needs no library. ITER test, 1 rank, 10 threads: LU 
+  with order and solution 1.8 s instead of 3.9 s with PARDISO, whole 
+  run 5.9 s instead of 8.2 s, 3.9 GB instead of 4.9 GB.
+  Pivots are taken from the diagonal unless they are very small. This 
+  keeps f accurate in the far tail. In regression test 5, f below 
+  1.e-20 of its maximum had errors of up to 100 percent and more with
+  PARDISO; now it agrees with LAPACK to 2.e-6.
+  makefile_common: SPARSELU can be none, or some of grid, pardiso, 
+  umfpack. The serial version still has none of them and uses LAPACK.
+  [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

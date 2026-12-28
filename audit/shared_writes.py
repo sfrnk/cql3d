@@ -30,7 +30,7 @@ EACH = 'each thread has another surface or key'
 ACCEPT = {
     ('impavnc0', 'solver_m%*'): ONE, ('it3dalloc', 'solver_m%*'): ONE, ('it3dslv', 'solver_m%*'): ONE,
     ('impavnc0', 'f'): EACH, ('impvec', 'f'): EACH, ('bsl', 'bsl_s'): EACH, ('bsu', 'bsu_s'): EACH,
-    ('umffac', 'lu_umfpack_mod%*'): EACH, ('setplane', 'urf_m%*'): EACH, ('sounorm', 'isounor'): FIRST,
+    ('umffac', 'lu_umfpack_mod%*'): EACH, ('luspfac', 'methnum'): EACH, ('setplane', 'urf_m%*'): EACH, ('sounorm', 'isounor'): FIRST,
     ('tmr_init', 'ktmr_rate'): 'constant', ('diagescl', 'vnorm2'): 'constant',
     ('tdtrvsou', 'velsou'): ADI, ('tdtrvtor3', 'f_vtor'): ADI,
     ('it3dput', 'it3dlu_m%*'): 'per surface; allocated in a critical section',
@@ -294,7 +294,7 @@ def written(text):
 def functions(text):
     """name(arguments) in an expression: function calls, or arrays"""
     out = []
-    for m in re.finditer(r'\b([a-z_]\w*)\s*\(', text):
+    for m in re.finditer(r'(?<![%\w])([a-z_]\w*)\s*\(', text):    # not a%b(c)
         if m[1] not in KEYWORD:
             out.append((m[1], split(text[m.end():closing(text, m.end() - 1)])))
     return out
