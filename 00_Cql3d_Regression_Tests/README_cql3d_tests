@@ -204,6 +204,16 @@ It may be necessary to change the XCQL3D= statement in test7_run3,
 if the used directory structure is different than in the git repo.
 cpu: About 40s for the three runs.
 
+7i, 3i, 5i
+==========
+Tests 7, 3 and 5 with an iterative solver, made by audit/run_cases.py
+from the input files above (--cases 7i,3i,5i):
+7i: soln_method="it3drv", radial transport not split from velocity space
+3i: same, and transp="enabled": diffusion together with RF, colmodl=3
+5i: soln_method="itsol", beam, RF and two species
+The current of 7i differs from test 7 by about 30%: splitting error of
+test 7 at this time step, see audit/coverage.md.
+
 test8
 =====
 Add TCV radial transport case Harvey,Sauter et al.,  PRL(2002).

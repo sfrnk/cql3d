@@ -47,7 +47,17 @@ NSTX_EQDSK = [os.path.join(REPO, 'g128742.00335'),
 for eq in filter(os.path.exists, NSTX_EQDSK):
     CASES['beam'] = ([os.path.join(REPO, 'cqlinput_nstx_freya')], {'g128742.00335': eq})
     break
-DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7']
+# Iterative solver: a case above with other settings.
+# case: (case above, settings as for --set, settings as for --add)
+VARIANTS = {
+    # Radial diffusion and pinch, all surfaces solved at once
+    '7i': ('7', {}, ['setup:soln_method="it3drv"']),
+    # The same solver with RF, colmodl=3, soft X-rays, and electric field
+    '3i': ('3', {'transp': "'enabled'"}, ['setup:soln_method="it3drv"']),
+    # Beam, RF and two species; it3drv takes only one species
+    '5i': ('5', {}, ['setup:soln_method="itsol"']),
+}
+DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7'] + sorted(VARIANTS)
 # Test 4 needs genray.nc from GENRAY's test10, which is not in this repo. The
 # archived CQL3D output of test 4 holds every ray variable CQL3D reads, so it is
 # used instead (delpwr in it has already been damped by that run).
@@ -85,7 +95,9 @@ def add_settings(text, extra):
 
 
 def run_case(name, a, settings):
-    inputs, links = CASES[name]
+    base, sets, adds = VARIANTS.get(name, (name, {}, []))
+    settings, adds = {**sets, **settings}, adds + a.add     # command line wins
+    inputs, links = CASES[base]
     d = os.path.join(a.out, 'test' + name)
     if os.path.exists(d):
         shutil.rmtree(d)
@@ -94,10 +106,10 @@ def run_case(name, a, settings):
         os.symlink(os.path.join(TESTS, target), os.path.join(d, link))
     for tables in ('adas_dir', 'ADPAK_data'):
         os.symlink(os.path.join(REPO, tables), os.path.join(d, tables))
-    if name == '7':
+    if base == '7':
         zipfile.ZipFile(os.path.join(TESTS, 'fpld_dsk_MST.zip')).extractall(d)
         os.symlink('fpld_dsk_MST', os.path.join(d, 'fpld_dsk'))
-    if name == '4':
+    if base == '4':
         with zipfile.ZipFile(os.path.join(TESTS, 'test_results_201026.zip')) as z:
             with open(os.path.join(d, 'genray_test4.nc'), 'wb') as f:
                 f.write(z.read(TEST4_RAYS))
@@ -106,20 +118,23 @@ def run_case(name, a, settings):
         cmd = a.mpirun.split() + ['-np', str(a.np)] + cmd
     ok, wall = True, 0.0
     for i, inp in enumerate(inputs):
-        if name == 'iter':
+        if base == 'iter':
             conv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'iter_input.py')
             inp = os.path.join(d, 'cqlinput.converted')
-            subprocess.run([sys.executable, '-I', conv, '--duplicates', CASES[name][0][i], inp],
+            subprocess.run([sys.executable, '-I', conv, '--duplicates', CASES[base][0][i], inp],
                            check=True, stdout=subprocess.DEVNULL)
         text = open(os.path.join(TESTS, inp), encoding='latin-1').read()
         with open(os.path.join(d, 'cqlinput'), 'w', encoding='latin-1') as f:
-            text = add_settings(set_scalars(text, settings), a.add)
+            text = add_settings(set_scalars(text, settings), adds)
             f.write(set_surfaces(text, a.lrz) if a.lrz else text)
         log = os.path.join(d, 'log' if len(inputs) == 1 else f'log{i + 1}')
         t = time.time()
         with open(log, 'w') as f:
-            rc = subprocess.run(cmd, cwd=d, stdout=f, stderr=subprocess.STDOUT,
-                                stdin=subprocess.DEVNULL).returncode
+            try:
+                rc = subprocess.run(cmd, cwd=d, stdout=f, stderr=subprocess.STDOUT,
+                                    stdin=subprocess.DEVNULL, timeout=a.timeout).returncode
+            except subprocess.TimeoutExpired:
+                rc = 'timeout'
         wall += time.time() - t
         ended = 'END OF CQL3D PROGRAM' in open(log, encoding='latin-1').read()
         ok = ok and rc == 0 and ended
@@ -137,6 +152,7 @@ def main():
     p.add_argument('--mpirun', default='mpirun.openmpi')
     p.add_argument('--cases', default=','.join(DEFAULT))
     p.add_argument('--jobs', type=int, default=1)
+    p.add_argument('--timeout', type=float, default=900, help='seconds for each run')
     p.add_argument('--lrz', type=int, default=0,
                    help='number of flux surfaces, equally spaced (default: as in the test)')
     p.add_argument('--add', action='append', default=[], metavar='GROUP:ASSIGNMENTS',

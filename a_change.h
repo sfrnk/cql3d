@@ -16,6 +16,12 @@ c[389] Bug fix, knock-on source with even jx (fle.f): xl and dxl were
   written one element past their end. MPI runs aborted at the end in
   MPI_Finalize. [SF, 2026-12-27]
 
+c[388] Test cases for the iterative solvers in audit/run_cases.py: 7i
+  and 3i (it3drv, radial diffusion solved together with velocity
+  space) and 5i (itsol). soln_method="it3dv" and "it3drv" with ngen>1
+  now stop in ainsetva.f; before, they wrote past the end of the
+  matrix arrays and then stopped. [SF, 2026-12-27]
+
 c[387] Bug fix, soln_method="it3drv" (tdtranspn.f): the equation at
   v=0 is the sum of the equations of all pitch angles, but only the
   radial terms of the last angle were in it, and none for

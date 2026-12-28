@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+"""Run the regression tests and trial runs of options that no test covers, several at
+the same time, and compare the .nc files with those of an earlier run.
+
+  python3 audit/trial_runs.py --exe ./xcql3d_gfortran64 --out DIR
+  python3 audit/trial_runs.py --exe ./xcql3d_mpi.wsl_gfortran --np 4 --jobs 4 --out DIR2 --against DIR
+  python3 audit/trial_runs.py --compare DIR2 --against DIR
+
+The trial runs have no reference: they only show whether a change alters results or
+stops a run. See coverage.md for what is known about each. --only selects runs.
+"""
+import argparse, concurrent.futures as cf, os, shutil, subprocess, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [HERE, os.path.join(HERE, '..', '00_Cql3d_Regression_Tests')]
+from check_results import difference, variables
+
+RUN = os.path.join(HERE, 'run_cases.py')
+CQLP = ['--add', 'setup0:cqlpmod="enabled",lrz=1,lrzmax=1,ls=20,lsmax=20,nlwritf="ncdfdist"',
+        '--add', 'setup:taunew="disabled",rya(1)=0.4,netcdfshort="disabled",symtrap="disabled",'
+        'nummods=14,sbdry="periodic",meshy="fixed_mu",tfac=-0.5,iy=80,jx=80,'
+        + ','.join(f'denpar({k},{i})=2.e13,temppar({k},{i})=1.' for k in (1, 2, 3) for i in (0, 1))
+        + ',softxry="disabled"',
+        '--add', 'trsetup:transp="enabled",adimeth="enabled",nonadi=0,nontran=0,relaxtsp="enabled"']
+# name: (case of run_cases.py, settings)
+RUNS = {
+    't5': ('5', []), 't7': ('7', []), 'npa': ('5', ['--add', 'setup:npa_diag="enabled"']),
+    'plot5': ('5', ['--set', "noplots='disabled'"]), 'plot7': ('7', ['--set', "noplots='disabled'"]),
+    '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []),
+    't4': ('4', []), 't3': ('3', []), 't2': ('2', []), 't6': ('6', []),
+    't1.0': ('1.0', []), 't1.1': ('1.1', []),
+    'plot2': ('2', ['--set', "noplots='disabled'"]), 'plot3': ('3', ['--set', "noplots='disabled'"]),
+    'ampf': ('2', ['--add', 'setup:ampfmod="enabled"']),
+    'itsol': ('2', ['--add', 'setup:soln_method="itsol"']),
+    'it3dv': ('2', ['--add', 'setup:soln_method="it3dv"']),
+    'lapack': ('3', ['--add', 'setup:lu_method="lapack"']),
+    'ncoef': ('1.0', ['--set', 'ncoef=3']),
+    'split': ('2', ['--set', "implct='disabled'"]),
+    'trans3': ('3', ['--set', "transp='enabled'"]),
+    'vlh': ('2', ['--add', 'rfsetup:vlhmod="enabled",nrf=1,vlhmodes=1,vparmin(1)=0.2,'
+                  'vparmax(1)=0.4,vdalp=.03,dlndau(1)=1.']),
+    'vlf': ('2', ['--add', 'rfsetup:vlfmod="enabled",nrf=1']),
+    'cqlp': ('2', CQLP),
+    'fully': ('1.0', ['--set', "relativ='fully'"]),
+    'knock': ('1.0', ['--set', 'nonko=0']),
+    'boot': ('2', ['--add', 'setup:bootcalc="method1"']),
+    'beam': ('beam', []), 'iters': ('iter', ['--set', 'iy=60', '--set', 'jx=80']),
+    'restart': ('1.0', []),
+}
+
+
+def run(name, a):
+    case, extra = RUNS[name]
+    t, d = time.time(), os.path.join(a.out, name)
+    par = ['--exe', a.exe, '--np', str(a.np), '--timeout', str(a.timeout),
+           '--mpirun', a.mpirun]
+    r = subprocess.run([sys.executable, RUN, *par, '--out', d, '--cases', case, *extra],
+                       capture_output=True, text=True)
+    ok = r.returncode == 0
+    if name == 'restart' and ok:            # second run starts from the .nc file of the first
+        one, two = os.path.join(d, 'test1.0'), os.path.join(d, 'second')
+        nc, = [f for f in os.listdir(one) if f.endswith('.nc')]
+        os.makedirs(two)
+        shutil.copy(os.path.join(one, nc), os.path.join(two, 'distrfunc.nc'))
+        s = open(os.path.join(one, 'cqlinput'), encoding='latin-1').read()
+        i = s.lower().index('&setup0') + 7
+        with open(os.path.join(two, 'cqlinput'), 'w', encoding='latin-1') as f:
+            f.write(s[:i] + '\n nlrestrt="ncdfdist",' + s[i:])
+        cmd = (a.mpirun.split() + ['-np', str(a.np)] if a.np else []) + [a.exe]
+        with open(os.path.join(two, 'log'), 'w') as f:
+            r = subprocess.run(cmd, cwd=two, stdout=f, stderr=subprocess.STDOUT,
+                               stdin=subprocess.DEVNULL, timeout=a.timeout)
+        ok = r.returncode == 0 and 'END OF CQL3D' in open(os.path.join(two, 'log'), encoding='latin-1').read()
+        os.remove(os.path.join(two, 'distrfunc.nc'))
+    return name, ok, time.time() - t
+
+
+def outputs(d):
+    return sorted(os.path.relpath(os.path.join(p, f), d) for p, _, fs in os.walk(d) for f in fs
+                  if f.endswith('.nc') and not os.path.islink(os.path.join(p, f)) and 'genray' not in f)
+
+
+def compare(new, old, top):
+    """One line for each .nc file that is not identical; returns False if one is missing."""
+    fine, same = True, 0
+    for f in outputs(old):
+        if not os.path.isdir(os.path.join(new, f.split(os.sep)[0])):
+            continue
+        if not os.path.exists(os.path.join(new, f)):
+            print(f'MISSING {f}')
+            fine = False
+            continue
+        a, b = variables(os.path.join(old, f)), variables(os.path.join(new, f))
+        d = sorted(((difference(a[k], b[k]) if k in b else float('inf'), k) for k in a), reverse=True)
+        d = [x for x in d if x[0] > 0]
+        same += not d
+        if d:
+            print(f'{f.split(os.sep)[0]:8s} {os.path.basename(f)[-40:]:40s} {len(d):4d} differ: '
+                  + ', '.join(f'{k} {e:.1e}' for e, k in d[:top]))
+    print(f'{same} files identical')
+    return fine
+
+
+def main():
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument('--exe')
+    p.add_argument('--out')
+    p.add_argument('--np', type=int, default=0)
+    p.add_argument('--mpirun', default='mpirun.openmpi', help='for Intel MPI: mpirun, after setvars.sh')
+    p.add_argument('--jobs', type=int, default=10, help='runs at the same time (times --np processes)')
+    p.add_argument('--timeout', type=float, default=150, help='seconds for each run')
+    p.add_argument('--only', help='comma-separated names, default all: ' + ' '.join(RUNS))
+    p.add_argument('--against', metavar='DIR')
+    p.add_argument('--compare', metavar='DIR', help='only compare, do not run')
+    p.add_argument('--top', type=int, default=3, help='variables to list per file')
+    a = p.parse_args()
+    ok = True
+    if not a.compare:
+        a.exe, a.out = os.path.abspath(a.exe), os.path.abspath(a.out)
+        os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+        t = time.time()
+        with cf.ThreadPoolExecutor(a.jobs) as ex:
+            for name, good, wall in ex.map(lambda n: run(n, a), a.only.split(',') if a.only else RUNS):
+                ok = ok and good
+                if not good:
+                    print(f'FAIL {name} ({wall:.0f} s)', flush=True)
+        print(f'runs done in {time.time() - t:.0f} s, {"all ended" if ok else "SOME FAILED"}')
+    if a.against:
+        ok = compare(a.compare or a.out, a.against, a.top) and ok
+    sys.exit(not ok)
+
+
+if __name__ == '__main__':
+    main()

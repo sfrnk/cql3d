@@ -1613,6 +1613,16 @@ CMPIINSERT_ENDIF_RANK
          endif
       endif
 
+      !SF[2026-12-27] The matrix for all surfaces is for one species.
+      if (ngen.gt.1 .and. (soln_method.eq.'it3dv' .or.
+     +    soln_method.eq.'it3drv')) then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'ainsetva: soln_method=it3dv, it3drv need ngen=1.'
+         WRITE(*,*)'ainsetva: Use direct or itsol.'
+CMPIINSERT_ENDIF_RANK
+         STOP 'ainsetva: soln_method it3dv or it3drv with ngen>1'
+      endif
+
 c     LU solver for soln_method="direct" !SF[2026-12-27]
       if (lu_method.ne."auto" .and. lu_method.ne."umfpack" .and.
      +    lu_method.ne."lapack") then

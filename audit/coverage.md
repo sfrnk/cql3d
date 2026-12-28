@@ -24,7 +24,9 @@ Each is a regression input plus the settings shown, run once. "Runs" means it re
 |---|---|---|
 | `soln_method="itsol"` | 2, 3 | Runs. Test 2: current within 6e-5. **Test 3: current off by 38%** with the default `droptol=1e-3`, 10% at 1e-5, 0.3% at `droptol=1e-8, lfil=300`. `f` agrees to 1e-7, so the error is in the small net current. |
 | `soln_method="it3dv"` | 1.0, 2, 3 | Runs. Test 1.0 within 8e-4, test 2 within 6e-5, test 3 current off by 58% with default tolerances. |
-| `soln_method="it3drv"` | 7 | Runs. Not compared with split transport. |
+| `soln_method="it3drv"` | 7, 3 | Now cases `7i` and `3i` of `run_cases.py`. Agrees with split transport as `dtr` falls, see below. |
+| `soln_method="itsol"` | 5 | Now case `5i`. **The current at the outermost surface depends on `droptol`**: 3.94 A/cm2 with `direct`, 4.05 with the default, 1.73 with `droptol=1e-8, lfil=300`. |
+| `ncoef=3` | 1.0, 3 | Was NaN after 2 steps. Fixed, c[386]. |
 | `soln_method="itsol1"` | 2 | **Stops**: no convergence in GMRES by default, `ilut` error -5 with tighter settings. |
 | `ampfmod="enabled"` | 2 | Runs. The field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps. Not checked against theory. |
 | `cqlpmod="enabled"` | 2 | Runs with `lrz=lrzmax=1`, `taunew="disabled"`, `rya(1)=0.4`. The recipe in `cqlinput_help` does not work as written: `lrzmax>1` stops in `tdrmshst` unless there are more than 3 surfaces, and `taunew` is not mentioned. On test 1.0 it stops for lack of trapped-region resolution. |
@@ -38,6 +40,19 @@ Each is a regression input plus the settings shown, run once. "Runs" means it re
 | `implct="disabled"` | 2 | Runs, but the current differs by 58% after 2 steps. Expected to some degree from operator splitting; not studied. |
 | Restart, `nlrestrt="ncdfdist"` | 1.0 | Works: the first step after a restart equals step 9 of the continuous run in current, energy and density to the 5 digits compared. |
 | `efiter="enabled"` | 2 | No result. My input did not define the target current, and it gave NaN. |
+
+### `it3drv` against split transport
+Test 7 (first run) to the same end time, both on the uniform pitch-angle mesh (`tfac=-1`, which the code sets for `it3drv`) and with constant time step (`nondtr1` switched off). Total toroidal current at the edge:
+
+| `dtr` (ms) | split | `it3drv` | difference |
+|---|---|---|---|
+| 0.2 | -2.305 | -3.030 | 0.724 |
+| 0.1 | -2.311 | -2.916 | 0.606 |
+| 0.05 | -2.446 | -2.827 | 0.381 |
+| 0.025 | -2.577 | -2.769 | 0.192 |
+| 0.0125 | -2.658 | -2.733 | 0.075 |
+
+Without the pinch (`difusr=1e4`) the difference is 0.026, 0.014 and 0.0075 for 0.2, 0.05 and 0.025 ms. So both solve the same equations, and the 32% difference at the time step of the test is splitting error. These numbers are from before c[387], which changes `it3drv` by 0.1 to 0.5%.
 
 ## Largest reachable areas no run enters
 
