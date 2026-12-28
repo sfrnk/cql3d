@@ -44,6 +44,8 @@ module it3dlu_m
   logical, allocatable, save :: lufresh(:)
   logical, save :: lunew=.true.  !new LU for it3dv, it3drv
   integer, save :: niter1=0      !iterations with a new LU
+  integer, save :: nextra=0      !more than these, all steps since then
+  real(dp), save :: dtlu=0.d0    !time step for which the LU was made
   integer, save :: neq1,neq2     !equations of this rank
   integer, save :: neh1,neh2     !same, with neighbor surfaces
   logical, save :: lradial       !with radial coupling
@@ -113,6 +115,7 @@ subroutine it3dslv(k,la,lb,lall)
   use solver_m
   use threads_m
   use timers_m
+  use trans_m, only: dtreff
   use param_m, only: dp
   use it3dlu_m
   integer :: k, la, lb
@@ -121,10 +124,13 @@ subroutine it3dslv(k,la,lb,lall)
   logical :: lall,lnew
   type(krywrk), pointer :: q
   integer, parameter :: maxits=400 !iterations, as for ilut
-  integer, parameter :: maxold=30  !same, with the LU of an
-                                   !earlier step
-  integer, parameter :: minold=4   !keep LU for this many more
-                                   !iterations than with a new one
+!     A new LU takes the time of 2 to 5 iterations. So make one when an
+!     old LU has cost more than nlucost iterations, compared with the
+!     step in which it was new, and give it up during a step after
+!     3*nlucost more. With another time step it is of no use.
+!     !SF[2026-12-28] (was: after 30 iterations)
+  integer, parameter :: nlucost=4
+  integer :: maxold
   real(dp) :: hh(mkry+1,mkry),gcs(mkry),gsn(mkry),gg(mkry+1), &
     hc(mkry+1)
 
@@ -202,8 +208,13 @@ subroutine it3dslv(k,la,lb,lall)
   !$omp end parallel do
 
   lnew=lunew .or. .not.lall
+  if (lall .and. dtreff /= dtlu) then
+    lnew=.true.
+    dtlu=dtreff
+  endif
   ntot=0       !iterations
   nold=0       !of these, with an old LU
+  maxold=niter1+3*nlucost
   resid0=zero  !preconditioned residual at the start
   toler=zero
 10 continue
@@ -300,8 +311,13 @@ subroutine it3dslv(k,la,lb,lall)
     if (lroot) write(*,'(a,3i5,1pe10.2,l3)') &
       'it3dslv: n,iterations,with old LU,residual,new LU=', &
       n,ntot,nold,resid/max(resid0,em90),lnew
-    if (lnew) niter1=ntot-nold
-    lunew= .not.lnew .and. ntot > niter1+minold
+    if (lnew) then
+      niter1=ntot-nold
+      nextra=0
+    else
+      nextra=nextra+max(ntot-niter1,0)
+    endif
+    lunew= nextra > nlucost
   endif
 
   call tmr_start(kt_unpack)

@@ -59,6 +59,14 @@ c[416] New namelist variable f_bc_out (trsetup), boundary condition of
   12% too many with splitting and 58% with it3drv.
   [SF, 2026-12-28]
 
+c[417] it3dv and it3drv with precond="lu": new rule for keeping the LU of
+  an earlier step. A new one is made when the time step changes, or when
+  the old one has cost more than 4 iterations, summed over the steps; 
+  that is about the time a new LU takes. Before, runs which need more 
+  than 30 iterations wasted 30 on an old LU in almost every step. 3 to
+  5% less time in test 7i with many steps, for 15 and 30 surfaces.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

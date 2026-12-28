@@ -107,6 +107,11 @@ Iterations for a true error of 1e-5 in `f`, with the matrices of the code writte
 - Solving along the radius for each speed and pitch angle first does not help: 48 instead of 42 iterations with D = 100 and 30 surfaces (by the residual).
 - Coarser grids need three times the LU solves per iteration, and twice the LU memory: 3.5 GB more at 300 x 600 x 32. They pay off above about 15 iterations with red-black.
 - Judge a preconditioner by the true error. The residual is measured after the preconditioner, so some look better by it than they are.
+- **Coarser grids are not in the code, by decision of the user (2026-12-28):** diffusion that strong is an edge case.
+
+A new LU takes the time of 2 to 5 iterations (15 surfaces of 200 x 300: 2; 32 of 300 x 600: 5). The rule in c[417] uses 4.
+
+Tried and dropped: a better start for GMRES, by adding the best multiple of the change of `f` in the step before. It costs one iteration and saves none in test 3i (12 steps, 8 instead of 7 iterations), and at most 4 of 49 in test 7i with 30 surfaces.
 
 ## What is left
 
