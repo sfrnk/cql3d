@@ -97,7 +97,7 @@ SOURCES  = adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	eqindflt.f  eqinitl.f  eqjac.f  eqonovrp.f  \
 	eqorbit.f  eqrhopsi.f  eqrhs.f   \
 	eqtopeol.f  equilib.f  eqvolpsi.f  eqwrng.f  \
-	esefld.f  exlin.f  exsweep.f  exsweept.f   \
+	exlin.f  exsweep.f  exsweept.f   \
 	exsweepx.f  finit.f  firstdrv.f  fle.f flxfn.f  \
 	freya.f  freyasou.f  frhexdrv.f   \
 	frinitl.f  frinitz.f  frnfreya.f  \

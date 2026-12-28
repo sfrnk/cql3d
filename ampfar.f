@@ -99,17 +99,14 @@ CMPIINSERT_INCLUDE
 c.......................................................................
 
 
-c     NOTE: fh is alternatively allocated (differently) in wpalloc.f
-c           when cqlpmod.eq.enabled.
-c           fh and fg are allocated here for Kupfer functions.
-c           Only needed for electrons.
-      if(.NOT.ASSOCIATED(fh)) then ! fh is used in CQLP and A-F
+c     fh and fg are the Kupfer functions. Only needed for electrons.
+      if(.NOT.ASSOCIATED(fh)) then
         allocate(fh(0:iy+1,0:jx+1,1,1:lrz),STAT=istat)
         if(istat.ne.0) STOP 'ampfalloc: fh alloc problem'
       endif
       call bcast(fh,zero,SIZE(fh))
 
-      if(.NOT.ASSOCIATED(fg)) then ! fg is used in CQLP and A-F
+      if(.NOT.ASSOCIATED(fg)) then
         allocate(fg(0:iy+1,0:jx+1,1,1:lrz),STAT=istat)
         if(istat.ne.0) STOP 'ampfalloc: fg alloc problem'
       endif

@@ -22,9 +22,6 @@ c..................................................................
 
 c
       data naccel/100/
-      ialpha=2
-!     ialpha=0  !BH180903: Made self-coll ener cons worse than ialpha=2
-!     ialpha=1  !BH180903: Made self-coll ener cons worse than ialpha=2,0
       impcoef=0
       if (n.eq.1) then
         continue
@@ -741,92 +738,6 @@ c     prepare arrays for computation of M_m, N_m, R_m and E_m
      *          (gamma(j)*xm(j,ix4(m))*tam1(j)+
      *          gamma(jm)*xm(jm,ix4(m))*tam1(jm))
  301        continue
-
-c     note: ialpha set to 0, 1, or 2 at top of subroutine, Using 2 now.
-            if (m.ge.1 .or. ialpha.eq.2) goto 308
-c..................................................................
-c     The do loops 302 through 307 seek to take advantage of the
-c     Maxwellian nature of f for v < vth/2. This is employed in
-c     the integrations to obtain the functionals - Thus f is
-c     assumed to be Maxwellian between velocity mesh points,
-c     not linear. (not used)
-c..................................................................
-            do 302 j=2,jx
-              xs=sqrt(temp(k,lr_)*ergtkev*0.5/fmass(k))
-              if (cqlpmod.eq."enabled")
-     +          xs=sqrt(temppar(k,ls_)*ergtkev*0.5/fmass(k))
-              if (x(j)*vnorm.gt.xs) goto 303
- 302        continue
- 303        continue
-            jthov2=j-1
-c..................................................................
-c     Determine the "local" Maxwellian between meshpoints.
-c..................................................................
-            do 304 j=1,jthov2
-c990131              tam21(j)=alog(tam1(j)/tam1(j+1))/(gamm1(j+1)-gamm1(j))
-              tam21(j)=log(tam1(j)/tam1(j+1))/(gamm1(j+1)-gamm1(j))
-              tam22(j)=tam1(j)/exp(-(gamm1(j)*tam21(j)))
- 304        continue
-            rstmss=fmass(k)*clite2/ergtkev
-            reltmp=rstmss/temp(k,lr_)
-            if (cqlpmod.eq."enabled") reltmp=rstmss/temppar(k,ls_)
-            call bcast(tam23,zero,jx*8)
-            nintg=max0(21,min0(51,int(x(2)/sqrt(.2*cnorm2/reltmp))))
-            nintg=2*(nintg/2)+1
-            do 305 i=1,nintg
-              sfac=4.+2.*(2*(i/2)-i)
-              if (i.eq.1 .or. i.eq.nintg) sfac=1.
-              sfac=sfac/3.
-              do 306 j=2,jthov2
-                xx=x(j)-(i-1)*dxm5(j)/dfloat(nintg-1)
-                xx2=xx**2
-                gg=sqrt(1.+xx2*cnorm2i)
-                gg2=gg**2
-cBH                if(cnorm2i*xx2-1.e-5 .gt. 0.d0) then
-                if(cnorm2i*xx2-1.d-5 .gt. 0.d0) then
-                   expon=gg-1.
-                else
-                   expon=.5*xx2/cnorm2
-                endif
-                fff=sfac*tam22(j-1)*exp(-expon*tam21(j-1))*dxm5(j)
-     1            /dfloat(nintg-1)
-                tam30(j)=tam30(j)+
-     *            gg2*(xx/gg)**ix1(m)*fff
-                tam23(j)=tam23(j)+
-     *            gg2*(xx/gg)**ix2(m)*fff
-                tam24(j)=tam24(j)+
-     *            gg2*(xx/gg)**ix3(m)*fff
-                tam25(j)=tam25(j)+
-     *            gg2*(xx/gg)**ix4(m)*fff
-                tam26(j)=tam26(j)+
-     *            gg*(xx/gg)**ix1(m)*fff
-                tam27(j)=tam27(j)+
-     *            gg*(xx/gg)**ix2(m)*fff
-                tam28(j)=tam28(j)+
-     *            gg*(xx/gg)**ix3(m)*fff
-                tam29(j)=tam29(j)+
-     *            gg*(xx/gg)**ix4(m)*fff
- 306          continue
- 305        continue
-            do 307 j=1,jthov2
-              if (ialpha.eq.0) then
-                alpha=(x(j)/x(jthov2))**2
-              elseif (ialpha .eq. 1) then
-                alpha=0.
-              else
-                alpha=1.
-              endif
-              tam20(j)=alpha*tam20(j)+(1.-alpha)*tam30(j)
-              tam14(j)=alpha*tam14(j)+(1.-alpha)*tam24(j)
-              tam16(j)=alpha*tam16(j)+(1.-alpha)*tam26(j)
-              tam18(j)=alpha*tam18(j)+(1.-alpha)*tam28(j)
-              tam13(j)=alpha*tam13(j)+(1.-alpha)*tam23(j)
-              tam15(j)=alpha*tam15(j)+(1.-alpha)*tam25(j)
-              tam17(j)=alpha*tam17(j)+(1.-alpha)*tam27(j)
-              tam19(j)=alpha*tam19(j)+(1.-alpha)*tam29(j)
- 307        continue
-
- 308        continue  !End of branch on special integration
 
             do 310 j=2,jx
               jj=jx+1-j

@@ -1919,7 +1919,7 @@ c-----------------------------------------------------------------------
      1  iymax,
      1  nsleft,nsrigt,numclas,numindx
 
-      !YuP[2021-02-26] I think lsbptopr,...,sz,...,elparol,elparnw,flux1,flux2 
+      !YuP[2021-02-26] I think lsbptopr,...,sz,...,elparol,elparnw 
       !could be dimensioned over 0:ls+1 grid (FPE grid). 
       !See below, now in /wp_ls/
       !The other arrays in /wpvec/ are over full lsmax grid (can be larger than ls)
@@ -1940,8 +1940,7 @@ c-----------------------------------------------------------------------
      1  eszm5,eszp5,
      1  psis,psisp,psipols,
      1  solrs,solzs,
-     1  elparol,elparnw,
-     1  flux1,flux2
+     1  elparol,elparnw
       integer, dimension(:,:), pointer :: lpm1eff !(0:ls+1,-1:+1)
       common /wp_ls/ 
      1  lsbtopr,lsprtob,lpm1eff,
@@ -1949,8 +1948,7 @@ c-----------------------------------------------------------------------
      1  eszm5,eszp5,
      1  psis,psisp,psipols,
      1  solrs,solzs,
-     1  elparol,elparnw,
-     1  flux1,flux2
+     1  elparol,elparnw
       
 c.......................................................................
 c     Arrays allocated in subroutine wpalloc for CQLP
@@ -1975,11 +1973,11 @@ c.......................................................................
       dimension dls(:,:,:,:)    !(0:iymax+1,0:jx+1,ngen,0:ls+1)
       common /dptr95_wp/ dls
       pointer fh
-      dimension fh(:,:,:,:)     !(0:iymax+1,0:jx+1,ngen,0:ls+1) for CQLP
-      common /dptr95/ fh ! fh is used in CQLP and A-F
+      dimension fh(:,:,:,:)     !(0:iy+1,0:jx+1,1,1:lrz)
+      common /dptr95/ fh ! used for ampfmod
       pointer fg
-      dimension fg(:,:,:,:)     !(0:iymax+1,0:jx+1,ngen,0:ls+1) for CQLP
-      common /dptr95/ fg ! fg is used in CQLP and A-F
+      dimension fg(:,:,:,:)     !(0:iy+1,0:jx+1,1,1:lrz)
+      common /dptr95/ fg ! used for ampfmod
       pointer fedge
       dimension fedge(:,:,:,:)
       common /dptr95_wp/ fedge

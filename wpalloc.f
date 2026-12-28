@@ -60,8 +60,6 @@ CMPIINSERT_ENDIF_RANK
       allocate(solzs(0:ls+1),STAT=istat)
       allocate(elparol(0:ls+1),STAT=istat)
       allocate(elparnw(0:ls+1),STAT=istat)
-      allocate(flux1(0:ls+1),STAT=istat)
-      allocate(flux2(0:ls+1),STAT=istat)
       lpm1eff(0:ls+1,-1:+1)=0 ! initialize
       lsbtopr(0:ls+1)=0   ! initialize
       lsprtob(0:ls+1)=0   ! initialize
@@ -78,8 +76,6 @@ CMPIINSERT_ENDIF_RANK
       solzs(0:ls+1)=0.d0   ! initialize
       elparol(0:ls+1)=0.d0   ! initialize
       elparnw(0:ls+1)=0.d0   ! initialize
-      flux1(0:ls+1)=0.d0   ! initialize
-      flux2(0:ls+1)=0.d0   ! initialize
 
 
       !YuP[2021-03-12] iy-->iymax
@@ -93,22 +89,6 @@ CMPIINSERT_ENDIF_RANK
       call bcast(dls,zero,SIZE(dls))
       
       
-      if(.NOT.ASSOCIATED(fh)) then ! fh is used in CQLP and A-F
-        !YuP[2021-03-05]
-        !allocate(fh(0:iymax+1,0:jx+1,1,1:lrz),STAT=istat) !For A-F
-        allocate(fh(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat) !For CQLP
-        if(istat.ne.0) STOP 'wpalloc: fh alloc problem'
-      endif
-      call bcast(fh,zero,SIZE(fh))
-
-      if(.NOT.ASSOCIATED(fg)) then ! fg is used in CQLP and A-F
-        !YuP[2021-03-05]
-        !allocate(fg(0:iymax+1,0:jx+1,1,1:lrz),STAT=istat) !For A-F
-        allocate(fg(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat) !For CQLP
-        if(istat.ne.0) STOP 'wpalloc: fg alloc problem'
-      endif
-      call bcast(fg,zero,SIZE(fg))
-     
       allocate(fedge(iymax,jx,ngen,4),STAT=istat)
       call bcast(fedge,zero,SIZE(fedge))
       

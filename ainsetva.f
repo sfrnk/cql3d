@@ -1458,15 +1458,11 @@ CMPIINSERT_ENDIF_RANK
       endif
 
       if (eseswtch.eq."enabled") then
-         if (.not.(cqlpmod.eq."enabled".and. sbdry.eq."periodic")) then
-            stop 'Check use of eseswtch'
-         elseif (efswtch.ne."disabled") then
 CMPIINSERT_IF_RANK_EQ_0
-            WRITE(*,211) 
+         WRITE(*,*)'STOP: eseswtch="enabled" is no longer in cql3d.'
+         WRITE(*,*)'      cql3d-m has this option.'
 CMPIINSERT_ENDIF_RANK
- 211        format('WARNING:  Re-setting efswtch=disabled, for now')
-            efswtch="disabled"
-         endif
+         stop 'ainsetva: eseswtch="enabled" is not available'
       endif
 
       if (bootcalc.ne."disabled".and.lrzdiff.ne."disabled") then

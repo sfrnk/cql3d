@@ -63,7 +63,6 @@ c..................................................................
       !
 c..................................................................
       data naccel/100/
-      ialpha=2
       impcoef=0
       if (n.eq.1) then
         continue
@@ -437,77 +436,6 @@ c..................................................................
      *              gmans(l1,l2,jm)*xsq(jm)*tam1(jm)*gamman(jm,-1))
  301            continue
 
-c     note: ialpha set to 2 at top of subroutine
-                if (m.ge.1 .or. ialpha.eq.2) go to 308
-c..................................................................
-c     The do loops 302 through 307 seek to take advantage of the
-c     Maxwellian nature of f for v < vth/2. This is employed in
-c     the integrations to obtain the functionals - Thus f is
-c     assumed to be Maxwellian between velocity mesh points,
-c     not linear.
-c..................................................................
-                do 302 j=2,jx
-                  xs=sqrt(0.5*temp(k,lr_)*ergtkev/fmass(k))
-                  if (cqlpmod .eq. "enabled")
-     +              xs=sqrt(temppar(k,ls_)*ergtkev*0.5/fmass(k))
-                  if (x(j)*vnorm.gt.xs) go to 303
- 302            continue
- 303            continue
-                jthov2=j-1
-c..................................................................
-c     Determine the "local" Maxwellian between meshpoints.
-c..................................................................
-                do 304 j=1,jthov2
-c990131                  tam6(j)=alog(tam1(j)/tam1(j+1))/
-                  tam6(j)=log(tam1(j)/tam1(j+1))/
-     *              (gamm1(j+1)-gamm1(j))
-                  tam7(j)=tam1(j)/exp(-(gamm1(j)*tam21(j)))
- 304            continue
-                rstmss=fmass(k)*clite2/ergtkev
-                reltmp=rstmss/temp(k,lr_)
-                if (cqlpmod .eq. "enabled") reltmp=rstmss/temppar(k,ls_)
-                call bcast(tam8,zero,jx*2)
-                nintg=max0(21,min0(51,int(x(2)/
-     *            sqrt(.2*cnorm2/reltmp))))
-                nintg=2*(nintg/2)+1
-                do 305 i=1,nintg
-                  sfac=4.+2.*(2*(i/2)-i)
-                  if(i.eq.1 .or. i.eq.nintg) sfac=1.
-                  sfac=sfac/3.
-                  do 306 j=2,jthov2
-                    xx=x(j)-(i-1)*dxm5(j)/dfloat(nintg-1)
-                    xxc=xx/cnorm
-                    xxc2=xxc*xxc
-                    if(cnorm2i-em8 .gt. 0.d0) then
-                       asalp=log(xxc+sqrt(xxc2+1.))
-                    else
-                       asalp=xxc
-                    endif 
-                    xx2=xx*xx
-                    gg=sqrt(1.+xx2*cnorm2i)
-                    if(cnorm2i*xx2-em8 .gt. 0.d0) then
-                      expon=gg-1.
-                    else
-                      expon=.5*xx2/cnorm2
-                    endif
-                    fff=cnorm2*sfac*tam7(j-1)*exp(-expon*tam6(j-1))*
-     *                dxm5(j)/dfloat(nintg-1)
-                    tam8(j)=tam8(j)+gg**(l1-1)*xxc**(-l2+2)*fff
-                    tam9(j)=tam9(j)+gg**(l1-1)*xxc**(-l2+2)*asalp*fff
- 306              continue
- 305            continue
-                do 307 j=1,jthov2
-                  if (ialpha.eq.0) then
-                    alph=(x(j)/x(jthov2))**2
-                  elseif (ialpha .eq. 1) then
-                    alph=0.
-                  else
-                    alph=1.
-                  endif
-                  tam2(j)=alph*tam2(j)+(1.-alph)*tam8(j)
-                  tam3(j)=alph*tam3(j)+(1.-alph)*tam9(j)
- 307            continue
- 308            continue
                 tamt1(1,1,l2,l1)=0.
                 tamt1(2,jx,l2,l1)=0.
                 tamt2(1,1,l2,l1)=0.

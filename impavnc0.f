@@ -91,10 +91,9 @@ c.......................................................................
        nadjoint=0
 
 c.......................................................................
-c     icount_ese/icount_ampf are counters for eseswtch or ampfmod cases
+c     icount_ampf is a counter for the ampfmod case
 c.......................................................................
 
-       icount_ese=1
        icount_ampf=1
 
 c.......................................................................
@@ -517,7 +516,7 @@ c.................................................................
       call tmr_stop(kt_coefmid)
         
 c.................................................................
-c     Loop-back point for eseswtch or ampfmod calculations
+c     Loop-back point for ampfmod calculations
 c.................................................................
 
  10     continue
@@ -625,37 +624,6 @@ c.................................................................
                 alambda= vptb(i,lr_) ! ZOW or Hybrid-FOW
 
                 rhs(ieq)=z00(i,j,k)
-c.......................................................................
-c               Modification for eseswtch.eq."enabled" to obtain Kupfer
-c               g function.
-c               This code section only to be used for factor.eq.disabled
-c.......................................................................
-
-                rhs(ieq)=z00(i,j,k)
-                if (cqlpmod.eq."enabled".and.eseswtch.eq."enabled") then
-                   cnst=-bnumb(k)/fmass(k)*charge/vnorm
-                   if (j.ne.1.or.j.ne.jx) then
-                      dfdvz=half*(f(i,j+1,k,l_)-f(i,j-1,k,l_))
-     +                         *coss(i,l_)*dxi(j)
-                      if (i.ne.1 .or. i.ne.iy_(l_) )then 
-                         !YuP[2021-03-04] changed iy-->iy_(l_)
-                         !for meshy="fixed_mu" iy_(l_) can be less than iy
-                         dfdvz=dfdvz 
-     +                         -half*(f(i+1,j,k,l_)-f(i-1,j,k,l_))
-     +                         *sinn(i,l_)*xi(j)*dyi(i,l_)
-                      endif
-                   elseif (j.eq.1) then
-                      dfdvz=zero
-                   elseif (j.eq.jx) then
-                      dfdvz=(f(i,jx,k,l_)-f(i,jx-1,k,l_))
-     +                      *coss(i,l_)*dxi(jx)
-                      dfdvz=dfdvz 
-     +                      -half*(f(i+1,j,k,l_)-f(i-1,j,k,l_))
-     +                      *sinn(i,l_)*xi(j)*dyi(i,l_)
-                   endif
-                   rhs(ieq)=cnst*dfdvz
-                endif  !  On cqlpmod/eseswtch
-
                 rhs(ieq)=rhs(ieq)*scal(neq,l_)
 
                 if (nadjoint.eq.1 .and. symtrap.eq."enabled"
@@ -2645,41 +2613,6 @@ cBH-YuP:         endif ! "scale"
        ! Note, with MPI, and soln_method.eq.'direct',
        ! parallelization is done over ll (l_) index.
        ! mpirank=0 is not doing calculations, only receiving data.
-
-c.......................................................................
-c     eseswtch="enabled" section, to control and calculate
-c     fluxes for quasi-neutral electrostatic field.
-c.......................................................................
-
-        if (cqlpmod.eq."enabled" .and. eseswtch.eq."enabled") then
-
-           if (icount_ese.eq.1) then
-              
-                   !             Store new f into fh
-             call dcopy(iyjx2,f(0:iymax+1,0:jx+1,kelec,l_),1, 
-     +                       fh(0:iymax+1,0:jx+1,1,l_),1) ! we are in k-loop here
-                   !YuP[2019-05-30] Note that in case of cqlpmod.eq."enabled",
-                   ! fh() is allocated as fh(0:iy+1,0:jx+1,1:ngen,0:ls+1) in wpalloc
-              factor="disabled"
-              icount_ese=2
-              go to 10
-
-           elseif (icount_ese.eq.2) then
-
-             ! g function is in f.
-             ! Calculate fluxes, restore f with f_, and return.
-              flux1(l_)=fluxpar(1,x,coss(1:iy_(l_),l_),
-     +                  cynt2(1:iy_(l_),l_),cint2,temp1,iy_(l_),jx)
-              !YuP[2021-03-04] changed iy-->iy_(l_)
-              ![2021-03-04] for meshy="fixed_mu" iy_(l_) can be less than iy 
-              flux2(l_)=fluxpar(1,x,coss(1:iy_(l_),l_),
-     +                  cynt2(1:iy_(l_),l_),cint2,temp2,iy_(l_),jx)
-              f(0:iymax+1,0:jx+1,k,l_)=f_(0:iymax+1,0:jx+1,k,l_) !We are in k-loop here
-              go to 999
-           endif
-           
-        endif ! cqlpmod.eq."enabled"
-       
 
 c.......................................................................
 c     ampfmod="enabled"/kopt=3 section, to calculate time-advance

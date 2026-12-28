@@ -12,15 +12,6 @@ c             calc coeffs until at last flux surface.
 c     kopt=1: Compute plasma density and energy transfer
 c             based on new f (after solution is obtained); 
 c             when kopt=1, impavnc0 is not called.
-c     kopt=2: Calculated h and g functions and associated fluxes,
-c             to obtain electrostatic electric field for
-c             cqlpmod="enabled",sbdry="periodic",esfld="enabled".
-c             (BH:Evidently, have not fully implemented this yet. 
-c             No kopt=2 reference is in impanvc0.  It was
-c             successfully implemented in the STELLA code (a derivative
-c             of Kupfer's FPET code).  See achiefn in stella.f. 
-c             Also check file Harvey_rf99.pdf, or related paper, from 
-c             Radiofrequency Power in Plasmas meeting, Anapolis, 1999.)
 c     kopt=3: Calculate h and g functions, for time-advancing of electric
 c             field according to Ampere-Faraday equations.
 c             Iteration on Kupfer's g and h functions is used in
@@ -39,7 +30,7 @@ CMPIINSERT_INCLUDE
       real :: cputime
             
 
-      if (kopt.eq.0  .or.  kopt.eq.2) then
+      if (kopt.eq.0) then
             
 c..................................................
 c     bring background profiles up to time step n
@@ -50,25 +41,21 @@ c.....................................................................
 c     compute electric field either according to direct specification, 
 c     or to maintain a target toroidal current.
 c.....................................................................
-      if (eseswtch.ne."enabled") then
-         if(ampfmod.ne."enabled") call efield
+      if(ampfmod.ne."enabled") call efield
          !YuP[2019-10-29]With ampfmod='enabled', we could skip calling efield.
          !Presently it is called, but has no effect on value of elecfld()
          !because of eoved=0.0 setting (see efield.f, Line~22 and 180).
          !But: Need to be sure to set eoved=0.0 (with efswtch="method1")
          !in cqlinput. For safety, added if(ampfmod.ne."enabled") condition.
-      endif
 
         ! Start time advancement:
       if(nefiter.eq.1) then
-      if (kopt.eq.0) then
            n=n+1
            n_(l_)=n ! new time-step for this flux surface
            ! for 2-d (v_par,v_perp) calculation ntloop controls
            ! end of run or restart.
            ! Also updates time.
            call ntloop
-      endif
       endif
       
 c..................................................
@@ -124,7 +111,7 @@ c...........................................................
       
       go to 999 !-> return/end
 
-      endif ! kopt=0 or 2
+      endif ! kopt=0
       
 c..................................................................
 c     Simultaneous FP and Ampere-Faraday Eqns solution, kopt=3 

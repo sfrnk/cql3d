@@ -320,18 +320,6 @@ c.......................................................................
      +  call wpelecf(11)  ! eleven, not ll
       call tmr_stop(kt_wptrans)
 
-c.......................................................................
-c     cqlpmod.eq.enabled:
-c     Compute electrostatic parallel electric field from constant flux
-c     condition (for CQLP + current drive localized along field line).
-c     Uses Kupfer (PoP, 1995) f and g function decompostion in achiefn.
-c     This is a nonlocal Efield calc, and therefore all space 
-c     points must be cycled through.
-c     BH131103 Comment added:  This option is not operational.
-c              Compare with the stella code, where it is implemented.
-c              Also compare with ampfmod coding.
-c.......................................................................
-
       !.................................................................
       if(cfp_integrals.eq.'enabled')then
       !YuP[08-2017][2020-07-02] Added:
@@ -354,32 +342,6 @@ c.......................................................................
       ! the Maxwellian species is varied in time (as a prescribed form).
       endif ! (cfp_integrals.eq.'enabled')
       !.................................................................
-
-      if (cqlpmod.eq."enabled" .and. eseswtch.eq."enabled" .and.
-     +    sbdry.eq."enabled") then
-         kopt=2
-         ilend=lrors
-         do ll=1,ilend
-            call tdnflxs(ll) 
-      call tmr_start(kt_achiefn)
-            call achiefn(kopt) ! achiefn(2) here (cqlpmod="enabled")
-      call tmr_stop(kt_achiefn)
-         enddo
-         call efld_cd(dsz(1:ls),ls,vnorm, 
-     &       flux1(0:ls+1),flux2(0:ls+1),elparnw(0:ls+1),flux0)
-         !YuP[2021-02-26] Changed lrors-->ls, for appropriate meaning
-         ! as ls= FPE grid in case of CQLP 
-         !In sub.efld_cd: dz, flux1, flux2, elparnw are dimensioned as (0:ls+1).
-         !Here, dz(lz,lrzmax) starts with index (1,1),
-         !but flux1(0:ls+1),flux2(0:ls+1),elparnw(0:ls+1) start with index 0.
-         !YuP[2019-05-30] corrected sub.efld_cd
-         ! so that dz argument starts with index 1, i.e. dz(1:ls) [dz(1:lrors)]
-         ! Note that in sub.efld_cd the loop is over kk=1,ls [kk=1,lrors]
-         ! so that indexes 0 and ls+1 are not used.
-         !However, the correct way is to use sz(l)=z(lsindx(l),lr_)
-         !and dsz(l)=0.5*(sz(l+1)-sz(l-1)) which are over FPE grid,
-         !so, changed dz()-->dsz(1:ls) ![2021-03-18]
-      endif
 
 c.......................................................................
 c     MAIN VEL TIME STEP: loop over each radial position sequentially
@@ -666,8 +628,7 @@ c.......................................................................
 c..................................................
 c     Bring background profiles up to time step n.
 c     Exclude updating of electric field elecfld(1:lrz) for 
-c     ampfmod.eq.enabled .and. n.ge.nonampf [Check this for
-c     the eseswtch case also.]
+c     ampfmod.eq.enabled .and. n.ge.nonampf.
 c..................................................
 
       call tmr_start(kt_profil)
