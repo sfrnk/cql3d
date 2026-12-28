@@ -34,7 +34,6 @@ subroutine exsweep
 !     (called if implct.ne.enabled)
 !..................................................................
 
-  save
 
   include 'advnce.h'
 !.......................................................................
@@ -123,6 +122,7 @@ subroutine exsweep
 !..................................................................
 
     call dcopy(iyjx2,f(0,0,k,l_),1,temp1(0,0),1)
+    temp2=zero  ! also the edges, which are copied to f
 
 !..................................................................
 !     Initialize at x=0 for the forward recursion of the velocity

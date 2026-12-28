@@ -52,9 +52,8 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
   real(dp) :: tt(ndj,ndlm,6)
 
   real(dp), allocatable, save :: ww(:,:,:), bb(:,:,:)
-  integer :: nwsav, ntsav
-  save nwsav, ntsav
-  data nwsav/0/, ntsav/0/
+  integer, save :: nwsav=0, ntsav=0
+  !$omp threadprivate(ww,bb,nwsav,ntsav)
   logical :: lsymm
 
   if (nlm == 0) return

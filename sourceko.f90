@@ -1,6 +1,6 @@
 module sourceko_mod
   use bcast_mod, only: bcast, ibcast
-  use fle_mod, only: fle
+  use fle_mod, only: dxlko, fle, xlko
   use lookup_mod, only: lookup
   use soucrit_mod, only: soucrit
   use tdoutput_mod, only: tdoutput
@@ -55,9 +55,8 @@ subroutine sourceko ! must be called for k=kelecg only
 !
 !.......................................................................
 
-  integer, allocatable :: i0tran(:,:,:)
+  integer, allocatable, save :: i0tran(:,:,:)
 
-  save
 !YuP[2020-02-06] Now sourcee-->sourceko is called from each mpirank>0 (at n>0)
 
 !      The ii0m1 method is an alternative translation from
@@ -88,6 +87,13 @@ subroutine sourceko ! must be called for k=kelecg only
   if (ampfmod == "enabled" .and. it_ampf > 1) return
 
   k=kelecg
+  jflh=1
+!        For avoiding divide errors (due to roundoff):
+  abit=1.d-12
+  onepabit=1.d0+abit
+  onemabit=1.d0-abit
+  dsinth=1.0d0/(i0param-1)
+  dsinthi=1./dsinth
 !
 !     At the first call, set up quantities which need only be calculated
 !       once: the p_par,p_perp intersection points between source
@@ -96,6 +102,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !       Momenta p_par and p_prp, are measured in units of mc.
 !       Similarly, momenta area is in units of (mc)**2.
 
+  !$omp critical (sourceko_setup)
   if (ifirst == "first") then
     ifirst="notfirst"
 
@@ -112,26 +119,19 @@ subroutine sourceko ! must be called for k=kelecg only
 !     Set up parallel grid  for fl:
     call fle("setup",0)
 
-    jflh=1
-
-!        For avoiding divide errors (due to roundoff):
-    abit=1.d-12
-    onepabit=1.d0+abit
-    onemabit=1.d0-abit
-
 !    Determine index of u-contour intercepted by source line from each
 !     parallel velocity such that gamma(j-1) satisfies
 !     gamma(j-1)<= 0.5*(gamma_prime_1 +1),
 !     but gamma(j) does not satisfy this relation.
     do jf=jflh,jfl
-      gamap1=sqrt(xl(jf)*xl(jf)*cnorm2i+1.d0) !cnorm2i=0 when relativ.eq."disabled"
-      xmx1=5.d-1*sqrt(xl(jf)*xl(jf)+(2.*gamap1-2.d0)*cnorm2)
+      gamap1=sqrt(xlko(jf)*xlko(jf)*cnorm2i+1.d0) !cnorm2i=0 when relativ.eq."disabled"
+      xmx1=5.d-1*sqrt(xlko(jf)*xlko(jf)+(2.*gamap1-2.d0)*cnorm2)
       jmaxxl(jf)=luf(xmx1*onemabit,x,jx)
     enddo
     jmaxxl(jflh)=1
 
     do jf=jflh+1,jfl
-      xpar1p=xl(jf)
+      xpar1p=xlko(jf)
       ppar1p=xpar1p*onepabit/cnorm !YuP[07-2016] cannot have ppar1p or ppar1p2=0
       ppar1p2=ppar1p*ppar1p
       gam1p=sqrt(ppar1p2+1.d0) !==  g1'        can be ~1.
@@ -212,8 +212,6 @@ subroutine sourceko ! must be called for k=kelecg only
 !BH170927:  and the knockon rate. It apparently lead to the somewhat
 !BH170927:  unphysical looking "ledge" on f near the runaway velocity.
 !BH180416: Temporarily reverting this fix dsinth=1.0/(i0param-1.) !This is corrected value
-    dsinth=1.0d0/(i0param-1)
-    dsinthi=1./dsinth
     do ir=1,lrz
       do il=1,lz
         i0tran(1,il,ir)=1
@@ -232,6 +230,7 @@ subroutine sourceko ! must be called for k=kelecg only
     enddo
 
   endif !On ifirst.eq."first"
+  !$omp end critical (sourceko_setup)
 
 !  end of setup for knock-on source integral.
 
@@ -280,15 +279,13 @@ subroutine sourceko ! must be called for k=kelecg only
     endif
   else ! isoucof=1
     if (soffvte > 0.) then
-      if (faccof < 0.7) faccof=0.7
 !SC_did_not_like:        xvte3=amin1(soffvte,ucrit(kelec,l_)*faccof)
       !YuP[2021-04] (k,lr_) --> (k,l_)
-      xvte3=min(soffvte*vthe(lr_)/vnorm,ucrit(kelec,l_)*faccof)
+      xvte3=min(soffvte*vthe(lr_)/vnorm,ucrit(kelec,l_)*max(faccof,0.7d0))
       ! YuP: Why min() of the two? If vthe~0, then min() gives ~0.
       ! Maybe max() of the two?
     else ! soffvte.le.0.
-      if (faccof < 0.5) faccof=0.5
-      xvte3=ucrit(kelec,l_)*faccof
+      xvte3=ucrit(kelec,l_)*max(faccof,0.5d0)
     endif
     !YuP[2020-01] Added: calculate  elecr() for mnemonic.nc,
     !similar to the isoucof.eq.0 section (few lines above):
@@ -311,7 +308,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !    (default soffpr=0.0)
 
   xsoffpr=soffpr*xvte3
-  call lookup(xsoffpr,xl(jflh),jfl,wtu,wtl,lement)
+  call lookup(xsoffpr,xlko(jflh),jfl,wtu,wtl,lement)
   jsoffpr=min(lement,jfl)
   if(jsoffpr <= 2)then
     if (lserial) write(*,*)'sourceko/warn: jsoffpr(too small)=',jsoffpr
@@ -349,7 +346,7 @@ subroutine sourceko ! must be called for k=kelecg only
 
     den_of_s(l)=0.  !Dens at each pol angle, save for diag purposes
     do jf=1,jfl-1
-      den_of_s(l)=den_of_s(l)+dxl(jf)*(fl1(jf)+fl2(jf))
+      den_of_s(l)=den_of_s(l)+dxlko(jf)*(fl1(jf)+fl2(jf))
     enddo
 
     !YuP[2019-10-03] Added dens_bound_e (density of bound electrons)
@@ -378,7 +375,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !     Skip calc if fl1(jf)+fl2(jf) near minimum value:
       if ((fl1(jf)+fl2(jf)) < em100*flmax) go to 99
 
-      xpar1p=xl(jf)
+      xpar1p=xlko(jf)
       ppar1p=xpar1p*vnorm/clight*onepabit
       ppar1p2=ppar1p*ppar1p
       gam1p=sqrt(ppar1p2+1.)
@@ -387,7 +384,7 @@ subroutine sourceko ! must be called for k=kelecg only
       !to the free electrons [den_of_s(l) = ne(lb)  in Eq.(14)
       !  of the paper PoP-2000 Vol.7 by Harvey et al.]
       ![YuP: not sure about den_of_s(l) = ne(lb)  Needs checking]
-      cnst0=tpir02*(den_of_s(l)+dens_bound_e)*dxl(jf) &
+      cnst0=tpir02*(den_of_s(l)+dens_bound_e)*dxlko(jf) &
            *ppar1p*vnorm/(gam1p*cnorm)
       cnst1=cnst0*fl1(jf)
       cnst2=cnst0*fl2(jf)

@@ -16,7 +16,6 @@ subroutine coefmidv(c,nn)
   use param_m, only: dp
   integer :: nn
   integer :: i, j
-  save
 
 !..................................................................
 !     This routine redefines the velocity mesh points at the

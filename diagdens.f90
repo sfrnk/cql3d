@@ -24,7 +24,6 @@ subroutine diagdens(xline,xmid,eline)
 !     eline=(complete) line energy density (ergs/cm**2)/(.5*m*vnorm**2)
 !..................................................................
 
-  save
 
   xline=0.
   xmid=0.

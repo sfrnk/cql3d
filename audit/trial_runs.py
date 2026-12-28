@@ -14,6 +14,7 @@ import argparse, concurrent.futures as cf, os, shutil, subprocess, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '00_Cql3d_Regression_Tests')]
 from check_results import difference, variables
+from run_cases import launcher
 
 RUN = os.path.join(HERE, 'run_cases.py')
 CQLP = ['--add', 'setup0:cqlpmod="enabled",lrz=1,lrzmax=1,ls=20,lsmax=20,nlwritf="ncdfdist"',
@@ -31,6 +32,7 @@ RUNS = {
     't1.0': ('1.0', []), 't1.1': ('1.1', []),
     'plot2': ('2', ['--set', "noplots='disabled'"]), 'plot3': ('3', ['--set', "noplots='disabled'"]),
     'ampf': ('2', ['--add', 'setup:ampfmod="enabled"']),
+    'efit': ('2', ['--add', 'setup:efswtch="method3",efiter="enabled",noncntrl=1,nstop=4,currerr=1.e-3,gamaset=0.']),
     'itsol': ('2', ['--add', 'setup:soln_method="itsol",precond="ilut"']),
     'it3dv': ('2', ['--add', 'setup:soln_method="it3dv",precond="ilut"']),
     'itsollu': ('2', ['--add', 'setup:soln_method="itsol",precond="lu"']),
@@ -56,7 +58,7 @@ def run(name, a):
     case, extra = RUNS[name]
     t, d = time.time(), os.path.join(a.out, name)
     par = ['--exe', a.exe, '--np', str(a.np), '--timeout', str(a.timeout),
-           '--mpirun', a.mpirun]
+           '--mpirun', a.mpirun, '--threads', str(a.threads)]
     r = subprocess.run([sys.executable, RUN, *par, '--out', d, '--cases', case, *extra],
                        capture_output=True, text=True)
     ok = r.returncode == 0
@@ -69,7 +71,7 @@ def run(name, a):
         i = s.lower().index('&setup0') + 7
         with open(os.path.join(two, 'cqlinput'), 'w', encoding='latin-1') as f:
             f.write(s[:i] + '\n nlrestrt="ncdfdist",' + s[i:])
-        cmd = (a.mpirun.split() + ['-np', str(a.np)] if a.np else []) + [a.exe]
+        cmd = (launcher(a) if a.np else []) + [a.exe]
         with open(os.path.join(two, 'log'), 'w') as f:
             r = subprocess.run(cmd, cwd=two, stdout=f, stderr=subprocess.STDOUT,
                                stdin=subprocess.DEVNULL, timeout=a.timeout)
@@ -109,8 +111,9 @@ def main():
     p.add_argument('--exe')
     p.add_argument('--out')
     p.add_argument('--np', type=int, default=0)
+    p.add_argument('--threads', type=int, default=1, help='for each MPI rank')
     p.add_argument('--mpirun', default='mpirun.openmpi', help='for Intel MPI: mpirun, after setvars.sh')
-    p.add_argument('--jobs', type=int, default=10, help='runs at the same time (times --np processes)')
+    p.add_argument('--jobs', type=int, default=10, help='runs at the same time (times --np processes, times --threads)')
     p.add_argument('--timeout', type=float, default=150, help='seconds for each run')
     p.add_argument('--only', help='comma-separated names, default all: ' + ' '.join(RUNS))
     p.add_argument('--against', metavar='DIR')
@@ -121,6 +124,8 @@ def main():
     if not a.compare:
         a.exe, a.out = os.path.abspath(a.exe), os.path.abspath(a.out)
         os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
+        os.environ['OMP_NUM_THREADS'] = str(a.threads)
+        os.environ.setdefault('OMP_WAIT_POLICY', 'passive')   # several runs share the cores
         t = time.time()
         with cf.ThreadPoolExecutor(a.jobs) as ex:
             for name, good, wall in ex.map(lambda n: run(n, a), a.only.split(',') if a.only else RUNS):

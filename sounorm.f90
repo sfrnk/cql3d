@@ -18,7 +18,6 @@ subroutine sounorm
   use param_m, only: dp
   integer :: i, iiy, j, k, l, m
   real(dp) :: s
-  save
 
 !..................................................................
 !     This routine establishes an array of normalization constants

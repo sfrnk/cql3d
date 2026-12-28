@@ -13,7 +13,6 @@ subroutine sourc0
   use param_m, only: dp
   integer :: i, k
   real(dp) :: s, u
-  save
 
 !..................................................................
 !     define source uniquely at v=0

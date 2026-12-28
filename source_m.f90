@@ -27,4 +27,7 @@ module source_m
     zm2(ngena,nsoa,lrza)
 
   integer :: isounor
+
+  ! For the present surface of each thread; allocated by workalloc
+  !$omp threadprivate(egylosa)
 end module source_m

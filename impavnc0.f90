@@ -31,14 +31,15 @@ subroutine impavnc0(kopt)
   use fpcoef_m
   use mpi_m
   use solver_m
+  use threads_m
   use timers_m
   use trans_m
   use work_m
   use param_m, only: dp, sp
   integer :: kopt
-  integer :: i, i1, i2, ibandpieq, ibandto, icntsww, icoeff, icoeff_est, &
-    icoeff_est_tot, icon, icount, icount_ampf, idist_itl, idist_itu, idistl, idistr, &
-    ieq, ieq_tot, ieqp, ierr, ierr_csr, ifirst_lr, ihalf, iii, ilast_lr, inbrhs, &
+  integer :: i, i1, i2, ibandpieq, ibandto, icntsww, icoeff_est, icon, icount, &
+    icount_ampf, idist_itl, idist_itu, idistl, idistr, ieq_tot, ieqp, ierr, ierr_csr, &
+    ifirst_lr, ihalf, iii, ilast_lr, inbrhs, &
     indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, inr, iout, ipassbnd, &
     istat, iunit, j, jcont, k, kku, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
     maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
@@ -77,6 +78,7 @@ subroutine impavnc0(kopt)
 !     Sparse matrix by rows, for luspfac !SF[2026-12-27]
   integer, allocatable, save :: ialu(:),jalu(:)
   real(dp), allocatable, save :: aalu(:)
+  !$omp threadprivate(ialu,jalu,aalu)
 !     smeth: soln_method, but "direct" with precond="lu", which sets up
 !     the matrix as for the direct solver. lprlu: precond="lu" is used.
 !     lall3d: same, for all surfaces together. !SF[2026-12-27]
@@ -91,10 +93,9 @@ subroutine impavnc0(kopt)
   real(dp),dimension(:,:),allocatable :: abd !(md1abd,inewjx) md1abd=3*(iymax+3)+1
   real(dp) :: ampfda(0:iymax,jx),ampfdd(0:iymax,jx)
 
-  integer :: icount_imp   !Counter for calls to impavnc0
-  data icount_imp/0/
-  save inewmax, mlmax, mumax, icount_imp, icoeff, ieq, &
-       ieq_tot, icoeff_est, icoeff_est_tot
+!     For it3dv, it3drv with precond="ilut": these count over the surfaces
+  integer, save :: icoeff, ieq, icoeff_est_tot
+  !$omp threadprivate(icoeff,ieq,icoeff_est_tot)
 
   twopi2=twopi*twopi
   lprlu= soln_method /= "direct" .and. precond == "lu"
@@ -106,12 +107,10 @@ subroutine impavnc0(kopt)
 !     Indicate progress of code
 !.......................................................................
 
-!     icount_imp counts total calls to impavnc0 (from achiefn).
 !     At each time step: first call to impavnc0 is with lr_=1.
 !     ifirst_lr=1 indicates lr_=1 call (otherwise ifirst_lr=0).
 !     ilast_lr=1 indicates lr_=lrz call (otherwise ilast_lr=0).
 
-! Not used anymore      icount_imp=icount_imp+1
   ifirst_lr=0
   ilast_lr=0
   if (l_ == 1 .or. lrz == 1) ifirst_lr=1
@@ -205,25 +204,6 @@ subroutine impavnc0(kopt)
   !Note that for meshy="fixed_mu", iy_(l_) can be less than iy,
   !but here md1abd is used for dimensioning of abd() array
 
-  !YuP[07-2017] Moved this part from micxinit and tdinitl,
-  ! as it may depend on k in a multi-species run
-  ieq_tot=0
-  do ll=1,lrors
-    if(symtrap == "enabled") then
-      !Number of indep theta pts, for symmetric trapped region
-      inew_(ll)=iy_(ll)/2+itl_(ll)-1
-    else
-      inew_(ll)=iy_(ll) !general case (not symmetric trapped reg.)
-    endif
-    inewjx_(ll)=inew_(ll)*jx   !Number eqns for ll
-    ieq_tot=ieq_tot+inew_(ll)*jx
-    if (ll == 1) then
-      ieq_(ll)=1
-    else  ! Eqn no. at beginning of each flux surface:
-      ieq_(ll)=ieq_(ll-1)+inew_(ll-1)*jx
-    endif
-  enddo
-  ieq_(lrors+1)=ieq_tot
   ieq_tot=ieq_(lrors+1)
 
 !BH070419:   ITSOL Add, down to ....
@@ -2048,7 +2028,7 @@ subroutine impavnc0(kopt)
 
         call tmr_start(kt_dgbtrf)
         if (lsparse) then
-          call luspfac(l_,1,inewjx,ialu,jalu,aalu,flop,info)
+          call luspfac(l_,ithread(),inewjx,ialu,jalu,aalu,flop,info)
           call tmr_stop(kt_dgbtrf)
           call tmr_flops(kt_dgbtrf,flop)
         else
@@ -2078,7 +2058,7 @@ subroutine impavnc0(kopt)
       transpose = 'n'
       call tmr_start(kt_dgbtrs)
       if (lsparse) then
-        call luspsol(1,inewjx,ialu,jalu,aalu,rhs,flop,info)
+        call luspsol(ithread(),inewjx,ialu,jalu,aalu,rhs,flop,info)
         call tmr_stop(kt_dgbtrs)
         call tmr_flops(kt_dgbtrs,flop)
       else

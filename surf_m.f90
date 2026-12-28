@@ -29,4 +29,9 @@ module surf_m
   !     for all: gone(i,j,k,lgone(l)), and spasou(i,j,k,lspas_), with
   !     lspas_=min(l_,nspas) set in tdnflxs.
   integer :: lgone(lrorsa), lspas_, nspas
+
+  ! Each thread can work on another surface. At the start of a parallel region
+  ! these are undefined, except on the master thread: call tdnflxs.
+  !$omp threadprivate(iyjx, iyh, itl, itu, l_, lr_, indxlr_, indxls_, lmdpln_, ls_, n, &
+  !$omp&  rovsf, rovscf, rbgn, tei, timet, lown_, lcetx, lsync, lspas_)
 end module surf_m

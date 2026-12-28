@@ -45,7 +45,6 @@ subroutine resthks(kl_,klr_,klmdpln,preshin,preskim,pressau1, &
 !
 !     Assume restcon called just before, i.e. xconn corresponds to kl_
 !
-  save
 !.......................................................................
 !     N(Zeff) from Spitzer such that N(1,2,4,16,inf)=
 !                                               1.,0.85,0.74,0.63,0.58

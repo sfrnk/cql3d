@@ -8,6 +8,8 @@ module mpi_m
 contains
 
 subroutine mpi_start
+  use threads_m, only: threads_start
+  call threads_start
 end subroutine mpi_start
 
 subroutine mpi_finish

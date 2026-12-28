@@ -1,4 +1,4 @@
-!     it3dlu.f: iterative solver with an LU preconditioner, for
+!     it3dlu.f90: iterative solver with an LU preconditioner, for
 !     precond="lu" and soln_method="itsol", "it3dv", "it3drv".
 !     !SF[2026-12-27]
 !
@@ -15,6 +15,8 @@
 !     and the sums for the scalar products.
 !     The equations are solved by GMRES, preconditioned from the left:
 !     the residual is then an estimate of the error of f.
+!     Threads work on different surfaces, or with "itsol" they call
+!     it3dslv at the same time.
 !     The LU factors are kept, and used in the next time steps too, as
 !     long as this costs few more iterations.
 !
@@ -38,6 +40,8 @@ module it3dlu_m
   integer, save :: neh1,neh2     !same, with neighbor surfaces
   logical, save :: lradial       !with radial coupling
   logical, save :: lcomm         !sums over MPI ranks
+  !     With "itsol", each thread solves for another surface
+  !$omp threadprivate(neq1,neq2,neh1,neh2,lradial,lcomm)
 end module it3dlu_m
 
 module it3dlu_mod
@@ -62,11 +66,13 @@ subroutine it3dput(ll,neq,ia,ja,aa,b,lmat)
   integer :: ia(neq+1),ja(*)
   real(dp) :: aa(*),b(neq)
   logical :: lmat
+  !$omp critical (it3dput_setup)
   if (.not.allocated(blk)) then
     allocate(blk(l1own:l2own),lufresh(l1own:l2own))
     lufresh=.false.
     allocate(brhs(ieq_(l1own):ieq_(l2own)+inewjx_(l2own)-1))
   endif
+  !$omp end critical (it3dput_setup)
   if (lmat) then
     nnz=ia(neq+1)
     if (allocated(blk(ll)%aa)) then
@@ -176,12 +182,14 @@ subroutine it3dslv(k,la,lb,lall)
   toler=zero
 10 continue
   if (lnew) then
+    !$omp parallel do if(lall) private(ll) schedule(dynamic)
     do ll=la,lb
       if (.not.lufresh(ll)) then
         call it3dfac(ll,lall)
         lufresh(ll)=.true.
       endif
     enddo
+    !$omp end parallel do
   endif
 
   call tmr_start(kt_gmres)
@@ -279,9 +287,11 @@ subroutine it3dslv(k,la,lb,lall)
   endif
 
   call tmr_start(kt_unpack)
+  !$omp parallel do if(lall) private(ll)
   do ll=la,lb
     call impvec(2,k,ll,vx(ieq_(ll)))
   enddo
+  !$omp end parallel do
   call tmr_stop(kt_unpack)
   return
 end subroutine it3dslv
@@ -290,6 +300,7 @@ subroutine it3dfac(ll,lall)
 !     LU factors of the diagonal block of surface ll
   use mesh_m
   use surf_m
+  use threads_m
   use timers_m
   use param_m, only: dp
   use it3dlu_m
@@ -297,7 +308,7 @@ subroutine it3dfac(ll,lall)
   integer :: info, knum
   real(dp) :: flop
   logical :: lall
-  knum=1
+  knum=ithread()
   if (lall) knum=ll
   call tmr_start(kt_dgbtrf)
   call luspfac(ll,knum,blk(ll)%n,blk(ll)%ia,blk(ll)%ja, &
@@ -320,10 +331,11 @@ subroutine it3dmat(p,q,la,lb)
   use param_m, only: dp
   use it3dlu_m
   integer :: la, lb
-  integer :: i, ie0, kk, ll
+  integer :: i, ie0, kk, ll, n1, n2
   real(dp) :: s
   real(dp) :: p(neh1:neh2),q(neh1:neh2)
   if (lradial) call it3dhal(p)
+  !$omp parallel do if(lb > la) private(ll,ie0,i,s,kk) schedule(dynamic)
   do ll=la,lb
     ie0=ieq_(ll)-1
     do i=1,blk(ll)%n
@@ -334,12 +346,17 @@ subroutine it3dmat(p,q,la,lb)
       q(ie0+i)=s
     enddo
   enddo
+  !$omp end parallel do
   if (lradial) then
-    do i=neq1,neq2
+    n1=neq1
+    n2=neq2
+    !$omp parallel do private(i,kk)
+    do i=n1,n2
       do kk=iar_csr(i),iar_csr(i+1)-1
         q(i)=q(i)+ar_csr(kk)*p(jar_csr(kk))
       enddo
     enddo
+    !$omp end parallel do
   endif
   return
 end subroutine it3dmat
@@ -349,6 +366,7 @@ subroutine it3dpre(p,q,la,lb,lall)
   use mesh_m
   use surf_m
   use solver_m
+  use threads_m
   use param_m, only: dp
   use it3dlu_m
   integer :: la, lb
@@ -358,6 +376,8 @@ subroutine it3dpre(p,q,la,lb,lall)
   logical :: lall
   do iodd=1,0,-1
     if (iodd == 0 .and. lradial) call it3dhal(q)
+    !$omp parallel do if(lb > la) copyin(neh1,neh2,lradial) &
+    !$omp&  private(ll,ie1,ie2,i,kk,knum,flop,info) schedule(dynamic)
     do ll=la,lb
       if (mod(ll,2) == iodd) then
         ie1=ieq_(ll)
@@ -371,13 +391,14 @@ subroutine it3dpre(p,q,la,lb,lall)
           enddo
         endif
         q(ie1:ie2)=p(ie1:ie2)
-        knum=1
+        knum=ithread()
         if (lall) knum=ll
         call luspsol(knum,blk(ll)%n,blk(ll)%ia,blk(ll)%ja, &
           blk(ll)%aa,q(ie1),flop,info)
         if (info /= 0) STOP 'it3dpre: solve failed'
       endif
     enddo
+    !$omp end parallel do
   enddo
   return
 end subroutine it3dpre
@@ -388,34 +409,44 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
   use mpi_m
   use param_m, only: dp
   use it3dlu_m
+!     Each sum is made by one thread: so it does not depend on their number.
   integer :: m, iway
-  integer :: i, iv, nsum
+  integer :: i, ip, iv, n1, n2, nsum
+  integer, parameter :: nblock=4096
   real(dp) :: s
   type(kryvec) vk(*)
   real(dp) :: p(neh1:neh2),vwgt(neq1:neq2),hc(*)
+  n1=neq1  ! neq1, neq2 are not set in the other threads
+  n2=neq2
   if (iway == 0) then
     hc(1)=0.d0
     do i=neq1,neq2
       hc(1)=hc(1)+vwgt(i)*p(i)*p(i)
     enddo
   else
+    !$omp parallel do if(lcomm) private(iv,s,i)
     do iv=1,m
       s=0.d0
-      do i=neq1,neq2
+      do i=n1,n2
         s=s+vwgt(i)*vk(iv)%v(i)*p(i)
       enddo
       hc(iv)=s
     enddo
+    !$omp end parallel do
   endif
   nsum=1
   if (iway /= 0) nsum=m
   if (lcomm) call mpi_sum_r(hc,nsum)
   if (iway /= 0) then
-    do iv=1,m
-      do i=neq1,neq2
-        p(i)=p(i)-hc(iv)*vk(iv)%v(i)
+    !$omp parallel do if(lcomm) private(ip,iv,i)
+    do ip=n1,n2,nblock
+      do iv=1,m
+        do i=ip,min(ip+nblock-1,n2)
+          p(i)=p(i)-hc(iv)*vk(iv)%v(i)
+        enddo
       enddo
     enddo
+    !$omp end parallel do
   endif
   return
 end subroutine it3ddot

@@ -1,11 +1,19 @@
 module bsl_mod
-  use bcast_mod, only: bcast
   use lookup_mod, only: lookup
+  use param_m, only: dp
   implicit none
   private
-  public :: bsl
+  public :: bsl, bsl_alloc
+  real(dp), allocatable :: bsl_s(:,:,:)  ! (0:jx+1,lrz,ngen), jumps for bootupdt="disabled"
 
 contains
+
+subroutine bsl_alloc
+  use input_m
+  if (bootcalc == "disabled" .or. allocated(bsl_s)) return
+  allocate(bsl_s(0:jx+1,lrz,ngen))
+  bsl_s=0.d0
+end subroutine bsl_alloc
 
 real(dp) function bsl(jj,kk,ll)
   use const_m
@@ -18,9 +26,7 @@ real(dp) function bsl(jj,kk,ll)
   integer :: jj, kk, ll
   integer :: irrr, jjj
   real(dp) :: bsl_, bsum, dfdr, f_irrr, p1, p2, p3, qb_mc, rban, rrr, weightl, weightu
-  save
 !      f_ is passed in common
-  real(dp), allocatable :: bsl_s(:,:,:)
 
 !.........................................................................
 !     This routine is used to compute the skewing effect at the p/t bndry
@@ -40,11 +46,6 @@ real(dp) function bsl(jj,kk,ll)
                       ! df/dtheta should be 0 for j=1 and 2,
                       ! so do not apply bootstrap modifications.
                       ! Tests: difference in 4th-5th digit
-
-  if (.NOT. ALLOCATED(bsl_s)) then
-    allocate( bsl_s(0:jx+1,lrz,ngen) )
-    call bcast(bsl_s,zero,(jx+2)*lrz*ngen)
-  endif
 
   qb_mc=bnumb(kk)*charge*bthr(ll)/(fmass(kk)*clight)
 

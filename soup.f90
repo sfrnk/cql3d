@@ -19,7 +19,6 @@ subroutine soup(cosi,l,kk,m)
   real(dp) :: cosi
   integer :: j
   real(dp) :: ctl, facc, faccr, facz, q1, q2, sini, thtl, zl
-  save
 
 !..................................................................
 !     Given a point z(l,lr_) along the field line z, and given

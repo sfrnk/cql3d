@@ -39,4 +39,7 @@ module species_m
 
   real(dp) :: gamt(ntotala,ntotala), gama(ntotala,ntotala), satioz2(ntotala,ntotala), &
     satiom(ntotala,ntotala)
+
+  ! For the present surface of each thread, see cfpgamma
+  !$omp threadprivate(gama)
 end module species_m

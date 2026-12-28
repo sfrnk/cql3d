@@ -17,7 +17,6 @@ subroutine restcon
   use param_m, only: dp
   integer :: i, ilzhfs, l
   real(dp) :: cr, qqg, qx, qz, s, ssg, u, uu
-  save
 
 !..................................................................
 !     Connor formula for toroidal resitivity,

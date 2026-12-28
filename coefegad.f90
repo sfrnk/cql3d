@@ -15,7 +15,6 @@ subroutine coefegad(k)
   use work_m
   integer :: k
   integer :: i, j
-  save
 
 !..................................................................
 !     Adds in coefficient of energy loss term to fp coefficients.

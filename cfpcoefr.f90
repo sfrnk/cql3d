@@ -25,12 +25,11 @@ subroutine cfpcoefr
   use param_m, only: dp
   integer :: i, ia0, ia1, idd, ig0, ig1, ileff, iorbend, iorbstr, iswwflag, ivn, j, &
     jj, jm, jp, k, kk, l, l1, l2, l3, l4, ll1, ll2, llnd, llst, m, madd, mu1, mu2, &
-    mu3, naccel, ng, nintg, nintg0, nlm
+    mu3, ng, nintg, nintg0, nlm
   real(dp) :: anr1, anr2, asalp, cons1, cons2, cons21, cons22, cons23, cons3, cons31, &
     cons32, cons41, cons42, delx, dgaswv, dgaswvv, dgawv, dgawvv, ebk1, ebk2, expn, &
     expon, fff, gg, gman, gmans, reltmp, rnorm, rstmss, sfac, ttta, tttb, tttf, xx, &
     xx2, xxc, xxc2
-  save
 !..................................................................
 !     Subroutine to calculate bounce-averaged Fokker-Planck collision
 !     coefficients. Used for relativ='fully'. See Mark Franz thesis.
@@ -41,6 +40,7 @@ subroutine cfpcoefr
   !SF[2026-12-27] For cfpsumlm:
   real(dp), allocatable, save :: tlm(:,:,:),vlm(:,:)
   integer, allocatable, save :: llm(:),mlm(:)
+  !$omp threadprivate(tlm,vlm,llm,mlm)
 
 !
 !..................................................................
@@ -78,7 +78,7 @@ subroutine cfpcoefr
   ! a compilation error (bug) in new Intel compiler (2017)
   !
 !..................................................................
-  data naccel/100/
+  integer, parameter :: naccel=100
   if (n == 1) then
     continue
   elseif (mod(n,ncoef) == 1 .or. ncoef == 1) then

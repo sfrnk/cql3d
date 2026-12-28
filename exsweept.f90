@@ -22,7 +22,6 @@ subroutine exsweept(k)
   integer :: k
   integer :: i, j
   real(dp) :: error, sumleft, sumright
-  save
 
 !..................................................................
 !     This routine checks the solution obtained after the velocity split

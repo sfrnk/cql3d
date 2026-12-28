@@ -18,7 +18,6 @@ subroutine lossegy(k)
   integer :: i, j, kk, kkk, kstate
   real(dp) :: betau3, c1, c2, c2_lnc4, c3, c4, c5, coefnt, coefnt1, dens_kstate, gam1, &
     gam2, gam3, gam4, gam5, r02_alf, sigmarad, vel, z_bound, z_imp, z_state
-  save
 !
 !mnt  this routine computes fp coefficients corresponding to the
 !mnt  bounce average of the phenomonological energy loss term,

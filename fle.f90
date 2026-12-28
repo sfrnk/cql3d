@@ -23,9 +23,13 @@ module fle_mod
   use bcast_mod, only: bcast
   use diagwrng_mod, only: diagwrng
   use micgetr_mod, only: micgetr
+  use param_m, only: dp
   implicit none
   private
   public :: fle, fle_fsa, fle_pol
+  ! Mesh of the reduced distribution for the knock-on source. (xl and dxl are for
+  ! the plots: fle_pol and fle_fsa set them, also during the run.)
+  real(dp), allocatable, protected, public :: xlko(:), dxlko(:)
 
 contains
 
@@ -474,7 +478,6 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
 !  Normalization of the output distribution fl1 is such that it equals
 !  vnorm*f_cgs(v_parallel).
 !.......................................................................
-  save
 
   character(8) :: ifirst
   data ifirst/"first"/
@@ -492,8 +495,9 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
 !     SF[2026-12-27] Copy jfl values, not jx: ainsetva sets jfl=jx for
 !     knockon, but then reduces it to jx-1 if jx is even. The mesh ends
 !     at x(jfl).
-      call dcopy(jfl,x,1,xl(1),1)
-      call dcopy(jfl,dx,1,dxl(1),1)
+      allocate(xlko(jfl),dxlko(jfl))
+      call dcopy(jfl,x,1,xlko(1),1)
+      call dcopy(jfl,dx,1,dxlko(1),1)
 
       go to 999
 
@@ -525,8 +529,8 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
              abs(coss(ii,l_))*f_(ii,jf,1,l_)
       enddo
     endif ! if(jf.le.jx)
-    fl1(jf)=fl1(jf)*cint2(jf)*bbpsi(lp,lr_)/(dxl(jf)*dz(lp,lr_))
-    fl2(jf)=fl2(jf)*cint2(jf)*bbpsi(lp,lr_)/(dxl(jf)*dz(lp,lr_))
+    fl1(jf)=fl1(jf)*cint2(jf)*bbpsi(lp,lr_)/(dxlko(jf)*dz(lp,lr_))
+    fl2(jf)=fl2(jf)*cint2(jf)*bbpsi(lp,lr_)/(dxlko(jf)*dz(lp,lr_))
   enddo
 
   fl1(1)=fl1(1)+fl1(0)
@@ -552,7 +556,7 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
 
 !     Diagnostic check of densities:
   do jf=1,jfl-1
-    den_of_s1(lp)=den_of_s1(lp)+dxl(jf)*(fl1(jf)+fl2(jf))
+    den_of_s1(lp)=den_of_s1(lp)+dxlko(jf)*(fl1(jf)+fl2(jf))
   enddo
 
   denfl1(l_)=denfl1(l_) &

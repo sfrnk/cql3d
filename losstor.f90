@@ -18,7 +18,6 @@ subroutine losstor(k)
   integer :: k
   integer :: i, j
   real(dp) :: c1, c2, ej, reffi, x4
-  save
 
 !..................................................................
 !     This routine provides a number of phenomenological loss models

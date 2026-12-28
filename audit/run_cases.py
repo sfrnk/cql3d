@@ -4,7 +4,7 @@
 Stages each case the way 00_Cql3d_Regression_Tests/tests.sh does, runs it, and
 reports wall time and whether the run reached the normal end of the program.
 
-  run_cases.py --exe PATH --out DIR [--np N] [--cases 1.0,2,3] [--jobs J]
+  run_cases.py --exe PATH --out DIR [--np N] [--threads N] [--cases 1.0,2,3] [--jobs J]
                [--set iy=200 --set jx=300] [--mpirun "mpirun.openmpi"]
 
 --np 0 (default) runs a serial executable. --jobs runs that many cases at once;
@@ -95,6 +95,12 @@ def add_settings(text, extra):
     return text
 
 
+def launcher(a):
+    """mpirun command. Open MPI ties one or two ranks to one core each, with all their threads."""
+    free = ['--bind-to', 'none'] if a.threads > 1 and 'openmpi' in a.mpirun else []
+    return a.mpirun.split() + free + ['-np', str(a.np)]
+
+
 def run_case(name, a, settings):
     base, sets, adds = VARIANTS.get(name, (name, {}, []))
     settings, adds = {**sets, **settings}, adds + a.add     # command line wins
@@ -116,7 +122,7 @@ def run_case(name, a, settings):
                 f.write(z.read(TEST4_RAYS))
     cmd = [os.path.abspath(a.exe)]
     if a.np:
-        cmd = a.mpirun.split() + ['-np', str(a.np)] + cmd
+        cmd = launcher(a) + cmd
     ok, wall = True, 0.0
     for i, inp in enumerate(inputs):
         if base == 'iter':
@@ -150,6 +156,7 @@ def main():
     p.add_argument('--exe', required=True)
     p.add_argument('--out', required=True)
     p.add_argument('--np', type=int, default=0)
+    p.add_argument('--threads', type=int, default=1, help='for each MPI rank (OMP_NUM_THREADS)')
     p.add_argument('--mpirun', default='mpirun.openmpi')
     p.add_argument('--cases', default=','.join(DEFAULT))
     p.add_argument('--jobs', type=int, default=1)
@@ -160,6 +167,7 @@ def main():
                    help='append namelist settings, e.g. setup:soln_method="itsol"')
     p.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')
     a = p.parse_args()
+    os.environ['OMP_NUM_THREADS'] = str(a.threads)
     a.out = os.path.abspath(a.out)
     settings = dict(s.split('=', 1) for s in a.set)
     names = a.cases.split(',')

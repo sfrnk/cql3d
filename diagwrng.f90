@@ -12,7 +12,6 @@ subroutine diagwrng(kerr)
   use mpi_m
   integer :: kerr
   integer :: i
-  save
 
 !...
 !
@@ -80,6 +79,7 @@ subroutine diagwrng(kerr)
 !     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
 !..................................................................
     if (ichkpnt /= "disabled") then
+      i=getpid()
       write(cptline,100) i,ichkpnt
 100 format("chkpnt -p ",i5," -f ",a8)
       print *,cptline

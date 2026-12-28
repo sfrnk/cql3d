@@ -35,7 +35,6 @@ subroutine sourcee
 !     Also, calls Knock On source modules, if specified.
 !..................................................................
 
-  save
 
 !..................................................................
 !     return if source is not to be recomputed this time step

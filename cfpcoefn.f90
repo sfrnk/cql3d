@@ -26,12 +26,11 @@ subroutine cfpcoefn
   use work_m
   use param_m, only: dp
   integer :: i, ileff, iorbend, iorbstr, iswwflag, j, jj, jm, jp, k, ka, kbm, kion1, &
-    kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, madd, mu1, mu2, mu3, naccel, &
+    kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, madd, mu1, mu2, mu3, &
     nintg, nintg0, nlm
   real(dp) :: anr1, anr2, bavpd_imp, coulomb_log_ei, ebk1, ebk2, expon, fff, fmass_e, &
     fmmp1, fscal, gg, gg2, reltmp, rnorm, rstmss, sfac, temp_e_bound, temp_loc, ttta, &
     tttb, tttf, xx, xx2, zion2
-  save
 !..................................................................
 !     Subroutine to calculate bounce-averaged Fokker-Planck collision
 !     coefficients (relativistic corrections added by MARK FRANZ--
@@ -43,9 +42,10 @@ subroutine cfpcoefn
   !SF[2026-12-27] For cfpsumlm:
   real(dp), allocatable, save :: tlm(:,:,:),vlm(:,:)
   integer, allocatable, save :: llm(:),mlm(:)
+  !$omp threadprivate(tlm,vlm,llm,mlm)
 
 !
-  data naccel/100/
+  integer, parameter :: naccel=100
   if (n == 1) then
     continue
   elseif (mod(n,ncoef) == 1 .or. ncoef == 1) then

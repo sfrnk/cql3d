@@ -20,7 +20,6 @@ subroutine sourcef
   use param_m, only: dp
   integer :: i, ii, iiy, j, k, l, l_end, l_start, m
   real(dp) :: ax, q1, s1, temp2frac, temp2max
-  save
 
 !..................................................................
 !     If soucoord.ne."disabled",
@@ -136,6 +135,7 @@ subroutine sourcef
 !     will be asor (particles/sec/cc) after scaling.
 !..................................................................
 
+        q1=zero
         if (s1 /= zero) q1=asor(k,m,lr_)/s1*zmaxpsi(lr_)/one_
 
 !..................................................................

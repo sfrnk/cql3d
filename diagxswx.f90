@@ -29,7 +29,6 @@ subroutine diagxswx(k)
   integer :: k
   integer :: i, j, lefct
   real(dp) :: eline, xline, xmidp, yline, ymidd
-  save
 
 !..................................................................
 !     routine computes density gain due to partlcle sources and losses

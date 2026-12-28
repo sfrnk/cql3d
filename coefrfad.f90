@@ -25,7 +25,6 @@ subroutine coefrfad(k,xrf)
 !     coefficients for species k.
 !...............................................................
 
-  save
 
 !..................................................................
 !     rf module contributions first.

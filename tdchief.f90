@@ -1,6 +1,7 @@
 module tdchief_mod
   use achief1_mod, only: achief1
-  use achiefn_mod, only: achiefn
+  use achiefn_mod, only: achief_diag, achief_power, achief_scale, achief_solve, &
+    achief_time
   use aclear_mod, only: aclear
   use aindfpa_mod, only: aindfpa
   use ainpla_mod, only: impurity_update
@@ -10,19 +11,13 @@ module tdchief_mod
   use ampfar_mod, only: ampfdiff, ampfefldb, ampfinit, ampfsoln
   use cfpcoefn_mod, only: cfp_integrals_maxw
   use cfpgamma_mod, only: cfpgamma
-  use coefmidt_mod, only: coefmidt
-  use coefmidv_mod, only: coefmidv
-  use coefstup_mod, only: coefstup
-  use coefwti_mod, only: coefwti
-  use coefwtj_mod, only: coefwtj
   use diag_mod, only: diag
   use diagentr_mod, only: diagentr_vol
   use diaggnde_mod, only: diaggnde
-  use diagimpd_mod, only: diagimpd
-  use diagscal_mod, only: diagscal
   use dsk_gr_mod, only: dsk_gr
   use dskout_mod, only: dskout
   use eflditer_mod, only: eflditer
+  use finit_mod, only: finit
   use frnfreya_mod, only: frnfreya
   use it3dlu_mod, only: it3dslv
   use netcdfrf_mod, only: netcdfrf
@@ -83,6 +78,7 @@ subroutine tdchief
   use sigma_m
   use solver_m
   use source_m
+  use threads_m
   use timers_m
   use trans_m
   use urf_m
@@ -101,6 +97,8 @@ subroutine tdchief
 !..................................................................
 
   character(8) :: icall,iplotsxr
+  integer :: nthr   ! threads for the velocity-space equations
+  logical :: l3d    ! equations of all surfaces are solved together
   data iflag1/0/
 
 !.......................................................................
@@ -222,6 +220,17 @@ subroutine tdchief
 !.......................................................................
 !     LOOP OVER TIME-STEP n
 !.......................................................................
+!.......................................................................
+!     Threads work on different flux surfaces. Not possible if a surface
+!     needs the new f of the one before (CQLP, adimeth), or with "ilut",
+!     which has work arrays for one surface or for all together.
+!.......................................................................
+  nthr=nthreads
+  if (cqlpmod == "enabled" .or. adimeth == "enabled" .or. &
+    (soln_method /= "direct" .and. precond == "ilut")) nthr=1
+  if (nthr < nthreads .and. lroot) write(*,*) &
+    'tdchief: the velocity-space equations are solved by one thread'
+
 10 continue  !Loop back point, from end of subroutine
   call tmr_start(kt_step)
 
@@ -541,21 +550,30 @@ subroutine tdchief
 !BH131109: of radius, then solve AF eqn.  Future solves may require
 !BH131109: fix the counter resetting for ll=ilend,1,-1.
 
-      do ll=1,ilend
+      if (it == 1 .and. n_(1)+1 == nfpld) then
+        ! Apply additional preloading to f
+        do ll=1,ilend
+          call tdnflxs(ll)
+          n=n+1
+          call cfpgamma
+          call finit
+        enddo
+      endif
+      !$omp parallel num_threads(nthr) private(ll)
+      !$omp do schedule(dynamic)
+      do ll=l1own,min(l2own,ilend)
         call tdnflxs(ll)  !get l_,lr_,..
         call tmr_start(kt_achiefn)
-        call achiefn(kopt) !kopt=3 here !Increments n by 1, for each ll
+        call achief_solve(kopt) !kopt=3 here !Gives fh,fg(,,1,ll) for each ll.
         call tmr_stop(kt_achiefn)
-                                    !Gives fh,fg(,,1,ll) for each ll.
-                                    !it_ampf is passed in common block
-                 ! YuP test/printout (comment when not needed):
                  !YuP[2019-05-30] Note that fh() and fg() are allocated as
                  ! fh(0:iy+1,0:jx+1,1,1:lrz), i.e. k=1 index (for now).
                  ! If kelec>1, we can get a problem here.
-                 ! YuP test/printout:
-                 !Confirmed that f() remains unchanged during
-                 !iterations in this it loop, and it remains equal to f_()
       enddo ! ll
+      !$omp end do nowait
+      call threads_wait
+      !$omp end parallel
+      call tdnflxs(ilend)
       call mpi_sync
       !Restore distribution f from f_ (done on all cores):
       call tmr_start(kt_copyf)
@@ -589,7 +607,7 @@ subroutine tdchief
     energy(kelecg,1:lrz)=energy_n(1:lrz) !YuP[2019-12-18] restored
 
 !        Now, setup with time-advanced electric field in elecfld(),
-!        then at end of ampfmod interations, call achiefn(0) below.
+!        then at end of ampfmod interations, call achief_solve(0) below.
     if (lroot) then
       write(*,'(a,i4,3e14.7)') &
         'tdchief/aft.ampfsoln: n,sum(elecfld),sum(f),sum(f_)', &
@@ -675,7 +693,7 @@ subroutine tdchief
 !.......................................................................
   if (lroot) then
     write(*,'(a,i4,3e14.7)') &
-      'tdchief/bef.achiefn(0): n,sum(elecfld),sum(f),sum(f_)', &
+      'tdchief/bef.solve: n,sum(elecfld),sum(f),sum(f_)', &
       n,sum(elecfld),sum(f(:,:,1,:)),sum(f_(:,:,1,:))
     ! The print above is always same in MPI runs, from run to run.
   endif
@@ -729,45 +747,47 @@ subroutine tdchief
 !       at last flux surface, ll=lrz.
 !......................................................................
 
-    call tmr_start(kt_achiefn)
-    call achiefn(0)  !--> if implct='enabled', calls impavnc0
-    call tmr_stop(kt_achiefn)
+    call achief_time
 
   end do ! End loop over radius (or point along fld line, for CQLP):
-           !  New f is obtained for each l_
-  if (precond == "lu" .and. (soln_method == "it3dv" .or. &
-    soln_method == "it3drv")) call it3dslv(1,l1own,l2own,.true.)
+
+!......................................................................
+!     New f for the surfaces of this MPI rank, see achiefn.f90.
+!     With it3dv and it3drv, achief_solve only sets up the equations, and
+!     with efiter the electric field can change: then scaling and power
+!     diagnostics are done later, in loops of their own.
+!......................................................................
+  l3d= soln_method == "it3dv" .or. soln_method == "it3drv"
+
+  !$omp parallel num_threads(nthr) private(ll)
+  !$omp do schedule(dynamic)
+  do ll=l1own,min(l2own,ilend)
+    call tdnflxs(ll)
+    call tmr_start(kt_achiefn)
+    call achief_solve(0)
+    call tmr_stop(kt_achiefn)
+    if (.not.l3d) call achief_scale
+    if (.not.l3d .and. efiter /= "enabled") call achief_power
+  enddo
+  !$omp end do nowait
+  call threads_wait
+  !$omp end parallel
+
+  if (l3d) then
+    if (precond == "lu") call it3dslv(1,l1own,l2own,.true.)
+    !$omp parallel do num_threads(nthr) private(ll) schedule(dynamic)
+    do ll=l1own,min(l2own,ilend)
+      call tdnflxs(ll)
+      call achief_scale
+      if (efiter /= "enabled") call achief_power
+    enddo
+    !$omp end parallel do
+  endif
+  call tdnflxs(ilend)
 
   if (lserial) write(*,*)'=====> tdchief[828] after FPE soln, aft.profiles. n=',n
   if (lserial) write(*,*)' '
   call cpu_time(t_after_soln) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-  call tmr_start(kt_diagscal)
-
-  do ll=l1own,min(l2own,ilend)  ! Re-scale f if needed;
-    call tdnflxs(ll) ! determine l_,lr_, etc.
-    do k=1,ngen  ! Compute density gains and losses, and powers.
-       ! For lbdry0='disabled',  Redefine f at v=0 so it is unique:
-       ! (For lbdry0='enabled', coeff matrix is set up
-       !   to automatically maintain unicity.)
-      if (lbdry0 /= "enabled") then !-YuP: moved here from impavnc0
-        call dcopy(iyjx2,f(0,0,k,l_),1,fxsp(0,0,k,l_),1)
-        s=0.
-        t=0.
-        do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-          s=s+vptb(i,lr_)*cynt2(i,l_)
-          t=t+vptb(i,lr_)*cynt2(i,l_)*f(i,1,k,l_)
-        end do
-        do i=1,iy_(l_)  !YuP[2021-03-11] iy-->iy_(l_)
-          f(i,1,k,l_)=t/s
-        end do
-      endif
-      !YuP-101227: Skip diagnostics here; It is done after 21_continue.
-      !(to skip, set lbdry(1)='fixed'):
-      call diagscal(k) !YuP! renorm f if lbdry(k)=scale/consscal
-    enddo ! k
-  enddo ! ll
-
-  call tmr_stop(kt_diagscal)
   call cpu_time(t_after_diag1) !-.-.-.-.-.-.-.-.-.-.-.-.-.
 
 !..................................................................
@@ -876,27 +896,15 @@ subroutine tdchief
     endif  ! On n.eq.nstop
   endif  ! On tavg
 
-!     Power transfer diagnostics, by the rank which has the surface
-  do ll=l1own,min(l2own,ilend)
-    call tdnflxs(ll) ! determine l_,lr_, etc.
-    call cfpgamma ! Re-calc. Coul.Log for the new distr.func.
-    do k=1,ngen  ! Compute density gains and losses, and powers.
-      call tmr_start(kt_diagcoef)
-      call coefstup(k) ! To define da...df coeffs, gon(i,j), etc
-      call coefmidv(da,1)
-      call coefmidv(db,2)
-      call coefmidv(dc,3)
-      call coefmidt(dd,1)
-      call coefmidt(de,2)
-      call coefmidt(df,3)
-      call coefwtj(k)
-      call coefwti(k)
-      call tmr_stop(kt_diagcoef)
-      call tmr_start(kt_diagimpd)
-      call diagimpd(k) !->diagentr , get sgain(1:8,k)
-      call tmr_stop(kt_diagimpd)
-    enddo ! k
-  enddo ! ll
+  if (efiter == "enabled") then
+    !$omp parallel do num_threads(nthr) private(ll) schedule(dynamic)
+    do ll=l1own,min(l2own,ilend)
+      call tdnflxs(ll) ! determine l_,lr_, etc.
+      call achief_power
+    enddo
+    !$omp end parallel do
+    call tdnflxs(ilend)
+  endif
 
 !     Now f and the diagnostics go to all ranks
   call mpi_sync
@@ -919,7 +927,7 @@ subroutine tdchief
     call tdnflxs(ll) ! determine l_,lr_, etc.
     call cfpgamma ! Re-calc. Coul.Log for the new distr.func.
     call tmr_start(kt_diagnde)
-    call achiefn(1) !-> call diaggnde: <energy>, density, energy transfer
+    call achief_diag !-> call diaggnde: <energy>, density, energy transfer
     call tmr_stop(kt_diagnde)
       !  Write out distributions and meshes (controlled by namelist):
     call tmr_start(kt_output)

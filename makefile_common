@@ -9,6 +9,7 @@
 #   DEBUG=1            bounds checks and no optimization; separate objects and
 #                      executable (name ending in _debug)
 #   BLAS=, SPARSELU=   see below
+#   OPENMP=0           without threads (default 1 with MPI, 0 for the serial version)
 #   clean              remove the objects and the executable
 #
 # The including makefile sets NAME, OBJDIR, MPI (yes or no), COMPILER, CSPECIAL,
@@ -30,6 +31,10 @@ NAME     := $(NAME)_debug
 OBJDIR   := $(OBJDIR)_debug
 OPTIMIZE  = $(DEBUGFLAGS)
 endif
+
+# Threads, see threads_m.f90. Run "make clean" when changing it.
+OPENMP   ?= $(if $(filter yes,$(MPI)),1,0)
+OMPFLAG   = $(if $(filter 1,$(OPENMP)),$(if $(findstring real-size,$(CSPECIAL)),-qopenmp,-fopenmp))
 
 ifneq ($(MAKECMDGOALS),clean)
 ifeq ($(PGPLOT_DIR),)
@@ -91,7 +96,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	surf_m.f90  adc_m.f90  ampf_m.f90  cqlp_m.f90  diag_m.f90  dist_m.f90  \
 	equil_m.f90  fpcoef_m.f90  fr_input_m.f90  fr_m.f90  freya_m.f90  \
 	impur_m.f90  $(MPISRC)  plot_m.f90  sigma_m.f90  solver_m.f90  \
-	source_m.f90  sxr_m.f90  timers_m.f90  trans_m.f90  urf_m.f90  work_m.f90  \
+	source_m.f90  sxr_m.f90  threads_m.f90  timers_m.f90  trans_m.f90  urf_m.f90  work_m.f90  \
 	adcbrm.f90  adcdo.f90  adcdrc.f90  adce.f90  adcei.f90  \
 	adcerc.f90  adcexc.f90  adcfnm.f90  adcinit.f90  adcout.f90  adcrrc.f90  \
 	adcset.f90  adcstd.f90  adctip.f90  adcxxs.f90  \
@@ -165,7 +170,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	wpalloc.f90  wparsou.f90  wpavg.f90  wpbdry.f90  \
 	wpcheck.f90  wpchgdy.f90 wpelecf.f90   \
 	wpinitl.f90  wploweq.f90  wpsavf.f90  wptrafx.f90  wptramu.f90  \
-	wptrmuy.f90  wpvptb.f90  wpwrng.f90  wpmshchk.f90 \
+	wptrmuy.f90  wpvptb.f90  wpwrng.f90  wpmshchk.f90 workalloc.f90 \
 	zcunix.f  zfreya.f90    znonsym.f
 
 OBJECTS   = $(patsubst %.f,$(OBJDIR)/%.o,$(SOURCES:%.f90=%.f))
@@ -178,8 +183,8 @@ LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
 LIBS      = $(NETCDF) -lpgplot $(X11) $(BLASLIB) $(LULIB) $(EXTRALIBS)
 # Module files go with the objects, so that builds do not mix them up.
 MODDIR    = $(if $(findstring real-size,$(CSPECIAL)),-module ,-J)$(OBJDIR)
-COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OPTIMIZE) $(INCLUDE) $(MODDIR)
-LOAD      = $(COMPILER) -o $(NAME) $(LDSPECIAL)
+COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OMPFLAG) $(OPTIMIZE) $(INCLUDE) $(MODDIR)
+LOAD      = $(COMPILER) -o $(NAME) $(OMPFLAG) $(LDSPECIAL)
 
 .SUFFIXES:
 .DELETE_ON_ERROR:

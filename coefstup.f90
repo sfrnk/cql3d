@@ -25,7 +25,6 @@ subroutine coefstup(k)
   integer :: k
   integer :: ifag, iperiod, is
   real(dp) :: tim1, timedf, timeon, timespn, xrf
-  save
 
 !..................................................................
 !     This routine stores all the relevant coefficients into the

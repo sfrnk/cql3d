@@ -20,7 +20,6 @@ subroutine diagxswt(k)
   integer :: k
   integer :: i, j
   real(dp) :: eline, s, xline, xmidp, yline, ymidd
-  save
 
 !..................................................................
 !     Routine computes density gain due to particle sources and losses

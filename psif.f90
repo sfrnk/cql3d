@@ -14,7 +14,6 @@ real(dp) function psif(xz)
   use param_m, only: dp
   real(dp) :: xz
   real(dp) :: gsexm, gsexp
-  save
 !-------------------------------------------------------------------
 
 !mnt  function psif(arclength)

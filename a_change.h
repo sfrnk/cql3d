@@ -36,6 +36,25 @@ c[398] lu_method="pardiso": sparse LU from the Intel MKL library, now the
   default when the code is compiled with it (makefile variable 
   SPARSELU). ITER test, 6 ranks: 13.6 s instead of 15 s with UMFPACK.
   Files lusp.f90, lu_pardiso.f90, lu_umfpack.f90. [SF, 2026-12-28]
+c[399] OpenMP threads for the velocity-space equations: the threads of
+  an MPI rank work on different flux surfaces (loops in tdchief and
+  it3dlu). Set OMP_NUM_THREADS; without it there is one thread. With 
+  Open MPI, use mpirun --bind-to none. On by default in the MPI 
+  makefiles (OPENMP=0 to switch it off). Results do not depend on the
+  number of threads. One thread is used for cqlpmod="enabled", 
+  adimeth="enabled" and precond="ilut".
+  achiefn is divided into achief_time, _solve, _scale, _power, _diag.
+  Work arrays and data of the present surface are threadprivate, see
+  threads_m.f90, workalloc.f90. audit/shared_writes.py lists data
+  which threads would share by mistake. <mnemonic>_timing.csv has one
+  more column, the thread. [SF, 2026-12-28]
+c[400] Bug fix, knock-on source: with pltprpp="enabled" and more than
+  one flux surface, the plots changed the parallel velocity mesh which
+  sourceko uses (xl,dxl). After the first plot the source was wrong,
+  by factors of 2 to 3 for some surfaces, on MPI rank 0 (so results
+  also changed with the number of ranks). sourceko now has its own
+  mesh, xlko,dxlko. Results without plots are as before. 
+  [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

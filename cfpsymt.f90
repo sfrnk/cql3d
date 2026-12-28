@@ -16,7 +16,6 @@ subroutine cfpsymt
 !     Symmetrize about pi/2  (f.p. coefficients)
 !..................................................................
 
-  save
 
   do k=1,ngen
     do i=1,iyh

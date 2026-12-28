@@ -34,4 +34,7 @@ module fpcoef_m
   real(dp), allocatable :: gamman(:,:), alphan(:,:)
 
   real(dp), allocatable :: asnha(:)
+
+  ! For the present surface of each thread; allocated by workalloc
+  !$omp threadprivate(cet, cex, synca, syncd)
 end module fpcoef_m

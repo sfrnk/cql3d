@@ -10,7 +10,6 @@ subroutine lookup(x,xarray,length,weightu,weightl,lement)
   use param_m, only: dp
   integer :: length, lement
   real(dp) :: x, weightu, weightl
-  real(dp) :: em12
 
 !..................................................................
 !     This routine uses luf_bin to do a table look up.
@@ -24,7 +23,6 @@ subroutine lookup(x,xarray,length,weightu,weightl,lement)
 !     to give constant value at relevant bounds of the array.
 !..................................................................
 
-  save
   real(dp) :: xarray(*)
 
   if(x < xarray(1)) then
@@ -41,12 +39,6 @@ subroutine lookup(x,xarray,length,weightu,weightl,lement)
   if(x >= xarray(length)) then
      ! YuP: this case:
      ! orbit gets outside of equilpsi(lrz), the surface #lrz.
-    if ((abs(xarray(length)-x)/ &
-         max(abs(xarray(length)),abs(x))) > em12) then
-!           write if outside roundoff limits:
-       ! This may happen if an orbit is out of LCFS (or R-grid)
-       ! Suppress printout.
-    endif
     lement=length
     weightl=0.d0
     weightu=1.d0

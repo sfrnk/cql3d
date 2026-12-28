@@ -1,5 +1,5 @@
 module achief1_mod
-  use achiefn_mod, only: achiefn
+  use achiefn_mod, only: achief_diag, achief_solve, achief_time
   use ainalloc_mod, only: ainalloc
   use aindflt1_mod, only: aindflt1
   use aindflt_mod, only: aindflt
@@ -229,7 +229,8 @@ subroutine achief1
     endif
   enddo
   !-------------------------------------------!
-  call achiefn(0) ! get solution for new f. !
+  call achief_time
+  if (lown_) call achief_solve(0) ! get solution for new f. !
 !-------------------------------------------!
   if (precond == "lu" .and. (soln_method == "it3dv" .or. &
     soln_method == "it3drv")) call it3dslv(1,l1own,l2own,.true.)
@@ -273,7 +274,7 @@ subroutine achief1
     call coefwti(k)
     call diagimpd(k)
   enddo ! k
-  call achiefn(1)  !Compute plasma energy, density and energy transfer
+  call achief_diag  !Compute plasma energy, density and energy transfer
 
   return
 end subroutine achief1

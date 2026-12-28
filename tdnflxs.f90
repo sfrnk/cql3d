@@ -12,7 +12,6 @@ subroutine tdnflxs(ll)
   use surf_m
   integer :: ll
   integer :: iyy
-  save
 !.......................................................................
 !     This routine is used when the code jumps from calculations on
 !     one flux surface to another. It sets a few mesh and time variables

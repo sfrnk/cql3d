@@ -19,10 +19,9 @@ subroutine diagescl(k)
   use work_m
   use param_m, only: dp
   integer :: k
-  integer :: i, j, naccel
+  integer :: i, j
   real(dp) :: c0t, denscl, dratio, drift, fmxwl, hn, ovthesq, pfrac, svll, thta, &
     xllaveg, xlndneg
-  save
 
 !...
 !mnt  This routine scales the electron distribution function to maintain
@@ -30,7 +29,7 @@ subroutine diagescl(k)
 !mnt  It is used iff (colmodl.eq.4 .and. k.eq.kelecg)
 !...
 
-  data naccel/100/
+  integer, parameter :: naccel=100
   if (k /= kelecg .or. colmodl /= 4) return
 
 !...

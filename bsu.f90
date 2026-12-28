@@ -1,11 +1,19 @@
 module bsu_mod
-  use bcast_mod, only: bcast
   use lookup_mod, only: lookup
+  use param_m, only: dp
   implicit none
   private
-  public :: bsu
+  public :: bsu, bsu_alloc
+  real(dp), allocatable :: bsu_s(:,:,:)  ! (0:jx+1,lrz,ngen), jumps for bootupdt="disabled"
 
 contains
+
+subroutine bsu_alloc
+  use input_m
+  if (bootcalc == "disabled" .or. allocated(bsu_s)) return
+  allocate(bsu_s(0:jx+1,lrz,ngen))
+  bsu_s=0.d0
+end subroutine bsu_alloc
 
 real(dp) function bsu(jj,kk,ll)
   use const_m
@@ -18,9 +26,7 @@ real(dp) function bsu(jj,kk,ll)
   integer :: jj, kk, ll
   integer :: irrr, jjj
   real(dp) :: bsu_, bsum, dfdr, f_irrr, p1, p2, p3, qb_mc, rban, rrr, weightl, weightu
-  save
 !      f_ is passed in common
-  real(dp), allocatable :: bsu_s(:,:,:)
 
 !.........................................................................
 !     This routine is used to compute the skewing effect at the p/t bndry
@@ -56,11 +62,6 @@ real(dp) function bsu(jj,kk,ll)
   if (jj <= 2) return  ! YuP[07-24-2014] added:
                       ! df/dtheta should be 0 for j=1 and 2,
                       ! so do not apply bootstrap modifications
-
-  if (.NOT. ALLOCATED(bsu_s)) then
-    allocate( bsu_s(0:jx+1,lrz,ngen) )
-    call bcast(bsu_s,zero,(jx+2)*lrz*ngen)
-  endif
 
   qb_mc=bnumb(kk)*charge*bthr(ll)/(fmass(kk)*clight)
 

@@ -22,7 +22,6 @@ subroutine bavdens(k) !CQL3D only
   integer :: k
   integer :: i, iii, l, lrange
   real(dp) :: ax, qq, xx, y1, y2
-  save
 
 !..........................................................
 !     This routine computes the bounce average of certain

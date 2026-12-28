@@ -71,4 +71,7 @@ module mesh_m
     r_delta(:), z_delta(:), t_delta(:), delta_bdb0(:,:), cynt2_(:,:), vpint_(:,:), &
     vptb_(:,:), cosovb(:,:), bovcos(:,:)
   integer :: jxis
+
+  ! For the present surface of each thread; allocated by workalloc
+  !$omp threadprivate(gamefac, taulos)
 end module mesh_m

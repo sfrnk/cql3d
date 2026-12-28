@@ -15,7 +15,6 @@ subroutine coefsyad(k)
   use work_m
   integer :: k
   integer :: i, j
-  save
 
 !..................................................................
 !     Adds in contribution of synchrotron radiation to coefficients..

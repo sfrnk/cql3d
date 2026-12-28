@@ -1,6 +1,6 @@
 !     Report of the timers (timers_m.f90): tmr_report writes
-!     <mnemonic>_timing.csv, one line per timer and MPI rank, with the peak
-!     memory of the rank. audit/timing_report.py summarizes it.
+!     <mnemonic>_timing.csv, one line per timer, MPI rank and thread, with the
+!     peak memory of the rank. audit/timing_report.py summarizes it.
 module timers_mod
   implicit none
   private
@@ -35,12 +35,12 @@ subroutine tmr_report
   use mesh_m
   use surf_m
   use mpi_m
+  use threads_m
   use timers_m
   use param_m, only: dp
-  integer :: i, ir
+  integer :: i, ir, it
   character(9) :: tmr_names(ntimers)
-  real(dp) :: buf(5,ntimers)
-  real(dp), allocatable :: bufall(:,:,:)
+  real(dp), allocatable :: buf(:,:,:), bufall(:,:,:,:)
   data tmr_names / &
     'total'    , 'init'     , 'iniequil' , 'inimesh'  , 'inisurf'  , &
     'step'     , 'profil'   , 'copyf'    , 'achiefn'  , 'source'   , &
@@ -53,42 +53,46 @@ subroutine tmr_report
     'efiter'   , 'tdtransp' , 'wptrans'  , 'diagtr'   , 'fusion'   , &
     'sxr'      , 'npa'      , 'plots'    , 'output'   , 'netcdf'   , &
     'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'  , &
-    'lusymb'   /
-  allocate(bufall(5,ntimers,mpisize))
+    'lusymb'   , 'thrwait'  /
+  allocate(buf(5,ntimers,nthreads),bufall(5,ntimers,nthreads,mpisize))
+  !$omp parallel private(i,it)
+  it=ithread()
   do i=1,ntimers
-    buf(1,i)=tmr_ncal(i)
-    buf(2,i)=tmr_incl(i)
-    buf(3,i)=tmr_excl(i)
-    buf(4,i)=tmr_flop(i)
-    buf(5,i)=0.d0
+    buf(1,i,it)=tmr_ncal(i)
+    buf(2,i,it)=tmr_incl(i)
+    buf(3,i,it)=tmr_excl(i)
+    buf(4,i,it)=tmr_flop(i)
+    buf(5,i,it)=0.d0
   enddo
-  buf(5,1)=dble(ktmr_bad)
-  buf(5,2)=peak_gb()
-  bufall(:,:,1)=buf
-  call mpi_gather_r(buf,5*ntimers,bufall)
+  buf(5,1,it)=dble(ktmr_bad)
+  !$omp end parallel
+  buf(5,2,:)=peak_gb()
+  bufall(:,:,:,1)=buf
+  call mpi_gather_r(buf,5*ntimers*nthreads,bufall)
   if (lroot) then
-    write(*,'(a,i4,a,f9.3,a,3f8.3)') ' ranks:',mpisize, &
+    write(*,'(a,i4,a,i4,a,f9.3,a,3f8.3)') ' ranks:',mpisize, &
+      '  threads:',nthreads, &
       '  time (s):',tmr_incl(kt_total), &
       '  peak memory (GB), least, most, sum over ranks:', &
-      minval(bufall(5,2,:)),maxval(bufall(5,2,:)), &
-      sum(bufall(5,2,:))
+      minval(bufall(5,2,1,:)),maxval(bufall(5,2,1,:)), &
+      sum(bufall(5,2,1,:))
     open(unit=57,file=trim(mnemonic)//'_timing.csv', &
       status='replace')
     write(57,'(a)') &
-      'rank,timer,calls,inclusive_s,exclusive_s,flops,mismatches,'// &
-      'peak_gb'
+      'rank,thread,timer,calls,inclusive_s,exclusive_s,flops,'// &
+      'mismatches,peak_gb'
     do ir=1,mpisize
-      do i=1,ntimers
-        if (bufall(1,i,ir) > 0.d0) then
-          write(57,100) ir-1,trim(tmr_names(i)),bufall(1,i,ir), &
-            bufall(2,i,ir),bufall(3,i,ir),bufall(4,i,ir), &
-            nint(bufall(5,1,ir)),bufall(5,2,ir)
-        endif
+      do it=1,nthreads
+        do i=1,ntimers
+          if (bufall(1,i,it,ir) > 0.d0) &
+            write(57,100) ir-1,it-1,trim(tmr_names(i)), &
+              bufall(1:4,i,it,ir),nint(bufall(5,1,it,ir)),bufall(5,2,it,ir)
+        enddo
       enddo
     enddo
     close(57)
   endif
-100 format(i0,',',a,',',f0.0,',',es15.8,',',es15.8,',',es15.8,',',i0, &
+100 format(i0,',',i0,',',a,',',f0.0,',',es15.8,',',es15.8,',',es15.8,',',i0, &
     ',',f0.3)
   deallocate(bufall)
   return

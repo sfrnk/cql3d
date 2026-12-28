@@ -65,4 +65,14 @@ module work_m
   real(dp), allocatable :: xllji(:,:), xppji(:,:)
   real(dp) :: tr(0:lrza), tr1(0:lrza), tr2(0:lrza), tr3(0:lrza), tr4(0:lrza), &
     tr5(0:lrza)
+
+  ! Each thread has its own copy of what the loops over the flux surfaces use.
+  ! They are allocated by workalloc. (To see what else threads would share:
+  ! audit/shared_writes.py.)
+  !$omp threadprivate(tam1, tam2, tam3, tam4, tam5, tam6, tam7, tam8, tam9, tam10, &
+  !$omp&  tam11, tam12, tam13, tam14, tam15, tam16, tam17, tam18, tam19, tam20, tam30, &
+  !$omp&  sg, sgx, sgxx, sh, shx, shxx, shxxx, temc1, temc2, temc3, temc4, den_of_s, &
+  !$omp&  den_of_s1, fl1, fl2, cah, cthta, egg, fgg, da, db, dc, dbb, dd, de, df, dff, &
+  !$omp&  gon, so, temp1, temp2, temp3, temp4, temp5, temp6, tamt1, tamt2, tem1, tem2, &
+  !$omp&  rhs, navnc, nccoef, ncentr)
 end module work_m

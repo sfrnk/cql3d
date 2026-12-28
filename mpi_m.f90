@@ -7,6 +7,7 @@
 !                    would write
 module mpi_m
   use param_m, only: dp
+  use threads_m, only: nthreads, threads_start
   use timers_m
   implicit none
   private
@@ -18,17 +19,20 @@ module mpi_m
   public :: mpi_share_r, mpi_share_i, mpi_share_c, mpi_share_n
   public :: mpi_send_r, mpi_recv_r, mpi_halo_r
   public :: mpi_sum_r, mpi_gather_r, mpi_allgatherv_r
-  integer :: mpiierr, mpistatus(MPI_STATUS_SIZE)
+  integer :: mpiierr, mpithread, mpistatus(MPI_STATUS_SIZE)
   real(dp) :: tstart
 
 contains
 
 subroutine mpi_start
-  call MPI_INIT(mpiierr)
+  ! MPI calls are made by the master thread, outside of parallel regions
+  call MPI_INIT_THREAD(MPI_THREAD_FUNNELED,mpithread,mpiierr)
   call MPI_COMM_SIZE(MPI_COMM_WORLD,mpisize,mpiierr)
   call MPI_COMM_RANK(MPI_COMM_WORLD,mpirank,mpiierr)
   lroot=mpirank == 0
   if (lroot) print *,'MPISIZE ===',mpisize
+  call threads_start
+  if (lroot) print *,'threads for each MPI rank:',nthreads
   tstart=MPI_WTIME()
 end subroutine mpi_start
 

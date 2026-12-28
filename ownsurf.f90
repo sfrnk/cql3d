@@ -133,18 +133,6 @@ subroutine ownalloc
   tot=zero
   tanz=zero
   dpcosz=zero
-!     The next ones are for one surface at a time
-  allocate(egylosa(0:iy+1,0:jx+1),taulos(iy,jx),cet(iy,jx), &
-    cex(iy,jx),synca(iy,jx),syncd(iy,jx),STAT=istat)
-  if (istat /= 0) goto 90
-  egylosa=zero
-  taulos=zero
-  cet=zero
-  cex=zero
-  synca=zero
-  syncd=zero
-  lcetx=0
-  lsync=0
   return
 90 write(*,*)'ownalloc: not enough memory for the coefficients'
   stop 'ownalloc'

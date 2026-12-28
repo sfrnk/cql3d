@@ -18,7 +18,6 @@ subroutine cfpgamma
     flamrp1, fmemi, fmimp, gam3, gama_ee, gama_ei, gamefac1, omegape, p_dep, p_n, &
     p_te, p_te2, sf, si, sk, t_k_ev, t_kk_ev, te_ev, temp_kelecg, ti_ev, vikf, zi, &
     zi2, zik, zik2, zikk, zikk2, zztt
-  save
 
 !.......................................................................
 !     calculate the Coulomb logarithm and an energy dependent factor.
