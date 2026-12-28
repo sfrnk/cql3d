@@ -96,6 +96,13 @@ c[405] lu_method="grid", now the default of the MPI version: a sparse LU
   makefile_common: SPARSELU can be none, or some of grid, pardiso, 
   umfpack. The serial version still has none of them and uses LAPACK.
   [SF, 2026-12-28]
+c[406] Faster power diagnostics (diagimpd, diagentr): the velocity flux
+  is computed for all pitch angles together (new routine fluxrow in 
+  diagentr.f90, same as gfi for each point), and loops run along the 
+  memory, also in coefmidv, coefmidt, coefload. diagentr no longer 
+  changes dd, de, df. ITER test, 10 threads: 0.2 s instead of 0.75 s
+  for the diagnostics. Results of the serial version are bitwise the 
+  same. [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

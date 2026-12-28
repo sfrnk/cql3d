@@ -32,8 +32,8 @@ subroutine coefload(k)
 !     orbit loss term - see subroutine losscone.
 !..................................................................
 
-  do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-    do j=1,jx
+  do j=1,jx
+    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
       if(gone(i,j,k,lgone(indxlr_)) < zero) then ! lost
         !SF[2026-12-27] Speed is u/gamma (was: u)
         gon(i,j)=vnorm*x(j)/gamma(j) &
@@ -46,7 +46,7 @@ subroutine coefload(k)
 
 !..................................................................
 !     Add in the contributions from subroutine losstor (taulos)
-!     cah when multiplied by vptb(i,lr_) and by F becomes the Krook opera
+!     cah when multiplied by vptb(i,lr_) and by F becomes the Krook operator
 !..................................................................
 
       cah(i,j)=gon(i,j)-1./taulos(i,j)

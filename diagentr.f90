@@ -11,7 +11,7 @@ module diagentr_mod
   use diagwrng_mod, only: diagwrng
   implicit none
   private
-  public :: diagentr, diagentr_vol, gfi, gfu
+  public :: diagentr, diagentr_vol, fluxrow, gfi, gfu
 
 contains
 
@@ -25,15 +25,16 @@ subroutine diagentr(lefct,k)
   use dist_m
   use equil_m
   use fpcoef_m
+  use solver_m, only: iymax
   use source_m
   use trans_m
   use urf_m
   use work_m
   use param_m, only: dp
   integer :: lefct, k
-  integer :: i, iperiod, j
-  real(dp) :: const, constm, gfi_n, gfi_o, gfu_n, gfu_o, s, s_cynt2, tim1, timedf, &
-    timeon, timespn, tott, xrf
+  integer :: i, i2, i3, iperiod, j
+  real(dp) :: const, constm, s, s1, s2, tim1, timedf, timeon, timespn, tott, xrf
+  real(dp) :: flux(iymax), flux_o(iymax), s_cynt2(iymax)
 
 !..................................................................
 !     This routine computes the FSA energy transfer diagnostics
@@ -96,19 +97,17 @@ subroutine diagentr(lefct,k)
 !
 !
 
-  include 'advnce.h'
   ncentr=ncentr+1
 
 !..................................................................
-!     Zero out coefficient arrays.
+!     Zero out coefficient arrays (only the velocity flux is needed).
 !..................................................................
 
-  call bcast(da,zero,iyjxp1)
-  call bcast(db,zero,iyjxp1)
-  call bcast(dc,zero,iyjxp1)
-  dd=zero !YuP[2019-07-08] added initialization;
-  de=zero !YuP[2019-07-08] added initialization; used by hfi,hfu
-  df=zero !YuP[2019-07-08] added initialization; used by hfi,hfu
+  if (lefct < 5 .or. lefct > 10) then
+    call bcast(da,zero,iyjxp1)
+    call bcast(db,zero,iyjxp1)
+    call bcast(dc,zero,iyjxp1)
+  endif
 
 !..................................................................
 !     Accordng to the value of lefct, execute a jump.
@@ -192,9 +191,9 @@ subroutine diagentr(lefct,k)
     else
       so=0.d0
     endif
-    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-      !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-      do j=1,jx
+    do j=1,jx
+      do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+        !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
         tam1(j)=tam1(j)+so(i,j)*cynt2(i,l_)*vptb(i,lr_)
       end do
     end do
@@ -220,9 +219,9 @@ subroutine diagentr(lefct,k)
     end do
 105 continue
     call bcast(tam1,zero,jx)
-    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-      !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-      do j=1,jx
+    do j=1,jx
+      do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+        !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
         tam1(j)=tam1(j)-f(i,j,k,l_)*temp1(i,j) &
           *vptb(i,lr_)*cynt2(i,l_)
       end do
@@ -241,9 +240,9 @@ subroutine diagentr(lefct,k)
 
   elseif (lefct == 9) then
     call bcast(tam1,zero,jx)
-    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-      !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-      do j=1,jx
+    do j=1,jx
+      do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+        !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
         tam1(j)=tam1(j)+vptb(i,lr_)*(f(i,j,k,l_) &
           -f_(i,j,k,l_))*cynt2(i,l_)
       end do
@@ -299,34 +298,34 @@ subroutine diagentr(lefct,k)
 !     Collisional or RF powers, from fluxes
 !..................................................................
 
-  !YuP: this (i,j)-loop is the main "drain" for cpu time
-  do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-    !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-    !09-09-2015 checked: almost no change when skipping i=1 and i=iy
-    s_cynt2=cynt2(i,l_)
-    if (cqlpmod /= "enabled") then
-      if (i >= itl .and. i <= iyh) s_cynt2=2.*cynt2(i,l_)
-      ! Factor of 2 above because of skipping half trapped region?
-      if (i > iyh .and. i <= itu) cycle !next i
-    endif
-    if (implct == "disabled") then
-      gfu_o=gfu(i,0,k)
-      do j=1,jx-1
-        gfu_n=gfu(i,j,k)
-        tam1(j)=tam1(j)+(gfu_n-gfu_o)*s_cynt2 ! Difference of fluxes
-        tam2(j)=tam2(j)+(gfu_n+gfu_o)*0.5*s_cynt2 ! Median flux
-        gfu_o=gfu_n
-      end do
-    else  !i.e., implct case
-      gfi_o=gfi(i,0,k)
-      do j=1,jx-1
-        gfi_n=gfi(i,j,k)
-        tam1(j)=tam1(j)+(gfi_n-gfi_o)*s_cynt2 ! Difference of fluxes
-        tam2(j)=tam2(j)+(gfi_n+gfi_o)*0.5*s_cynt2 ! Median flux
-        gfi_o=gfi_n !2x-faster way of calc. SUM[gfi(i,j)-gfi(i,j-1)]
-      end do
-    endif
-  end do ! i
+  !SF[2026-12-28] For each j, over i along the memory. The sums over i
+  !are in the same order as before.
+  i2=iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+  i3=iy_(l_)+1
+  s_cynt2(1:i2)=cynt2(1:i2,l_)
+  if (cqlpmod /= "enabled") then
+    s_cynt2(itl:iyh)=2.*cynt2(itl:iyh,l_)
+    ! Factor of 2 above because of skipping half trapped region
+    i2=iyh
+    i3=itu+1
+  endif
+  call fluxrow(0,k,implct == "disabled",flux_o)
+  do j=1,jx-1
+    call fluxrow(j,k,implct == "disabled",flux)
+    s1=0.
+    s2=0.
+    do i=1,i2
+      s1=s1+(flux(i)-flux_o(i))*s_cynt2(i) ! Difference of fluxes
+      s2=s2+(flux(i)+flux_o(i))*0.5*s_cynt2(i) ! Median flux
+    end do
+    do i=i3,iy_(l_)
+      s1=s1+(flux(i)-flux_o(i))*s_cynt2(i)
+      s2=s2+(flux(i)+flux_o(i))*0.5*s_cynt2(i)
+    end do
+    tam1(j)=s1
+    tam2(j)=s2
+    flux_o=flux
+  end do
   tott=0.
   do j=1,jx-1
     tott=tott+tam1(j)*tcsgm1(j)  !tcsgm1=2*(clight/vnorm)**2*(gamma-1)
@@ -434,6 +433,66 @@ subroutine diagentr_vol
 
   return
 end subroutine diagentr_vol
+
+!
+!
+!=====================================================================
+
+subroutine fluxrow(j,k,lsplit,flux)
+!..................................................................
+!     The velocity flux at j+1/2 for all pitch angles: flux(i)=gfi(i,j,k),
+!     or gfu(i,j,k) if lsplit (operator splitting). Much faster than
+!     calling gfi for each point. !SF[2026-12-28]
+!..................................................................
+  use const_m
+  use input_m
+  use mesh_m
+  use surf_m
+  use dist_m
+  use fpcoef_m
+  use solver_m, only: iymax
+  use trans_m
+  use work_m
+  use param_m, only: dp
+  integer :: j, k
+  logical :: lsplit
+  real(dp) :: flux(iymax)
+  integer :: i
+  real(dp) :: fj(0:iymax+1), fitl, fitu
+  include 'advnce.h'
+
+  if (lsplit) then
+    do i=1,iy_(l_)
+      flux(i)=gfu(i,j,k)
+    enddo
+    return
+  endif
+
+  do i=0,iy_(l_)+1
+    fj(i)=fpj(i,j)
+  enddo
+  do i=1,iy_(l_)
+    flux(i)=da(i,j)*fj(i) &
+      +db(i,j)*exp5(j)*(f(i,j+1,k,l_)-f(i,j,k,l_)) &
+      +dc(i,j)*0.5*dyi(i,l_)*(fj(i+1)-fj(i-1))
+  enddo
+
+!     Bootstrap effect at the pass/trapped boundary: see fpjp, fpj0
+  fitl=fj(itl)+bsl(j,k,l_)
+  fitu=fj(itu)+bsu(j,k,l_)
+  i=itl-1
+  if (i >= 1) flux(i)=da(i,j)*fj(i) &
+    +db(i,j)*exp5(j)*(f(i,j+1,k,l_)-f(i,j,k,l_)) &
+    +dc(i,j)*0.5*dyi(i,l_)*(fitl-fj(i-1))
+  i=itu+1
+  if (i <= iy_(l_)) flux(i)=da(i,j)*fj(i) &
+    +db(i,j)*exp5(j)*(f(i,j+1,k,l_)-f(i,j,k,l_)) &
+    +dc(i,j)*0.5*dyi(i,l_)*(fj(i+1)-fitu)
+  if (symtrap == "enabled") then
+    flux(itl)=gfi(itl,j,k)
+    flux(itu)=gfi(itu,j,k)
+  endif
+end subroutine fluxrow
 
 !
 !

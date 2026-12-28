@@ -1,10 +1,8 @@
 module diagimpd_mod
   use aminmx_mod, only: aminmx
   use bcast_mod, only: bcast
-  use bsl_mod, only: bsl
-  use bsu_mod, only: bsu
   use diagdens_mod, only: diagdens
-  use diagentr_mod, only: diagentr, gfi
+  use diagentr_mod, only: diagentr, fluxrow
   implicit none
   private
   public :: diagimpd
@@ -27,8 +25,9 @@ subroutine diagimpd(k)
   use work_m
   use param_m, only: dp
   integer :: k
-  integer :: i, j, j0, jj, jmax, jmin, jmin_nosource, lefct, lfct
-  real(dp) :: eline, eline0, eline1, f011, fadd, ffac, ffmax, ffmin, fmax, fmin, s, &
+  integer :: i, j, jmax, jmin, jmin_nosource, lefct, lfct
+  integer :: jcut(iymax)
+  real(dp) :: eline, eline0, eline1, fadd, ffac, ffmax, ffmin, flux(iymax), fmax, fmin, &
     sden, source_j, xline, xline0, xline1, xmidp, xmidp0, xmidp1
 !..................................................................
 
@@ -62,8 +61,6 @@ subroutine diagimpd(k)
 !     Last the routine sets f(i,j,k,l_)=0 if f(i,j,k,l_) < 0
 !     if ineg .eq. "enabled".or."trunc_d"
 !..................................................................
-
-  include 'advnce.h'
 
   integer :: lefcti(12)  ! local working array-index
 !..................................................................
@@ -108,9 +105,9 @@ subroutine diagimpd(k)
 !     Simultaneously, compute new density.
 !..................................................................
 
-  do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-    !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-    do j=1,jx
+  do j=1,jx
+    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+      !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
       tam4(j)=tam4(j)+vptb(i,lr_)*temp2(i,j)*cynt2(i,l_)
 !
 !     Bad orbits..
@@ -149,9 +146,10 @@ subroutine diagimpd(k)
 !     (1) losses at high velocity terminator
 !     (2) normalized flux as a function of velocity
 !..................................................................
-  do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-    do j=1,jx
-      vflux(j,k,l_)=vflux(j,k,l_)+one_*gfi(i,j,k)*cynt2(i,l_)
+  do j=1,jx
+    call fluxrow(j,k,.false.,flux)
+    do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+      vflux(j,k,l_)=vflux(j,k,l_)+one_*flux(i)*cynt2(i,l_)
     end do
   end do
 
@@ -193,7 +191,6 @@ subroutine diagimpd(k)
   if (k == kiong(k)) sorpw_rf(k,lr_)=entr(k,3,l_) !-YuP RF source
 
 90 continue
-  s=0.
 
 !..................................................................
 !     if ineg="enabled" or "enabled1" or "trunc_d", set f.le.0 to zero.
@@ -219,53 +216,32 @@ subroutine diagimpd(k)
   ! as for "enabled", except don't check for source points.
   !------------------------------------------------------------
     jmin_nosource=1
+    fmin=zero
     if (ineg /= "enabled1") then
               !If source is present, jmin_nosource.gt.1 will be found.
-      do j=jx,1,-1 ! Scan from largest v towards zero
-        if (nso == 0) goto 409 ! no source, and it is not allocated
-        source_j=sum(abs(source(:,j,k,l_))) !Sum over i ![2022-02-11]
-        if (source_j /= zero) then !source is present for this j-level
-          jmin_nosource= j+1 ! Smallest j above which there is no source
-          goto 409
+      if (nso /= 0) then ! else no source, and it is not allocated
+        do j=jx,1,-1 ! Scan from largest v towards zero
+          if (sum(abs(source(:,j,k,l_))) /= zero) then !Sum over i
+            jmin_nosource= j+1 ! Smallest j above which there is no source
+            exit
+          endif
+        enddo
+      endif
+    else
+      fmin=1.d-20*temp2(1,1)
+    endif
+
+    !SF[2026-12-28] jcut(i): from this j on, f(i,j) is set to zero
+    jcut=jx+1
+    do j=1,jx
+      do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
+        if (temp2(i,j) <= fmin) jcut(i)=min(jcut(i),max(j,jmin_nosource))
+        if (temp2(i,j) <= fmin .or. j >= jcut(i)) then
+          temp1(i,j)=zero ! Set this f(i,j) to zero.
+          temp4(i,j)=-temp2(i,j) ! For diagnostics.
         endif
       enddo
-409   continue
-
-      do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-        do j=1,jx
-          if ( temp2(i,j) <= zero) then ! Found f(i,j)<=0.
-             ! Set f to zero at this local point.
-            temp1(i,j)=zero ! Set this f(i,j) to zero.
-            temp4(i,j)=-temp2(i,j) ! For diagnostics.
-            j0=max(j,jmin_nosource)
-            do jj= j0,jx ! Scan all jj>=jmin_nosource
-              temp1(i,jj)=zero ! Set f(i,jj) to zero.
-              temp4(i,jj)=-temp2(i,jj) ! For diagnostics.
-            enddo
-          endif
-        end do
-      end do
-
-    else ! on ineg
-
-      f011=temp2(1,1)
-      fmin=1.d-20*f011
-      do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-        do j=1,jx
-          if ( temp2(i,j) <= fmin) then ! Found f(i,j)<=fmin
-             ! Set f to zero at this local point.
-            temp1(i,j)=zero ! Set this f(i,j) to zero.
-            temp4(i,j)=-temp2(i,j) ! For diagnostics.
-            j0=max(j,jmin_nosource)
-            do jj= j0,jx ! Scan all jj>=jmin_nosource
-              temp1(i,jj)=zero ! Set f(i,jj) to zero.
-              temp4(i,jj)=-temp2(i,jj) ! For diagnostics.
-            enddo
-          endif
-        enddo ! On i
-      enddo ! On j
-
-    endif  ! On ineg.ne."enabled1"
+    enddo
 !
 !     routine diagdens will compute density gained by setting negative
 !     values of distribution to 0.
