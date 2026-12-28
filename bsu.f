@@ -5,7 +5,6 @@
       save
       include 'param.h'
       include 'comm.h'
-!      dimension f_(0:iy+1,0:jx+1,ngen,lrz)
 !      f_ is passed in common
       allocatable :: bsu_s(:,:,:)
       
@@ -60,26 +59,16 @@
 
         if (n.eq.nonboot.or.bootupdt.eq."enabled") then
           if (ll.eq.1) then
-!            dfdr=(f_(itu_(ll+1),jj,kk,ll+1)-f_(itu_(ll),jj,kk,ll))/
-!     &      (rz(ll+1)-rz(ll))
              p1=rpcon(ll+1)-rpcon(ll)
              p2=rpcon(ll+2)-rpcon(ll+1)
              p3=rpcon(ll+2)-rpcon(ll)
-!             p1= (rpcon(ll+1)-rpcon(ll)   + rmcon(ll)-rmcon(ll+1)  )*0.5
-!             p2= (rpcon(ll+2)-rpcon(ll+1) + rmcon(ll+1)-rmcon(ll+2))*0.5
-!             p3= (rpcon(ll+2)-rpcon(ll)   + rmcon(ll)-rmcon(ll+2)  )*0.5
              dfdr=-(p1+p3)/(p1*p3)*f_(itu_(ll),jj,kk,ll)
      &            +p3/(p1*p2)*f_(itu_(ll+1),jj,kk,ll+1)
      &            -p1/(p2*p3)*f_(itu_(ll+2),jj,kk,ll+2)
           elseif (ll.eq.lrz) then
-!            dfdr=(f_(itu_(ll),jj,kk,ll)-f_(itu_(ll-1),jj,kk,ll-1))/
-!     &      (rz(ll)-rz(ll-1))
              p1=rpcon(ll-1)-rpcon(ll-2)
              p2=rpcon(ll)-rpcon(ll-1)
              p3=rpcon(ll)-rpcon(ll-2)
-!             p1= (rpcon(ll-1)-rpcon(ll-2) + rmcon(ll-2)-rmcon(ll-1))*0.5
-!             p2= (rpcon(ll)-rpcon(ll-1)   + rmcon(ll-1)-rmcon(ll)  )*0.5
-!             p3= (rpcon(ll)-rpcon(ll-2)   + rmcon(ll-2)-rmcon(ll)  )*0.5
              dfdr=+p2/(p1*p3)*f_(itu_(ll-2),jj,kk,ll-2)
      &            -p3/(p1*p2)*f_(itu_(ll-1),jj,kk,ll-1)
      &            +(p2+p3)/(p2*p3)*f_(itu_(ll),jj,kk,ll)
@@ -87,22 +76,11 @@
              p1=rpcon(ll)-rpcon(ll-1)
              p2=rpcon(ll+1)-rpcon(ll)
              p3=rpcon(ll+1)-rpcon(ll-1)
-!             p1= (rpcon(ll)-rpcon(ll-1)   + rmcon(ll-1)-rmcon(ll)  )*0.5
-!             p2= (rpcon(ll+1)-rpcon(ll)   + rmcon(ll)-rmcon(ll+1)  )*0.5
-!             p3= (rpcon(ll+1)-rpcon(ll-1) + rmcon(ll-1)-rmcon(ll+1))*0.5
-!!             dfdr=-p2/(p1*p3)*f_(itu_(ll-1),jj,kk,ll-1)
-!!     &            -(p1-p2)/(p1*p2)*f_(itu_(ll),jj,kk,ll)
-!!     &            +p1/(p2*p3)*f_(itu_(ll+1),jj,kk,ll+1)
             dfdr=(f_(itu_(ll+1),jj,kk,ll+1)-f_(itu_(ll-1),jj,kk,ll-1))/
      &      p3 !-> same results as above dfdr, up to 4th digit
           endif
           bsu_=-bootsign*dfdr*rban
           bsu_s(jj,ll,kk)= bsu_ ! save into array
-!          if(jj.eq.30 .and. (n.eq.nonboot .or. n.eq.4) )
-!     &      write(*,'(a,2i3,e11.3,4e12.4)')
-!     &     'kk,ll, dfdr, f_(ll=2,4,6,8)=',
-!     &      kk,ll, dfdr, f_(itu_(2),jj,kk,2),f_(itu_(4),jj,kk,4),
-!     &                   f_(itu_(6),jj,kk,6),f_(itu_(8),jj,kk,8)
         else  ! n>nonboot
           bsu_=bsu_s(jj,ll,kk) ! use saved array
         endif ! n.eq.nonboot
@@ -122,7 +100,6 @@
         if(rrr.gt.MAXVAL(rlimiter)) then 
            ! out of plasma -> lost orbit
            f_irrr= 1.383896526737250d-87
-           !f_irrr= f_(itu_(lrz),jj,kk,lrz) ! YuP[2019-12-13] not too diff.
            ! can be a large jump because of loss cone:
            bsu= f_irrr - f_(itu_(ll),jj,kk,ll)
         elseif(rpcon(ll)-abs(rban).lt.rmcon(1)) then 

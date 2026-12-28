@@ -107,11 +107,6 @@ c     Calculate the ray data, depending on call_lh,call_ech,call_fw
 c...................................................................
 
         initrf=0
-cFollowing needs reconfiguring for arbitrary nmodsa [BH, 060314]
-c$$$        nraypts1=nrfstep1(1)
-c$$$        nraypts2=nrfstep1(2)
-c$$$        nraypts3=nrfstep1(3)
-c$$$        call urfrays(initrf,nraypts1,nraypts2,nraypts3)
 
 c...................................................................
 c     Read in ray data

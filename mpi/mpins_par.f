@@ -5,7 +5,6 @@ CMPIINSERT_START
       call MPI_COMM_SIZE(MPI_COMM_WORLD,mpisize,mpiierr)
       call MPI_COMM_RANK(MPI_COMM_WORLD,mpirank,mpiierr)
       if(mpirank.eq.0) PRINT *,'MPISIZE ===',mpisize
-      !PRINT *,'Start mpirank=',mpirank
       if(mpirank.eq.0) then
          mpitime = MPI_WTIME()
       endif
@@ -14,7 +13,6 @@ CMPIINSERT_FINISH
          write(*,*) 'MPI Full time =',MPI_WTIME()-mpitime
       endif
       call MPI_FINALIZE(mpiierr)
-      !PRINT *,'close_mpi:  mpirank===',mpirank
 CMPIINSERT_MPIWORKER
       if(soln_method.eq.'direct' .and. lrzmax.gt.1
      +     ) then
@@ -26,17 +24,11 @@ CMPIINSERT_MPIWORKER
          ! for all flux surfaces on mpirank=0, then broadcast results
          mpiworker=0
       endif
-c      if(mpirank.eq.mpiworker) then
-c        write(*,*)'n,n_(ll),ll=',n,n_(ll),ll,' mpiworker=',mpiworker
-c      endif
 CMPIINSERT_MPIWORKER_KRF
          mpiworker= MOD(krf-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_IRAYKRF
       iraykrf= iray + nrayn*(krf-1) 
          mpiworker= MOD(iraykrf-1,mpisize) !SF[2026-12-27] rank 0 works too
-c      if(mpirank.eq.mpiworker) then
-c      PRINT *,'n,iray,krf,mpiworker=',n,iray,krf,mpiworker
-c      endif
 CMPIINSERT_MPIWORKER_LFCT
          mpiworker= MOD(lfct-1,mpisize) !SF[2026-12-27] rank 0 works too
 CMPIINSERT_MPIWORKER_L
@@ -299,7 +291,6 @@ CMPIINSERT_SEND_RECV_ENTR
 CMPIINSERT_SEND_URFPWR
       call tmr_on_send
       if(mpirank.ne.0) then !rank 0 has the data in place
-c         PRINT*,'SEND_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
          ! Count number of elements for this ray
          irayis=0 
          do is=1,nrayelt(iray,krf)! Loop over ray elements
@@ -327,14 +318,12 @@ c         PRINT*,'SEND_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
      +        MPI_DOUBLE_PRECISION,
      +        0, mpitag, 
      +        MPI_COMM_WORLD,mpiierr)
-c         PRINT*,'SEND_urfpwr: krf,iray,mpirank=',krf,iray,mpirank
       endif !-----------------------------------------------------------
       call tmr_off_send
       
 CMPIINSERT_RECV_URFPWR
       call tmr_on_recv
       if(mpirank.eq.0 .and. mpiworker.ne.0) then !-------------------------------------------
-c         PRINT*,'recv_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
          call MPI_RECV(ipwr, nrayelts,
      +        MPI_INTEGER1,
      +        MPI_ANY_SOURCE, MPI_ANY_TAG, 
@@ -361,8 +350,6 @@ c         PRINT*,'recv_urfpwr: mpirank,krf,iray=',mpirank,krf,iray
              salphac(is,mpiray,mpikrf)= urftmp(4*mpisz+irayis)
            endif
          enddo
-c         PRINT*,'recv_urfpwr: mpikrf,mpiray,mpisz=',
-c     +                        mpikrf,mpiray,mpisz
       endif !-----------------------------------------------------------
       call tmr_off_recv
       
@@ -598,7 +585,6 @@ CMPIINSERT_SUB_SEND_DATA
          elecr(mpil_)=             buff(in0)
          in0= in0+1
          denfl(mpil_)=             buff(in0)
-         !PRINT*,'recv: mpirank,mpil_=',mpirank,mpil_
       else !-> all other ranks send data to rank 0
          if (.NOT.ALLOCATED(buff)) allocate(buff(mpisz))
          call dcopy(mpifsz, f(0:iy+1,0:jx+1,1:ngen,lr_),1,
@@ -655,7 +641,6 @@ CMPIINSERT_SUB_SEND_DATA
      &        MPI_DOUBLE_PRECISION, 
      &        0, mpitag, 
      &        MPI_COMM_WORLD,mpiierr)
-         !PRINT*,'SEND: mpirank,lr_=',mpirank,lr_
       endif
       return
       end subroutine send_data
@@ -785,7 +770,6 @@ CMPIINSERT_SUB_SEND_DATA_AMPF
          elecr(mpil_)=             buff(in0)
          in0= in0+1
          denfl(mpil_)=             buff(in0)
-         !PRINT*,'recv: mpirank,mpil_=',mpirank,mpil_
       else !-> all other ranks send data to rank 0
          if (.NOT.ALLOCATED(buff)) allocate(buff(mpisz))
          call dcopy(mpif1, fh(0:iy+1,0:jx+1,1:1,lr_),1,
@@ -844,7 +828,6 @@ CMPIINSERT_SUB_SEND_DATA_AMPF
      &        MPI_DOUBLE_PRECISION, 
      &        0, mpitag, 
      &        MPI_COMM_WORLD,mpiierr)
-         !PRINT*,'SEND: mpirank,lr_=',mpirank,lr_
       endif
       return
       end subroutine send_data_ampf

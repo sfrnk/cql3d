@@ -97,10 +97,6 @@ c     Here, if D:
          igenrl(2,3)=ks
          igenrl(2,4)=ks
  601  continue
-      !write(*,*)'Finished checking for D' 
-      !WRITE(*,*)'sigsetup: imaxwln(1,1:4)=', imaxwln(1,1:4)
-      !WRITE(*,*)'sigsetup: imaxwln(2,1:4)=', imaxwln(2,1:4)
-      !pause
  
       do 605 ks=1,ntotal
          if (abs((fmass(ks) - 5.007e-24)/fmass(ks)) .gt. .01 .or.
@@ -116,10 +112,6 @@ c     Here, if Trit:
          !igenrl(1,1)=ks   ! D is 1st in reaction#1 (D+T  ->He4+n) BH160720, by analogy with D settings.
          !YuP: But we are checking for T (species #ks), so cannot put 'ks' into igenrl(1,1)
  605  continue
-      !write(*,*)'Finished checking for T' 
-      !WRITE(*,*)'sigsetup: imaxwln(1,1:4)=', imaxwln(1,1:4)
-      !WRITE(*,*)'sigsetup: imaxwln(2,1:4)=', imaxwln(2,1:4)
-      !pause
  
       do 621 ks=1,ntotal
       if (abs((fmass(ks)-5.007e-24)/fmass(ks)) .gt. .01 .or.
@@ -166,9 +158,6 @@ c.......................................................................
              iigenrl=iigenrl+1 ! Both reactants present, 
              ! either as General species or as Maxw. species
          endif
-cBH120312         iigenrl=igenrl(1,kk)+igenrl(2,kk)
-cYuP[07-2016]         iigenrl=iigenrl+igenrl(1,kk)+igenrl(2,kk)
-cYuP[07-2016]     +                  +igenrlp(1,kk)+igenrlp(2,kk)
       enddo
       
       if (iigenrl.eq.0) then

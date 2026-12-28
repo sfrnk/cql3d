@@ -14,7 +14,6 @@ c     This routine does some minor initialization for
 c     the "eq" module. Called after the namelist read.
 c..................................................................
 
-      !YuP if (lfield.gt.lfielda) lfield=lfielda  !YuP[2021-04] lfielda is not used anymore
       !Now all relevant arrays are pointers of size lfield
       nrc=(nnr-1)/2+1
       nzc=(nnz-1)/2+1

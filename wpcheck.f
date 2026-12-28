@@ -12,11 +12,9 @@ c..............................................................
 
       include 'param.h'
       include 'comm.h'
-C%OS  
       dimension zermx(51,lsa),imx(51,lsa),jmx(51,lsa),zsumj3(iymax,lsa)
       dimension zermxii(51,lsa),imxii(51,lsa),jmxii(51,lsa)
       dimension zdiffj(iymax,lsa),zdiffi(jx,lsa),zsumj4(iymax,lsa)
-C%OS  
       dimension zdns(lrors),zdns1(lrors)  !local, changed to lrors (YuP)
       dimension zdnsr1(lrors),zdnsr2(lrors) !local, changed to lrors (YuP)
       dimension zdnsb(lrors),zdnsr1b(lrors),zdnsr2b(lrors)
@@ -154,10 +152,6 @@ c.......................................................................
      !          dtreff
               ztra2l=cynt2(i,ll)*(ipshft2*dszp5(ll)-ipshft1*dszm5(ll))/
      !          dtreff
-              !iief=iy_(l)+1-i
-              !ii=iymax+1-i !YuP: why iymax?
-              !ll=ls+2-l_upper(i) !YuP: repeated from few lines above
-              !write(*,*)'l,i,ii,iymax=',l,i,ii,iymax
               do 401 j=2,jx
 c     points A_i and A_ii (notes p. Num(13))
                 f(i,j,k,l)=(fnp1(i,j,k,l)-fnhalf(i,j,k,l))*ztra2*
@@ -511,7 +505,6 @@ c     missing point theta>pi/2, ll
 
  200    continue
 
-C%OS  
 c     compute highest errors
         do 900 l=1,ls
           do 9001 i=1,10
@@ -527,7 +520,6 @@ c
             zsumj4(i,ll) = 0.d0
             zsumj3(ii,ll) = 0.d0
             zsumj4(ii,ll) = 0.d0
-            !write(*,*)'ll,i,ii=',ll,i,ii
             do 910 j=2,jx
               zsumj3(i,ll) = zsumj3(i,ll) + f(i,j,k,ll)
               zsumj4(i,ll) = zsumj4(i,ll) + fxsp(i,j,k,ll)
@@ -606,23 +598,18 @@ c
             zdiffi(j,ll) = zsumi4-zsumi3
  920      continue
 c
-C%OS  if (ll.eq.1 .and. (n/2)*2.eq.n)
-C%OS  + write(6,'(1pe10.2,2i5)') (zermx(ii,ll),imx(ii,ll),jmx(ii,ll),ii=1,10)
  901    continue ! ll=1,ls
 
 
 c     check solution for each species
         zerror=2.*abs(sumleft-sumrigt)/(sumleft+sumrigt)
-c%OS  if (abs(zerror) .gt. 1.0E-08) then
         write(6,'(/," error(accuracy) in parallel transport equation =",
      1    1pe11.3," time-step n =",i4,"  dn1/2= ",e11.3,"  dn1= ",
      1    e11.3)') zerror,n,sumleft,sumlftn
         if (iactst .eq. "abort") stop 'wpcheck'
-c%OS  endif
 
  100  continue
 
-c%OS  
       zsums=0.d0
       zsumr1=0.d0
       zsumr1b=0.d0
@@ -641,7 +628,6 @@ c%OS
         zsum2th=zsum2th+zdn2th(i)
         zsum2thb=zsum2thb+zdn2thb(i)
  952  continue
-c%OS  
 
       return
       end

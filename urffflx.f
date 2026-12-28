@@ -111,12 +111,7 @@ cBH090602   Ray elements outside LCFS (rho=1 surface) will be attributed to lrzm
                endif
                l=lrzmax ! Adjusted
             endif
-c$$$            if (l.le.0) then
-c$$$               write(*,*)'urffflx:l,lrzmax,k,iray,is',l,lrzmax,k,iray,is
-c$$$               go to 30
-c$$$            endif
             lloc(is,iray,irfn(krf))=l
-cBH090602            if (l.gt.lrzmax) go to 30
             ncontrib(l)=ncontrib(l)+1
  30       continue
  20     continue
@@ -137,8 +132,5 @@ c     related arrays.
       endif
  120  continue !  krf=1,mrf
 
-c     Temporary print out checking number of elements at each rad bin:
-c      write(*,*)'urffflx:ncontrib(1:lrzmax):',(ncontrib(l),l=1,lrzmax)
-      
       return
       end

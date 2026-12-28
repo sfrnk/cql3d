@@ -28,7 +28,6 @@ c..................................................................
       ry(i,j)=dx(j)*twopi/(cynt2(i,l_)*cint2(j))
       cl(i,j)=.25*vptb(itl,lr_)/vptb(i,lr_)*dc(i,j)
       r2y(j)=ry(itl,j)*.5
-c%OS  dithta(i,j,l)=di(i,j,k,l)
       dithta(i,j,l_)=0.5-0.5*(1/(i+1))+0.5*(1/(iy_(l_)+1-i))
 
 c###########################################################
@@ -134,11 +133,6 @@ c     Define the flux related quantities G and H the are used in
 c     the r.h.s. of the Fokker-Planck equation.
 c..................................................................
 c-YuP: Moved gfu to diagentr.f, to avoid cvmgt() construct
-c      gfu(i,j)=da(i,j)*f2j(i,j)
-c     1  +db(i,j)*(temp2(i,j+1)-temp2(i,j))*exp5(j)
-c     1  +cvmgt(  dc(i,j)*(f1j(i+1,j)-f1j(i-1,j))*0.5*dyi(i,l_),
-c     1  cdf(j),
-c     1  i .ne. itl  .and. i .ne. itu)
 
       hfu(i,j)=dd(i,j)*f2i(i,j)
      1  +de(i,j)*(f1i(i,ifp(j))-f1i(i,j-1))*0.5*dxi(j)
@@ -244,70 +238,9 @@ c     Vol. 95, p. 131-138 (1996).)
 c.......................................................................
 
 
-ccc      z00f(i,j)=vptb(i,lr_)*(f_(i,j,k,l_)/dtreff+so(i,j)) +
-ccc     +  spasou(i,j,k,l_)
-
-c     itl-1 case:
-
-ccc      z00itl1(i,j)=z00f(i,j)
-ccc     1           -xpm(i,j)*bsl(j-1,k,l_)-xp0(i,j)*bsl(j,k,l_)
-ccc     2           -xpp(i,j)*bsl(j+1,k,l_)
-
-c     itu+1 case:
-
-ccc      z00itu1(i,j)=z00f(i,j)
-ccc     1           -xmm(i,j)*bsu(j-1,k,l_)-xm0(i,j)*bsu(j,k,l_)
-ccc     2           -xmp(i,j)*bsu(j+1,k,l_)
-
-c     itl or itu case:
-
-ccc      t0ml_(j)=qz(j)*(
-ccc     1 cl(itl-1,j-1)*dj(itl,j-1,k,l_)*eym5(itl,l_))
-ccc     1 +r2y(j)*(-de(itl-1,j)*(1.-di(itl-1,j-1,k,l_)))
-ccc     1 *0.5*dxi(j)
-
 ccc      t00l_(j)=
-ccc     1 +qz(j)*(
-ccc     1 -cl(itl-1,j)*dj(itl,j,k,l_)*eym5(itl,l_)
-ccc     1 +cl(itl-1,j-1)*(1.-dj(itl,j-1,k,l_))*eym5(itl,l_))
-ccc     1 +r2y(j)*(dd(itl-1,j)*(1.-di(itl-1,j,k,l_))
-ccc     1 +df(itl-1,j)*eym5(itl,l_))
-
-ccc      t0pl_(j)=qz(j)*(
-ccc     1 -cl(itl-1,j)*eym5(itl,l_)*(1.-dj(itl,j,k,l_)))
-ccc     1 +r2y(j)*de(itl-1,j)*0.5*dxi(j)*(1.-di(itl-1,j+1,k,l_))
-
-
-ccc      t0mu_(j)=qz(j)*(
-ccc     1 -cl(itu+1,j-1)*dj(itu,j-1,k,l_)*eyp5(itu,l_))
-ccc     1 +r2y(j)*(
-ccc     1 +de(itu,j)*di(itu,j-1,k,l_))*0.5*dxi(j)
 
 ccc      t00u_(j)=
-ccc     1 +qz(j)*(
-ccc     1 +cl(itu+1,j)*dj(itu,j,k,l_)*eyp5(itu,l_)
-ccc     1 -cl(itu+1,j-1)*(1.-dj(itu,j-1,k,l_))*eyp5(itu,l_))
-ccc     1 +r2y(j)*(
-ccc     1 -dd(itu,j)
-ccc     1 *di(itu,j,k,l_)
-ccc     1 +df(itu,j)*eyp5(itu,l_))
-
-ccc      t0pu_(j)=qz(j)*(
-ccc     1 +cl(itu+1,j)*(1.-dj(itu,j,k,l_))*eyp5(itu,l_))
-ccc     1 +r2y(j)*(-de(itu,j)*di(itu,j+1,k,l_)*0.5*dxi(j))
-
-ccc      z00itl(i,j)=z00f(i,j)
-ccc     1           -(t0ml_(j)*bsl(j-1,k,l_)+t00l_(j)*bsl(j,k,l_)
-ccc     2           +t0pl_(j)*bsl(j+1,k,l_)+t0mu_(j)*bsu(j-1,k,l_)
-ccc     3           +t00u_(j)*bsu(j,k,l_)+t0pu_(j)*bsu(j+1,k,l_))
-
-ccc      z00ff(i,j)=cvmgt(z00itu1(i,j),z00itl(i,j),i.eq.(itu+1))
-
-ccc      z00t(i,j)=cvmgt(z00itl1(i,j),z00ff(i,j),i.eq.(itl-1))
-
-ccc      z00(i,j)=cvmgt(z00t(i,j),z00f(i,j),bootcalc.ne."disabled".and.
-ccc     1                                  (i.eq.(itl-1).or.i.eq.itl.or.
-ccc     2                                   i.eq.itu.or.i.eq.(itu+1)))
 
 c.......................................................................
 c     Pass/Trapped boundary statement functions follow..
@@ -404,12 +337,6 @@ c     1  +cl(itl-1,j)*eyp5(itl-1,l_)*(fpjp(itl-1,j)-fpj(itl-1,j))
 c     1  +2.*cl(itl+1,j)*eyp5(itl,l_)*(fpj(itl+1,j)-fpj(itl,j))
 c     1  +cl(itu+1,j)*eyp5(itu,l_)*(fpj(itu+1,j)-fpj0(itu,j))
 c
-c      gfi(i,j)=da(i,j)*fpj(i,j)
-c     1  +db(i,j)*exp5(j)*(f(i,j+1,k,l_)-f(i,j,k,l_))
-c     1  +cvmgt(dc(i,j)*0.5*dyi(i,l_)*(fpjp(i,j)-fpj0(i-1,j)),
-c     1  gft(j),
-c     1  (i.ne.itl .and. i.ne.itu) .or. symtrap.ne."enabled")
-
 c..................................................................
 c     Express the Chang-Cooper weighted average f(i+1/2,j,l_): fpi
 c..................................................................

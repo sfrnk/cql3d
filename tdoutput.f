@@ -199,7 +199,6 @@ c.......................................................................
       endif
       
       WRITE(6,*)
-c 9118 format(30i3)
  8111 format(' kelecg =',i3,/,' kelecm =',i3,/,' kionn =',i3,/,
      +     ' kelec =',i3,/,' niong =',i3)
  8112 format(' kiong(1:niong) =',10i3)
@@ -309,7 +308,6 @@ c        species nnspec.
      +    ,temppar(jk,il),vthpar(jk,il),enrgypa(jk,il),il=1,lsmax)
          endif
  123  continue ! k
-      !pause
 c
  9120 format(/" species no. ",i3,2x,a,a8,"    charge number: ",f6.2
      +  ,/,1x,15("="),//,"  l",4x,a8,5x,"density",4x,
@@ -397,7 +395,6 @@ c     y mesh for l_=1 and l_=lrors
         WRITE(6,9143) (dyp5(ii,1),ii=i,min(i+8,iy_(1)-1))
  140  continue
       if (lrors.gt.1) then
-c        WRITE(6,9144) lrors
         do 141 i=1,iy_(lrors),10
           WRITE(6,9142) (y(ii,lrors),ii=i,min(i+9,iy_(lrors)))
           WRITE(6,9143) (dyp5(ii,lrors),ii=i,min(i+8,iy_(lrors)-1))
@@ -641,8 +638,6 @@ c
 c         From CQL3D, Connor formulas turn out to be most
 c         accurate.
 c     
-c        call restcon
-
 c     onetwo formula for resistivity
 c        zi33o95=4./3.*(1.-xconn)/1.95/sqrt(zeps)
 c        zokap11=(0.29+0.46/(1.08+zeff(lr_)))/0.51
@@ -756,7 +751,6 @@ c     rovsc*0.706/0.93=Connor asymptotic, as eps==>1.
      +    ,restnp(nch(l_),lr_),rovsn(lr_),elecfld(lr_)
      +    ,elecfld(lr_)/zelecr,rovsc(lr_)
      +    ,rovsc_hi(lr_),res_BK_ratio,zre12
-           !!! WRITE(*,*) 'l_,lr_,nch(l_)===',l_,lr_,nch(l_)   ! l_ or lr_== radial index; nch()== time step
  230  continue
  9231 format(i3,1p9e11.3,1p1e13.5,1p1e11.3)
 
@@ -788,16 +782,11 @@ c     rovsc*0.706/0.93=Connor asymptotic, as eps==>1.
       enddo
       enddo
       endif
-c%OS  
       WRITE(*,99)
       WRITE(*,*)'For explanation of following table, see tdoutput.f'
       WRITE(*,*)
       WRITE(6,9238)
       
-! 9238 format(/,"epsilon",2x,"res_neo/sp",4x,"Connor",3x
-!     +  ,"Con.largep",2x,"Zeff",2x,"One2/spt(Z)",3x,"Iconnor",2x,
-!     +  "I33/1.95/rep",3x,"Hinton",6x,"Kim",8x,"g",5x,"(eta-1)/g")
-
       !YuP[2021-03-25] Replaced "g","(eta-1)/g" with
       ! "res/sp_neo1","res/sp_neo2"
  9238 format(/,"epsilon",2x,"res_neo/sp",4x,"Connor",3x
@@ -825,9 +814,6 @@ c     onetwo formula for resistivity
         zelecr=300.*fmass(kelec)*vth(kelec,lr_)/(2.*charge*tauee(lr_))
         zg=(1.-xconn)/xconn        ! printed as "g"
         rovsc_hi(lr_)=rovsc(lr_)*0.706/0.93 !Connor resistivity over Spitzer, hi eps
-!        WRITE(6,9239) zeps,rovsn(lr_),rovsc(lr_)
-!     +    ,rovsc_hi(lr_),zeff(lr_),zre12,
-!     +    xconn,zi33o95,zreshin(lr_),zreskim(lr_),zg,(rovsn(lr_)-1.)/zg
         !YuP[2021-03-25] Replaced "g","(eta-1)/g" with
         ! "res/sp_neo1","res/sp_neo2"
         WRITE(6,9239) zeps,rovsn(lr_),rovsc(lr_)
@@ -843,7 +829,6 @@ c     onetwo formula for resistivity
       WRITE(*,*)"zressau2=corr.factor(starnue>0) with collisionality"
       endif
  9239 format(0pf7.5,1p3e12.4,0pf6.2,1p7e12.4)
-c%OS  
 
       call tdnflxs(il_old) ! restores l_
       

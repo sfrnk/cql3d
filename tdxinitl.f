@@ -261,13 +261,10 @@ c......................................................................
       if (iprozeff.ne."disabled") then  !endif on line 484
 
          if (iprozeff.eq."parabola") then
-            !YuP dratio=zeffin(1)/zeffin(0)
             e0=zeffin(0) !YuP[2019-12-29]
             e1=zeffin(1) !YuP[2019-12-29]
             do ll=1,lrzmax
-              !YuP call profaxis(rn,npwrzeff,mpwrzeff,dratio,rya(ll))
 cBH131029:  Should be zeffscal multiplier, consistent with spline case??
-              !YuP zeff(ll)=zeffin(0)*rn
               call profaxis1(e_out,npwrzeff,mpwrzeff,e0,e1,rya(ll)) !YuP[2019-12-29]
               zeff(ll)=e_out !YuP[2019-12-29]      
             enddo
@@ -294,7 +291,6 @@ cBH131029:  Should be zeffscal multiplier, consistent with spline case??
          
 CMPIINSERT_IF_RANK_EQ_0      
          WRITE(*,*)'tdxinitl, zeff(1:lrzmax)= ',(zeff(ll),ll=1,lrzmax)
-         !pause
 CMPIINSERT_ENDIF_RANK
          
 c     Check that range of bnumb for Maxl species brackets zeff
@@ -325,7 +321,6 @@ CMPIINSERT_ENDIF_RANK
              endif
  121       continue         
          endif  !On iprozeff
-c         write(*,*)'tdxinitl, fmaxx,fminn= ',fmaxx,fminn
          
 c     Check number of ion Maxwl species with different bnumb
 c     (Need at least two in order to fit zeff. Check ainsetva.f.)
@@ -349,19 +344,13 @@ c     Interpolate input ion densities onto rya grid
             do kk=1,nionm
                k=kionm(kk)
                call tdxin13d(reden,rya,lrzmax,ntotala,k,npwr(0),mpwr(0))
-c               write(*,*)'tdxinitl: k,reden(k,1:lrzmax)=',
-c     +                              k,(reden(k,i),i=1,lrzmax)
             enddo
             
          elseif (iprone.eq."spline")  then
             
-cBH080918            do kk=1,ndif_bnumb
             do kk=1,nionm
                k=kionm(kk)
                if (enein(1,k).ne.zero) then
-c$$$                  do ij=1,njene
-c$$$                     enein(ij,k)=enescal*enein(ij,k)
-c$$$                  enddo
                   call tdinterp("zero","linear",ryain,enein(1,k),njene,
      +                 rya(1),tr(1),lrzmax)
                   tr(0)=enein(1,k)
@@ -378,10 +367,6 @@ c$$$                  enddo
 
 
 
-c      write(*,*)'kionm(1:2)= ',kionm(1),kionm(2)
-c      write(*,*)'reden(kionm(1),ll)= ',(reden(kionm(1),ll),ll=0,lrzmax)
-c      write(*,*)'reden(kionm(2),ll)= ',(reden(kionm(2),ll),ll=0,lrzmax)
-         
 c     If all ion species have different bnumb, then set ion densities
 c     to 1, compatible with following situation of multiple ion species
 c     with the same bnumb().
@@ -412,11 +397,6 @@ c        Renormalizing the density ratios as fractions for equal-bnumb:
                enddo
             enddo
 
-c      write(*,*)
-c      write(*,*)'After ratios stored for the ndif_bnumb Maxl ions:'
-c      write(*,*)'reden(kionm(1),ll)= ',(reden(kionm(1),ll),ll=1,lrzmax)
-c      write(*,*)'reden(kionm(2),ll)= ',(reden(kionm(2),ll),ll=1,lrzmax)
-         
       endif  ! on nsame_bnumb.gt.0
 
 c     Set rest of ion densities to 1.
@@ -438,7 +418,6 @@ c     density ratio, .le.1. for diff species with same bnumb.
       endif
       if(nionm.gt.0)then ![2022-05-26] added nionm condition
       do 14 k=kionm(1),kionm(nionm)
-c     write(*,*)'tdxinitl, do 14 loop, k= ',k
 c        For k pointing to equal-bnumb species (2 or more)
 c        k1,k2 indicate bnumb values to use
          if (k.le.(kionm(1)+nsame_bnumb1)) then
@@ -476,14 +455,6 @@ c        For k beyond equal-bnumb species
       endif !(nionm.gt.0) ![2022-05-26] added nionm condition
       
       
-c      write(*,*)
-c      write(*,*)'After calc of densities for Maxl ions:'
-c      write(*,*)'reden(kionm(1),ll)= ',(reden(kionm(1),ll),ll=1,lrzmax)
-c      write(*,*)'reden(kionm(2),ll)= ',(reden(kionm(2),ll),ll=1,lrzmax)
-c      if (nionm.gt.2) then
-c      write(*,*)'reden(kionm(3),ll)= ',(reden(kionm(3),ll),ll=1,lrzmax)
-c      endif
-         
 c     Copy Maxwellian ion densities to any ion general species
 c     in order of the indexes.
 
@@ -526,20 +497,6 @@ CMPIINSERT_ENDIF_RANK
          STOP
        endif  
 
-c     Diagnostic printout of general species densities:
-c      write(*,*)'After setting general species densities:'
-c      do k=1,ngen
-c         if (k.eq.kelecg) then
-c         write(*,*)'reden(kelecg,ll)= ',(reden(kelecg,ll),ll=1,lrzmax)
-c         endif
-c         if (k.eq.kiongg(k)) then
-c         write(*,*)'reden(kiongg(k),ll)= ',
-c     +        (reden(kiongg(k),ll),ll=1,lrzmax)
-c         endif
-c      enddo
-
-
-
 c     electron temperature
 
       if (iprote.eq."parabola" .or. iprote.eq.'prb-expt')then
@@ -556,9 +513,6 @@ c     electron temperature
           endif
  15     continue
       elseif (iprote.eq."spline")  then
-c100126         do ij=1,njene
-c100126            tein(ij)=tescal*tein(ij)
-c100126         enddo
          do 16  k=1,ntotal
             if(bnumb(k).eq.-1.)  then
                call tdinterp("zero","linear",ryain,tein,njene,rya(1),
@@ -650,9 +604,6 @@ c     ions temperature
  25      continue
  
       elseif (iproti.eq."spline")  then
-c100126         do ij=1,njene
-c100126            tiin(ij)=tiscal*tiin(ij)
-c100126         enddo
          do 26  k=1,ntotal
             if(bnumb(k).ne.-1.)  then
                call tdinterp("zero","linear",ryain,tiin,njene,rya(1),
@@ -752,13 +703,10 @@ c     vphipl, toroidal plasma velocity for use in freya
       call bcast(vphipl,zero,lrzmax)
       if (iprovphi.ne."disabled") then
          if (iprovphi.eq."parabola") then
-            !YuP dratio=vphiplin(1)/vphiplin(0)
             e0=vphiplin(0) !YuP[2019-12-29]
             e1=vphiplin(1) !YuP[2019-12-29]
             do ll=1,lrzmax
-               !YuP call profaxis(rn,npwrvphi,mpwrvphi,dratio,rya(ll))
 cBH120701:  Added in vphiscal factor.
-               !YuP vphipl(ll)=vphiscal*vphiplin(0)*rn
               call profaxis1(e_out,npwrvphi,mpwrvphi,e0,e1,rya(ll)) !YuP[2019-12-29]
               vphipl(ll)=vphiscal*e_out !YuP[2019-12-29]
             enddo
@@ -860,9 +808,6 @@ c     electric field profile
             call tdxin33d(elecfld,rya,lrzmax,npwrelec,mpwrelec)
 c           central electric field elecfld(0) is an input.            
          elseif (iproelec.eq."spline") then
-c100126            do ij=1,njene
-c100126               elecin(ij)=elecscal*elecin(ij)
-c100126            enddo
             call tdinterp("zero","linear",ryain,elecin,njene,rya(1),
      +           elecfld(1),lrzmax)
 cBH171124: for iproelec=spline-t or prbola-t, elecfld set in profiles

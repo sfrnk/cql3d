@@ -129,9 +129,6 @@ c..................................................................
           signe=0.0
         endif
 
-c        write(*,*)'vlf:lr_',lr_
-c        write(*,*)'vlf: (l,imax(l,lr_),l=1,lz)',(l,imax(l,lr_),l=1,lz)
-
 c..................................................................
 c     Main loop over harmonics, or modes
 c..................................................................
@@ -144,7 +141,6 @@ c..................................................................
 
       cwxyp=vlfeplus(krfmode)
       cwxym=vlfemin(krfmode)
-c990131      cwz=sqrt(1.-cabs(cwxyp**2)-cabs(cwxym**2))
       cwz=sqrt(1.-abs(cwxyp**2)-abs(cwxym**2))
 
 
@@ -160,7 +156,6 @@ c.................................................................
 
         dene=reden(kelec,lr_)
         te=temp(kelec,lr_)*1.e3
-c990131        xlog=24.-alog(sqrt(dene)/te)
         xlog=24.-log(sqrt(dene)/te)
         if (kelecg.eq.ks) then
           taucoll=3.44074e5*te**1.5/(zeff(lr_)*dene*xlog)
@@ -180,7 +175,6 @@ c..................................................................
 c     The coding from here down through the do 64-loop closely
 c     follows subroutine urfpack.
 c..................................................................
-      !write(*,*)'vlf: starting l=1:lz at lr,nharm=', lr_,nharm(krfmode)
       do 20 l=1,lz
 
         if (cqlpmod.eq."enabled")then !should be one surface: indxlr_=1
@@ -192,9 +186,6 @@ c..................................................................
 
         tap1=taper(pol(l,lr_),vlfpol(krfmode),
      ~             vlfdpol(krfmode),vlfddpol(krfmode))
-c        write(*,*) 'vlf:l,lr_,pol,vlfpol,vlfdpol,vlfddpol,taper',
-c     +    l,lr_,pol(l,lr_),vlfpol(krfmode),vlfdpol(krfmode),
-c     +       vlfddpol(krfmode),tap1 
 
         diffus=vlfdnorm(krfmode)*vth(ks,lr_)**2/taucoll
      +    *taper(pol(l,lr_),vlfpol(krfmode),
@@ -255,7 +246,6 @@ c..................................................................
                   wci=bcnst*btot
                   omn=nharm(krfmode)*wci/omega(krfmode)
                   omomn=1.0-omn
-c990131                  signom=sign(1.0,omomn)
                   signom=sign(one,omomn)
                 endif
 
@@ -402,8 +392,6 @@ c               Set rnpar1, rnpar2 .gt.1.0, for npar**2>1 case:
 c***  if(jmin.gt.jx.or.jmin.eq.jmax)  go to 20
 c***  Try a less restricted condition, compatible with urfb0,...
 
-c           write(*,*)'vlf:l,upar11,upar12,upar21,upar22,jmin,jmax',
-c     +                   l,upar11,upar12,upar21,upar22,jmin,jmax
                 if(jmin.gt.jx)  go to 20
 
                 if(jmin.eq.1)  call urfwrong(4)
@@ -507,28 +495,6 @@ cbh940227
                     endif
 
 
-c            if (ilim2(j).gt.imax(l,lr_) .and. 
-c     +          ilim2(j).lt.(iy+1-imax(l,lr_))) then
-c                write(*,*)'vlf:ilim2 problem,ilim2,imax,j,l,',
-c     +                          ilim2(j),imax(l,lr_),j,l
-c               i=imax(l,lr_)
-c                write(*,*)'x(j),upar11,upar12,upar21,upar22',
-c     +                      x(j),upar11,upar12,upar21,upar22
-c             write(*,*)'-vres1/sx(j),-vres2/sx(j),cosmz(i),cosmz(i+1)',
-c     +        -vres1/sx(j),-vres2/sx(j),cosmz(i,l,lr_),cosmz(i+1,l,lr_)
-c            endif
-c            if (ilim1(j).gt.imax(l,lr_) .and. 
-c     +          ilim1(j).lt.(iy+1-imax(l,lr_))) then
-c                write(*,*)'vlf:ilim1 problem,ilim1,imax,j,l,',
-c     +                          ilim1(j),imax(l,lr_),j,l
-c                i=imax(l,lr_)
-c                write(*,*)'x(j),upar11,upar12,upar21,upar22',
-c     +                      x(j),upar11,upar12,upar21,upar22
-c             write(*,*)'-vres1/sx(j),-vres2/sx(j),cosmz(i),cosmz(i+1)',
-c     +        -vres1/sx(j),-vres2/sx(j),cosmz(i,l,lr_),cosmz(i+1,l,lr_)
-c            endif
-
-
  55               continue
 
                 endif
@@ -550,33 +516,17 @@ c....................................................................
               do j=jmin,jmax
                  ii1=ilim1(j)
                  ii2=ilim2(j)
-c                    write(*,*)'fix ilim1(j),j,ilim1,iimax',
-c     +                         j,ilim1(j),iimax
                  if( (ii1.le.iyh) .and. (ii1.gt.iimax)) then
-c                    write(*,*)'fix ilim1(j),j,ilim1,iimax',
-c     +                         j,ilim1(j),iimax
                     ilim1(j)=iimax
                  elseif( (ii1.ge.iyh+1) .and. (ii1.lt.iimaxp) ) then
-c                    write(*,*)'fix ilim1(j),j,ilim1,iimaxp',
-c     +                         j,ilim1(j),iimaxp
                     ilim1(j)=iimaxp
                  endif
-c                     write(*,*)'fix ilim2(j),j,ilim2,iimax',
-c     +                         j,ilim2(j),iimax
                  if( (ii2.le.iyh) .and. (ii2.gt.iimax) ) then
-c                     write(*,*)'fix ilim2(j),j,ilim2,iimax',
-c     +                         j,ilim2(j),iimax
                    ilim2(j)=iimax
                  elseif( (ii2.ge.iyh+1) .and. (ii2.lt.iimaxp) ) then
-c                    write(*,*)'fix ilim2(j),j,ilim2,iimaxp',
-c     +                         j,ilim2(j),iimaxp
                     ilim2(j)=iimaxp
                  endif
               enddo
-c              write(*,*)'ilim1=',(ilim1(j),j=1,jx)
-c              write(*,*)'ilim2=',(ilim2(j),j=1,jx)
-c              write(*,*)'ifct1=',(ifct1(j),j=1,jx)
-c              write(*,*)'ifct2=',(ifct2(j),j=1,jx)
 
 c..................................................................
 c     Check for errors
@@ -631,7 +581,6 @@ c..................................................................
             do 70 j=jmin,jmax
               i2=ilim2(j)
               i1=min0(iy,ilim1(j))
-c              write(*,*)'do70:l,j,i2,i1',l,j,i2,i1
               argmnt(j)=x(j)*vnorm*omega(krfmode)/clight*vlfnper/wce
 
 c.................................................................
@@ -684,11 +633,6 @@ c     Skip contribution if outside a test window in momentum-space:
 
 c     Bounce average factor:  (=1. for cqlpmod.eq."enabled"? CHECK IT)
               if (cqlpmod.ne."enabled") then
-cBH091031                 if (l.eq.lz.or.lmax(i,lr_).ne.l) then
-cBH091031                    ax=dtau(i,l,lr_)/tau(i,lr_)
-cBH091031                 else
-cBH091031                    ax=(dtau(i,l,lr_)+dtau(i,l+1,lr_))/tau(i,lr_)
-cBH091031                 endif
                 if (eqsym.ne."none") then       !i.e. up-down symm
                    !if not bounce interval
                    if(l.eq.lz .or. l.ne.lmax(i,lr_)) then
@@ -728,7 +672,6 @@ c     +        taper(rnpar,signn*vlfnpar,vlfdnpar,vlfddnpar)
                 indx=sinz(i,l,lr_)*argmnt(j)/bsslstp(krfmode)+1
                 tem1(i)=alfag(j)*alfi(i)*abs(rnpar)*vptb(i,lr_)
      +            *ax*rnfactor*temc2(i)
-c990131     1            *cabs(cosz1(i)*jb0(indx,krfmode)
      1            *abs(cosz1(i)*jb0(indx,krfmode)
      1            +sinz1(i)*(signe*jbp1(indx,krfmode)
      ~            +signi*jbm1(indx,krfmode))
@@ -814,8 +757,6 @@ c..................................................................
             cqlf(i,j,indxlr_,krfmode)=cqlf(i,j,indxlr_,krfmode)/vnorm4
  85       continue
  84     continue
-c        write(*,*) 'renormed cqlb:',
-c     +             ((i,j,cqlb(i,j,indxlr_,krfmode),i=1,iy),j=21,22)
 
 c.......................................................................
 c     Symmetrize about pi/2 in trapped region.

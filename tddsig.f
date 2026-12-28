@@ -21,7 +21,6 @@ c
 
       zero=0.d0
       one=1.d0
-c      pi=3.141592653589793d0
       pi=atan2(zero,-one)
       r0=2.82d-13
       const=z*z*r0*r0/(8.*pi*137.)
@@ -45,18 +44,15 @@ c     t0 is the initial kinetic energy.
       endif
       p=sqrt(p2)
       k2=k*k
-c990131      l=alog((e*e0-1.0+p*p0)/(e*e0-1.0-p*p0))
       l=log((e*e0-1.0+p*p0)/(e*e0-1.0-p*p0))
       cost=cos(thet0)
       sint=sin(thet0)
       del0=e0-p0*cost
       del02=del0*del0
       del04=del02*del02
-c990131      ep_=alog((e+p)/(e-p))
       ep_=log((e+p)/(e-p))
       q2=p02+k2-2.*p0*k*cost
       q=sqrt(q2)
-c990131      eq=alog((q+p)/(q-p))
       eq=log((q+p)/(q-p))
 c
       tddsig=8.*sint*sint*(2.*e02+1.0)/(p02*del04)
@@ -168,8 +164,6 @@ c
       s = sin(t)
       p0 = sqrt(e0**2-1.d0)
       v0 = p0/e0
-!      p = sqrt((e0-e)**2-1)           !Not needed
-!      ep = e0-e                       !Not needed
 !
 !Calculation parameters
 !
@@ -190,8 +184,6 @@ c
 !
       w22 = w2-2.d0
       rho22 = rho2-2.d0
-!      write(*,*) 'ec,e,e0,w2,x1,x2,x,rho2,rho24',
-!     +            ec,e,e0,w2,x1,x2,x,rho2,rho24
 !
 !Coulomb correction factor
 !
@@ -379,7 +371,6 @@ c
 !
       z8 = z7a+z7b
       seH = (r0**2)*e*z8/(pi*137*sqrt(w2)*sqrt(rho2)*sqrt(w24))
-!      seHC = (r0**2)*e*z8*fee/(pi*137*sqrt(w2)*sqrt(rho2)*sqrt(w24))
       seHC = seH*fee
 !
       haugyp=seHC

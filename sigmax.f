@@ -34,13 +34,8 @@ cmnt  "kk".
       do 22 j=1,jx
       gn=gn+tam1(j)*cint2(j)
 22    continue
-cBH120314      Following sn gives int-d**3x{temp3}=1
-cBH120314      sn=xlndn(kk,lr_)/zmaxpsi(lr_)/(reden(kk,lr_)*gn)
       sn=reden(kk,lr_)/gn
 30    continue
-cBH120314      do 23 i=0,iyjx2-1
-cBH120314      temp3(i,0)=temp3(i,0)*sn
-cBH12031423    continue
       do j=0,jx+1
          do i=0,iy_(l_)+1  !YuP[2021-03-11] iy-->iy_(l_)
             temp3(i,j)=temp3(i,j)*sn

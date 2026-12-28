@@ -66,12 +66,6 @@ c..................................................................
       if (frmod.eq."disabled") return
 
 
-cBH081020      if (nprim.ne.1) then
-cBH081020         nprim=1
-cBH081020         write(*,210)
-cBH081020      endif
-cBH081020 210  format('WARNING: Resetting nprim=1. Check FREYA if want nprim>1')
-
 cBH171014  Check nprim=ngen.  ALSO, should have nimp.ne.0 if impurities
 cBH171014  (non gen species ions contributing to charage balance)
 cBH171014  are in the plasma.  ADD LATER.
@@ -89,10 +83,6 @@ CMPIINSERT_ENDIF_RANK
       STOP 'nprim>ngen  Check cqlinput'
       endif
 
-!YuP[2023]      if (nprim.ne.ngen) then
-!         write(*,*)
-!         write(*,*) 'Resetting nprim=ngen.  Should correct cqlinput.'
-!         write(*,*)
          !YuP[2022-06-30] Added a scan over gen.species, to determine nprim
          do k=1,ngen
          do ib=1,nbeams !nbeams is from cqlinput
@@ -104,7 +94,6 @@ CMPIINSERT_ENDIF_RANK
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)'frset: Number of primary ionic species nprim=',nprim
 CMPIINSERT_ENDIF_RANK
-!YuP[2023]      endif
 
 c     Check nbeams not too large.
       if (nbeams .gt. kb) then
@@ -170,7 +159,6 @@ c..................................................................
 c     Initiate random number generator for NFREYA
 c..................................................................
 c     See comments in freyasou.f/subroutine frnnoa.
-c990131      call ranset(ranseed)
 
 cBH131015: ranseed is initialized in frinitl to 7**7
 cBH131015: This call to RANDOM_my initialized a RN sequence.      
@@ -212,7 +200,6 @@ c..................................................................
       one=1.d0
       two=2.d0
       half=0.5d0
-c      pi=4.d0*atan2(one,one)
       pi=atan2(zero,-one)
 
       allocate(rpts(npart),STAT=istat)

@@ -28,8 +28,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
       if (n.eq.0 .and. lrzmax.gt.1) return
       if (mplot(l_).eq."disabled") return
       
-      !write(*,*)'entering pltmain. n,l_=',n,l_
-
       rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
       if (pltend.eq."notplts") goto 10
       if (pltend.eq."last" .and. n.lt.nstop) goto 10
@@ -147,16 +145,13 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 c     Plot energy, density, toroidal current, conservation diagnostic vs
 c     time
 c
-      !write(*,*)'------1 pltmain. n,l_=',n,l_
       if (pltend.ne."disabled" .and. nch(l_).ge.2) then
         if (cqlpmod.ne."enabled") call pltendn
         if (cqlpmod.eq."enabled") call pltends
       endif
-      !write(*,*)'------2 pltmain. n,l_=',n,l_
 c
 c     Plot ion source if marker is engaged.
 c
-      !isouplt=0 !YuP[2021-08] changed to data isouplt/0/
       if (pltso.eq."enabled" .or. pltso.eq."color".and.
      +         n.ge.nonso(1,1) .and. n .le. noffso(1,1)) then
         call souplt !At time steps within [nonso;noffso]
@@ -167,14 +162,11 @@ c
         call souplt !One time only
         isouplt=1
       endif
-      !write(*,*)'------3 pltmain. n,l_=',n,l_
            
-c
 c     Plot Drr(i,j) (radial diff.coeff from d_rr array) !YuP[2021-08]
 c
       if(cqlpmod.ne."enabled")then !plot Drr - For CQL3D only
       if(transp.eq."enabled")then 
-        !idrrplt=0 !See data idrrplt/0/ above.
         if (pltdrr.eq."enabled" .or. pltdrr.eq."color" .and.
      +           n.ge.nontran .and. n.le.nofftran) then
           call drrplt !at time steps within [nontran;nofftran]
@@ -197,7 +189,6 @@ c
           call pltrstv
         endif
       endif
-      !write(*,*)'------4 pltmain. n,l_=',n,l_
 c
 c     Plot normalized v-flux..
 c
@@ -207,7 +198,6 @@ cBH        if (pltvflu.eq."enabled" .and. n.gt.1 .and. kelecg.gt.0) then
           call pltvflux
         endif
       endif
-      !write(*,*)'------5 pltmain. n,l_=',n,l_
 c
 c     Plot power deposited in plasma by various mechanisms vs.
 c     time.
@@ -217,7 +207,6 @@ c
       elseif (pltpowe.eq."last" .and. n.eq.nstop) then
         call pltpower
       endif
-      !write(*,*)'------6 pltmain. n,l_=',n,l_
 c...  
 cmnt  Distribution f slices at constant pitch and/or pitch angle 
 cmnt    averaged f,  vs velocity or energy coordinate.
@@ -236,12 +225,9 @@ c...
       if (pltlos.ne."disabled") call pltlosc
 c...
 
-      !write(*,*)'------7 pltmain. n,l_=',n,l_
-  
 cmnt  Plot the reduced parallel distribution (f integrated on vpp)
 c...  
       if (pltprpp.eq."enabled") call pltprppr
-      !write(*,*)'------7a pltmain. n,l_=',n,l_
 c
 c     Plot the density as a function of poloidal angle for a
 c     set of energy ranges..
@@ -265,7 +251,6 @@ c
 c     Plot the stream lines of the steady state flux
 c
       if (pltstrm.ne."disabled" .and. n.ge.1) call pltstrml
-      !write(*,*)'LEAVING pltmain. n,l_=',n,l_
       
       CALL PGSCH(R41) ! restore to default font size      
       return
@@ -278,29 +263,12 @@ c
 C==== CONVERT SOME GRAFLIB ROUTINES to PGPLOT ========================
 C  Yuri Petrov, 090727
 c---------------------------------------------------------------------
-!      subroutine gxglfr(n) !YuP[2019-10-28] Not used anymore. Converted to PGPAGE
-!      integer n       
-!        CALL PGPAGE
-!      return 
-!      end
 c---------------------------------------------------------------------
-!      subroutine gsvp2d(xmin,xmax,ymin,ymax) ! called explicitly with real*4 args
-!      !YuP[2019-10-28] Not used anymore. All calls are converted to PGSVP
-!      ! xmin,...defines where on the frame the data is plotted. 
-!      real*4 xmin,xmax,ymin,ymax
-!      REAL*4 PGxmin,PGxmax,PGymin,PGymax ! PGPLOT uses REAL*4
-!        PGxmin = xmin
-!        PGxmax = xmax
-!        PGymin = ymin
-!        PGymax = ymax
-!        CALL PGSVP(PGxmin,PGxmax,PGymin,PGymax)
 ! PGSVP (XLEFT, XRIGHT, YBOT, YTOP)
 ! XLEFT  (input)  : x-coordinate of left hand edge of viewport, in NDC.
 ! XRIGHT (input)  : x-coordinate of right hand edge of viewport,in NDC.
 ! YBOT   (input)  : y-coordinate of bottom edge of viewport, in NDC.
 ! YTOP   (input)  : y-coordinate of top  edge of viewport, in NDC.        
-!      return 
-!      end
 c---------------------------------------------------------------------
       subroutine gswd2d(scales,xmin,xmax,ymin,ymax) !xmin,...,ymax are real*8
       ! xmin,... defines the user coordinate system.            
@@ -399,70 +367,23 @@ c (if N > 1).
       return 
       end
 c---------------------------------------------------------------------
-!      subroutine gslnst(LS)  !YuP[2019-10-28] Not used anymore. 
-!      ! sets line style: 1-solid, 2-dashed, 3-dotted, 4-dash-dotted, etc.
-!      implicit integer (i-n), real*8 (a-h,o-z)
-!      INTEGER  LS
-!        CALL PGSLS(LS)
 !c Set the line style attribute for subsequent plotting. This
 !c attribute affects line primitives only; it does not affect graph
 !c markers, text, or area fill.
 !c Five different line styles are available, with the following codes:
 !c 1 (full line), 2 (dashed), 3 (dot-dash-dot-dash), 4 (dotted),
 !c 5 (dash-dot-dot-dot). The default is 1 (normal full line).
-!      return 
-!      end
 c---------------------------------------------------------------------
-!      subroutine  gscpvs(gl_x,gl_y)  !YuP[2019-10-28] Not used anymore.
-!      ! set current position for text
-!      real*4 gl_x,gl_y
-!      REAL*4 X,Y,ANGLE,FJUST
-!      common/GRAFLIB_PGPLOT_text/ X,Y,ANGLE,FJUST
-!        X = gl_x  ! To PGPTXT(X,Y,ANGLE,FJUST,TEXT)
-!        Y = gl_y
-!      return 
-!      end
 c---------------------------------------------------------------------
-!      subroutine  gstxan(gl_angle)  !YuP[2019-10-28] Not used anymore.
-!      ! set angle to plot text
-!      real*4 gl_angle
-!      REAL*4 X,Y,ANGLE,FJUST
-!      common/GRAFLIB_PGPLOT_text/ X,Y,ANGLE,FJUST
-!        ANGLE = gl_angle ! To PGPTXT(X,Y,ANGLE,FJUST,TEXT) 
-!      return 
-!      end
 c---------------------------------------------------------------------
-!      subroutine  gstxjf(just1,just2) !YuP[2019-10-28] Not used anymore.
 !      ! set justification of string
 !      character*(*) just1 !can be 'left', 'right', or 'center'
 !      character*(*) just2 !can be 'top', 'bottom', or 'center'
-!      REAL*4 X,Y,ANGLE,FJUST
-!      common/GRAFLIB_PGPLOT_text/ X,Y,ANGLE,FJUST
-!         FJUST = 0.0
-!         if(just1.eq."left")   FJUST = 0.0
-!         if(just1.eq."center") FJUST = 0.5
-!         if(just1.eq."right")  FJUST = 1.0
-!         ! To PGPTXT(X,Y,ANGLE,FJUST,TEXT)
-!      return 
-!      end
 c---------------------------------------------------------------------
-!      subroutine  gstxno(size) !YuP[2019-10-28] Not used anymore.
-!      ! set number of characters per line, i.e., character width.
-!      ! Default: size=90.  (not sure)
-!      real*4 size
-!      REAL*4 PGsize
 !      REAL*4 :: R490=90.
-!         PGsize = size ! Convert to REAL*4
-!         CALL PGSCH(R490/PGsize) ! set character size; default is 1.
-!      return 
-!      end
 c---------------------------------------------------------------------
-!      subroutine  gptx2d(text)  !YuP[2019-10-28] Not used anymore.
 !      ! Plot Text
 !      character*(*) text
-!      REAL*4 X,Y,ANGLE,FJUST
-!      common/GRAFLIB_PGPLOT_text/ X,Y,ANGLE,FJUST
-!        call PGPTXT(X, Y, ANGLE, FJUST, text)
 !c Primitive routine for drawing text. The text may be drawn at any
 !c angle with the horizontal, and may be centered or left- or right-
 !c justified at a specified position.  Routine PGTEXT provides a
@@ -485,8 +406,6 @@ c---------------------------------------------------------------------
 !c                   justified. [Other values of FJUST give other
 !c                   justifications.]
 !c TEXT   (input)  : the character string to be plotted.
-!      return 
-!      end
 c---------------------------------------------------------------------
       
 

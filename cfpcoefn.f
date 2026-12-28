@@ -3,8 +3,6 @@ c
       subroutine cfpcoefn
       implicit integer (i-n), real*8 (a-h,o-z)
       save
-ccc      real*8,dimension(iy):: prnt1,prnt2,prnt3
-ccc      real*8,dimension(iy):: prnt4,prnt5,prnt6
 c..................................................................
 c     Subroutine to calculate bounce-averaged Fokker-Planck collision
 c     coefficients (relativistic corrections added by MARK FRANZ--
@@ -54,7 +52,6 @@ c..................................................................
       iswwflag=0
 
       do 100 kbm=ngen+1,ntotal  ! Maxwellian species:
-         !k=kbm 
 
 c..................................................................
 c     If this species is not to be included as a field (background)
@@ -91,10 +88,8 @@ c     Need extra mesh points to represent ions on a mesh meant to
 c     support electrons. Need more resolution near zero.
 c     Split each velocity bin into nintg pieces and integrate.
 c..................................................................
-c990131        nintg0=41.*amax1(1.,sqrt(fmass(kbm)/1.67e-24))
 cBH        nintg0=41.*max(1.d0,sqrt(fmass(kbm)/1.67e-24))
         nintg0=41.*max(1.d0,sqrt(fmass(kbm)/1.67d-24))
-c990131        nintg=max0(nintg0,min0(51,int(x(2)/sqrt(.2*cnorm2/reltmp))))
         nintg=max(nintg0,min0(51,int(x(2)/sqrt(.2*cnorm2/reltmp))))
         nintg=2*(nintg/2)+1
         do 10 i=1,nintg
@@ -247,11 +242,6 @@ c     general  to the Max. species.
  60         continue
  70       continue
 
-ccc          do i=1,iy
-ccc             prnt4(i)=vptb(i,lr_)
-ccc             prnt5(i)=bavpd(i,lr_)
-ccc          enddo
-
           if(kbm.eq.kelecm) then
             call daxpy(iymax*jx,one,tem1,1,eal(1,1,ka,1,l_),1)
             call daxpy(iymax*jx,one,tem2,1,ebl(1,1,ka,1,l_),1)
@@ -264,8 +254,6 @@ ccc          enddo
                 call daxpy(iymax*jx,one,tem2,1,ebl(1,1,ka,2,l_),1)
 
 cBH180807:  Saving individual Maxwl ion components of coll operator
-cBH180807:                call daxpy(iyjx,one,tem1,1,eal(1,1,ka,kbm+1,l_),1)
-cBH180807:                call daxpy(iyjx,one,tem2,1,ebl(1,1,ka,kbm+1,l_),1)
 cBH180807:  Need to increase dimensions of eal,ebl, and calc power transfer
 cBH180807:  to each genrl species, and put into the .nc output file for
 cBH180807:  use with radial transport moment codes.
@@ -466,11 +454,8 @@ cBH180807:  use with radial transport moment codes.
                 gg2=gg**2
                 expon=.5*xx2/cnorm2 ! non-relativ. limit
                fff=sfac*rnorm*exp(-expon*reltmp)*dxm5(j)/dfloat(nintg-1)
-                !temp1(1,j)=temp1(1,j)+xx*gg*fff !not needed here?
                 temp1(2,j)=temp1(2,j)+xx*fff
-                !temp1(3,j)=temp1(3,j)+xx2*fff !not needed here?
                 temp1(4,j)=temp1(4,j)+xx2*fff/gg
-                !temp1(5,j)=temp1(5,j)+(xx2/gg)**2*fff !not needed here?
                 temp1(6,j)=temp1(6,j)+(xx2/gg2)**2*gg*fff
               enddo
             enddo
@@ -494,7 +479,6 @@ cBH180807:  use with radial transport moment codes.
                 gg=sqrt(1.+xx2*cnorm2i)
                 expon=.5*xx2/cnorm2 ! non-relativ. limit
                 fff=sfac*rnorm*exp(-expon*reltmp)
-                !tam2(jx)=tam2(jx)+xx*gg*fff ! not needed here?
                 tam6(jx)=tam6(jx)+xx*fff 
               enddo
             enddo
@@ -502,9 +486,6 @@ cBH180807:  use with radial transport moment codes.
               jj=jx+1-j
               jp=jj+1
               jm=j-1
-              !tam2(jj)=tam2(jp)+temp1(1,jp) ! not needed here?
-              !tam3(j)= tam3(jm)+temp1(3,j) ! not needed here?
-              !tam5(j)= tam5(jm)+temp1(5,j) ! not needed here?
               tam6(jj)=tam6(jp)+temp1(2,jp)
               tam7(j)= tam7(jm)+temp1(4,j)
               tam9(j)= tam9(jm)+temp1(6,j) 
@@ -558,7 +539,6 @@ cBH180807:  use with radial transport moment codes.
           !and all such ions are summed-up (not for individual ion species).
           !Maybe we consider that in this case the energy is transferred to 
           !the partially ionized ion (kstate) ?
-          !call daxpy(iyjx,one,tem1,1,eal(1,1,ka,2,l_),1) 
           
       enddo !kstate=0,nstates
 
@@ -577,15 +557,6 @@ c.......................................................................
 
 
  110  continue !Branch around Maxwl contribs if nmax=0, or colmodl=2
-ccc      kk=1
-ccc      do i=1,iy
-ccc         prnt1(i)=cal(i,2,kk,l_)
-ccc         prnt2(i)=cbl(i,2,kk,l_)
-ccc         prnt3(i)=ccl(i,2,kk,l_)
-ccc         prnt4(i)=cdl(i,2,kk,l_)
-ccc         prnt5(i)=cel(i,2,kk,l_)
-ccc         prnt6(i)=cfl(i,2,kk,l_)
-ccc      enddo
 
 c..................................................................
 c     Calculate coefficients and their bounce-averages for a general species
@@ -693,11 +664,6 @@ c     coeff. of Legendre decomposition of f (using temp3)
             do j=1,jx
               tam1(j)=vlm(j,nlm+1) !from cfplegm
             enddo
-!            do j=1,jx
-!              if((j/15)*15.eq.j)then
-!              write(*,*)' after cfpleg: m, V_m=tam1(j)=',m,tam1(j)
-!              endif
-!            enddo
 
             ! tam2(1)=0.d0 !YuP: should be added ?
             tam2(jx)=0.
@@ -795,29 +761,8 @@ c.......................................................................
               shxxx(j)=cog(m,9)*tam6(j)-cog(m,10)*tam9(j)-
      *          cog(m,11)*tam8(j)+cog(m,12)*tam7(j)
               shxxx(j)=gamcub(j)*x3i(j)*shxxx(j)
-!              if((j/15)*15.eq.j)then
-!                write(*,'(a,2i4,1p5e10.3)')
-!     +          'm,j, urel[cm/s], enerkev, f, A_m, B_m[cgs]=',
-!     +           m,j, x(j)*vnorm, enerkev(j,k), 
-!     +           temp3(1,j)/vnorm**3, sh(j)*vnorm, sg(j)*vnorm ![cgs]
-!!     +      1e6*temp3(1,j)/(vnorm/1e2)**3, 1e6*sh(j)*(vnorm/1e2), 1e6*sg(j)*(vnorm/1e2) ![SI]
-!              endif
  340        continue
  
-!            gn=0.d0 !Test
-!            do j=1,jx
-!            do i=1,iy
-!            !Test/check: compute density n[m^-3]
-!            !1e6*  to convert cm^-3 to m^-3,
-!            ! vnorm/1e2 gives m/s;  temp3 contains f_code
-!            gn= gn+ (1e6*temp3(i,j)/(vnorm/1e2)**3)
-!     +              *(cint2(j)*cynt2(i,l_)*(vnorm/1e2)**3)
-!            enddo
-!            enddo
-!            write(*,*)'n[m^-3]=',gn 
-!            !Test: Yes, verified.
-!            pause
-
 c.......................................................................
 c     compute A_a, B_a, ..., F_a as in GA report GA-A20978 p.11, 
 c     Nov. 1992  (CQL3D Manual, Harvey and McCoy, IAEA TCM Montreal):
@@ -862,16 +807,6 @@ c     Sum over l and m, bounce average, and add to all gen. species
 
 c     end of loop over gen. species k
  600  continue
-
-ccc      kk=1
-ccc      do i=1,iy
-ccc         prnt1(i)=cal(i,2,kk,l_)
-ccc         prnt2(i)=cbl(i,2,kk,l_)
-ccc         prnt3(i)=ccl(i,2,kk,l_)
-ccc         prnt4(i)=cdl(i,2,kk,l_)
-ccc         prnt5(i)=cel(i,2,kk,l_)
-ccc         prnt6(i)=cfl(i,2,kk,l_)
-ccc      enddo
 
  700  continue
 c..................................................................
@@ -935,25 +870,7 @@ c..................................................................
         endif
  2000 continue
  
-!           k=1
-!           write(*,*)'   n,k,l_=',n,k,l_
 !           gam1=4.*pi*(charge*bnumb(k))**4/fmass(k)**2
-!           do j=1,jx
-!             if((j/15)*15.eq.j)then
-!                write(*,'(a,i4,1pe12.4,1p7e11.3)')
-!     +          'j, urel[cm/s], enerkev, A,B,C,D,E,F[cgs]=',
-!     +           j, x(j)*vnorm, enerkev(j,k), 
-!     +           cal(2,j,1,1)*tnorm(k),
-!     +           cbl(2,j,1,1)*vnorm*tnorm(k),
-!     +           ccl(2,j,1,1)*tnorm(k),
-!     +           cdl(2,j,1,1)*tnorm(k),
-!     +           cel(2,j,1,1)*vnorm*tnorm(k),
-!     +           cfl(iyh,j,1,1)*tnorm(k)/vnorm
-!             endif
-!             ! *tnorm is to remove fscal factor applied above.
-!           enddo
-           !pause
-
 
 c Bug (from Gary Kerbel, Oct 31, 2005) needs checking:
 c Take difference of eal (linear part for electron + 2nd part from ions)
@@ -1048,7 +965,6 @@ c=======================================================================
             WRITE(*,*)'cfp_integrals_maxw: kionm(1)=0; choose other.'
             stop 'cfp_integrals_maxw'
           endif
-          !temp_imp(0:nstates,lr_)=temp(kion1,lr_) !BUT is it ok for kstate=0 (atom)?
           temp_min_kbm=MINVAL(temp(kion1,:)) !min value of T, for kion1
           temp_max_kbm=MAXVAL(temp(kion1,:)) !max value of T
           ! In future, we can generalize to MINVAL(temp_imp(kstate,:) )
@@ -1064,7 +980,6 @@ c=======================================================================
         ! min/max values of temp() could have changed; Check:
         if( (temp_min(kk).eq.temp_min_kbm).and.
      &      (temp_max(kk).eq.temp_max_kbm)     ) then
-           !write(*,*)'cfp_integrals: skipped update for kbm=',kbm
            goto 10 !No change; next kbm
         endif
         !Otherwise, update these arrays, recalculate cfpm() tables:

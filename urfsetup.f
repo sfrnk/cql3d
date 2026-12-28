@@ -292,11 +292,6 @@ CMPIINSERT_ENDIF_RANK
 CMPIINSERT_BCAST_NRAYELTS
 CMPIINSERT_BARRIER
 
-c-YuP 101122-end--------------------------------------------------------
-
-
-
-
 c..................................................................
 c     Allocate arrays
 c..................................................................
@@ -312,11 +307,6 @@ CMPIINSERT_BARRIER
           xmdx(j)=xmidpt(j)**2
  30     continue
 
-c-YuP: commented-out because it's done in urfalloc
-c-YuP        do 40 k=1,mrfn
-c-YuP          call ibcast(lrayelt(1,k),0,nrayn)
-c-YuP 40     continue
- 
       endif !   if (lr_.eq.lrindx(lrz) .and. l_.eq.lrors) then
 
 

@@ -115,8 +115,6 @@ c     left boundary: ls=1
         bndmats(i,1,kleft+1,1)=1.0
         bndmats(i,1,iband,1)=-1.0
         rhspar(1,i,1)=0.0
-c%OS  rhspar(1,i,1)=fnhalf(i,kiorj,kspec,1)+
-c%OS  +                                   dtreff*velsou(i,kiorj,kspec,1)
  121  continue
 
 c     right boundary: l=ls
@@ -130,13 +128,10 @@ c     right boundary: l=ls
           if (numixts .eq. -1) iystart=iyh_(ls)+1
         endif
         do 122 i=iystart,iyend
-c%OS  bndmats(i,ls,1,1)=0.0
           bndmats(i,ls,1,1)=-1.0
           bndmats(i,ls,kleft+1,1)=1.0
           bndmats(i,ls,iband,1)=0.0
           rhspar(ls,i,1)=0.0
-c%OS  rhspar(ls,i,1)=fnhalf(i,kiorj,kspec,ls)+
-c%OS  *                               dtreff*velsou(i,kiorj,kspec,ls)
  122    continue
       endif
 
@@ -160,13 +155,6 @@ c.......................................................................
 cl    2.1 Fixed value at midplane, l=1
 c     Note: l-1=0 -> l_effective=3 ; l+1=2 -> l_effective=2
 c.......................................................................
-
-c%OS  do 210 i=1,iy_(1)
-c%OS  bndmats(i,1,iband,1)=0.0
-c%OS  bndmats(i,1,kleft+1,1)=1.0
-c%OS  bndmats(i,1,kleft+2,1)=0.0
-c%OS  rhspar(1,i,1)=fnhalf(i,kiorj,kspec,1)
-c%OS  210  continue
 
       return
 
@@ -287,13 +275,7 @@ c     i<iyh+1 : numindx=1, (2,numixts=-1) or 4
         bndmats(j,1,1,1)=0.0
         bndmats(j,1,kleft+1,1)=1.0
         bndmats(j,1,iband,1)=-1.0
-c%OS  bndmats(j,1,iband,1)=0.0
         rhspar(1,j,1)=0.0
-c%OS  rhspar(1,j,1)=cvmgt(f(kiorj,j,kspec,1)+dtreff*
-c%OS  1         velsou(kiorj,j,kspec,1),flin(dszp5(1),dszp5(1)+dszp5(2),
-c%OS  1          fnhalf(kiorj,j,kspec,1)+dtreff*velsou(kiorj,j,kspec,1),
-c%OS  1          fnhalf(kiorj,j,kspec,2)+dtreff*velsou(kiorj,j,kspec,2)),
-c%OS  1                                                     ivelmid.eq.0)
  522  continue
  5221 continue
 
@@ -304,13 +286,7 @@ c     i>iyh : numindx=1, (2,numixts=+1) or 4
         bndmats(j,1,1,2)=0.0
         bndmats(j,1,kleft+1,2)=1.0
         bndmats(j,1,iband,2)=-1.0
-c%OS  bndmats(j,1,iband,1)=0.0
         rhspar(1,j,2)=0.0
-c%OS  rhspar(1,j,2)=cvmgt(f(iieff,j,kspec,1)+dtreff*
-c%OS  1         velsou(iieff,j,kspec,1),flin(dszp5(1),dszp5(1)+dszp5(2),
-c%OS  1          fnhalf(iieff,j,kspec,1)+dtreff*velsou(iieff,j,kspec,1),
-c%OS  1          fnhalf(iieff,j,kspec,2)+dtreff*velsou(iieff,j,kspec,2)),
-c%OS  1                                                     ivelmid.eq.0)
  523  continue
  5231 continue
 
@@ -324,16 +300,10 @@ c     right boundary: l=l_upper(i) (forward schemes)
 c     i<iyh+1 : numindx=(2,numixts=+1) or 3
       if (numindx.eq.2 .and. numixts.eq.-1) go to 5241
       do 524 j=2,jx
-c%OS  bndmats(j,ll,1,1)=0.0
         bndmats(j,ll,1,1)=-1.0
         bndmats(j,ll,kleft+1,1)=1.0
         bndmats(j,ll,iband,1)=0.0
         rhspar(ll,j,1)=0.0
-c%OS  rhspar(ll,j,1)=cvmgt(f(kiorj,j,kspec,ll)+dtreff*
-c%OS  1  velsou(kiorj,j,kspec,ll),flin(dszm5(ll),dszm5(ll)+dszm5(ll-1),
-c%OS  1  fnhalf(kiorj,j,kspec,ll-1)+dtreff*velsou(kiorj,j,kspec,ll-1),
-c%OS  1  fnhalf(kiorj,j,kspec,ll-2)+dtreff*velsou(kiorj,j,kspec,ll-2)),
-c%OS  1                                                     ivelmid.eq.0)
  524  continue
  5241 continue
 
@@ -341,16 +311,10 @@ c     i>iyh : numindx=(2,numixts=-1) or 3
       if (numindx.eq.2 .and. numixts.eq.+1) go to 5251
       iieff=iy_(ll)+1-kiorj
       do 525 j=2,jx
-c%OS  bndmats(j,ll,1,2)=0.0
         bndmats(j,ll,1,2)=-1.0
         bndmats(j,ll,kleft+1,2)=1.0
         bndmats(j,ll,iband,2)=0.0
         rhspar(ll,j,2)=0.0
-c%OS  rhspar(ll,j,1)=cvmgt(f(iieff,j,kspec,ll)+dtreff*
-c%OS  1    velsou(iieff,j,kspec,ll),flin(dszm5(ll),dszm5(ll)+dszm5(ll-1),
-c%OS  1    fnhalf(iieff,j,kspec,ll-1)+dtreff*velsou(iieff,j,kspec,ll-1),
-c%OS  1    fnhalf(iieff,j,kspec,ll-2)+dtreff*velsou(iieff,j,kspec,ll-2)),
-c%OS  1                                                     ivelmid.eq.0)
  525  continue
  5251 continue
 

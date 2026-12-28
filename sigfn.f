@@ -59,8 +59,6 @@ c     ion impact ionization
       a5=8.459113e-3
       a6=-3.495444e-4
       eqs=ec
-c990131      eqs=amax1(1.e-30,eqs)
-c990131      elog=alog(eqs)
       small=1.e-30
       eqs=max(small,eqs)
       elog=log(eqs)
@@ -72,12 +70,9 @@ c990131      elog=alog(eqs)
  270  continue
 c     charge exchange
       eqs=1.e+3*ec
-c990131      eqs=amax1(1.,eqs)
       one=1.d0
       eqs=max(one,eqs)
-c990131      enum=1.-6.731564469e-2*alog(eqs)
       enum=1.-6.731564469d-2*log(eqs)
-c990131      enum=amax1(enum,0.)
       zero=0.d0
       enum=max(enum,zero)
       denom=1.+1.112e-15*eqs**3.3

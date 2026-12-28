@@ -12,7 +12,6 @@ CMPIINSERT_INCLUDE
       data sgainr /0.0/
 c jakub urban 110708: commented out for g95 compiler
 c the above blanket save statement should do the job
-c      save sgainr
 
 c..............................................................
 c     Compute original number of particles in tokamak.
@@ -47,7 +46,6 @@ c     this time step.
       sgainr=sgainr+flxout
       endif
 c................................................................
-      !conserv=(total_xlnd-total0-sgainr)/(total_xlnd*.5+total0*.5)
       ! Comparing to original Nptcls:
       conserv=(total_xlnd-total0-sgainr)/total0
       return

@@ -125,9 +125,7 @@ c.......................................................................
       if (thpol .gt. pi .or. thpol .lt. zero) call tdwrng(4)
       do 10 l=1,lz
         lll=l
-        !write(*,*)'tdsxr  z,sax=',lr_,z(l,lr_)-sax
         if (abs(z(l,lr_)-sax) .lt. 5.e-11) go to 11 !-YuP: see line 72
-c        if (z(l,lr_) .eq. sax) go to 11 !-YuP: sometimes fails
         if (z(l,lr_) .gt. sax) go to 12
  10   continue
       call tdwrng(5)
@@ -163,8 +161,6 @@ c.......................................................................
         call dcopy(jx,tam1,1,fetb(1,m),1)
         
 cBH110331 Checking feta/b calc in accord with msxr setting.
-c        write(*,*)'tdsxr: m,feta(jx/2:jx/2+5,m),fetb(jx/2:jx/2+5,m)=',
-c     &       m,feta(jx/2:jx/2+5,m),fetb(jx/2:jx/2+5,m)
 
 c.......................................................................
 c     Interpolate to obtain Legendre coefficients at sax
@@ -180,9 +176,6 @@ c.......................................................................
  30     continue
 
  
-c      write(*,*) 'tdsxr:m,(feta(j,m),j=jval_(ien),jval_(ien)+10)',
-c     +     m,(feta(j,m),j=jval_(ien),jval_(ien)+10)
-
  20   continue
 
  700  continue ! skipping handle
@@ -199,7 +192,6 @@ c     (beta0 = pre-collision elec momentum/energy in relativistic units,
 c      beta1 = post-collision momentum/energy)
       call bcast(tam6,zero,jx)
       do 601 j=jval_(ien),jx
-cYuP         beta0=x(j)*cnormi*gammi(j) !cnormi=0 when relativ.eq."disabled"
          beta0=x(j)*gammi(j)/cnorm !YuP[07-2016] cannot have beta0=0, see below
          e1=gamma(j)-enk(ien)
          e12=e1*e1

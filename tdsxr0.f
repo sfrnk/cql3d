@@ -81,7 +81,6 @@ CMPIINSERT_INCLUDE
 c.......................................................................
 c     Allocate temporary storage, to be deallocated at end of subroutine
 c.......................................................................
-cBH121115      itempp=int(25*lrzmax*nv/fds)
       itempp=int(100*lrzmax*nv/fds)
       allocate(tempp4(itempp),STAT=istat4)
       allocate(tempp5(itempp),STAT=istat5)
@@ -166,24 +165,17 @@ c.......................................................................
 
  100    continue
  
-c990131        ds=fds*amin1(rb(ibin1)-rb(ibin1-1),radmin/lrzmax)
-cBH081106        ds=fds*min(rb(ibin1)-rb(ibin1-1),radmin/lrzmax)
         ds=fds*min(rb(ibin1)-rb(ibin1-1),(rb(ibin1)-rb(0))/lrzmax)
         s=s+ds
         istep=istep+1  ! counts for each view chord
         do 102  j=1,3
  102    xs_(j)=xs_(j)+alphad(j)*ds
-!        write(*,'(a,2i5,1p3e11.3)')' tdsxr0: nn,istep, X,Y,Z=',
-!     &      nn,istep, xs_(1:3)
 
 c.......................................................................
 c     Save view cords for plotting at end of subroutine
 c.......................................................................
 
         iistep=iistep+1  ! counts up over all view chords
-
-c        write(*,*)'tdsxr0: nn,istep,iistep,ibin1,ds=',
-c     &       nn,istep,iistep,ibin1,ds
 
         if (iistep.le.itempp) then
            lensxr(nn)=istep
@@ -221,7 +213,6 @@ c     Continue stepping inwards until the plasma is entered,
 c     or more than 1000/fds steps are taken.
 c.......................................................................
 
-cBH180207          if(istep.gt.(1000/fds).and.istart.eq.1)  then
 cBH180207: Needed a few more steps for a difficult case.
           if(istep.gt.(2000/fds).and.istart.eq.1)  then
 CMPIINSERT_IF_RANK_EQ_0
@@ -388,7 +379,6 @@ c     Continue stepping inwards until the plasma is entered,
 c     or more than 1000/fds steps are taken.
 c.......................................................................
 
-cBH180207     165   if(istep.gt.(1000/fds).and.istart.eq.1)  then
 cBH180207: Needed a few more steps for a difficult case.
  165      if(istep.gt.(2000/fds).and.istart.eq.1)  then
 CMPIINSERT_IF_RANK_EQ_0
@@ -411,7 +401,6 @@ CMPIINSERT_ENDIF_RANK
           !ibin1=min(ibin1,lrzmax)  [see below, after label 170]
 
           istart=0  ! in the plasma
-          !write(*,*)' tdsxr0/L.404 Entering plasma. rr=',rr
 
 c.......................................................................
 c     Exit from this loop if the source point leaves the plasma.
@@ -434,10 +423,6 @@ c.......................................................................
 
           rs1=apsi-tr(ibin1)     !  ibin1 is initialized = lrzmax
           rs2=apsi-tr(ibin1-1)
-          !write(*,*)' psimag-psilim=', psimag-psilim
-          !write(*,*)' tr(19),tr(20)=', tr(19),tr(20)
-          !write(*,*)' apsi=',apsi
-          !write(*,*)' tdsxr0/L.427  rs1,rs2=',rs1,rs2
           if(rs1*rs2.le.zero.and.rs1.ne.zero) go to 190 !in [ibin1,ibin1+1)
 
 c.......................................................................
@@ -692,19 +677,12 @@ c.......................................................................
 c         Avoid some overflows:
           if (eflux(ien+1,nn).lt.0.) go to 402
           if (eflux(ien,nn).lt.em100*em100) go to 400
-cBH160507     if(eflux(ien,nn).eq.eflux(ien+1,nn))  go to 401
 cBH160507 Allowing for possible increase in eflux_npa with en.
 cBH160507 Could modify to fork with eflux_npa(i:i+1) are too close
 	  if(eflux(ien,nn).le.eflux(ien+1,nn))  go to 401
 	  if(eflux(ien+1,nn).eq.zero)  go to 401
 
-c990131          t=(en_(ien+1)-en_(ien))/alog(eflux(ien,nn)/eflux(ien+1,nn))
           t=(en_(ien+1)-en_(ien))/log(eflux(ien,nn)/eflux(ien+1,nn))
-cBH160507          c=eflux(ien,nn)*exp(en_(ien)/t)
-cBH160507          write(*,*)'tdnpa0.f: i,t,c,eflux_npa(i,nn)=',
-cBH160507     +                         i,t,c,eflux_npa(i,nn)
-cBH160507          efluxt(nn)=efluxt(nn)+c*t*
-cBH160507     +      (exp(-en_(ien)/t)-exp(-en_(ien+1)/t))*1.e3
 	  efluxt(nn)=efluxt(nn)+t*(eflux(ien,nn)-eflux(ien+1,nn))*1.e3
           go to 400
  401      efluxt(nn)=efluxt(nn)+eflux(ien,nn)*(en_(ien+1)-en_(ien))*1.e3

@@ -108,13 +108,6 @@ c..................................................................
 ! In case of no-RF run, all db,dc coeffs are zero initially, 
 ! but this resetting below, c(i,j)=em40, makes db(i,j) a non-zero value,
 ! and it results in non-zero values of RF power in diagentr(*,lefct=3)
-!      do 80 j=1,jx
-!        do 81 i=1,iy_(l_)
-!          if(abs(c(i,j)).le. em40) then
-!            c(i,j)=em40 ! for nn=2. i.e. for b(i,j) coeff.
-!          endif
-! 81     continue
-! 80   continue
  9    continue
 
 c..................................................................

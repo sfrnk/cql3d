@@ -67,25 +67,13 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
       RILIN=RILIN+1.
       CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13006) 
 13006 format("jx is the number of velocity mesh points")
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13007) jx
 13007 format("====> jx = ",i5)
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13008)
 13008 format("iy is the number of theta mesh points")
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13009) iy
 13009 format("====> iy = ",i5)
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
       write(t_,13010) 
       !YuP[2021-04-14] lza not used anymore; print lrza instead
@@ -99,17 +87,10 @@ c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
       RILIN=RILIN+1.
       CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13012) 
 13012 format("mx is the highest order legendre polynomial employable")
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13013) mx
 13013 format("====> mx = ",i5)
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-!      if (lrzmax .gt. 1) then !YuP: print in any case, why not?
          write(t_,13016)
 13016    format("analytic source routine parameters:")
          RILIN=RILIN+2.
@@ -124,22 +105,12 @@ c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 13018    format("====> nsoa = ",i5)
          RILIN=RILIN+1.
          CALL PGMTXT('T',-RILIN,R40,R40,t_)
-!      endif
 
-c      write(t_,13019)
 13019 format("noncha is the number of elements in arrays carrying time")
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13020)
 13020 format("plot information: last noncha time steps are remembered.")
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13021) noncha
 13021 format("====> noncha = ",i5)
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
       write(t_,13022)
 13022 format("nplota is max number of plot times for 2d and 3d plots.")
@@ -192,49 +163,25 @@ c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
       CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
 
-c      write(t_,13032)
 13032 format("f(vpar,vperp) for reduced distn F(vpar)")
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c      write(t_,13033) ipxy,jpxy
 13033 format("====> ipxy = ",i5,"      jpxy = ",i5)
-!      RILIN=RILIN+1.
-c      CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
       if (frmodp.eq."enabled") then
-c         write(t_,13034)
 13034    format("npart is the number of ions launched by NFREYA")
-!         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
          
-c         write(t_,13035) npart
 13035    format("====> npart = ",i5)
-!         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
       endif
 
       if (urfmod.ne."disabled") then
 
-c         write(t_,13036)
 13036    format("nrayn is the number of rays.")
-c         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
          
-c         write(t_,13037) nrayn
 13037    format("====> nrayn = ",i5)
-c         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c         write(t_,13038)
 13038    format("nrayelts is the max number of ray elements per ray")
-c         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
          
-c         write(t_,13039) nrayelts
 13039    format("====> nrayelts = ",i5)
-c         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
          write(t_,13040)
 13040    format("nmodsa is max number of wave modes or harmonics for")
@@ -251,15 +198,9 @@ c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
          RILIN=RILIN+1.
          CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
-c         write(t_,13043)
 13043    format("nharma is max harmonic for cyclotron interactions")
-c         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
          
-c         write(t_,13044) nharma
 13044    format("====> nharma = ",i5)
-c         RILIN=RILIN+1.
-c         CALL PGMTXT('T',-RILIN,R40,R40,t_)
 
       endif
 

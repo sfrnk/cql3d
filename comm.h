@@ -257,7 +257,6 @@ c..................................................................
 
       common
      1  ipad3,text(4),
-cBH111124     1  iota(0:750),realiota(0:750),
      1  iota(0:6400),realiota(0:6400),
      1  i1p(2),itab(3),ipad4,tab(3),
      1  imsh(20),
@@ -341,9 +340,6 @@ cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
       pointer egylosa
       dimension egylosa(:,:,:,:)
       common /dptr95/ egylosa
-!      pointer i0tran !YuP[2021-04] moved to subr.sourceko [used locally only]
-!      dimension i0tran(:,:,:)
-!      common /dptr95/ i0tran
       pointer cal
       dimension cal(:,:,:,:)
       common /dptr95/ cal
@@ -1899,7 +1895,6 @@ c-----------------------------------------------------------------------
       !See below, now in /wp_ls/
       !The other arrays in /wpvec/ are over full lsmax grid (can be larger than ls)
       common /wpvec/
-!YuP     1  cofdfds(0:lsa1,2,ntrmdera),  !cofdfds is not used
      1  enrgypa(ntotala,0:lsa1),
      1  vthpar(ntotala,0:lsa1)
      
@@ -2028,8 +2023,6 @@ c.......................................................................
       real*8, dimension(:),  pointer :: fz        ! (0:nstates)
       real*8, dimension(:,:),pointer :: temp_imp  ! (0:nstates,1:lrz)
       real*8, dimension(:,:),pointer :: dens_imp  ! (0:nstates,1:lrz)
-      !real*8, dimension(:),  pointer :: dens_imp_allstates  ! (1:lrz)
-      !real*8, dimension(:),  pointer :: dMpellet_dvol_sum  ! (1:lrz)
       common/impur/nstates,a_imp,bnumb_imp,excit_enrgy,fmass_imp
       common/impur/fz,dens_imp,temp_imp ! found by ADCDO or ADPAK
       common/hesslow_gscreen/gscreen,hbethe

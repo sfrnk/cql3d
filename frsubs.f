@@ -28,10 +28,6 @@ c ----------------------------------------------------------------------
 c
 c   latest revision     - october 1, 1975
 c
-c990131      include 'param.i'
-c990131      include 'imsl.i'
-c990131      include 'io.i'
-c
       integer        warn, warf, term
       dimension      ibit(4)
       character*(*)  obsolete
@@ -71,9 +67,6 @@ c     disable undefined error output (it's not an error)
 c
       if (ier1 .eq. 4)  return
 c
-c      write  (nout, 26)  imslmd, ier
-c      write  (nqik, 26)  imslmd, ier
-c      write  (ncrt, 26)  imslmd, ier
       write  (*, 26)  'imslmd', ier
       write  (*, 26)  'imslmd', ier
       write  (*, 26)  'imslmd', ier
@@ -155,10 +148,6 @@ c
 !                THIS IS AN UPPER BOUND ON THE NUMBER OF EVALUATIONS.
 !                RARELY DOES THE ACTUAL NUMBER OF EVALUATIONS USED BY
 !                ZBRENT EXCEED SQRT(K). D CAN BE COMPUTED AS FOLLOWS,
-!                  P = AMIN1(ABS(A),ABS(B))
-!                  P = AMAX1(0.1,P)
-!                  IF ((A-0.1)*(B-0.1).LT.0.0) P = 0.1
-!                  D = P*10.0**(-NSIG)
 !
 !   COPYRIGHT           - 1977 BY IMSL, INC. ALL RIGHTS RESERVED.
 !

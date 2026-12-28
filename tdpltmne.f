@@ -67,7 +67,6 @@ c..................................................................
 
 
       do 300 k=1,ntotal
-        !YuP[2022-07-14]if (k.gt.ngen .and. k.ne.kelec .and. n.gt.1) go to 300
         !Commented line above, so - Do not skip plots of profiles for 
         !Maxwellian species. They can be changed in case of time-dependent
         !settings for profiles or in case of impurities (e.g. pellet).
@@ -83,7 +82,6 @@ c..................................................................
             tr3(ll)=0.0
             if(k.le.ngen) then
               ! <n>_FSA,
-              !tr2(ll)=den_fsa(k,ll) !flux-surface average n_FSA[#/cm^3]
               if (zmaxpsi(ll).ne.0.0 .and. k.le.ngen) then
                 tr2(ll)=xlndn(k,ll)/zmaxpsi(ll) ! n_FSA (ZOW only)
               endif
@@ -189,7 +187,6 @@ c..................................................................
         CALL PGSLW(lnwidth+1) ! line thickness/width of line,
         ! in units of 0.005 inch (0.13 mm) in range 1-201.
         CALL PGSLS(1)  ! 1-> solid; 2-> dashed; 3-> -.-.- ;
-        !CALL PGSCI(1)  ! Color index: 1 is default (black); select from 1-15
         CALL PGLINE(lrzmax,RLRZAP(1),RLRZAP11(1)) ! reden: solid
         !-------------
         if(k.le.ngen) then !FSA and noLoss are for general species only
@@ -220,7 +217,6 @@ c..................................................................
       
 
       do 400 k=1,ntotal
-        !YuP[2022-07-14]if (k.gt.ngen .and. n.ge.1) go to 400
         !Commented line above, so - Do not skip plots of profiles for 
         !Maxwellian species. They can be changed in case of time-dependent
         !settings for profiles or in case of impurities (e.g. pellet).
@@ -660,7 +656,6 @@ c.......................................................................
             tr6i(l)= tr6i(l-1) +darea(l)*bscurm(l,1,kke) ![Amps]
             tr7i(l)= tr7i(l-1) +darea(l)*bscurm(l,2,kki) ![Amps]
         enddo
-        !call aminmx(tr4(1),1,lrzmax,1,fmin,fmax,kmin,kmax) !YuP[2019] tr4
         !Extend vertical range:
         dfrange=fmax-fmin !YuP[2019]
         fmin= fmin-0.02*dfrange -1.d-6 !YuP[2019]
@@ -951,16 +946,12 @@ c
             fmin=0.
             fmax=0.
             call aminmx(tr1(1),1,lrzmax,1,fmin,fmax,kmin,kmax)
-cBH090220            if (fmin .ge. fmax) fmin=fmax-.1*abs(fmax)-1.e+1
         if (abs(fmin-fmax).lt.fmax*dgts) fmax=fmin+.001*abs(fmin)
         if(fmax.gt.0.) fmax=fmax*1.05 ! extend the upper range
 
         DO I=1,LRZMAX
-cBH090220           RLRZAP1(I)=tr(i)
            RLRZAP1(I)=RBOUND(tr(i))
         ENDDO
-cBH090220        RPG1=fmin
-cBH090220        RPG2=fmax
         RPG1=RBOUND(fmin)
         RPG2=RBOUND(fmax)
         if (abs(RPG1-RPG2).le.(2.1*em33)) RPG2=RPG1+10.*em33
@@ -984,8 +975,6 @@ c
             CALL PGSVP(R4P2,R4P8,R4P2,R4P6)            
             CALL PGSAVE
             CALL PGSCH(R41P44)
-!            CALL PGMTXT('T',R46,R4P5,R4P5,
-!     +           'LOCAL RF POWER (WATTS per CC)')
             CALL PGUNSA
             write(t_,3002) k,kspeci(1,k),kspeci(2,k),n
             CALL PGMTXT('T',R43,R40,R40,t_)
@@ -999,8 +988,6 @@ c
             fmin=0.d0
             fmax=0.d0
             call aminmx(tr1(1),1,lrzmax,1,fmin,fmax,kmin,kmax)
-            !if (fmin .ge. fmax) fmin=fmax-.1*abs(fmax)-1.e+1
-            !if(fmax.gt.0.) fmax=fmax*1.05 ! extend the upper range
             fmin= fmin-0.1*(fmax-fmin)
             fmax= fmax+0.1*(fmax-fmin)
             DO I=1,LRZMAX
@@ -1110,20 +1097,9 @@ c...           mnt  Generate time-dependent plot of total fusion rates
  8006          format("Reaction rate =",1pe16.6," /sec")
                CALL PGMTXT('T',R44,R40,R40,t_)
               
-cBH120314               if (isigsgv2.eq.1) then
-cBH120314                 write(t_,8007) sigmtt(nch(1),lsig)
-cBH120314 8007           format("Reaction rate(equiv. Maxwln) =",1pe14.6," /sec")
-cBH120314                 CALL PGMTXT('T',R42,R40,R40,t_)
-cBH120314               endif
-              
                call aminmx(sigftt(1,lsig),1,nch(1),1,
      ~         emin,emax,kmin,kmax)
-cBH120314               if (isigsgv2.eq.1) then
-cBH120314                  call aminmx(sigmtt(1,lsig),1,nch(1),1,
 cBH120314     ~            emin1,emax1,kmin,kmax)
-cBH120314                  emin=min(emin,emin1)
-cBH120314                  emax=max(emax,emax1)
-cBH120314               endif
                dgts=1.e-8
                if (abs(emin-emax).lt.emax*dgts) emax=emin+.001*abs(emin)
                if(emax.gt.0.) emax=emax*1.05 ! extend the upper range
@@ -1142,12 +1118,6 @@ cBH120314               endif
                   RNONCHA2(I)=sigftt(I,lsig)
                ENDDO
                CALL PGLINE(nch(1),RNONCHA1,RNONCHA2)
-cBH120314               if (isigsgv2.eq.1) then
-cBH120314                  DO I=1,NCH(1)
-cBH120314                     RNONCHA2(I)=sigmtt(I,lsig)
-cBH120314                  ENDDO
-cBH120314                  CALL PGLINE(nch(1),RNONCHA1,RNONCHA2)
-cBH120314               endif        
         
  800        continue ! lsig=1,4
           endif !if(sigmamod="enabled" .and. pltsig="enabled" .and. k=kiong(1)

@@ -103,9 +103,6 @@ cyup                   BUT, for 2d plots, use u/c units, not keV
         REMIN=EMIN
         REMAX=EMAX
         TEST=ABS((EMAX-EMIN)/EMAX)
-        !write(*,*) 'pltvflux: n,emax,emin,test ',n,emax,emin,test
-        !write(*,*)'RTAM1=',RTAM1
-        !write(*,*)'RTAM2=',RTAM2
         IF (TEST .lt. 0.0001) THEN
            REMIN=REMAX-0.0001*ABS(REMAX)
         ENDIF

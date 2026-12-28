@@ -38,12 +38,10 @@ c     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
 c     This has been disabled, due to lack of generality of dropfile().
 c..................................................................
       if (ichkpnt.ne."disabled") then
-cBH080118        i=getpid(0)
         i=9999               !Dummy value
         write(cptline,100) i,ichkpnt
  100    format("chkpnt -p ",i5," -f ",a8)
         print *,cptline
-c        i=dropfile(ichkpnt)
       endif
 
 c.......................................................................

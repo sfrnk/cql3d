@@ -38,7 +38,6 @@ c     Loop over excitation modes
 c..................................................................
 
       do 200 krf=1,mrfn
-c         write(*,*)'urfbes: krf(1:mrfn) = ',krf
 
 c..................................................................
 c     Find maximum k-perp
@@ -55,9 +54,6 @@ c     Guess at minimum cyclotron frequency - leave bpol out of estimate
 c     this will decrease guess.
 c..................................................................
 
-c        bvalmin=fpsiz(lrindx(lrors))/er(nnr)
-cc**bh930729wcemin=charge*bvalmin/(fmass(kelecg)*clight)
-c        wcemin=abs(bnumb(1))*charge*bvalmin/(fmass(1)*clight)
 c**bh970620  Using ray data to get bvalmin:
 c**bh970620  (This was necessary, to avoid neg. tor. B problem with 
 c**bh970620   the RFP).
@@ -65,11 +61,8 @@ c**bh970620   the RFP).
         bvalmin=ep100
         do iray=1,nray(krf)
            do is=1,nrayelt(iray,krf)
-c990131              bvalmin=amin1(bvalmin,abs(sbtot(is,iray,krf)))
               bvalmin=min(bvalmin,abs(sbtot(is,iray,krf)))
            enddo
-c           write(*,*)'urfbes: iray,krf,sbtot(is,iray,krf) = ',
-c     1             iray,krf,(sbtot(is,iray,krf),is=1,nrayelt(iray,krf))
         enddo
 c       k is species to which this krf mode is to be applied:
         k=nrfspecies(krfn(krf))

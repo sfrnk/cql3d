@@ -40,11 +40,8 @@ c     SAVE PGPLOT attributes, and reset character/arrowhead size:
       CALL PGSAVE
       SIZE=10./jpxy
       CALL PGSCH(SIZE)
-c      write(*,*)''
-c      write(*,*)'pltvectr: j,i,x1,y1,x2,y2='
       do 200 i=1,ipxy
          do 201 j=1,jpxy
-c            if(xh(j,i).eq.0. .and. yh(j,i).eq.0.) goto 201
             tam1(1)=xt(j,i)
             tam2(1)=yt(j,i)
             tam1(2)=xt(j,i)+veclen*xh(j,i)/rscale
@@ -54,10 +51,6 @@ c            if(xh(j,i).eq.0. .and. yh(j,i).eq.0.) goto 201
             RPX2=RBOUND(tam1(2))
             RPY2=max(RBOUND(tam2(2)),0.)
             if(abs(RPX2).lt. 1.e-20) RPX2=0.  !Helps near vpar=0.
-c          write(*,5) j,i,RPX1,RPY1,RPX2,RPY2
-c 5        format(2i5,4(1pe12.5))
-c          if ((RPX1.ne.0.) .and. (RPY1.ne.0.) .and. 
-c     +        (RPX2.ne.0.) .and. (RPY2.ne.0.)) then
           if ((RPY1.ne.0.) .and. 
      +        (RPY2.ne.0.)) then
               CALL PGARRO(RPX1,RPY1,RPX2,RPY2)

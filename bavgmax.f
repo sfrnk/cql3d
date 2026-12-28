@@ -44,14 +44,12 @@ c.................................................................
           ztt=bbpsi(l,lr_)
           dtau_tau=dtau(i,l,lr_)/tau(i,lr_)
           vddert=sin(pol(l,lr_))*(2.+ztt*sinn(i,l_)**2)
-          !psiir(i,lr_)=psiir(i,lr_)+sqrt(ztt)*dtau_tau    !-YuP Not used; ztt or 1/ztt?
           psiiv(i,lr_)=psiiv(i,lr_)+(1./ztt)*dtau_tau
           psiba(i,lr_)=psiba(i,lr_)+ztt*dtau_tau
           psisq(i,lr_)=psisq(i,lr_)+ztt**2*dtau_tau
           psicu(i,lr_)=psicu(i,lr_)+ztt**3*dtau_tau
           psiqu(i,lr_)=psiqu(i,lr_)+ztt**4*dtau_tau
           vderb(i,lr_)=vderb(i,lr_)+vddert*dtau_tau
-          !write(*,*)'bavg oo',lr_,l,i,dtau(i,l,lr_)
                
           ! 2a. Trapped, with tips between l and l+1 (ABOVE midplane):
           if (l.eq.lmax(i,lr_) .and. l.lt.lz_bmax(lr_)) then 
@@ -59,7 +57,6 @@ c.................................................................
             ztt=psif(zboun(i,lr_))
             dtau_tau=dtau(i,l+1,lr_)/tau(i,lr_)
             vddert=sin(pi*zboun(i,lr_)/z_bmax(lr_)) !-YuP  Was /zmax()
-            !psiir(i,lr_)=psiir(i,lr_)+sqrt(ztt)*dtau_tau    !-YuP Not used; ztt or 1/ztt?
             psiiv(i,lr_)=psiiv(i,lr_)+(1./ztt)*dtau_tau
             psiba(i,lr_)=psiba(i,lr_)+ztt*dtau_tau
             psisq(i,lr_)=psisq(i,lr_)+ztt**2*dtau_tau
@@ -72,7 +69,6 @@ c.................................................................
               sincosba(i,k,lr_)=sincosba(i,k,lr_)+sincost*dtau_tau
               sincosba(iii,k,lr_)=sincosba(i,k,lr_)
             enddo
-            !write(*,*)'bavg <<',lr_,l,i,dtau(i,l+1,lr_)
           endif
           
           ! 2b. Trapped, with tips between l and l-1 (BELOW midplane):
@@ -81,7 +77,6 @@ c.................................................................
             ztt=psif(zboun(i,lr_))
             dtau_tau=dtau(i,l-1,lr_)/tau(i,lr_)
             vddert=sin(pi*zboun(i,lr_)/z_bmax(lr_)) !-YuP  Was /zmax()
-            !psiir(i,lr_)=psiir(i,lr_)+sqrt(ztt)*dtau_tau    !-YuP Not used; ztt or 1/ztt?
             psiiv(i,lr_)=psiiv(i,lr_)+(1./ztt)*dtau_tau
             psiba(i,lr_)=psiba(i,lr_)+ztt*dtau_tau
             psisq(i,lr_)=psisq(i,lr_)+ztt**2*dtau_tau
@@ -94,11 +89,9 @@ c.................................................................
               sincosba(i,k,lr_)=sincosba(i,k,lr_)+sincost*dtau_tau
               sincosba(iii,k,lr_)=sincosba(i,k,lr_)
             enddo
-            !write(*,*)'bavg <<',lr_,l,i,dtau(i,l-1,lr_)
           endif
             
           ! Symmetrize around pitch=pi/2  
-c          psiir(iii,lr_)=psiir(i,lr_)    !-YuP Not used
           psiiv(iii,lr_)=psiiv(i,lr_)
           psiba(iii,lr_)=psiba(i,lr_)
           psisq(iii,lr_)=psisq(i,lr_)
@@ -120,11 +113,5 @@ c          psiir(iii,lr_)=psiir(i,lr_)    !-YuP Not used
       batot(1,lr_)=psiiv(1,lr_)
       batot(iy_(l_),lr_)=batot(1,lr_)  !YuP[2021-03-11] iy-->iy_(l_)
 
-c      do i=1,iy
-c         write(*,*)lr_,i,tau(i,lr_)
-c      enddo
-c      pause      
-c         write(*,*)'bavgmax psimx=',lr_,psimx(lr_)
-c         if(lr_.eq.1) pause
       return
       end

@@ -17,7 +17,6 @@ c..................................................................
          if(gone(i,j,k,lr_).eq.zero)then !YuP[2017-11-21] added.
           !YuP: added gone() check: ONLY COUNT not-lost particles.
           !YuP: This is similar to the CQL3D-FOW version (added on 03/23/2015)
-          !tam1(j)=tam1(j)+source(i,j,k,indxlr_)*cynt2(i,l_)*vptb(i,lr_) !before[2022-02-11]
           tam1(j)=tam1(j)+source(i,j,k,l_)*cynt2(i,l_)*vptb(i,lr_) !after[2022-02-11]
           !Note: tam1 is needed for sorpw_nbi below, which is only used 
           !for plots and NetCDF file. 
@@ -45,10 +44,6 @@ c..................................................................
       !so "fions" could refer to electron, too.
        
 !---CMPIINSERT_IF_RANK_EQ_0
-c      WRITE(*,'(a,4i4,2e13.5)')
-c     +      'sourcpwr: mpirank,n,k,lr, sorpw_nbi,sum(gone)',
-c     +                 mpirank,n,k,lr_,sorpw_nbi(k,lr_),sum(gone)
-c      WRITE(*,*)'----------------------------------------------------'
 !---CMPIINSERT_ENDIF_RANK
       
       return

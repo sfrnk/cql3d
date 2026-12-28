@@ -24,7 +24,6 @@ c       is known to be correct, and add it as a test.
 c       See audit/coverage.md.
 c
 c.......................................................................
-c      save
       include 'param.h'
       include 'comm.h'
 CMPIINSERT_INCLUDE     
@@ -37,16 +36,11 @@ CMPIINSERT_INCLUDE
 c      The ii0m1 method is an alternative translation from
 c      pitch angle at given poloidal position to equatorial
 c      plane pitch angle index (see below).
-c      dimension ii0m1(jx,jfl,lz)
 
       character*8 ifirst
       data ifirst/"first"/
 c
-c     write(*,*) 'In SOURCEKO'
-c
 c     Should probably replace jfl with jx, etc (bh, 980501).
-      !write(*,*)'sourceko jfl=', jfl 
-      !if (jfl.lt.jx) stop 'in sourceko'  ! YuP:  Why needed?
       
       if (n.lt.nonko .or. n.gt.noffko .or. 
      +       knockon.eq."disabled") return
@@ -104,7 +98,6 @@ c     gamma(j-1)<= 0.5*(gamma_prime_1 +1),
 c     but gamma(j) does not satisfy this relation.
          do jf=jflh,jfl
             gamap1=sqrt(xl(jf)*xl(jf)*cnorm2i+1.d0) !cnorm2i=0 when relativ.eq."disabled"
-cBH180719            xmx1=5.e-1*sqrt(xl(jf)*xl(jf)+(2.*gamap1-2.e0)*cnorm2)
             xmx1=5.d-1*sqrt(xl(jf)*xl(jf)+(2.*gamap1-2.d0)*cnorm2)
             jmaxxl(jf)=luf(xmx1*onemabit,x,jx)
          enddo
@@ -112,7 +105,6 @@ cBH180719            xmx1=5.e-1*sqrt(xl(jf)*xl(jf)+(2.*gamap1-2.e0)*cnorm2)
 
          do jf=jflh+1,jfl
             xpar1p=xl(jf)
-cYuP            ppar1p=xpar1p*cnormi*onepabit !cnormi=0 when relativ.eq."disabled"
             ppar1p=xpar1p*onepabit/cnorm !YuP[07-2016] cannot have ppar1p or ppar1p2=0
             ppar1p2=ppar1p*ppar1p
             gam1p=sqrt(ppar1p2+1.d0) !==  g1'        can be ~1.
@@ -123,21 +115,17 @@ cYuP            ppar1p=xpar1p*cnormi*onepabit !cnormi=0 when relativ.eq."disable
             alf1=2.*(gam1p-1.d0) ! can be ~0.
             if(ppar1p.eq.zero)then
              WRITE(*,*)'sourceko: ppar1p=0=',ppar1p
-             !pause
             endif
             if(alf1.eq.zero)then
              WRITE(*,*)'sourceko: alf1=0=',alf1
-             !pause
             endif
             aaa=(1.d0/alf1)-(1.d0/ppar1p2) !cannot have ppar1p2=0
             bbb=1.d0/ppar1p
             if(aaa.eq.zero)then
              WRITE(*,*)'sourceko: aaa=0=',aaa ! see further: 1/(2.*aaa)
-             !pause
             endif
             
             do j=2,jmaxxl(jf)-1
-cYuP               p02=xsq(j)*cnorm2i*onepabit !cnorm2i=0 when relativ.eq."disabled"
                u2c2= xsq(j)/cnorm2
                p02= u2c2*onepabit !YuP
                if(u2c2.gt.1.d-4)then
@@ -154,31 +142,21 @@ cYuP               p02=xsq(j)*cnorm2i*onepabit !cnorm2i=0 when relativ.eq."disab
             if(bbb*bbb-4.d0*aaa*ccc.lt.zero)then
              WRITE(*,*)'sourceko: bbb*bbb-4.d0*aaa*ccc=',
      +        bbb*bbb-4.d0*aaa*ccc
-             !pause
             endif
             if(p02-ppars(j,jf)*ppars(j,jf).lt.zero)then
              WRITE(*,*)'sourceko: p02-ppars(j,jf)*ppars(j,jf)=',
      +        p02-ppars(j,jf)*ppars(j,jf)
-             !pause
             endif
             if(gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg.eq.zero)then
              WRITE(*,*)
      +        'sourceko: gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg=',
      +        gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg
-             !pause
             endif
 
                
                ppars(j,jf)=(-bbb+sqrt(bbb*bbb-4.d0*aaa*ccc))/(2.d0*aaa)
                pprps(j,jf)=sqrt(p02-ppars(j,jf)*ppars(j,jf))
-cBH180719               pprps2=pprps(j,jf)*pprps(j,jf)
-cBH180719               ppar1pmp=ppar1p-ppars(j,jf)
-cBH180719               ppar1pm2=ppar1pmp*ppar1pmp
 c Capital Sigma, Harvey etal, Checked BH180719
-cyup               faci(j,jf)=1.d0/(gam1p2m1*gam0m1*gam0m1*gam1pmg*gam1pmg)
-cyup     2              *(gam1pm1*gam1pm1*gam1p2
-cyup     3              -gam0m1*gam1pmg*(2.*gam1p2+2.d0*gam1p-1.d0
-cyup     4              -gam0m1*gam1pmg))
                !YuP[2019] Same as above, just re-arranged:
                faci(j,jf)=
      +         gam1pm1*gam1p2/(gam1pmg*gam1pmg*gam0m1*gam0m1*gam1pp1)
@@ -192,33 +170,6 @@ cyup     4              -gam0m1*gam1pmg))
 
 c     Setup equatorial plane pitch angle bin for 
 c     each source contribution.
-cc     This is flux surface dependent, so must be recalculated
-cc     if multiple flux surfaces are treated.
-cc     This would be a large amount of storage for multiple
-cc     flux surface runs.  (Could reduce storage by packing
-cc     the ii0m1 into byte size words).
-cc     It is more exact than the following method, but
-cc     the replacement uses less storage.
-c
-cc     Starting value for lug() below.
-c      i0=iyh/2
-c
-c         do l=1,lz
-c            do jf=jflh+1,jfl-1
-c               do j=1,jx
-cc                 Positive pitch angles:
-c                  sinth=pprps(j,jf)*cnorm*xi(j)
-c                  i0=lug(sinth,sinz(1,l,lr_),iyh_(l_),i0)
-c                  i0m1=i0-1
-c                  if (i0m1.eq.0) then
-c                     i0m1=1
-c                     i0=2
-c                  endif
-c                  ii0m1(j,jf,l)=i0m1
-c               enddo
-c            enddo
-c         enddo
-
 c     The following method sets up a table of equatorial
 c       plane pitch angles, corresponding to uniformly spaced
 c       sin(theta) values for each poloidal position il,
@@ -237,12 +188,7 @@ cBH170927:  calculation of the wh80 test case, to the distribution.
 cBH170927:  and the knockon rate. It apparently lead to the somewhat
 cBH170927:  unphysical looking "ledge" on f near the runaway velocity.
 cBH180416: Temporarily reverting this fix dsinth=1.0/(i0param-1.) !This is corrected value
-cBH180416:         dsinth=0.5*pi/(i0param-1.)
          dsinth=1.0d0/(i0param-1)
-cBH180416:	 write(*,*)
-cBH180416:	 write(*,*) 'souceko: Temporary reversion of dsinth=. NEEDS'
-cBH180416:	 write(*,*) '         INVESTIGATION, 180416 !!!!'
-cBH180416:	 write(*,*)
          dsinthi=1./dsinth
          do ir=1,lrz
             do il=1,lz
@@ -263,9 +209,6 @@ cBH180416:	 write(*,*)
 
 
 
-c       second2=second()
-c       write(*,*) 'Seconds for sourcko setup = ',second2-second1
-
       endif !On ifirst.eq."first"
          
 c  end of setup for knock-on source integral.
@@ -274,9 +217,6 @@ c  end of setup for knock-on source integral.
 c.......................................................................
 c  Formation of knock-on source:
 c.......................................................................
-
-c      second3=second()
-
 
 c  Constant factor:
 c     tpir02=2*pi*r0**2 (cgs), r0=e**2/(mc**2), classical elec radius
@@ -322,7 +262,6 @@ c..................................................................
          if (soffvte.gt.0.) then
             if (faccof.lt.0.7) faccof=0.7
 cSC_did_not_like:        xvte3=amin1(soffvte,ucrit(kelec,l_)*faccof)
-c990131            xvte3=amin1(soffvte*vthe(lr_)/vnorm,ucrit(kelec,l_)*faccof)
             !YuP[2021-04] (k,lr_) --> (k,l_)
             xvte3=min(soffvte*vthe(lr_)/vnorm,ucrit(kelec,l_)*faccof)
             ! YuP: Why min() of the two? If vthe~0, then min() gives ~0.
@@ -360,7 +299,6 @@ c    (default soffpr=0.0)
 
 
       dens_bound_e=0.d0 ! for each given lr_, to be found below.
-      !if(n.gt.0 .and. gamafac.eq."hesslow")then
       if(n.gt.0 .and. nstates.gt.0)then !YuP[2020-06-22] Changed the above logic
           ! If no suitable impurity is present 
           ! (example: imp_type is set to 0 in cqlinput),
@@ -404,22 +342,14 @@ c  Obtain average source for positive and negative v_parallel:
          denfl(l_)=denfl(l_)
      1          +(dz(l,lr_)/bbpsi(l,lr_))*dens_tot/zmaxpsi(lr_)
          !Note: denfl() is recorded into *.nc file, but not used otherwise.
-         !if(l.eq.1)then ! YuP:print
-           !write(*,'(a,2i6,3e11.3)')'n,lr_,den_of_s,reden,dens_bound_e',
-           ! n,lr_,den_of_s(1),reden(1,lr_),dens_bound_e
            ! !YuP:from printout: den_of_s is somewhat larger than reden
            !! !(by factor of ~~1.3)
-           !if(lr_.eq.lrz)  pause
-         !endif !YuP:print
          flmax=0.
          do jf=1,jfl-1
-c990131            flmax=amax1(flmax,fl1(jf))
-c990131            flmax=amax1(flmax,fl2(jf))
             flmax=max(flmax,fl1(jf))
             flmax=max(flmax,fl2(jf))
          enddo
          flmin=em100*flmax
-c     do jf=jflh-jsoffpr,jflh+jsoffpr
          do jf=1,jsoffpr-1
             fl1(jf)=flmin
             fl2(jf)=flmin
@@ -455,19 +385,10 @@ c     Skip calc if fl1(jf)+fl2(jf) near minimum value:
          src_mr1=cnst1*faci(j,jf)*gammi(j)*x(j)*dx(j)
          src_mr2=cnst2*faci(j,jf)*gammi(j)*x(j)*dx(j)
 
-c         i0m1=ii0m1(j,jf,l)
-
          sinth=pprps(j,jf)*cnorm*xi(j)
          isinth=sinth*dsinthi+1.5
          i0m1=i0tran(isinth,l,l_)
-c         if(i0m1.ne.i0m1o) then
-c            write(*,*) 'l_,l,jf,j,i0m1o,i0m1  ', l_,l,jf,j,i0m1o,i0m1
-c         endif
 
-cBH091031         axl=dtau(i0m1,l,lr_)/tau(i0m1,lr_)
-cBH091031         if(l.ne.lz .and. lmax(i0m1,lr_).eq.l) then
-cBH091031            axl=axl+dtau(i0m1,l+1,lr_)/tau(i0m1,lr_)
-cBH091031         endif
          if (eqsym.ne."none") then !i.e. up-down symm
             !if not bounce interval
             if(l.eq.lz .or. l.ne.lmax(i0m1,lr_)) then
@@ -528,15 +449,6 @@ c..................................................................
 ! even for passing electrons. They can originate from hot-tail seed,
 ! which produces primary RE at all pitch angles.
 !Commenting this out:
-!      if (elecfld(lr_).gt.0.) then
-!         do  j=jvte3,jx
-!            do  i=1,itl-1
-!               ii=iy+1-i
-!               source(ii,j,k,indxlr_)=source(i,j,k,indxlr_)
-!               source(i,j,k,indxlr_)=0.0
-!            enddo	
-!         enddo
-!      endif
 !YuP[2020-01-30] done
 
 c..................................................................
@@ -546,7 +458,6 @@ c..................................................................
           s1=0.
           do j=jvte3,jx
           do i=1,iy
-          !s1=s1+source(i,j,k,indxlr_)*cynt2(i,l_)*cint2(j)*vptb(i,lr_) !before[2022-02-11]
           s1=s1+source(i,j,k,l_)*cynt2(i,l_)*cint2(j)*vptb(i,lr_) !after[2022-02-11]
           enddo
           enddo
@@ -568,11 +479,6 @@ c..................................................................
              enddo
           enddo
 
-c          second4=second()
-
-c       write(*,*) 'Seconds for sourcko calc = ',second4-second3
-
-
 c..................................................................
 c     If knockon.eq."fpld_dsk":
 c        write source out to disk file "fpld_disk", and stop, 
@@ -588,12 +494,10 @@ CMPIINSERT_IF_RANK_EQ_0
          call dscal(iyjx2,dtr,temp1(0,0),1)
          iunit=20
          open (unit=iunit,file='fpld_dsk',status='unknown')
-         !do 80 k=1,1 !  k=kelecg
             write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
  80      continue
          close(unit=iunit)
          call tdoutput(2)
-c990307         call geglxx(0)
          call pgend
          stop 'Wrote disk file from subroutine souceko: fpld_dsk'
       endif
@@ -607,17 +511,14 @@ c990307         call geglxx(0)
          enddo
          iunit=20
          open (unit=iunit,file='fpld_dsk1',status='unknown')
-         !do 81 k=1,1  !  k=kelecg
             write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
  81      continue
          close(unit=iunit)
          open (unit=iunit,file='fpld_dsk2',status='unknown')
-         !do 82 k=1,1  !  k=kelecg
             write (iunit,1000) ((f_(i,j,k,1),i=1,iy),j=1,jx)
  82      continue
          close(unit=iunit)
          call tdoutput(2)
-c990307         call geglxx(0)
          call pgend
          stop 'Wrote disk files from subroutine souceko: fpld_dskx'
       endif

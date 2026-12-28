@@ -70,7 +70,6 @@ CDIR$ NEXTSCALAR
       else
         kelec=kelecm
       endif
-cBH180908      if (kelec.eq.0) call diagwrng(9)
       if (kelec.eq.0) then
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)
@@ -173,7 +172,6 @@ CMPIINSERT_IF_RANK_EQ_0
           WRITE(*,*)'Remove duplicate species from Maxwellian list,'
           WRITE(*,*)' or set kfield(k) to "disabled" '
 CMPIINSERT_ENDIF_RANK
-          !stop 'ainspec: colmodl=0'
           do kg=1,ngen ! General species list
              km=km_same(kg) !Duplicate species in Maxwellian list
              if(km.eq.0) cycle !SF[2026-12-27] wrote to kfield(0)

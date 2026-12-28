@@ -23,7 +23,6 @@ CMPIINSERT_INCLUDE
 
       integer ncid,istatus
       integer xdim,ydim,rdim,gen_species_dim,vid, dimid, dimlen
-cBH180517      integer count(3),start(3)
       integer count(4),start(4)
       integer startf(4),countf(4)
       integer tdim,r00dim,tdim_rstrt,r00dim_rstrt
@@ -43,7 +42,6 @@ c     Pointers for dynamic memory allocation, local usage:
       common/tdreadf_com/x_rstrt,v_rstrt,v_rstrt2,y_rstrt,
      1     f_rstrt_ln,v,v2,aa,bb,d2fparr,workk,tam2r,cint2r,
      1     f_rstrt,jf_rstrt
-c      save foverf,renorm_f,k,iy_rstrt,jx_rstrt,lrz_rstrt
 
 c.......................................................................
 
@@ -57,14 +55,6 @@ c.......................................................................
       if (nlrestrt.eq."ncdfdist" .and. 
      1        (l_.eq.lrors .or. kopt.eq.3)) then
 
-c$$$BH180517:
-c$$$         if (ngen.gt.1) then
-c$$$CMPIINSERT_IF_RANK_EQ_0
-c$$$            WRITE(*,*)'tdreadf: need ngen.gt.1 reading of distfunc.nc'
-c$$$CMPIINSERT_ENDIF_RANK
-c$$$            stop 'in tdreadf'
-c$$$         endif
-         
 c     Open existing netCDF file [Typically, the distrfunc.nc is linked
 c     to the mnemonic.nc file from an earlier cql3d run.]
 CMPIINSERT_IF_RANK_EQ_0
@@ -113,7 +103,6 @@ c     varying zeff in time to achieve target total plasma current.)
             istatus= NF_INQ_VARID(ncid,'zeff',vid)
             start(1)=1
             start(2)=tdim_rstrt
-cBH190922            r0_count(1)=r0_rstrt
             r0_count(1)=r0dim_rstrt !==lrzmax
             r0_count(2)=1
             istatus= NF_GET_VARA_DOUBLE(
@@ -152,9 +141,7 @@ CMPIINSERT_ENDIF_RANK
          endif
          
 c-----pitch angle variable y
-c-YuP:         vid = ncvid(ncid,'iy_',istatus)
          istatus= NF_INQ_VARID(ncid,'iy_',vid)  
-c-YuP:         call ncvgt(ncid,vid,1,lrz,iy_,istatus)
          istatus= NF_GET_VARA_INT(ncid,vid,(1),(lrz),iy_) !-YuP: NetCDF-f77
          do ll=1,lrz
             if (iy_(ll).ne.iy) then
@@ -176,7 +163,6 @@ c-----elecfld, restore if ampfmod=enabled
             istatus= NF_INQ_VARID(ncid,'elecfld',vid)
             start(1)=1
             start(2)=tdim_rstrt
-cBH190922            r00_count(1)=r00_rstrt
             r00_count(1)=r00dim_rstrt
             r00_count(2)=1
             istatus= NF_GET_VARA_DOUBLE(
@@ -209,34 +195,28 @@ c-----for netcdfshort multiple time f, but not much need.]
          !
          !---1--- Case of saving f at each or several selected time steps,
          !      (netcdfshort.eq.'longer_f').or.(netcdfshort.eq.'lngshrtf')
-         !if (ngen.eq.1) then    
          ! 'f' is 4D, NCDOUBLE,4, dimsf(1:4)={ydimf,xdimf,rdim, tdim}
          !                        startf(3)=ll (in do loop)
          !                        startf(4)=numrec1 (or numrecsave)
          !                        countf(1:4)={iy,jx,1,1} (in ll loop)
-         !else  !ngen.ge.2
          ! 'f' is 5D, NCDOUBLE,5, dimsf(1:5)={ydimf,xdimf,rdim, gdim,tdim}
          !                        startg(3)=ll (in do loop)
          !                        startg(4)=k  (in do loop)
          !                        startg(5)=numrec1 (or numrecsave)
          !                        countg(1:5)={iy,jx,1,1,1} (in k,ll loops)
-         !endif  !on ngen
          !The above case is difficult: we need to know the value of numrec1
          !(it can be less than nstop)
          !
          !---2--- Case of saving f only at the end of run
          !        (other values of netcdfshort, e.g. 'disabled', 
          !         but not 'enabled' when f is not saved at all)
-         !if (ngen.eq.1) then    
          ! 'f' is 3D, NCDOUBLE,3, dimsf(1:3)={ydimf,xdimf,rdim}
          !                        startf(3)=ll (in do loop)
          !                        countf(1:3)={iy,jx,1} (in ll loop)
-         !else  !ngen.ge.2
          ! 'f' is 4D, NCDOUBLE,4, dimsf(1:4)={ydimf,xdimf,rdim, gdim}
          !                        startg(3)=ll (in do loop)
          !                        startg(4)=k  (in do loop)
          !                        countg(1:4)={iy,jx,1,1} (in k,ll loops)
-         !endif  !on ngen
          !Note that ngen=1 and ngen>1 cases 
          !could be combined during reading.
          !Just use 
@@ -274,29 +254,8 @@ c-----for netcdfshort multiple time f, but not much need.]
          istatus= NF_INQ_DIMID(ncid,'f', dimid)
          istatus= NF_INQ_DIMLEN(ncid, dimid, dimlen) 
 CMPIINSERT_IF_RANK_EQ_0
-         !WRITE(*,*)'tdreadf[nlrestrt="ncdfdist"]: dimid=',dimid
-         !WRITE(*,*)'tdreadf[nlrestrt="ncdfdist"]: dimlen=',dimlen
-!         WRITE(*,*)'tdreadf[nlrestrt="ncdfdist"]: 
-!     &              (iy+2)*(jx+2)=',(iy+2)*(jx+2)
 CMPIINSERT_ENDIF_RANK
          call bcast(f,zero,(iy+2)*(jx+2)*ngen*lrors)  !This f is f_code
-
-!         do k=1,ngen
-!         do ll=1,lrz
-!            startf(3)=ll
-!            startf(4)=k
-!            countf(3)=1
-!            countf(4)=1
-!            istatus= NF_GET_VARA_DOUBLE(ncid,vid,startf,countf,tem1)
-!            ij=0
-!            do j=1,jx
-!               do i=1,iy
-!                  ij=ij+1
-!                  f(i,j,k,ll)=tem1(ij)
-!               enddo  
-!            enddo
-!         enddo  !on ll
-!         enddo  !on k=1,ngen
 
          !YuP[2019-02-07] Replaced by this version 
          !(the above does not work).
@@ -317,8 +276,6 @@ CMPIINSERT_ENDIF_RANK
            !YuP[2019-02-07] unpack wkpack(:) into temp_rstrt(i,j)
            call unpack21(temp_rstrt(1:iy,1:jx),1,iy,1,jx,
      &                   wkpack(1:iy*jx),iy,jx)
-!!3           istatus= NF_GET_VARA_DOUBLE(ncid,vid,
-!!3     &      startf(1:4),countf(1:4),temp_rstrt(1:iy,1:jx) )
            if(istatus.ne.0)then
              WRITE(*,*)'tdreadf: WARNING: reading f() error. k,ll=',k,ll
            endif
@@ -327,8 +284,6 @@ CMPIINSERT_ENDIF_RANK
               f(i,j,k,ll)=temp_rstrt(i,j)
            enddo
            enddo
-!           WRITE(*,*)'tdreadf_360:ll,MAX,SUM(temp_)=', 
-!     &        ll,MAXVAL(temp_rstrt),SUM(temp_rstrt)
          enddo  !on ll
          enddo  !on k=1,ngen
 
@@ -336,9 +291,6 @@ CMPIINSERT_ENDIF_RANK
          istatus=NF_CLOSE(ncid)
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)'tdreadf[nlrestrt="ncdfdist"]:Done reading f'
-!         WRITE(*,*)'tdreadf_360: For checkup SUM(f)=', SUM(f)
-!         WRITE(*,*)'tdreadf_360: For checkup MIN(f),MAX(f)=', 
-!     +                 MINVAL(f),MAXVAL(f)
 CMPIINSERT_ENDIF_RANK
 
 
@@ -358,25 +310,9 @@ c.......................................................................
 !which are also calculated one flux surface at a time.
 
       elseif (nlrestrt.eq."ncregrid") then !re-grid mod option
-                                           !endif, line 900
                                         
          if (l_.eq.lrors) then  !That is, first l_ call of tdreadf
 
-c$$$BH180518
-c$$$         if (ngen.gt.1) then
-c$$$CMPIINSERT_IF_RANK_EQ_0
-c$$$            WRITE(*,*)
-c$$$            WRITE(*,*)'================================================'
-c$$$            WRITE(*,*)'tdreadf: Re-grid of rstrt distribution:'
-c$$$            WRITE(*,*)'requires ngen.le.1'
-c$$$            WRITE(*,*)'================================================'
-c$$$CMPIINSERT_ENDIF_RANK
-c$$$            stop
-c$$$         else
-c$$$            k=1
-c$$$         endif
-
-         
 c     Open existing NetCDF file
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)
@@ -436,7 +372,6 @@ c-----general species: for coding simplicity, all gen species read
 c                      in and restored.
 
 c     Allocate temporary space
-c         allocate (f_rstrt(iy,jx_rstrt,lrz,ngen),STAT = istat)   !Can't do this: f_rstrt has 3 dims
          allocate (f_rstrt(iy,jx_rstrt,lrz),STAT = istat)
          if(istat .ne. 0)
      .        call allocate_error("f_rstrt, sub tdreadf",0,istat)
@@ -574,31 +509,25 @@ c.......................................................................
          
          !YuP[2019-02-07] See netcdfrw2: 'f' can be 3D, or 4D, or 5D :
          !---1--- Case of saving f at each or several selected time steps
-         !if (ngen.eq.1) then    
          ! 'f' is 4D, NCDOUBLE,4, dimsf(1:4)={ydimf,xdimf,rdim, tdim}
          !                        startf(3)=ll (in do loop)
          !                        startf(4)=numrec1 (or numrecsave)
          !                        countf(1:4)={iy,jx,1,1} (in ll loop)
-         !else  !ngen.ge.2
          ! 'f' is 5D, NCDOUBLE,5, dimsf(1:5)={ydimf,xdimf,rdim, gdim,tdim}
          !                        startg(3)=ll (in do loop)
          !                        startg(4)=k  (in do loop)
          !                        startg(5)=numrec1 (or numrecsave)
          !                        countg(1:5)={iy,jx,1,1,1} (in k,ll loops)
-         !endif  !on ngen
          !
          !---2--- Case of saving f only at the end of run
          ! (and it is favg that was saved into mnemonic.nc file)
-         !if (ngen.eq.1) then    
          ! 'f' is 3D, NCDOUBLE,3, dimsf(1:3)={ydimf,xdimf,rdim}
          !                        startf(3)=ll (in do loop)
          !                        countf(1:3)={iy,jx,1} (in ll loop)
-         !else  !ngen.ge.2
          ! 'f' is 4D, NCDOUBLE,4, dimsf(1:4)={ydimf,xdimf,rdim, gdim}
          !                        startg(3)=ll (in do loop)
          !                        startg(4)=k  (in do loop)
          !                        countg(1:4)={iy,jx,1,1} (in k,ll loops)
-         !endif  !on ngen
          !Note: gdim is same as gen_species_dim (=ngen)
          ! Search "temp1(i,j)=f(" in netcdfrw2.
 
@@ -620,8 +549,6 @@ c.......................................................................
          call unpack21(temp_rstrt(1:iy_rstrt,1:jx_rstrt),
      &                 1,iy_rstrt,1,jx_rstrt,
      &                 wkpack(1:iy_rstrt*jx_rstrt),iy_rstrt,jx_rstrt)
-!!3         istatus= NF_GET_VARA_DOUBLE(ncid,vid,
-!!3     &    startf(1:4),countf(1:4),temp_rstrt(1:iy_rstrt,1:jx_rstrt))
          if(istatus.ne.0)then
            WRITE(*,*)'tdreadf: WARNING: reading f() error. k,l_=',k,l_
          endif
@@ -646,14 +573,9 @@ c        For values of code grid x(j) on the x_rstrt()-grid, linearly
 c        interpolate in ln(f) vs v**2, to maintain a Maxwellian at
 c        low velocity. Do one flux surface at a time.
          
-cBH180606         endif  !On l_.eq.lrors)
-
-cBH180606         if ( l_.le.lrors ) then !Calc f, one flux surface per call
-
 c......................................................................
 c        Cutoff ratio for extended distribution function, measured
 c        from f(v=0).
-c         foverf=1.e-16         ! Explore other values?
          foverf=1.e-24
 c......................................................................
 
@@ -665,10 +587,6 @@ c......................................................................
 c              Find greatest jf_rstrt such that 
 c              f_rstrt(j)/f_rstrt(j=0).ge.foverf.
                jf_rstrt(i)=1
-c               if (ll.eq.31) then
-c                  write(*,*)'f_rstrt(1,j=1:10,31)=',
-c     1              (f_rstrt(i,j,31),j=1,10)
-c               endif
 	       do j=1,jx_rstrt-1
                	  if (f_rstrt(i,j,ll).lt.fof_fj0) go to 10
                	  jf_rstrt(i)=jf_rstrt(i)+1
@@ -715,7 +633,6 @@ c
      1                    1,tab,itab)  !interpolate
                      f(i,j,k,ll)=renorm_f*exp(tab(1))
                   else  !extrapolate
-cBH110525                     f(i,j,1,ll)=renorm_f*exp(aa(i)*v2(j)+bb(i))
                      f(i,j,k,ll)=renorm_f*exp(aa(i)*v(j)+bb(i))
                   endif
                   !Set floor on extrapolated/interp'd f:
@@ -786,9 +703,6 @@ c           Renormalize code f to FSA density of restart f:
                   f(i,j,k,l_)=reden_rat*f(i,j,k,l_)
                enddo
             enddo
-
-cBH180606         endif  !On l_.le.lrors
-
 
       enddo  !On k=1,ngen
 

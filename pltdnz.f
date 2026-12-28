@@ -24,7 +24,6 @@ c
         fu=.99999
         do 3006 ny=1,negyrg
           call aminmx(densz(1,k,ny,lr_),1,lz,1,fmin,fmax,kmin,kmax)
-ccc          write(*,*) 'pltdnz: fmin,fmax',fmin,fmax
           fmax=fmax+em90
           tam1(ny)=fmax
           tam2(ny)=fmin
@@ -65,8 +64,6 @@ ccc          write(*,*) 'pltdnz: fmin,fmax',fmin,fmax
      +       'Density as a function of poloidal angle(=pi*z/zmax) ')
 
         PGCOORD=-.15
-c        RILIN=5.
-c        CALL PGMTXT('B',RILIN,PGCOORD,0.,T_)
         write(T_,611)
  611    FORMAT("(curves are normalized to a maximum of 1.)")
         RILIN=5.
@@ -81,11 +78,6 @@ c        CALL PGMTXT('B',RILIN,PGCOORD,0.,T_)
      +  "species",i2,"  r/a=",1pe8.2,"  n=",i5,"  time= ",1pe11.4)
         RILIN=RILIN+2.
         CALL PGMTXT('B',RILIN,PGCOORD,R40,T_)
-c        write(t_,613) xlndnz(k,negyrg)
-c 613    FORMAT("line density (line-integration) =",1pe16.5)
-c        RILIN=RILIN+1.
-c        CALL PGMTXT('B',RILIN,PGCOORD,0.,T_)
-
 
         RILIN=RILIN+1.
         do 3005 ny=1,negyrg

@@ -45,9 +45,6 @@ c.......................................................................
       include 'param.h'
       include 'comm.h'
 
-c     Diagnostic array:
-c      dimension den_of_s(lz)  !Now comm.h:den_of_s2
-
       character*8 ifirst
       data ifirst/"first"/
 
@@ -129,7 +126,6 @@ c        A point i,j of the equatorial distribution function will
 c          contribute to parallel velocity bin jflbin(i,j,ll) with
 c          weight wtfl0(i,j,ll) and to bin jflbin(i,j,ll)-1 with
 c          weight wtflm(i,j,ll). 
-c         do 204 ll=1,lrz
          ll=1 ! YuP[2019-09] Why ll=1 ? (This subr is called for lrz=1)
          !This subr.fle_pol is called by subr.pltprppr for each lr_,
          ! so I would use ll=lr_ here (or l_). [YuP]
@@ -172,15 +168,12 @@ c         do 204 ll=1,lrz
                 !This is important for CQLP (when lr_=1, but l_=1:ls)
             ii=iy_(ll)+1-i
             jflbin(ii,j,l)=jfl-jflbin(i,j,l)+1
-c            wtfl0(ii,j,l)=wtfl0(i,j,l)
-c            wtflm(ii,j,l)=wtflm(i,j,l)
             wtflm(ii,j,l)=wtfl0(i,j,l)
             wtfl0(ii,j,l)=wtflm(i,j,l)
  208     continue
  207     continue
 
  2041    continue ! l=1,lz   (or l=lp,lp for CQLP)
-c 204     continue
 
       endif ! ifirst.eq."first"
          go to 999
@@ -198,8 +191,6 @@ c  and radial bin lr_:
                 !This is important for CQLP (when lr_=1, but l_=1:ls)
             itemc1(i)=jflbin(i,j,lp)
             itemc2(i)=itemc1(i)-1
-c            temc1(i)=wtfl0(i,j,lp)*f_(i,j,k,l_)
-c            temc2(i)=wtflm(i,j,lp)*f_(i,j,k,l_)
             if(n.eq.0)then ! YuP[2021-03-10] added: f_ is not known at t=0; use f()
             temc1(i)=wtfl0(i,j,lp)*f(i,j,1,l_)
             temc2(i)=wtflm(i,j,lp)*f(i,j,1,l_)
@@ -383,8 +374,6 @@ c          weight wtflm(i,j,ll).
          do 208 i=1,iyh_(ll)
             ii=iy_(ll)+1-i
             jflbin(ii,j,ll)=jfl-jflbin(i,j,ll)+1
-c            wtfl0(ii,j,ll)=wtfl0(i,j,ll)
-c            wtflm(ii,j,ll)=wtflm(i,j,ll)
             wtflm(ii,j,ll)=wtfl0(i,j,ll)
             wtfl0(ii,j,ll)=wtflm(i,j,ll)
  208     continue
@@ -405,8 +394,6 @@ c  Form the parallel distribution function, for a given radius l_:
          do i=1,iy_(l_)
             itemc1(i)=jflbin(i,j,l_)
             itemc2(i)=itemc1(i)-1
-c            temc1(i)=wtfl0(i,j,l_)*f_(i,j,k,l_)
-c            temc2(i)=wtflm(i,j,l_)*f_(i,j,k,l_)
             temc1(i)=wtfl0(i,j,l_)*f_(i,j,1,l_)
             temc2(i)=wtflm(i,j,l_)*f_(i,j,1,l_)
          enddo
@@ -458,9 +445,6 @@ c.......................................................................
       include 'param.h'
       include 'comm.h'
 
-c     Diagnostic array:
-c      dimension den_of_s(lz)  !  !Now comm.h:den_of_s1
-
       character*8 ifirst
       data ifirst/"first"/
 
@@ -473,7 +457,6 @@ c     At the first call, set up the mesh.  This is independent of lp.
 
 c     Set up the mesh:
 
-ccc      jfl=jx  ! YuP: Why re-set here? Could result in access viol.
 cBH180717: Resetting jfl=jx in ainsetva.  Otherwise, following
 cBH180717: dcopy can give an overwrite for jfl<jx (which is not 
 cBH180717: detected with gdb/ddd bounds checking).
@@ -529,15 +512,11 @@ c  a density diagnostic (for use with debugger) to zero.
 c  Set minimum fl = 1.e-100* (max. value)
       flmax=0.
       do jf=1,jfl-1
-c990131         flmax=amax1(flmax,fl1(jf))
-c990131         flmax=amax1(flmax,fl2(jf))
          flmax=max(flmax,fl1(jf))
          flmax=max(flmax,fl2(jf))
       enddo
       flmin=em100*flmax
       do jf=1,jfl-1
-c990131         fl1(jf)=amax1(flmin,fl1(jf))
-c990131         fl2(jf)=amax1(flmin,fl2(jf))
          fl1(jf)=max(flmin,fl1(jf))
          fl2(jf)=max(flmin,fl2(jf))
       enddo

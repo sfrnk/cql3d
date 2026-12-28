@@ -37,7 +37,6 @@ c.......................................................................
  110    continue
  100  continue
       call dcopy(iyjx2*ngen*ls,fnp1(0,0,1,1),1,f(0,0,1,1),1)
-      !call dcopy(iyjx2*ngen*ls,fnp1(0,0,1,1),1,f_(0,0,1,1),1)
       !Why fnp1-->f_ ?  Commented [it messes up with diagnostics, 
       !particularly with "9= Power computed from df/dt"]
 
@@ -51,7 +50,6 @@ c.......................................................................
 
       call dcopy(iyjx2*ngen*(ls+2),fnp1(0,0,1,0),1,fnp0(0,0,1,0),1)
       call dcopy(iyjx2*ngen*ls,fnp1(0,0,1,1),1,f(0,0,1,1),1)
-      !call dcopy(iyjx2*ngen*ls,fnp1(0,0,1,1),1,f_(0,0,1,1),1)
       !Why fnp1-->f_ ?  Commented [it messes up with diagnostics, 
       !particularly with "9= Power computed from df/dt"]
 

@@ -35,15 +35,11 @@ c..............................................................
                 f(i,j,k,l)=(frn(i,j,k,l)+fvn(i,j,k,l)+frn_1(i,j,k,l)
      1            +fvn_1(i,j,k,l))*.25
                 frn_2(i,j,k,l)=(frn(i,j,k,l)+frn_1(i,j,k,l))*.5
-C%OS  f(i,j,k,l)=frn_2(i,j,k,l)
  41           continue
               go to 42
             endif
-C%OS  
             if (relaxtsp.eq."enabled" .and. n.ge.2) then
               do 40 i=1,iy_(l)
-C%OS  f(i,j,k,l)=(frn(i,j,k,l)+fvn(i,j,k,l)+frn_1(i,j,k,l)
-C%OS  1            +fvn_1(i,j,k,l))*.25
                 frn_2(i,j,k,l)=(frn(i,j,k,l)+frn_1(i,j,k,l))*.5
                 f(i,j,k,l)=frn_2(i,j,k,l)
  40           continue
@@ -54,9 +50,7 @@ c-out for now...f(i,j,k,l)=(frn(i,j,k,l)+fvn(i,j,k,l))*.5
                 frn_2(i,j,k,l)=frn(i,j,k,l)
  50           continue
             endif
-C%OS  
  42         continue
-C%OS  
             do 60 i=1,iy_(l)
               frn_1(i,j,k,l)=frn(i,j,k,l)
               fvn_1(i,j,k,l)=fvn(i,j,k,l)

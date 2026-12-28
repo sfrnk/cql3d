@@ -118,8 +118,6 @@
           xi13(l)=1.0
         endif
         yi13=xi13(l)
-!c990131        xloge=31.26+alog(te/sqrt(dene))
-!c990131        xlogi=35.00+0.5*alog(te*ti/dene)
         xloge=31.26+log(te/sqrt(dene))
         xlogi=35.00+0.5*log(te*ti/dene)
         taue=3.44074d11*te**1.5/(zeff(l)*dene*xloge)

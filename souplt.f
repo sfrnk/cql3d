@@ -26,22 +26,16 @@ c..................................................................
          temp1=0.d0 ! initialize for each k species
 
          if (xlncur(k,l_).lt.1.e-10) goto 10 !YuP[2022-02-11] now l_ (was lr_)
-cBH171231         if(frmodp.eq.'enabled')then ! NBI source
-           !call dcopy(iyjx2,source(0,0,k,indxlr_),1,temp1(0,0),1) !before[2022-02-11]
            call dcopy(iyjx2,source(0,0,k,l_),1,temp1(0,0),1) ![2022-02-11]
-cBH171231         endif
          write(t_,550) k
  550     format(1x,"Species ",i2,
      +        " Source Function (units: dist. f/sec)")
          CALL PGPAGE
          itype=3 ! means: plots are made for source
          call pltcont(k,1,t_,itype) ! for source
-cBH171231         crnt_nbi=xlncur(k,l_)*zmaxpsii(lr_) ! [ptcl/sec/cm^3]
          crnt=xlncur(k,l_)*zmaxpsii(lr_) ! [ptcl/sec/cm^3]
              !YuP[2022-02-11] now l_ (was lr_)
 
-cBH171231         write(t_,540) crnt_nbi
-cBH171231 540     format("NBI source rate=",1pe11.4," ptcls/cc/sec")
          write(t_,540) crnt
  540     format("Particle source rate=",1pe11.4," ptcls/cc/sec")
          RILIN=10.
@@ -76,7 +70,6 @@ c     Plot pitch angle integrated source:
 
 c     Plot the speed-integrated source,
 c     as a function of pitch angle theta0 at the midplane    
-cyup      call pltso_theta  !YuP[06-2016]
    
       CALL PGSCH(R41) ! restore to default font size      
       return
@@ -107,10 +100,7 @@ c
       
         temp3=0.d0 ! initialize for each k species
         if (xlncur(k,l_).lt.1.e-10) goto 20 !YuP[2022-02-11] now l_ (was lr_)
-cBH171231        if(frmodp.eq.'enabled')then ! NBI source
-          !call dcopy(iyjx2,source(0,0,k,indxlr_),1,temp3(0,0),1) !!before[2022-02-11]
           call dcopy(iyjx2,source(0,0,k,l_),1,temp3(0,0),1) ![2022-02-11]
-cBH171231        endif
 
 c-----YuP[2018-01-08] revised to match cqlinput_help:
 c**    pltlim= "disabled",  plots versus x (u/vnorm) from
@@ -127,7 +117,6 @@ c**                    from 0. to pltlimm (kev).
             xmaxq=x(jxq)
             tx_='u/vnorm' ! or 'u/u\dnorm\u'
             do j=1,jxq
-               !tam1(j)=x(j)
                wk_tam(j)=x(j)
             enddo
          endif
@@ -136,10 +125,8 @@ c**                    from 0. to pltlimm (kev).
             target="ionmesh"
             jxq=jlwr 
             xmaxq=xlwr ! xlwr is set in cqlinput
-            !iyjxq=iy_(l_)*jlwr
             tx_='u/vnorm'
             do j=1,jxq
-               !tam1(j)=x(j)
                wk_tam(j)=x(j)
             enddo
             ! If pltlim .ne. "disabled", plot versus
@@ -149,10 +136,8 @@ c**                    from 0. to pltlimm (kev).
             pltlimmm=pltlimm
             jxq=min(luf(pltlimmm,x,jx),jx)
             xmaxq=x(jxq) ! (upper limit)
-            !iyjxq=iy*jxq
             tx_='u/vnorm'
             do j=1,jxq
-               !tam1(j)=x(j)
                wk_tam(j)=x(j)
             enddo
          elseif (pltlim.eq.'u/c') then
@@ -160,10 +145,8 @@ c**                    from 0. to pltlimm (kev).
             pltlimmm=pltlimm
             jxq=min(luf(pltlimmm,uoc,jx),jx)
             xmaxq=uoc(jxq) ! (upper limit); uoc(j)=x(j)/cnorm
-            !iyjxq=iy*jxq
             tx_='u/c' ! or TX_='u/c\dlight\u'
             do j=1,jxq
-               !tam1(j)=uoc(j)
                wk_tam(j)=uoc(j)
             enddo
          elseif (pltlim.eq.'energy') then
@@ -172,10 +155,8 @@ c**                    from 0. to pltlimm (kev).
             wkd(1:jx)=enerkev(1:jx,k)
             jxq=min(luf(pltlimmm,wkd,jx),jx)
             xmaxq=enerkev(jxq,k) !YuP[2018-01-08] added 2nd index (k)
-            !iyjxq=iy*jxq
             tx_='Energy (keV)'        
             do j=1,jxq
-               !tam1(j)=enerkev(j,k) !YuP[2018-01-08] added 2nd index (k)
                wk_tam(j)=enerkev(j,k)
             enddo
          endif
@@ -193,7 +174,6 @@ c       Obtain integrated distribution in tam1
 
         ! Vertical axis:
         call aminmx(tam1,1,jxq,1,fmin,fmax,kmin,kmax)
-        !write(*,*)'pltsofvv: FMIN,FMAX',FMIN,FMAX ! can be 0
         
         if(fmax.lt.em90)then
           fmax=em90

@@ -24,7 +24,6 @@ c..............................................................
       include 'param.h'
       include 'comm.h'
 CMPIINSERT_INCLUDE
-c%OS
       dimension drshape(0:lrz), rhotr(0:lrz)
 
       if (transp.eq."disabled") return
@@ -39,8 +38,6 @@ c%OS
         return ! Nothing else to do here?
       endif
       
-c      write(*,*)'tdtrdfus: difus_type(),',(difus_type(k),k=1,ngen)
-
       if (difus_io(1).ne."drrin") then
 
       do k=1,ngen
@@ -175,7 +172,6 @@ cBH050921 Substantial bug fix, adding  *rshape     d_rr(i,j,k,l)=difusr1
          enddo  !On j
 
 CMPIINSERT_IF_RANK_EQ_0
-        !WRITE(*,*)'tdtrdfus:l,(temp1(1,j),j=1,jx)',l,(temp1(1,j),j=1,jx)
         do j=1,jx,60
         do i=1,iyh,8
         WRITE(*,*)'tdtrdfus: l,j,i, d_rr(i,j,l)', l,j,i, d_rr(i,j,k,l)
@@ -188,25 +184,6 @@ CMPIINSERT_ENDIF_RANK
       endif   ! on difus_type
       enddo   ! on k
 
-c$$$  This will be done at end of code, after final calc of d_r.
-c$$$      elseif (difus_io(1).eq."drrout") then
-c$$$
-c$$$         call diffus_io(1)  !Writes d_rr for k=1 to .nc file
-c$$$
-c$$$      elseif (difus_io(1).eq."drrdrout") then
-c$$$
-c$$$         call diffus_io(2)  !Writes d_rr for k=1 to .nc file
-c$$$
-c$$$  This will be done a beginning of the code, as alternative to
-c$$$  call tdtrdfus.
-c$$$      elseif (difus_io(1).eq."drrin") then
-c$$$
-c$$$         call diffus_io(3)  !Read d_rr for k=1 to .nc file
-c$$$
-c$$$      elseif (difus_io(1).eq."drrdrin") then
-c$$$
-c$$$         call diffus_io(4) !Reads d_rr and d_r for k=1 from .nc file
-         
       endif  !On difus_io(1).ne."drrin"
 
       return
@@ -339,7 +316,6 @@ c.......................................................................
       l_autocorr=pi*qsafety(lr)*radmaj
 
       call bcast(temp1(0,0),zero,iyjx2)
-c      write(*,*)'tdtrdfus:difus_vshape',difus_vshape
       do  j=1,jx
          vel=x(j)*vnorm/gamma(j)
          coll=coll_freq(vel,k,lr)
@@ -353,11 +329,7 @@ c      write(*,*)'tdtrdfus:difus_vshape',difus_vshape
             vprp=vprp/vth(k,1)
             vpar=vpar**difus_vshape(1)
             vprp=vprp**difus_vshape(3)
-c      write(*,*)'tdtrvshape, l_autocorr,lambda_mfp,coll,vpar,vprp',
-c     +                       l_autocorr,lambda_mfp,coll,vpar,vprp
             temp1(idx(i,l),j)=vpar/coll_cutoff*vprp/gamm
-c      write(*,*)'tdtrvshape,idx(i,l),i,j,l,temp1(idx(i,l),j),coll_cut',
-c     +                     idx(i,l),i,j,l,temp1(idx(i,l),j),coll_cutoff
              
          enddo
       enddo
@@ -542,8 +514,6 @@ c     ncid is created file id.
          write(t_,1000) mnemonic(1:length_char(mnemonic))
  1000    format(a,"_difus_io.nc")
       else
-c         write(t_,1001)
-c 1001    format(a,difus_io_file)
          t_=difus_io_file
       endif
 
@@ -905,7 +875,6 @@ c     Read d_rr and (kopt.eq.4) d_r
 
       if (n_d_rr.eq.1) then
 
-!     start1=10  !Testing that sets all start1(1:3).  (Yes, 4 gfortran.)
       start1(1)=1
       start1(2)=1
       start1(3)=1

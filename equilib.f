@@ -156,7 +156,6 @@ cBH020822  Bonoli uses it for ACCOME eqdsk output.
 
          read (10, 8210)   ncontr, nlimiter
  8210    format (2i5)
-         !write(*,*)'ncontr, nconmax ',ncontr, nlimiter
          
          if (ncontr.gt.0) then  !-> LCFS
            allocate(rcontr(ncontr),STAT=istat) 
@@ -254,17 +253,6 @@ c.......................................................................
            endif
         endif
 c
-c$$$C%OS  
-c$$$C%OS  not used and creates error when ncoil not defined properly
-c$$$        read(10,251,END=299) (ncoil(i),i=1,5)
-c$$$        do 230 i=1,5
-c$$$          if(ncoil(i).le.0) go to 230
-c$$$C%OS  if(ncoil(i).gt.nccoila) call eqwrng(100)
-c$$$          if(ncoil(i).gt.nccoila) go to 299
-c$$$          read(10,250) (ccoil(nn,i),nn=1,ncoil(i))
-c$$$ 230    continue
-c$$$        read(10,250,END=299) (cvac(i),i=1,9)
-c$$$ 299    continue
         close(unit=10)
 
 
@@ -315,7 +303,6 @@ c     Create the r,z meshes..
 c     Assumes ymideqd=0.
 c..................................................................
          
-        !if(ymideqd.ne.zero) stop 'equilib: Consider effect ymideqd.ne.0'
         !YuP[04-2017] moved the above stop to few lines below.
         ! In case of eqsym=avg_zmag (or top, or bottom) the value of ymideqd
         ! will be redefined, so the code should not be stopped here.
@@ -433,9 +420,7 @@ c
            
 cBH031010:  Following changes do nothing, since xma_ex,rdim_ex
 cBH031010:    not used.
-cBH031010           xma_ex=xma
            xma_ex=raxis
-cBH031010           rdim_ex=xdimeqd
            rdim_ex=rbox
            zmid_ex=0.d0
            zma_ex=0.d0
@@ -449,7 +434,6 @@ c     Redefine the dummyaz-grid so midplane at z=0.:
 c          Redefine the eqdsk quantities:
            zbox=zdim_ex
            zaxis=0.d0
-cBH031010           dzz=dz_ez  !No effect, since not used here
 cBH031010                      !and it is redefined below.
            do i=1,nnz
               ez(i)=dummyaz(i)
@@ -525,7 +509,6 @@ c.......................................................................
         delpsi=1.e+8*(psilim-psimag)/(nnv-1)  ! positive
         do 10 ix=1,nnv
 c%OS  bug?!
-c%OS  psiar(ix)=1.e+8*psilim+(ix-1)*delpsi
           psiar(ix)=-1.e+8*psilim+(ix-1)*delpsi ! reversed, and mks->cgs
  10     continue
 
@@ -573,7 +556,6 @@ c.......................................................................
  6          continue ! now psimag > psilim;  epsi has min. at edge !
  5       continue
          write(*,1000)
-         ! 1000      format(//,1x,'WARNING: Sign of epsi,psilim,psimag reversed')
  
          btor=btor*1.e+4
          rbox=rbox*1.e+2
@@ -672,10 +654,7 @@ c           Must also shift URF ray data, after it is read in.
      +rmag,zmag,psimag,psilim,qar(1),qar(nnv)=',  6(1pe12.4))
       write(*,'(a,e12.3,2f5.1)')' btor,bsign,cursign',btor,bsign,cursign
       write(*,*)'equilib/setup: done'
-      !pause
 
-
-       
       else                      ! index.ne.0 !==========================
          
 c..................................................................
@@ -712,10 +691,6 @@ c..................................................................
          BPHIeq= bsign*fpsieq/Requil ! change to original sign of Bphi
          BZeq=   cursign*dpsidr/Requil
 
-c         if(abs(Zequil+0.8).le.1.e-2) then
-c          write(*,'(a,4e12.4)')'equilib',Requil,Zequil,PSIequil,BZeq
-c         endif
-         
       endif                     ! endif on index !======================
 
       return

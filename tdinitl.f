@@ -19,7 +19,6 @@ CMPIINSERT_INCLUDE
 
       character*8 icall,iplotsxr
       character*128 filenm ! template for file name with data 
-      !real*8 a_new(njene)  ! working array !Not used
       real*8 ZDISTR(100) ! local, for subr. ADCDO()
 
       if (n.gt.0) return
@@ -133,9 +132,6 @@ CMPIINSERT_BARRIER
 
       if (machine .ne. "toroidal") call tdwrng(1)
       !YuP[2024-02-27] Here, frmodp is not set yet, 
-      !commenting this check (could move it to ainsetva?):
-!      if (lrzdiff.eq."enabled" .and. frmodp.eq."enabled") 
-!     +  call diagwrng(18)
 
 c.....................................................................
 c     This routine initializes the normalized theta mesh that is used
@@ -234,7 +230,6 @@ CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,'(a,i3,4e13.5)')'ir,rya,rpcon,rmcon,equilpsi=',
      +                ir,rya(ir),rpcon(ir),rmcon(ir),equilpsi(ir)
       enddo
-       !pause
 CMPIINSERT_ENDIF_RANK
              
  
@@ -272,10 +267,7 @@ CMPIINSERT_ENDIF_RANK
       !For subr.read_data_files, need to have arrays related to geometry
       !of flux surfaces, because it evaluates resistivities.
       !And subr.profiles should be called after read_data_files.
-      !if(nbctime.gt.0)then !YuP[2019-09-18] This logic is inside subr.
          call profiles
-      !endif
-
 
 c.......................................................................
 c     Determine equilibrium parameters at lower half of cross-section
@@ -296,7 +288,6 @@ c.....................................................................
 
       if (cqlpmod.eq."enabled" .and. meshy.eq."fixed_mu" .and.
      .  tfac.lt.0.0) call wptrmuy
-      !write(*,*)'tdinitl aft. wptrmuy: iy,mun=', iy,mun(:)
 
 c.......................................................................
 cl    1.1.2 Initialize some plasma parameters on entire lrzmax mesh
@@ -358,10 +349,7 @@ c.......................................................................
         call tdnflxs(ll)
         call micxinil ! integration coefficients, mostly for cfpcoefn:
         ! gamma,alphan,cog,cosz,zmaxpsi (uses bbpsi,solrz from micxiniz)
-        !if(cqlpmod.eq."enabled")then !YuP[2021-04-13] test:
           !set tau-->1.0 and dtau-->1.0 (instead of getting them from baviorbto)
-          !call bcast(tau(1,lr_),1.d0,iymax)        !YuP[2021-04-13] ok?
-          !call bcast(dtau(1,1,lr_),1.d0,iymax*lz)  !YuP[2021-04-13] ok?
           !For CQLP, tau and dtau should not be needed.
           !From tests, resetting them to 1.0 does not affect the solution,
           !but it does change some diagnostics: 
@@ -369,10 +357,8 @@ c.......................................................................
           !- printout "Connor", "One2/spt(Z)", etc, probably through <1/R>
           !  and similar BA values from subr.bavgmax. 
           !  (Not "Hinton" resistivity)
-        !else
         if (l_ .eq. lmdpln_) then
            ! calculate tau()==v*tauB_ZOW [also dtau(), vptb()]
-           !write(*,*)' tdinitl--> baviorbto   ll,l_=',ll,l_
            !In CQLP, baviorbto is called with l_=1 only
            if(taunew.eq."enabled") then
               call baviorbt ! must be called after micxiniz
@@ -380,7 +366,6 @@ c.......................................................................
               call baviorbto
            endif
         endif
-        !endif
       enddo
 
 c....................................................................
@@ -392,14 +377,10 @@ c....................................................................
 
 cBH160530
 c     Must be called after micxiniz and baviorbt/baviorbto:
-cYuP      if (lossmode(1).eq.'simplban' .or. lossmode(1).eq.'simplbn1'
-cYuP      +     .or.ndeltarho.ne.'disabled') 
-cYuP      +     call deltar
 cYuP[07-2017] exclude simplban  - deltar is not needed.
       if(ndeltarho.ne."disabled")then 
          !YuP[2020-10-20] Removed lossmode from if() below. 
          !deltarho-related arrays are not used in sub.losscone, for now.
-!YuP      if (lossmode(1).eq.'simplbn1'.or.ndeltarho.ne.'disabled') 
           call deltar
       endif
 
@@ -487,8 +468,6 @@ c..................................................................
 c     Call first-order radial orbit-shift module
 c..................................................................
 
-cBH160530      if (ndeltarho.ne."disabled") call deltar
-         
 c....................................................................
 c     Call routines to set up radial integration coefficients, radial
 c     diffusion and advection coefficients, certain flags and the radial
@@ -535,10 +514,8 @@ c         The read in d_rr/d_r won't be changed.
       endif
       call tddiag
 
-c%OS  
 c     check some mesh values
       call wpmshchk  !disabled by somebody
-c%OS  
 
 
 c.....................................................................
@@ -639,13 +616,11 @@ c..................................................................
          call tdplteq(0) !'0' means no rays (Here, no data on rays yet)
       endif
       endif
-c$$$      if (eqmod .eq. "enabled") call tdplteq
 
 !------------------------- contribution from partially ionized ions -----
       if((imp_depos_method.ne.'disabled').and.(kelecg.eq.1))then
          !YuP[2020-06-24] Changed (gamafac.eq."hesslow") to (imp_depos_method.ne.'disabled')
          !   [a more general logic]
-         !YuP[2020-06-22]call set_gscreen_hesslow !(imp_type is in namelist)
          !YuP[2020-06-22] Moved this call to set_gscreen_hesslow,
          !about 300 lines up, BEFORE call ainitial(which calls diaggnde),
          !because diaggnde calculates zeff() 
@@ -665,67 +640,6 @@ c$$$      if (eqmod .eq. "enabled") call tdplteq
      &                         z1av,z2av) 
            !(INPUT: kopt,imp_type,temp_Te,dens_nD0,dens_ne,tau_r)
          endif ! if adpak.ne.enabled, subr.ADCDO will be used.
-         
-         !------------- FOR TESTS ONLY (example of usage):
-!         kopt=1 ! To get <Z> and <Z^2> 
-!         dens_ne=1.d13 !Should get from reden(kelecg,lr_)
-!         dens_nD0= 7.d-3*dens_ne !Should get dens_nD0 from namelist var
-!         !Tested: 2.0*dens_ne ! above 1.0 is treated as 1.0 case.
-!         !1.d-8*dens_ne , 1.d-7*dens_ne , 7.d-3*dens_ne All tested ok
-!         !(run, copy/paste the printout of 'temp_Te,z1av,z2av' below
-!         ! into Matlab script test_Z_vs_Te.m, make plots)
-!         tau_r=2.154d12/dens_ne !Should get tau_r(rho) from namelist.
-!         do itemp=1,100 ! 100 points in log10 scale for Te values
-!           temp_Te= log10(0.4d-3) 
-!     &             +(itemp-1)*(log10(10.0)-log10(0.4d-3))/(100-1) ! kev
-!           temp_Te= 10.0**temp_Te 
-!           call set_get_ADPAK(kopt,imp_type, 
-!     &                         temp_Te,dens_nD0,dens_ne,tau_r,
-!     &                         z1av,z2av) 
-!           !(INPUT: kopt,imp_type,temp_Te,dens_nD0,dens_ne,tau_r)
-!           !WRITE(*,*) temp_Te,z1av,z2av
-!           iZatom=INT(bnumb_imp(nstates)) !should be integer as an argument to this subr.
-!           !Could simply use iZatom=nstates
-!           call get_distr_charge_states(iZatom,z1av,z2av, fz) 
-!           !          INPUT: iZatom,z1av,z2av   OUTPUT: fz(0:Zatom)
-!           ! Alternatively: 
-!           INUCZ=INT(bnumb_imp(nstates)) !atom nuclear charge
-!           ZTE= temp_Te*1d3 ! ZTE is Te in eV
-!           ZNE= dens_ne  ! electron density in cm-3
-!           ZNA= dens_nD0 ! density of hydrogen atoms in cm-3
-!           ZTA= temp_Te*1d3 !T= Timp/Mimp +Ta/Ma ~Ta/Ma. For D: Ti/2 (Ma=2)
-!           !ZTA is relative temperature for charge exchange of ions with
-!           !hydrogen atoms which is Tz/Mz+Th/Mh
-!           CALL ADCDO(INUCZ,ZTE,ZNE,ZTA,ZNA,
-!     &           ZS, ZS2, EZRAD, EZLOSS, ZDISTR)
-!           !output:
-!           ! ZS is <z>
-!           ! ZS2 is <z^2>
-!           ! EZRAD is the radiation power W*cm3
-!           ! EZLOSS is the ionization energy losses, W*cm3
-!           ! ZDISTR is array for distribution function of excited states with
-!           ! sum(ZDISTR)=1
-!           ! For printout/verification:
-!           sum_fz_Z1=0.d0
-!           sum_fz_Z2=0.d0
-!           sum_ZDISTR_Z1=0.d0
-!           sum_ZDISTR_Z2=0.d0
-!           do iz=0,iZatom
-!             !write(*,*) iz,fz(iz),ZDISTR(iz+1)
-!             sum_fz_Z1= sum_fz_Z1 +fz(iz)*iz
-!             sum_fz_Z2= sum_fz_Z2 +fz(iz)*iz*iz
-!             sum_ZDISTR_Z1= sum_ZDISTR_Z1 +ZDISTR(iz+1)*iz
-!             sum_ZDISTR_Z2= sum_ZDISTR_Z2 +ZDISTR(iz+1)*iz*iz
-!           enddo
-!           !write(*,*)'Above: z,fz(z),ZDISTR(z) over all charge states z'
-!           write(*,*)'Te_keV, ZTE,ZNE,ZTA,ZNA=',temp_Te,ZTE,ZNE,ZTA,ZNA
-!           write(*,*)'z1av, ZS =',z1av,ZS
-!           !write(*,*)'z2av, ZS2=',z2av,ZS2
-!           write(*,*)'sum_fz_Z1, sum_ZDISTR_Z1=',sum_fz_Z1,sum_ZDISTR_Z1
-!           !write(*,*)'sum_fz_Z2, sum_ZDISTR_Z2=',sum_fz_Z2,sum_ZDISTR_Z2
-!         enddo ! itemp
-!         !WRITE(*,*)'Above: Te[keV], z1av, z2av'
-!         pause !----------- TESTS ONLY (done)
          
          !---> For pellet propagation/ablation model:
          if(imp_depos_method.eq.'pellet') then
@@ -792,34 +706,6 @@ CMPIINSERT_ENDIF_RANK
         ! and with a very large time step (one step to cross plasma)
         ! the results are same - dMpellet_dvol_sum() as a func. of rho
         ! is same.
-!         kopt=1 !To propagate pellet, and calc. dMpellet_dvol_sum(1:lrz)
-!         tpellet= pellet_Rstart/pellet_V !estimate t of flying through plasma
-!         write(*,*)'tpellet=',tpellet, ' dtr=',dtr
-!         npell= int(tpellet/(dtr*100))
-!         npell=max(npell,1)
-!         !do lr=1,lrz
-!         !  write(*,*) rpcon(lr)
-!         !enddo
-!         !write(*,*)'npell=', npell
-!         !pause
-!         do it=1,npell ! test: step in time, find dMpellet_dvol_sum()
-!            t_test= it*dtr*100
-!            call set_get_pellet(kopt, t_test, lrz, rmag, 
-!     &           rpcon(1:lrz), rmcon(1:lrz), dvol(1:lrz), 
-!     &           temp(kelecg,1:lrz), reden(kelecg,1:lrz),
-!     &           pellet_V, pellet_M0, pellet_Rstart, pellet_tstart,
-!     &           pellet_rcloud1, pellet_rcloud2, pellet_rp0,
-!     &           pellet_pn, pellet_pt, pellet_pm,
-!     &           ipellet_method, pellet_fract_rem, 
-!     &           ipellet_iter_max, pellet_iter_accur, pellet_Cablation,
-!     &              Gablation,dMpellet_sum, dMpellet_dvol_sum(1:lrz) ) 
-!           dens_imp_allstates(1:lrz)= dMpellet_dvol_sum(1:lrz)/fmass_imp
-!           do lr=1,lrz
-!             write(*,*) dens_imp_allstates(lr)
-!           enddo
-!           write(*,*)'ABOVE:  dens_imp_allstates(lr) at it=',it
-!         enddo ! it 
-!         pause
         !----END OF TEST --------------------------
       endif ! (imp_depos_method.ne.'disabled') .and. kelecg.eq.1
 

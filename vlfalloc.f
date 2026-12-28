@@ -29,7 +29,6 @@ c     Note three complex*16 arrays, cosz1, sinz1, sinz2 must be 2x longer
 c     Same for cwexde,cweyde and cwezde.
 c...................................................................
 
-cBH031009      lnurfdum=lniylz+10*lnj+3*2*lni+2*lnjj
       lnurfdum=lniylz+8*lnj+(3*2+1)*lni+4*lnjj
       allocate(cosmz(iy,lz,lrzmax),STAT=istat)
       call bcast(cosmz,zero,SIZE(cosmz))

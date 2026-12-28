@@ -130,12 +130,10 @@ c..................................................................
          temp1=0.d0 ! initialize for each k species
          do j=1,jx
          do i=1,iy !iytr(indxlr_)
-          !temp1(i,j)=d_rr(idx(i,indxlr_),j,k,indxlr_)
           temp1(i,j)=d_rr(i,j,k,indxlr_)
           !Note allocation: d_rr(0:iyp1,0:jxp1,ngen,0:lrz)
          enddo
          enddo
-         !!call dcopy(iyjx2,d_rr(0,0,k,indxlr_),1,temp1(0,0),1)
          drr_max=MAXVAL(temp1(1:iy,1:jx)) !Units: [cm^2/sec]
          if (drr_max.lt.1.e-6) goto 10 !-> Too small, skip; next k 
          

@@ -44,13 +44,7 @@ c...................................................................
 
       include 'param.h'
       include 'comm.h'
-ccc      common/temp_imax_old/ imax_old(lza)
       
-ccc      dimension lmax_old(iy) ! for tests/debug only
-
-ccc      real*8, dimension(iy):: prnt1,prnt2,prnt3,prnt4 !For gdb printing
-ccc      real*8, dimension(iy):: prnt5,prnt6             !For gdb printing
-
 c...................................................................
 c     ERROR CONTROL - change nstps if bigger than iy*jx, because
 c       of use of tem1,tem2
@@ -59,7 +53,6 @@ c...................................................................
 c     nii is number of pitch angle subintervals used in the
 c       calculation of dtau and tau.  nstps is the number of poloidal 
 c       mesh subintervals (in namelist setup. default=100).
-c      nii=25   !VALUE used until 090907
       nii=25 ! nii=1 gives bad profile of j_bs(lr) in bootcalc test 
       if (nii*nstps .gt. iyjx-1) then
          nstps=iyjx/nii
@@ -75,11 +68,9 @@ c...................................................................
 c     Limit the range of integration at the pass/trapped boundary
 c...................................................................
 
-c      call bcast (tau(1,lr_),zero,iyh)
       call bcast(tau(1,lr_),zero,iymax)
       call bcast(dtau(1,1,lr_),zero,iymax*lz)
       call bcast(tem2,zero,iymax*jx)
-c      call ibcast(itemc1,1,iy)    ! Test
       call ibcast(itemc1,0,iymax)
       !YuP[2021-03-11] Changed iy-->iymax 
       !(just in case if iy is changed by iy=iy_(l_) somewhere)
@@ -114,7 +105,6 @@ c...................................................................
          if (l.eq.1) then
             z2=0.
             z3=zmid(1,lr_)
-            !nsteps=nstps/2 !-YuP: because of half-interval z3-z2
          else
             z2=zmid(l-1,lr_)
             z3=zmid(l,lr_)
@@ -129,14 +119,8 @@ c...................................................................
          do il=1,nsteps
             pt=pt+step2
             tem1(il)=psif(pt) ! B/Bmin 
-            !if(l.eq.1)write(*,*)il,pt,tem1(il)
          enddo
          
-cc            if(lr_.eq.lrz) then
-cc            write(*,*)'baviorbt  B/Bmin',l,lr_,bpsi(l,lr_)
-cc            endif
-         !write(*,*)'bav_up: l,step2',l,step2
-
 c...................................................................
 c     Begin loop over theta
 c     For imax: see subroutine micxinil
@@ -168,8 +152,6 @@ c     trapped particles. For now, do all theta0:
             call bcast(tem2,zero,nii*nsteps)
             do ii=1,nii
                uu=uu+duu
-               !if(nii.gt.1) sinyy2=1.-uu*uu
-               !if(nii.eq.1) sinyy2=sinn(i,l_)**2 !-YuP Much more accurate
                sinyy2=1.-uu*uu
                do il=1,nsteps
                   xs=tem1(il) ! B/Bmin
@@ -183,7 +165,6 @@ c            step back to the first nonzero tem2).
             do ii=1,nii
               iguess=1  ! YuP: ??? what for? doesn't work in lug()
               itemc1(ii)=lug(zero,tem2(1+(ii-1)*nsteps),nsteps,iguess)-1
-               !write(*,*)'b1 after LUG itemc1=',lr_,l,itemc1(ii)
                if (itemc1(ii).ge.1) then
                   if (tem2(itemc1(ii)+(ii-1)*nsteps).eq.zero) then
  59                  itemc1(ii)=itemc1(ii)-1
@@ -192,25 +173,19 @@ c            step back to the first nonzero tem2).
                   endif
                endif
             enddo
-            !write(*,*)' baviorbt after 59-LUG itemc1=',lr_,nsteps
-            !pause
 
             uu=uum-0.5*duu
             do ii=1,nii
                uu=uu+duu
                do il=1,itemc1(ii)
                   costh=sqrt(-tem2(il+(ii-1)*nsteps))
-                  !if(nii.gt.1) dtau(i,l,lr_)=dtau(i,l,lr_)+uu/costh
-                  !if(nii.eq.1) dtau(i,l,lr_)=dtau(i,l,lr_)+step2/costh
                    dtau(i,l,lr_)=dtau(i,l,lr_)+uu/costh
                enddo
             enddo
             
-            !if(nii.gt.1) then 
                duum=-duu
                dtau(i,l,lr_)=dtau(i,l,lr_)*step2*duum*twopi/
      +           (coss(i,l_)*cynt2(i,l_))
-            !endif
 
             !-YuP Added: 
             if(l.eq.1) dtau(i,l,lr_)=dtau(i,l,lr_)*2.0 
@@ -228,26 +203,22 @@ c     (defined in micxinil.f).
 c...................................................................
 
       do l=1,ilzhfs
-ccc         imax_old(l)=imax(l,lr_)  ! Can check with debugger
          ii=0
          do i=1,iyh
             if (dtau(i,l,lr_).le.0.) goto 80
             ii=i
          enddo
  80      imax(l,lr_)=ii
-cBH091031         write(*,*)'baviorbt:l,imax,imax_old',l,imax(l,lr_),imax_old(l)
       enddo
  
 
       do i=1,iyh
-ccc         lmax_old(i)=lmax(i,lr_)  ! Can check with debugger
          ll=0
          do l=1,ilzhfs
             if (dtau(i,l,lr_).le.0.) goto 90
             ll=l
          enddo
  90      lmax(i,lr_)=ll
-cBH091031         write(*,*)'baviorbt:i,lmax,lmax_old',i,lmax(i,lr_),lmax_old(i)
       enddo
 
 
@@ -279,7 +250,6 @@ c        Half-steps at ends of z-integration.
          if (l.eq.lz) then
             z2=zmid(lz-1,lr_) !-YuP: this point is between z(lz-1) and zmax
             z3=zmax(lr_)  !-YuP Was: zmid(lz,lr_) which is defined as zmax(lr_)
-            !nsteps=nstps/2 !-YuP: because of half-interval
          else
             z2=zmid(l-1,lr_)
             z3=zmid(l,lr_)
@@ -331,8 +301,6 @@ c     trapped particles. For now, do all theta0:
             call bcast(tem2,zero,nii*nsteps)
             do ii=1,nii
                uu=uu+duu
-               !if(nii.gt.1) sinyy2=1.-uu*uu
-               !if(nii.eq.1) sinyy2=sinn(i,l_)**2 !-YuP Much more accurate
                sinyy2=1.-uu*uu
                do il=1,nsteps
                   xs=tem1(il)
@@ -346,7 +314,6 @@ c            step back to the first nonzero tem2).
             do ii=1,nii
               iguess=1
               itemc1(ii)=lug(zero,tem2(1+(ii-1)*nsteps),nsteps,iguess)-1
-               !write(*,*)'b2 after LUG itemc1=',lr_,l,itemc1(ii)
                if (itemc1(ii).ge.1) then
                   if (tem2(itemc1(ii)+(ii-1)*nsteps).eq.zero) then
  58                  itemc1(ii)=itemc1(ii)-1
@@ -355,17 +322,12 @@ c            step back to the first nonzero tem2).
                   endif
                endif
             enddo
-            !write(*,*)' baviorbt after 58-LUG itemc1=',lr_,nsteps
-            !pause
-            
             
             uu=uum-0.5*duu
             do ii=1,nii
                uu=uu+duu
                do il=1,itemc1(ii)
                   costh=sqrt(-tem2(il+(ii-1)*nsteps))
-            !if(nii.gt.1) dtau(i+iyh,l,lr_)=dtau(i+iyh,l,lr_)+uu/costh
-            !if(nii.eq.1) dtau(i+iyh,l,lr_)=dtau(i+iyh,l,lr_)+step2/costh
                   dtau(i+iyh,l,lr_)=dtau(i+iyh,l,lr_)+uu/costh
                enddo
             enddo
@@ -374,11 +336,9 @@ c           Put tau,dtau  results in second quadrant of theta0
 c           NOTE:  for l=ilzhfs, following dtau(,,) will add in half
 c                  z-step contribution from upper half flux surface.
 
-            !if(nii.gt.1) then
               duum=-duu
               dtau(i+iyh,l,lr_)=dtau(i+iyh,l,lr_)*step2*duum*twopi/
      +           (coss(i,l_)*cynt2(i,l_))
-            !endif
      
             !-YuP Added: 
             if(l.eq.lz) dtau(i+iyh,l,lr_)=dtau(i+iyh,l,lr_)*2.0 
@@ -406,7 +366,6 @@ c     Determine imax and lmax by searching for nonzero dtau
 c...................................................................
 
       do l=lz,ilzhfs,-1
-ccc         imax_old(l)=imax(l,lr_)  ! Can check with debugger
          ii=0
          do i=1,iyh
             if (dtau(i,l,lr_).le.0.) goto 81
@@ -417,14 +376,12 @@ ccc         imax_old(l)=imax(l,lr_)  ! Can check with debugger
  
 
       do i=1,iyh
-ccc         lmax_old(i)=lmax(i,lr_)  ! Can check with debugger
          ll=0
          do l=lz,ilzhfs,-1
             if (dtau(i,l,lr_).le.0.) goto 91
             ll=l
          enddo
  91      lmax(i+iyh,lr_)=ll
-cBH091031         write(*,*)'baviorbt:i,lmax,lmax_old',i,lmax(i,lr_),lmax_old(i)
       enddo
 
 
@@ -473,25 +430,8 @@ CDIR$ IVDEP
          do i=1,iyh
             dtau(iy_(l_)+1-i,l,lr_)=dtau(i,l,lr_) !YuP[2021-03-11] iy-->iy_(l_)
          enddo
-ccc         do i=1,iy
-ccc            prnt5(i)=dtau(i,l,lr_)
-ccc         enddo
-ccc         lll=l  !added as stop point for gdb   ???? not used here?
  131  continue  ! l=1,lz
   
-
-ccc      do i=1,iy
-ccc         prnt1(i)=tau(i,1)
-ccc         prnt2(i)=tau(i,2)
-ccc         prnt3(i)=tau(i,3)
-ccc         prnt4(i)=tau(i,4)
-ccc      enddo
-cBH091031      do i=1,iy
-cBH091031         do ll=1,lr_
-cBH091031            prnt5(i,ll)=tau(i,ll)
-cBH091031         enddo
-cBH091031      enddo
-   
 
       return
       end subroutine baviorbt
@@ -527,9 +467,6 @@ c...................................................................
 
       include 'param.h'
       include 'comm.h'
-ccc      real*8, dimension(iy):: prnt1,prnt2,prnt3,prnt4  !For gdb printing
-ccc      real*8, dimension(iy,lrzmax):: prnt5   !For gdb printing
-
 
       character*8 bnc
 
@@ -557,7 +494,6 @@ c...................................................................
       ilzhfs=lz
       if (cqlpmod.eq."enabled" .and. numclas .eq. 1) ilzhfs=lz/2+1
       !YuP[2025-12-12] added cqlpmod.eq."enabled" in the above line     
-      !write(*,*)'baviorbto: ilzhfs',ilzhfs
       do 70 l=1,ilzhfs-1
          if(cqlpmod.ne."enabled")then !YuP[2021-03-09] added
            ll=l_ !CQL3D: l_ is radial index
@@ -732,18 +668,6 @@ c..................................................................
 
       call micgnbnd
 
-ccc      do i=1,iy
-ccc         prnt1(i)=tau(i,1)
-ccc         prnt2(i)=tau(i,2)
-ccc         prnt3(i)=tau(i,3)
-ccc         prnt4(i)=tau(i,4)
-ccc      enddo
-ccc      do i=1,iy
-ccc         do ll=1,lr_
-ccc            prnt5(i,ll)=tau(i,ll)
-ccc         enddo
-ccc      enddo
-
       return
       end subroutine baviorbto
 
@@ -813,10 +737,6 @@ c.......................................................................
          tz2(l)=abs(tz2(l))
       enddo
 
-c      write(*,*)'deltar:dPsi/dZ (tz1) =',(tz1(l),l=1,lz)
-c      write(*,*)'deltar:1/R*omegac (tz2) =',(tz2(l),l=1,lz)
-      
-
 c     Trapped particles:  orbit shift given by vertical drift off
 c     the flux surface from initial point to banana tip.
 c
@@ -858,7 +778,6 @@ c           Note:  temp2(i,l=0)=temp3(i,l=0)=0.
 
 c           lmax(i,lr) will be less than lz for trapped particles
 cBH160605: Try this change.  Not justified yet.
-cBH160605:            if (lmax(i,lr).ge.lz) STOP 'deltarho calc problem'
             if (lmax(i,lr).gt.lz) STOP 'deltarho calc problem'
             do l=lmax(i,lr),1,-1
                deltarho(i,l,lr)= deltarho(i,l+1,lr)+dtau(i,l,lr)
@@ -868,21 +787,12 @@ cBH160605:            if (lmax(i,lr).ge.lz) STOP 'deltarho calc problem'
          endif
 
       enddo  ! on i
-c$$$      write(*,*)'baviorbt: Part dtau intrl:temp1=',(temp1(itl,l),l=1,lz)
-c$$$      write(*,*)'baviorbt: Part dtau intrl:temp2=',(temp2(itl,l),l=1,lz)
-c$$$      write(*,*)'baviorbt: Part dtau intrl:temp3=',(temp3(itl,l),l=1,lz)
-c$$$      write(*,*)'baviorbt: deltarho(transiting)=',
-c$$$     +     (deltarho(itl,l,lr),l=1,lz)
-c$$$      write(*,*)'baviorbt: deltarho(trapped)=',
-c$$$     +     (deltarho(itl+1,l,lr),l=1,lz)
  
 c     Changing deltarho from shift in poloidal flux psi to shift
 c     to rho (as specified by radcoord). [eqrho is in cms, for
 c     radcoord=sqtorflx, eqpsi in cgs.]
 c     Splines setup with eqpsi sign temporarily reversed,
 c     to give monotonically increasing function.
-c      call coeff1(nconteqn,eqpsi,eqrho,d2eqrho,i1p,1,workk)
-
 
       itab(1)=1 ! just to check rho value in tab(1) with debugger.
       itab(2)=1
@@ -891,19 +801,15 @@ c      call coeff1(nconteqn,eqpsi,eqrho,d2eqrho,i1p,1,workk)
          eqpsi(j)=-eqpsi(j)
       enddo
       call terp1(nconteqn,eqpsi,eqrho,d2eqrho,-epsicon(lr),1,tab,itab)
-c      write(*,*)'deltar: eqpsi(1:nconteqn)=',(eqpsi(l),l=1,nconteqn)
-c      write(*,*)'deltar: eqrho(1:nconteqn)=',(eqrho(l),l=1,nconteqn)
       do j=1,nconteqn
          eqpsi(j)=-eqpsi(j)
       enddo
       drhodpsi=tab(2)
-c$$$      write(*,*)'deltar: HERE1'
       do l=1,lz
          do i=1,iyh
             deltarho(i,l,lr)=abs(drhodpsi)*deltarho(i,l,lr)/rhomax
          enddo
       enddo
-c$$$      write(*,*)'deltar: HERE2'
 
 c     Adjusting sign of deltarho for co-/counter-initial velocity,
 c     and for electrons or ions.  sgn(vpar)=+1 for i=1,iyh
@@ -917,18 +823,6 @@ c     and for electrons or ions.  sgn(vpar)=+1 for i=1,iyh
       enddo
 
          
-
-c$$$      write(*,*)"baviorbt:deltarho(tp_bndry) Norm=rhomax*x*vnorm",
-c$$$     +     (deltarho(itl,l,lr),l=1,lz)
-c$$$      write(*,*)"baviorbt:deltarho(tp_bndry+1) Norm=rhomax*x*vnorm",
-c$$$     +     (deltarho(itl+1,l,lr),l=1,lz)
-c$$$      write(*,*)"baviorbt:deltarho(tp_bndry-1) Norm=rhomax*x*vnorm",
-c$$$     +     (deltarho(itl-1,l,lr),l=1,lz)
-c$$$      write(*,*)"baviorbt:deltarho(i=1-passing) Norm=rhomax*x*vnorm",
-c$$$     +     (deltarho(1,l,lr),l=1,lz)
-c$$$      write(*,*)"baviorbt:deltarho(i=iy-passing) Norm=rhomax*x*vnorm",
-c$$$     +     (deltarho(1,l,lr),l=1,lz)
-
 
 c......................................................................
       enddo  ! on lr
@@ -959,12 +853,9 @@ c     angles i.
       do i=1,nt_delta
          t_delta(i)=(i-1)*dt_delta
       enddo
-c      write(*,*)'deltar:t_delta(1:nt_delta)=',t_delta(1:nt_delta)
 
       do lr=1,lrzmax   !Coding setup for lrzdiff.ne."enabled"
          iyy=iy_(lr) !YuP-101215: Don't use iy=; it's in common /params/
-c         deltarhop(1,1,lr)=deltarho(1,1,lr)
-c         deltarhop(nt_delta,1,lr)=deltarho(iyy,1,lr)
          do l=1,lz
             do i=1,nt_delta/2
                sin_theta02=sin(t_delta(i))**2/bbpsi(l,lr)
@@ -975,23 +866,6 @@ c         deltarhop(nt_delta,1,lr)=deltarho(iyy,1,lr)
                deltarhop(nt_delta+1-i,l,lr)=-deltarhop(i,l,lr)
             enddo
          enddo
-c      write(*,*)'deltar: lr,lz,iyy=',lr,lz,iyy
-c      write(*,*)'deltar: deltarhop(1:nt_delta,1,lr)',
-c     +                   deltarhop(1:nt_delta,1,lr)
-c      write(*,*)'deltar: deltarho(1:iyy,1,lr)',deltarho(1:iyy,1,lr)
-c      write(*,*)
-c      write(*,*)'deltar: deltarhop(1:nt_delta,10,lr)',
-c     +                   deltarhop(1:nt_delta,10,lr)
-c      write(*,*)'deltar: deltarho(1:iyy,10,lr)',deltarho(1:iyy,10,lr)
-c      write(*,*)
-c      write(*,*)'deltar: deltarhop(1:nt_delta,lz-1,lr)',
-c     +                   deltarhop(1:nt_delta,lz-1,lr)
-c      write(*,*)'deltar: deltarho(1:iyy,lz-1,)',deltarho(1:iyy,lz-1,lr)
-c      write(*,*)
-c      write(*,*)'deltar: deltarhop(1:nt_delta,lz,lr)',
-c     +                   deltarhop(1:nt_delta,lz,lr)
-c      write(*,*)'deltar: deltarho(1:iyy,lz,lr)',deltarho(1:iyy,lz,lr)
-c      write(*,*)
 
       enddo  !On lr
 
@@ -1007,13 +881,6 @@ c     is sensible: not greater than the distance to the magnetic axis.
 c     [Choose that inwards shift is not further than to center
 c     of the 1st radial bin.]
 c
-c$$$      do lr=1,lrzmax            !Coding setup for lrzdiff.ne."enabled"
-c$$$         do l=1,lz
-c$$$            do i=1,nt_delta
-c$$$               deltarhop(i,l,lr)=min(rya(1)-rya(lr),deltarhop(i,l,lr))
-c$$$            enddo
-c$$$         enddo
-c$$$      enddo  !On lr
 c......................................................................
 c  OR      
 c......................................................................
@@ -1050,11 +917,6 @@ c     tr2() below contains bin boundaries, in ascending order (for luf)
       do lr=1,lrzmax
          tr2(lr)=psimag-psivalm(lr)
       enddo
-c      write(*,*)'deltar: tr2 (bin bndries)',tr2(1:lrzmax)
-
-c      do lr=1,lrzmax
-c         write(*,*)'deltar: pol(1:lz,lr)=',pol(1:lz,lr)
-c      enddo
 
       do ir=1,nr_delta
          do iz=1,nz_delta
@@ -1069,12 +931,6 @@ c           pol flux value and radial bin lr
 
 c           Determine poloidal angle about mag axis:
 c           (see eqorbit.f and micxiniz.f, only setup for up-down symmetry)
-c$$$            tang=(zmag-zpos)/(rmag-rpos)
-c$$$            if (tang.ge.0.) then
-c$$$               thetpol=atan(tang)
-c$$$            else
-c$$$               thetpol=pi-atan(-tang)
-c$$$            endif
             if (eqsym.ne."none") then  !up-down symmetrize
                thetpol=abs(atan2(zpos-zmag,rpos-rmag)) ! in [0,pi]
             else  !i.e., no up-down symmetrization
@@ -1084,8 +940,6 @@ c$$$            endif
             
 c           Determine pol angle bin
             ll=min(luf(thetpol,pol(1,lr),lz),lz-1)
-c            write(*,*)'deltar:rpos,rmag,zpos,zmag,tang,thetpol=',
-c     +                        rpos,rmag,zpos,zmag,tang,thetpol
 
 c           Bilinear interpolate between rya(lr) and rya(lr+/-1) for
 c           psival outside/inside ray(lr).
@@ -1097,9 +951,6 @@ c           ione quantity enables interpolation to nearest
 c           lr,lr+ione (ione=+/- 1) flux surfaces with one coding:
             ione=-1
             if (apsi.gt.(psimag-equilpsi(lr))) ione=+1
-c            write(*,*)'deltar:ir,iz,ll,lr,apsi,psimag,psim-equilpsi(lr)'
-c     +                 ,ir,iz,ll,lr,apsi,psimag,psimag-equilpsi(lr)
-c            write(*,*)'deltar: ione',ione
 
             if ((lr.ne.1 .and. ione.lt.0)
      +           .or. (lr.ne.lrzmax .and. ione.gt.0)) then
@@ -1123,13 +974,8 @@ c              Use same interpolation for delta_bdb0(R,Z)=B/B0
      +                 +area1*deltarhop(i,ll+1,lr+ione)
      +                 +area2*deltarhop(i,ll+1,lr))/areatot
                enddo
-c               write(*,*)'deltar: area1,area2,area3,area4,areatot',
-c     +                            area1,area2,area3,area4,areatot
-c               write(*,*)'deltar: deltarz(ir,iz,1:4),deltarz(ir,iz,10)',
-c     +                           deltarz(ir,iz,1:4),deltarz(ir,iz,10)
                
             elseif (lr.eq.1 .and. ione.lt.0 ) then
-c               write(*,*)'deltar: lr,lrzmax,ione =',lr,lrzmax,ione
               
 c              Interpolate deltarhop at same poloidal angle,
 c              at lr=1 flux surface
@@ -1140,18 +986,12 @@ c              at lr=1 flux surface
                   deltarz(ir,iz,i)=weightl*deltarhop(i,lll-1,lr)
      +                            +weightu*deltarhop(i,lll,lr)
                enddo
-c               write(*,*)'deltar: deltarz(ir,iz,1:4),deltarz(ir,iz,10)',
-c     +                           deltarz(ir,iz,1:4),deltarz(ir,iz,10)
               
             elseif (lr.eq.lrzmax .and. ione.gt.0 ) then
-c               write(*,*)'deltar: lr,lrzmax,ione =',lr,lrzmax,ione
                     
-
 c              Interpolate deltarhop at same poloidal angle,
 c              at lr=lrzmax flux surface
                call lookup(thetpol,pol(1,lr),lz,weightu,weightl,lll)
-c               write(*,*)'deltar: tang,weightl,weightu,lll =',
-c     +                            tang,weightl,weightu,lll
                delta_bdb0(ir,iz)=weightl*bbpsi(lll-1,lr)
      +                            +weightu*bbpsi(lll,lr)
                do i=1,nt_delta 
@@ -1171,12 +1011,6 @@ c     +                            tang,weightl,weightu,lll
             
          enddo ! On iz
       enddo    ! On ir
-
-c      write(*,*)'delt1r: deltarz(1:nr_delta,nz_delta/2+1,1)=',
-c     +                   deltarz(1:nr_delta,nz_delta/2+1,1)
-c      write(*,*)'delt1r: deltarz(1:nr_delta,nz_delta/2+2,1)=',
-c     +                   deltarz(1:nr_delta,nz_delta/2+2,1)
-            
 
  999  return
       end subroutine deltar

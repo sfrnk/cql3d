@@ -25,11 +25,6 @@ c
           call aminmx(pentr(1,k,lu,l_),1,nonch,1,hmin,hmax,idmin,idmax)
           if (hmin .lt. emin) emin=hmin
           if (hmax .gt. emax) emax=hmax
-c     do 191 nc=1,nonch
-c     h=pentr(nc,k,lu,l_)
-c     if (h .lt. emin) emin=h
-c     if (h .gt. emax) emax=h
-c191  continue
  192    continue
         emax=emax+.05*(abs(emax))
         emin=emin-.05*(abs(emin))
@@ -130,20 +125,6 @@ c191  continue
         CALL PGLINE(nch(l_),RNONCHA1,RNONCHA2)        
         endif
         
-c$$$ 200    format("COMPONENT BY COMPONENT POWER FLOW: SPECIES",i2,";",
-c$$$     1    "ohmic--- electric field term",";",
-c$$$     2    "col-mxe--- coulomb coll. with Maxwellian elec.",";",
-c$$$     2    "col-mxi--- coulomb coll. with Maxwellian ions",";",
-c$$$     3    "RF--- radio frequency heating",";",
-c$$$     4    "total--- sum of all power sources ",";",
-c        9     df/dt
-c$$$     5    "fusion--- fusion power output",";",
-c$$$     6    "loss-o--- particle losses due to lossmode(k)",";",
-c$$$     1    "loss-t--- losses due to torloss(k)",";",
-c$$$     1    "runaway--- losses over high velocity terminator",";",
-c$$$     1    "synchrd---synchrotron radiation losses",";",
-c$$$     1    "los-egy---phenomenological energy loss","$")
-
         RILIN=4.
         write(t_,210) k ! Gen. species number
         RILIN=RILIN+1.

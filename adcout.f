@@ -38,9 +38,6 @@ C
       EZRAD=CERAD 
       EZLOSS=CELOS
 
-C      print 99, zs,z2s,ezrad,ezloss
-C  99  format(1x,'adcout: ',4(1p,E9.2,1x))
-
       DO 100 I=1,NSPC
       ZDISTR(I)=CEFRAC(I)
  100  CONTINUE

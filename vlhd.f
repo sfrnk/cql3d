@@ -67,7 +67,6 @@ c       the nonzero diffusion coefficient..
 c
         dene=reden(kelec,lr_)
         te=temp(kelec,lr_)*1.e3
-c990131        xlog=24.-alog(sqrt(dene)/te)
         xlog=24.-log(sqrt(dene)/te)
         if (kelecg.eq.1) then
           taucoll=3.44074e5*te**1.5/(zeff(lr_)*dene*xlog)
@@ -92,7 +91,6 @@ c           see, Karney and Fisch, Phys. Fl. 28, p. 116 (1985).
            endif
            factor=(1./(1.+uu/vth(1,lr_)))**vlh_karney
            difus=factor*difus
-c           write(*,*)'vlhd: factor=',factor
         endif
 
         if (vmin.le.vll .and. vll.le. vmin+delv) then

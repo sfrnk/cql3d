@@ -86,17 +86,14 @@ cl    3.1 Define l_lower(i); the lowest index l for which pitch angle
 c     index i is defined on the local transport pitch angle mesh.
 c.......................................................................
 
-      !call ibcast(l_lower,1,iymax)
       l_lower(:)=1 !YuP[2021]
       if (iy_(1).ne.iy_(ls) .or. iy_(1).ne.iy_(ls/2)) then
 c     cannot have periodic mesh and not full l mesh
-c%OS  if (sbdry .eq. "periodic") call wpwrng(2)
         illend=lrors
         if (sbdry .eq. "periodic") illend=lrors/2+1
         do 310 l=2,illend
           do 311 i=iyh_(l-1)+1,iyh_(l)
             l_lower(i)=l
-            !l_lower(iy_(l)+1-i)=l !  !YuP[2021-03-11] iymax-->iy_(l) ?
             l_lower(iymax+1-i)=l 
  311      continue
  310    continue
@@ -113,7 +110,6 @@ c.......................................................................
         do 320 l=illend-1,1,-1
           do 321 i=iyh_(l+1)+1,iyh_(l)
             l_upper(i)=l
-            !l_upper(iy_(l)+1-i)=l ! !YuP[2021-03-11] iymax-->iy_(l) ?
             l_upper(iymax+1-i)=l
  321      continue
  320    continue

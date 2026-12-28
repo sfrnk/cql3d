@@ -20,7 +20,6 @@ c..................................................................
 
       include 'advnce.h'
       
-c-YuP      call bcast(di(0,1,k,l_),half,(iy+1)*jx) ! could it be error?
       call bcast(di(0,0,k,l_),half,(iymax+1)*(jx+2)) !YuP[2021-03-11] iy-->iymax
       !Note: di(0:iymax,0:jx+1,1:ngen,lrors)
 
@@ -83,7 +82,6 @@ c-YuP      call bcast(di(0,1,k,l_),half,(iy+1)*jx) ! could it be error?
             if(df_dff.ne.zero)then
             temc1(i)=dy(i,l_)*dd(i,j)*op*df(i,j)/df_dff**2
             else
-            !write(*,*)'coefwti: df_dff=0.', op*df(i,j),dff(i,j)
             temc1(i)=zero
             endif
  2        continue

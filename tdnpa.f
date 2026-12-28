@@ -79,11 +79,7 @@ c        110806: Updated to improved expression from Ian Hutchinson book,
 c                formula 6.3.5  [Aaron Bader and BH].
 
       do j=1,nen_npa
-cBH110725         t_elec=temp(kelecm,ibinn)*1.e3/13.6  ! normalized to electron 
-cBH110806         t_elec=1.5*temp(kelecm,ibinn)*1.e3/13.6  ! normalized to electron 
                                               ! ionization energy.
-cBH110806         sigmanpa(j,5)=2.105d-22*(1./((1.+t_elec)*t_elec)
-cBH110806     +                          +1./(2.*(1.+4.*t_elec)*t_elec))
          zz=1 !for H/D
          chidt=ZZ*13.6d0/(1000.*temp(kelecm,ibinn))
          sigmanpa(j,5)=5.2d-14*zz*(chidt**1.5d0*log(1.d0/chidt)+

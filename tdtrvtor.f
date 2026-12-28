@@ -22,7 +22,6 @@ c..............................................................
       call tdtrchkd(f1,vpint,denvel)
 
 cBH070419:   removing special itl,itu treatment for ipacktp=0
-c      write(*,*)'tdtrvtor: ipacktp', ipacktp
       if (ipacktp.eq.3) then
 
       do 10 k=1,ngen

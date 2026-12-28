@@ -27,7 +27,6 @@ c
       ! then this subr. is not called.
       
       if (n.eq.3) then
-ccc        call dcopy(iyjx2*ngen*lrors,f,1,g_,1)
       do l=1,lrors
          do k=1,ngen
             do j=0,jxp1

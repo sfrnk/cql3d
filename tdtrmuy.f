@@ -17,7 +17,6 @@ c..............................................................
                   ! removed around each tp bndry.  This was the
                   ! only option pre-070419.
       if (meshy.eq."free") return
-cBH070419      if (cqlpmod .ne. "enabled") iytr(lrors)=iy-6
       if (cqlpmod .ne. "enabled" .and. tfac.ge.0.) then
          ipacktp=3
          iytr(lrors)=iy-2*ipacktp  !Setting up transport mesh with bins

@@ -20,7 +20,6 @@ c
         
             if((fack-1.).eq.zero)then
              write(*,*)'soucrit: (fack-1.)=0=',(fack-1.) 
-             !pause
             endif
         
         fack1=1./(fack-1.) ! ~ Ec/E
@@ -38,7 +37,6 @@ c
         !Result: A "delay" in growth of denra (and curra), but the final denra is same as before.
 c  Take runaway electrons to have momentum per mass beyond the
 c  minimum of 3.*clight or ucrit:
-c990131        xcrit=amin1(3.*clight/vnorm,ucrit(k,l_))
         xcrit=min(3.*clight/vnorm,ucrit(k,l_)) !YuP[2021-04] (k,lr_) --> (k,l_)
         jxcrit(k,l_)=luf(xcrit,x,jx) !YuP[2021-04] (k,lr_) --> (k,l_)
 10    continue

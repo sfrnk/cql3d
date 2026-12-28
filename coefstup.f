@@ -33,7 +33,6 @@ c..................................................................
       if (ifag.eq.0) then
         call bcast(so,zero,iyjx2)
       else
-        !call dcopy(iyjx2,source(0,0,k,indxlr_),1,so,1) !before[2022-02-11]
         if (l_ .eq. lmdpln_) then !after[2022-02-11]
          call dcopy(iyjx2,source(0,0,k,l_),1,so,1) !after[2022-02-11]
           !For CQLP, source is set at l_=1 only
@@ -109,12 +108,7 @@ c.......................................................................
 c     Add contribution of theta operator due to (mu*grad_parallel B) force
 c.......................................................................
 
-c%OS  if (cqlpmod.eq."enabled" .and. transp.eq."enabled" .and.
-c%OS  +                                             n.ge.nontran+1)  then
-c%OS  call wpcthta
-c%OS  else
       call bcast(cthta,zero,iymax*jx) !YuP[2021-03-11] iy-->iymax
-c%OS  endif
 
       return
       end

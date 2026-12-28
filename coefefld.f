@@ -16,7 +16,6 @@ c..................................................................
       call bcast(cex(1,1,l_),zero,iymax*jx) !YuP[2021-03-11] iy-->iymax
       call bcast(cet(1,1,l_),zero,iymax*jx)
 c     Division by 300. below is conversion to cgs: 300 volts/statvolt.
-C%OS  coefld=-radmaj*fpsi(lr_)*onovrp(2,lr_)*flxavgd(lr_)
       if (cqlpmod .ne. "enabled") then
          if (efflag .eq. "toroidal") then
             coefld=-rmag*fpsi(lr_)*onovrp(2,lr_)*flxavgd(lr_)
@@ -26,7 +25,6 @@ cBH000926 Adding option for specification electric field parallel to B.
             coefld=-r0drdz(lr_)*charge/300./vnorm  
          endif
       endif
-C%OS  if (cqlpmod .eq. "enabled") coefld=-radmaj*fpsi(lr_)/solrs(l_)**2
       if (cqlpmod.eq."enabled") then
         if (mod(nummods,10).le.4 .or. transp.ne."enabled" .or. 
      +    lmidvel.eq.0) then
@@ -38,11 +36,6 @@ C%OS  if (cqlpmod .eq. "enabled") coefld=-radmaj*fpsi(lr_)/solrs(l_)**2
         endif
       endif
 
-c%OS  
-c%OS  coefld=-rmag*fpsi(lr_)/solrs(1)**2
-c%OS  +                         /psis(1)/bmidplne(lr_)*charge/300./vnorm
-c%OS
-  
       iend=itl-1
       if (cqlpmod.eq."enabled" .and. symtrap.ne."enabled") iend=iyh
 

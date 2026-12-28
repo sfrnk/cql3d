@@ -36,20 +36,17 @@ c.......................................................................
 c     ibytes16 is number of 16-bit words per integer word.
 c     ipack16_ is number of integer words required to store 1 set
 c     of ray data (*jjx) in the ifct1_,ifct2_ 16-bit-word arrays.
-      !ipack16= (jjx/ibytes16)*nrayelts*nrayn +1 
       !YuP-101207: no need to multiply by mrfn, 
       !  because ifct1,2_(*,*,mrfn) includes mrfn
       ipack16_=(jjx/ibytes16)*nrayelts +1 ![2026-01-24]
 
       nrm=nrayn*mrfn
       
-      !if(urfb_version.eq.1)then ! 2 is the new version developed by YuP
         !subr. pack16() is not used by urfb_version.eq.2
         !so - no need to define pack16 and to print this out.
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)'urfalloc: ipack16_,mrfn=',ipack16_,mrfn
 CMPIINSERT_ENDIF_RANK
-      !endif
 
 c...................................................................
 c     Note three complex*16 arrays, cosz1, sinz1, sinz2 
@@ -84,12 +81,6 @@ c..................................................................
       allocate(urfc(iy,jx,lrz,mrfn),STAT=istat)
       istat_tot=istat_tot+istat
       if(istat.eq.0) call bcast(urfc,zero,SIZE(urfc))
-      !allocate(urfe(iy,jx,lrz,mrfn),STAT=istat)
-      !istat_tot=istat_tot+istat
-      !allocate(urff(iy,jx,lrz,mrfn),STAT=istat)
-      !istat_tot=istat_tot+istat
-      !if(istat.eq.0) call bcast(urff,zero,SIZE(urff))
-      !WRITE(*,*)'urfalloc: urff allocated'
 !YuP[03/18/2015] urfe,urff are expressed through urfb,urfc
 !No need to save them.
       
@@ -249,7 +240,6 @@ CMPIINSERT_ENDIF_RANK
       istat_tot=istat_tot+istat
       if(istat.eq.0) call bcast(wphi,zero,SIZE(wphi))
                   
-      !if(urfb_version.eq.1)then ! 2 is the new version developed by YuP
         ! if 1, it will use the original version
         !-YuP 101121:  These are usually large arrays:
         allocate(ilowp(ipack16_,nrayn,mrfn),STAT=istat) ![2026-01-24]
@@ -281,7 +271,6 @@ CMPIINSERT_ENDIF_RANK
         call ibcast(iupp,0,SIZE(iupp))
         call ibcast(ifct1_,0,SIZE(ifct1_)) 
         call ibcast(ifct2_,0,SIZE(ifct2_))
-      !endif
            
 c     Check that allocations were OK
       if (istat_tot.ne.0) then

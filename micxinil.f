@@ -13,8 +13,6 @@ c..................................................................
 
       include 'param.h'
       include 'comm.h'
-ccc      real*8,dimension(iy):: prnt1,prnt2,prnt3
-ccc      real*8,dimension(iy):: prnt4,prnt5,prnt6
 
 c..................................................................
 c     Define the relativistic correction gamma and related functions
@@ -33,11 +31,6 @@ c..................................................................
         tcsgm1(j)=2.*cnorm2*gamm1(j)
         uoc(j)=x(j)/cnorm
         ! For plots only:
-        !if (kelecg.eq.1) then
-        !   enerkev(j)=gamm1(j)*restmkev
-        !else
-        !   enerkev(j)=gamm1(j)*fmass(niong)*clite2/ergtkev
-        !endif
         !YuP[2018-01-08] added 2nd index (k).
         !Can be several general ion species.
         do k=1,ngen
@@ -55,7 +48,6 @@ c
           if(xsq(j)*cnorm2i.lt.1.e-8) then
             asnha(j)= alphan(j,-1)*(1.d0 - one6*alphan(j,-1)**2) !-YuP-> higher accuracy
           else
-c990131            asnha(j)=alog(alphan(j,-1)+sqrt(alphan(j,-1)**2+1.))
             asnha(j)=log(alphan(j,-1)+sqrt(alphan(j,-1)**2+1.))
           endif
  36     continue
@@ -69,11 +61,6 @@ c990131            asnha(j)=alog(alphan(j,-1)+sqrt(alphan(j,-1)**2+1.))
         endif
  37     continue
       endif
-c      write(*,*)'((gamman(j,i),j=1,4),i=-2,3)'
-c$$$      write(*,99)((gamman(j,i),j=1,4),i=-2,3)
-c      write(*,*)'(alphan(j,i),j=1,4),i=-2,3)'
-c$$$      write(*,99)((alphan(j,i),j=1,4),i=-2,3)
-c 99   format(4(1pd14.7))
 
 c..................................................................
 c     compute various coefficients used in subroutine cfpcoefc
@@ -226,8 +213,6 @@ c......................................................................
           imax(l,lr_)=iiyh
         endif
 
-cBH091031        write(*,*)'micxinil:lr_,itl,l,imax(l,lr_)',lr_,itl,l,imax(l,lr_)
-
 c..................................................................
 c     sinz and tanz are defined analogously to cosz (above)
 c..................................................................
@@ -276,13 +261,6 @@ c..................................................................
           yz(iii,l,lr_)=pi-yz(i,l,lr_)
           tot(iii,l,lr_)=tot(i,l,lr_)
  200    continue
-
-ccc      do i=1,iy
-ccc         prnt1(i)=sinz(i,l,lr_)
-ccc         prnt2(i)=cosz(i,l,lr_)
-ccc         prnt3(i)=tanz(i,l,lr_)
-ccc         prnt4(i)=tot(i,l,lr_)
-ccc      enddo
 
       lll=l  !break point for gdb
 
@@ -346,7 +324,6 @@ c     test if l in lsindx(i) => ilcqlp=1
             iitu=itu_(1)
           endif
         endif
-        !write(*,*)'micxinil: l,iiy,imax(l,lr_)=',l,iiy,imax(l,lr_)
         do 260 ii=0,1
           do 250 iii=1,imax(l,lr_)
             i=ii*iii-(iiy+1-iii)*(ii-1) ! i=iiy+1-iii or i=iii
@@ -598,10 +575,8 @@ c       default: transiting  and tp=bndry particles
         if (zboun(itl_(lmdpln_),lr_) .le. z(l,lr_)) go to 697
  696  continue
  697  continue
-c%OS  if (cqlpmod .ne. "enabled") then
       lmax(itl_(lmdpln_),lr_)=l-1
       lmax(itu_(lmdpln_),lr_)=l-1
-c%OS  endif
       endif
 
 c......................................................................
@@ -616,10 +591,6 @@ c......................................................................
             thtab(l,lr_)=acos(sqrt(1.-1./bbpsi(l,lr_)))
          endif
  430  continue
-c      write(*,*) 'micxinil: lz,lr_,bbpsi ',
-c     +           (bbpsi(l,lr_),l=1,lz)
-c      write(*,*) 'micxinil: lz,lr_,thtab ',
-c     +           (thtab(l,lr_),l=1,lz)
 
       do 440 k=1,ntotal
         do 441 i=1,ntotal

@@ -15,7 +15,6 @@ c..................................................................
       do ll=0,lrors
         indxlr(ll)=ll
         indxls(ll)=ll
-cBH080305        mplot(ll)="disabled"
       enddo
       do ll=1,lrorsa
         mplot(ll)="disabled"

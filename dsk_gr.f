@@ -28,7 +28,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
       endif
       if(l_.ne.lrors)  return
       open(unit=41,file='graph',status='unknown')
-ccc      close(unit=2) ! YuP: Why here?
       ilen=0
       write(41,1004)  iy,jx,lrors,lrzmax
       write(41,1005)  vnorm

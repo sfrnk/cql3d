@@ -107,7 +107,6 @@ c the flux surface averaged densities.
 c (fpld(1,k).ne.-1.0 used to be fpld(1,k).ne."fpld_dsk" on C90)
 
       if (n.eq.nfpld) then   
-c990225      if (fpld(1,k).ne.0. .or. fpld(1,k).ne.-1.0) then
       if (fpld(1,k).ne.zero .and. fpld(1,k).ne.-1.0) then
          if (fpld(1,k).eq.-2.0) then
             fpld11=fpld(2,k)

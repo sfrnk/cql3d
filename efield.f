@@ -21,7 +21,6 @@ c..................................................................
 
       elecset="eoved"
       if (eoved.eq.zero) elecset="elecfld"
-c      if (lrzmax.gt.1)   elecset="elecfld"
       call cfpgamma
 
 c.......................................................................
@@ -178,9 +177,6 @@ c     (efswtch.ne."method1").
          call restcon
          call resthks(l_,lr_,lmdpln_,
      +        zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-         !Original version that uses zreshin [Hinton and Hazeltine]:
-!YuP         currpar(lr_)=(curra(kelec,l_)+
-!YuP     +        elecfld(lr_)/300./(zreshin(lr_)*sptzr(l_)))/3.e9
          !YuP[2020-04-02] Version with zressau1(starnue=0) or zressau2(starnue>0) 
          !Based on Sauter, Angioni and Lin-Liu, Phys.Plasmas 6, 1834 (1999) :
          currpar(lr_)=(curra(kelec,l_)+
@@ -196,15 +192,12 @@ c     (efswtch.ne."method1").
 c        if input variable eoved (E over E-Dreicer) is .ne. 0.
 c        then compute the value of elecfld(lr_)
 c        (For lbdry(kelec).eq."fixed", only do it for n=0).
-         !write(*,*)'efield_/method1: n,lr,elecfld',n,lr_,elecfld(lr_)
-         !write(*,*)'elecset,eoved,elecr(lr_)',elecset,eoved,elecr(lr_)
 
          if (kelecg.ne.0) then !=> kelec=kelecg (see ainspec.f)
             if (lbdry(kelecg).eq."fixed" .and. n.gt.0)  go to 31
          endif
          if (elecset.eq."eoved") elecfld(lr_)=eoved*elecr(lr_)
  31      continue
-         !write(*,*)'efield=/method1: n,lr,elecfld',n,lr_,elecfld(lr_)
 
       elseif (efswtch.eq."method2") then
 
@@ -224,9 +217,7 @@ c           Relaxation towards target parallel currxj:
             
             currxj0(lr_)=currxj(lr_)
             elecfld(lr_)=elecfld(lr_)*(1.-efrelax*
-c990131     +         (currpar(lr_) -currxj(lr_))/(sign(1.,currxj(lr_))
      +           (currpar(lr_) -currxj(lr_))/(sign(one,currxj(lr_))
-c990131     +           *amax1(abs(currpar(lr_)),abs(currxj(lr_)))))
      +           *max(abs(currpar(lr_)),abs(currxj(lr_)))))
             !YuP[2019-10-29] Is currpar FSA current, and currxj - also FSA?
             !Then we don't need currpar(lr_)/psifct1 as in method5
@@ -259,7 +250,6 @@ c           Relaxation towards saved target parallel currxj0:
 
             elecfld(lr_)=elecfld(lr_)*(1.-efrelax*
      +           (currpar(lr_) -currxj0(lr_))/(sign(one,currxj0(lr_))
-c990131     +           *amax1(abs(currpar(lr_)),abs(currxj0(lr_)))))
      +           *max(abs(currpar(lr_)),abs(currxj0(lr_)))))
 
          endif
@@ -276,14 +266,9 @@ c          target currxj (convert to volts/cm from cgs)
             call restcon
             call resthks(l_,lr_,lmdpln_,
      +           zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-            !Original version that uses zreshin [Hinton and Hazeltine]:
-!YuP            elecfld(lr_)=currxj(lr_)*(zreshin(lr_)*sptzr(l_))*300.*3.e9 !V/cm
             !YuP[2020-04-02] Version with zressau1 (small change in results from this):
             !Based on Sauter, Angioni and Lin-Liu, Phys.Plasmas 6, 1834 (1999) :
             elecfld(lr_)=currxj(lr_)*(zressau1*sptzr(l_))*300.*3.e9 !V/cm
-!            write(*,'(a,i4,3e12.3)')
-!     &          'efield.f [n=0]: lr,elecfld,totcurtt,currxj',
-!     &           lr_,elecfld(lr_),totcurtt,currxj(lr_)
             
          else ! n>0
 
@@ -298,12 +283,6 @@ c           back to parallel current at the minimum B position.
 c           See comments in eflditer.f, on psifct.
 
             psifct1=1. ! Here: efswtch.eq."method4"
-            !if(efswtch.eq."method5")then !YuP[2019-10-29] method5 ???
-            !   psifct1=psiovr(lr_)/onovrp(1,lr_)
-            !endif
-
-!            write(*,*)'efield:elecfld,currpar/psifct,currxj',
-!     +            elecfld(lr_),currpar(lr_)/psifct1,currxj(lr_)
 
             currxj0(lr_)=currxj(lr_) !for efswtch.eq."method4"
             
@@ -322,7 +301,6 @@ c           See comments in eflditer.f, on psifct.
              elecfld(lr_)=elecfld(lr_)*
      &                   (1.d0 -efrelax*sign_dj*abs(djrel)**efrelax_exp)
              !Note that when efrelax_exp=1.0, it becomes
-             !elecfld(lr_)= elecfld(lr_)*(1.-efrelax*sign_dj*abs(djrel))
              !which is same as the original procedure.
              ! Recommended alternative value: efrelax_exp=0.5
              ! which gives a faster convergence to the target current,
@@ -344,8 +322,6 @@ c           See comments in eflditer.f, on psifct.
 !            !Results: initially, current evolves in same way as in "efrelax" version,
 !            !but then becomes unstable (when RE appear). 
 
-            !write(*,*)'efield: n,lr,elecfld',n,lr_,elecfld(lr_)
-
          endif ! n
 
 
@@ -361,8 +337,6 @@ c          target currxj (convert to volts/cm from cgs)
             call restcon
             call resthks(l_,lr_,lmdpln_,
      +           zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-            !Original version that uses zreshin [Hinton and Hazeltine]:
-!YuP            elecfld(lr_)=currxj(lr_)*(zreshin(lr_)*sptzr(l_))*300.*3.e9
             !YuP[2020-04-02] Version with zressau1
             !Based on Sauter, Angioni and Lin-Liu, Phys.Plasmas 6, 1834 (1999) :
             elecfld(lr_)=currxj(lr_)*(zressau1*sptzr(l_))*300.*3.e9

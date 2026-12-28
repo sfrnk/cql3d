@@ -19,10 +19,6 @@ c..................................................................
       data nray0 /1/
 
 
-c-YuP      if (ifirst.ne."first") go to 110 ! urfpwrl and urfpwrc are defined
-c-YuP      ifirst="notfirst"  ! only for the first called krf (usually krf=1)
-c      if (nharms.gt.0 .and. krf.gt.1) go to 110
-
 c..................................................................
 c     Loop over rays
 c..................................................................

@@ -82,8 +82,6 @@ c..................................................................
 c..................................................................
 
 CMPIINSERT_IF_RANK_EQ_0      
-c      write(*,*)'eqfndpsi: radcoord,rhomax,lr_,erhocon(lr_)= ',
-c     +                     radcoord,rhomax,lr_,erhocon(lr_)
 CMPIINSERT_ENDIF_RANK
 
 
@@ -110,8 +108,6 @@ CMPIINSERT_IF_RANK_EQ_0
      +                       eqrpcon(jval-1),eqrpcon(jval)
         WRITE(*,*)'eqfndpsi: eqrmcon(jval-1),eqrmcon(jval)',
      +                       eqrmcon(jval-1),eqrmcon(jval)
-c        write(*,*)'eqfndpsi: eqrho(j),j=1,nconteqn',
-c     +                     (eqrho(j),j=1,nconteqn)
         endif
 CMPIINSERT_ENDIF_RANK
 
@@ -292,9 +288,6 @@ CMPIINSERT_ENDIF_RANK
 
 CMPIINSERT_IF_RANK_EQ_0      
       if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
-!      WRITE(*,'(a,2i5,2f16.10,e14.6,e10.3)')
-!     +'eqfndpsi: iter,lorbit_,rhonew,rhodes,psinew-psimag,err',
-!     +        iter,lorbit_,rhonew,rhodes,psinew-psimag,err
       WRITE(*,'(a,i4,3f14.7)')'iter,rho1,rhonew,rho2=',
      +                         iter,rho1,rhonew,rho2
       WRITE(*,'(a,i4,3f14.7)')'iter,rp1, rnew,  rp2= ',
@@ -311,12 +304,6 @@ CMPIINSERT_ENDIF_RANK
             rho1=rhonew
             psi1=psinew ! For kopt=1 only
             rp1= rnew   ! For kopt=2 only
-            !if(iter.gt.25)then
-              !Poor convergence (usually near rho=0):
-              ! try to reset rho2 and psi2 :
-            !  rho2=0.d0
-            !  psi2=psimag
-            !endif
           endif
           go to 20  !  GO TO NEXT ITERATION
         endif
@@ -329,7 +316,6 @@ CMPIINSERT_IF_RANK_EQ_0
      +                                       lr_,rhonew,iter,err
 CMPIINSERT_ENDIF_RANK
 
-           !!!YuP call eqwrng(4) !-> will stop the job
            !Sometimes the convergence is poor near magn.axis,
            !presumably because PSI(rho) is nearly flat.
         endif

@@ -111,9 +111,6 @@ c..................................................................
         else
           facz=0.d0 ! ok?
         endif
-!        if(facz.gt.1d-6)then
-!          write(*,'(a,2i4,1pe11.4)')'soup: n,l,facz=',n,l,facz
-!        endif
         call dscal(jx,facz*sounor(kk,m,l,lr_)*asor(kk,m,lr_),
      1               soupp(1,lr_),1)
         do j=1,jx

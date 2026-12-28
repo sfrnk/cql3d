@@ -275,7 +275,6 @@ c.......................................................................
 
           do 231 l=1+ipstrt*imstrt,l_upper(i)-ipend*imend
             ilsrow=lsbtopr(l)
-            !write(*,*)'l,ilsrow=lsbtopr(l)=',l,ilsrow
 
 c.......................................................................
 cl    2.3.1.1 cos(theta) > 0
@@ -334,7 +333,6 @@ c.......................................................................
 
             ll=ls+2-l
             ilsrow=lsbtopr(ll)
-            !write(*,*)'ll,ilsrow=lsbtopr(ll)=',ll,ilsrow
 
 c.......................................................................
 cl    2.3.1.3.1 cos(theta) > 0, ll=ls+2-l
@@ -470,10 +468,8 @@ c     point l=1:
                 zmat(ijdiag  )=bndmats(j,1,3,2)
               endif ! icombin .eq. 2
 
-c%OS  
               call dcopy(ilslen*iband,zmat,1,zmat2,1)
               call dcopy(ilslen,rhspar(1,j,iic),1,zxdumy2,1)
-c%OS  
 
 c.......................................................................
 cl    2.3.3.2 Call solver
@@ -495,18 +491,13 @@ c%OS  check solution
               do 2337 l=1,ilslen
                 zzzl=0.0
                 do 2338 jcol=1,iband
-                !write(*,*)' l-ileft-1+jcol=',l-ileft-1+jcol !YuP: becomes -1
                 !when ileft=2 (for sbdry="periodic") , jcol=1.
                 !It seems this version (two lines below) is only valid
                 !when sbdry.ne."periodic" (in which case ileft=1)
-!YuP                  zzzl=zzzl+zmat2((l-1)*iband+jcol)
-!YuP     !              *rhspar(l-ileft-1+jcol,j,iic)
  2338           continue
                 zdiff=zdiff + abs((zxdumy2(l)-zzzl)/zxdumy2(l))
  2337         continue
               zdiff=zdiff/(1.*ilslen)
-c%OS  if (zdiff .gt. 1.0E-08) print *,' zdiff,i,j,n= ',zdiff,i,j,n
-c%OS  
 
 c     redistribute solution for ii points onto rhspar(.,j,2) and redefine ilslen
               if (icombin .eq. 2) then

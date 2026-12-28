@@ -54,13 +54,6 @@ c     is held constant. Used only for lbdry(k)="fixed" calculations.
 c     This option is currently inoperable. 
 c..................................................................
       j=jx
-c     esfac=1.
-c     if (k .ne. kelecg) go to 21
-c     evol=esfac*sqrt(2.)*vth(kelec,lr_)/sqrt(abs(eoved))
-c     do 20 j=1,jx
-c     if (x(j)*vnorm .gt. evol) go to 21
-c20   continue
-c21   continue
 c..................................................................
 c     runden is the RE density. Skip it from consideration.
 c..................................................................

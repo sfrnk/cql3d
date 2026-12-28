@@ -88,8 +88,6 @@ c     Temporary add (bobh 960724)
       lnjmxp=jx*(mx+1)
       lnjxngi=jx*ngen*12
       lnrhs=1
-cBH070525      if (implct.eq."enabled") lnrhs=iyjx
-cBH080425       if (implct.eq."enabled") lnrhs=iyjx*lrz
       if (implct.eq."enabled") lnrhs=iyjx
       if (soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv')
      +     lnrhs=iyjx*lrz
@@ -137,11 +135,7 @@ c     Just for record keeping (vestigial to cray pointer system)
       endif
 c..................................................................
 
-c_cray   call hpalloc(dumptr,lndum,ierr,0)
 c_pc     Using malloc for unix library libU77.a;  Allocates bytes.
-c_pc     dumptr=malloc(8*lndum)
-c_pc     if (dumptr.eq.0) stop 'Problem with malloc(lndum)'
-
 
 c..................................................................
 c     Check on the allocate by adding up istat.
@@ -174,7 +168,6 @@ c..................................................................
       istat_tot=istat_tot+istat
       call bcast(velsou2(0,0,1,0),zero,SIZE(velsou2))
       
-      !allocate(source(0:iy+1,0:jx+1,ngen,lrz),STAT=istat) !before[2022-02-11]
       allocate(source(0:iy+1,0:jx+1,ngen,lrors),STAT=istat) !YuP[2022-02-11]
       istat_tot=istat_tot+istat
       call bcast(source(0,0,1,1),zero,SIZE(source))
@@ -187,9 +180,7 @@ c..................................................................
       istat_tot=istat_tot+istat
       call bcast(egylosa,zero,SIZE(egylosa))
       
-!      allocate(i0tran(i0param+1,lz,lrz),STAT=istat) 
 !YuP[2021-04] moved to subr.sourceko [used locally only]
-!      call ibcast(i0tran,0,SIZE(i0tran))
       
       allocate(cal(iy,jx,ngen,lrors),STAT=istat)
       istat_tot=istat_tot+istat
@@ -292,7 +283,6 @@ c..................................................................
       istat_tot=istat_tot+istat
       call bcast(delecfld0n,zero,SIZE(delecfld0n))
 c     nefitera=10, presently.
-cBH171231      allocate(elecn(1:lrz,0:nstop,nefitera),STAT=istat)
 cBH171231      Fixing write of elecn in tdoutput elecn(,nch(1),)
       allocate(elecn(1:lrz,0:nstop+1,nefitera),STAT=istat)
       istat_tot=istat_tot+istat
@@ -465,8 +455,6 @@ cBH090826:    still the dyp5(0,j) needs to exist.
       write(*,*)' shape(zeff)=', shape(zeff)
       
       do l=1,lrors ! FPE grid (can be smaller than full grid)
-        !n_(l)=0       ! allocated in ainsetpa
-        !time_(l)=0.d0 ! allocated in ainsetpa
          consn(l)=0.0
          consn0(l)=0.0
          currmtp(l)=0.0
@@ -480,8 +468,6 @@ cBH090826:    still the dyp5(0,j) needs to exist.
          currmtpz(l)=0.0
          vfluxz(l)=0.d0
          iytr(l)=0
-        !tbnd(l)=0.0 ! in namelist: dimensioned as (lrorsa)
-        !irzplt(l)=0 ! in namelist: dimensioned as (lrorsa)
       enddo
       jchang(:,:)=0
       currm(:,:)=0.0
@@ -540,7 +526,6 @@ cBH090826:    still the dyp5(0,j) needs to exist.
       call bcast(ptime,zero,SIZE(ptime))
       
 cBH120315: Prevent out of bounds reference:
-cBH120315:      allocate(sptzrp(nonch,lrors),STAT=istat)
       allocate(sptzrp(nonch,max(lrors,lrzmax)),STAT=istat)
       write(*,*)' shape(sptzrp)=', shape(sptzrp)
       istat_tot=istat_tot+istat
@@ -653,13 +638,6 @@ cBH120315:      allocate(sptzrp(nonch,lrors),STAT=istat)
       if (softxry.ne.'disabled') mmx= max(msxr, mmx)
       if (sigmamod.ne.'disabled') mmx= max(mmsv, mmx)
 cBH Problem if msxr.lt.mx, or mmsv.lt.mx
-cBH      if (softxry.ne.'disabled') then
-cBH         mmx= max(msxr, mmx)
-cBH      elseif (sigmamod.ne.'disabled') then
-cBH         mmx= max(mmsv, mmx)
-cBH      else
-cBH         mmx=mx
-cBH      endif
       mmxp1=mmx+1
       
       allocate(ss(iy,lz,0:mmxp1,lrzmax),STAT=istat)
@@ -1097,8 +1075,6 @@ cBH      endif
       allocate(exm5(jxp1),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(exm5,zero,SIZE(exm5))
-cBH080910      dxp5=>dxm5(2:) !due different start extent
-cBH080910      exp5=>exm5(2:) !due different start extent
       allocate(dxp5(0:jx),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(dxp5,zero,SIZE(dxp5))
@@ -1263,9 +1239,6 @@ cBH080910      exp5=>exm5(2:) !due different start extent
 
       if(ndeltarho.ne."disabled")then !YuP[2020-10-20] Removed lossmode
          ! from if() below. deltarho-related arrays are not used in sub.losscone.
-!YuP      if (ndeltarho.ne."disabled".or.lossmode(1).eq.'simplban'
-!YuP     +     .or. lossmode(1).eq.'simplbn1'
-!YuP     +     .or. lossmode(1).eq.'simplbn2') then
          !YuP[2017-11-21] Need lossmode(k), checking all k?
          allocate(deltarho(iy,lz,lrzmax),STAT=istat)
          call bcast(deltarho,zero,SIZE(deltarho))
@@ -1320,24 +1293,9 @@ cBH080910      exp5=>exm5(2:) !due different start extent
       allocate(truncd(jx),STAT=istat)
       call bcast(truncd,one,jx)
 
-c      allocate(eflux_r_npa(nen_npa,nv_npa,4*lrz),STAT=istat)
-c      allocate(rho_npa(nv_npa,4*lrz),STAT=istat)
-c      allocate(s_npa(nv_npa,4*lrz),STAT=istat)
-c      allocate(ds_npa(nv_npa,4*lrz),STAT=istat)
-      
       !YuP[07-2016] added: for neutron flux diagnostics (along view lines)
-c      allocate(flux_fus_f(4,nv_fus),STAT=istat)
-c      allocate(flux_fus_m(4,nv_fus),STAT=istat)
-c      allocate(flux_neutron_f(nv_fus), STAT=istat)
-c      allocate(flux_neutron_m(nv_fus), STAT=istat)
-c      allocate(flux_rad_fus_f(4,nv_fus,4*lrz),STAT=istat)
-c      allocate(flux_rad_fus_m(4,nv_fus,4*lrz),STAT=istat)
-c      allocate(rho_fus(nv_fus,4*lrz),STAT=istat)
-c      allocate(s_fus(nv_fus,4*lrz),STAT=istat)
-c      allocate(ds_fus(nv_fus,4*lrz),STAT=istat)
 
       !YuP[2019-09-18] For pellet='enabled' :
-      !allocate(dMpellet_dvol_sum(1:lrz),STAT=istat)
       dMpellet_dvol_sum=0.d0 ! initialize ! Mass density from pellet
 
 

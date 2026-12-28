@@ -149,12 +149,10 @@ c..................................................................
               do 290 j=1,jx
                 frn(idx(i,l),j,k,l)=eg_(j,ij,l)*frn(idx(i,l-1),j,k,l-1)
      1            +fg_(j,ij,l)
-c              write(*,'(a,3i4,2e12.4)') 'transp=== l,j,i,d_r=', 
 c     ~         l,j,i,d_r(i,j,k,l),d_rr(i,j,k,l)
               
  290          continue
  295        continue
-c         pause
          
             do 310 l=l_lower(i),lrors
               ii=idx(i,l)
@@ -186,7 +184,6 @@ c.................................................................
               zs=zs+vpint_(idx(i,l),lrindx(l))
               zt=zt+vpint_(idx(i,l),lrindx(l))*frn(idx(i,l),1,k,l)
  420        continue
-c              write(*,*) 'transp=== l,zs,zt=', l,zs,zt
             do 430 i=1,iytr(l)
               frn(idx(i,l),1,k,l)=zt/zs
  430        continue

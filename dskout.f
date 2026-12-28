@@ -32,7 +32,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
      1  open(unit=4,file=idskf,delim='apostrophe',status='unknown')
       if(idskrf.ne."disabled")
      1  open(unit=5,file=idskrf,delim='apostrophe',status='unknown')
-ccc      close(unit=2) ! YuP: Why here?
       ilen=0
 
 c..................................................................
@@ -207,7 +206,6 @@ CMPIINSERT_INCLUDE
       open(unit=iunit,file=filenm,status='old',iostat=kode)
       if (kode.ne.0) then
 !CMPIINSERT_IF_RANK_EQ_0
-!         WRITE(*,*)'subr.read_data_files:',filenm,' cannot be opened'
 !CMPIINSERT_ENDIF_RANK         
          ipresent=0
          goto 200 !-> return/exit
@@ -260,12 +258,10 @@ CMPIINSERT_ENDIF_RANK
           allocate(dens_imp_t(0:nstates,1:njene,1:nbctime),STAT=istat)
         endif
 
-        !if(transp.eq."enabled")then !could add later
         if(.NOT. ASSOCIATED(dbb2in_t)) then
           allocate(dbb2in_t(1:njene,1:nbctime),STAT=istat)
           allocate(dbb2(1:lrz),STAT=istat)
         endif
-        !endif !transp
 
         if(.NOT. ASSOCIATED(ryain_t))then !YuP[2021-08-20] added: time-dependent
           allocate(ryain_t(1:njene,1:nbctime),STAT=istat)
@@ -275,8 +271,6 @@ CMPIINSERT_ENDIF_RANK
         !Form format specs.  ONLY FOR NIMROD data files: 
         write(cdum,'(i4)') (nstates+1) ! columns corr to 0:nstates
         format_data='(1x,i4,1x,13d16.9,'//TRIM(cdum)//'(d16.9))' 
-        !write(*,*) 'format_data=',format_data
-        !write(*,*) 't_data[sec]=',t_data
         
         ! Read row by row.
         ! After 2021-02-29, additional column is added 
@@ -353,13 +347,11 @@ CMPIINSERT_ENDIF_RANK
            !YuP[2024-07-25] Added radcoord="polflx" 
            !and "sqpolflx" (through psi_data)
            if(radcoord.eq.'rminmax')then
-             !if(t_data.eq.0.d0)then !YuP[2021-08-13] added
               ! with this condition, the definition of rho is based 
               ! on the very first data file. Then ignore other files for ryain. 
               ryain_t(irow,jtm)=r_data !Here in [m]
               !The above definition will be normalized by (r_data_max-r_data_min)
               ! after all rows are read.
-             !endif
            else !((radcoord.eq.'polflx').or.(radcoord.eq.'sqpolflx'))
               ryain_t(irow,jtm)=psi_data !Units not important - will be norm-ed
               !This is only the first step in definition, 
@@ -433,16 +425,7 @@ CMPIINSERT_ENDIF_RANK
            !eps, sqrt(1.-Bmin/Bmax), trapfrac = 2.042E-01 5.785E-01 5.931E-01
            !eps, sqrt(1.-Bmin/Bmax), trapfrac = 3.599E-01 7.239E-01 6.733E-01
            !The 1st line is for plasma center, the last line is for plasma edge
-!             write(*,'(a,1p3e11.3)')
-!     &        'eps, sqrt(1.-1/bpsi_max), trapfrac =', 
-!     &         eps_in, sqrt(1.d0-1.d0/bpsi_max_in), trapfrac_in
            !  Find Spitzer resistivity [IN/OUT: cgs units, and keV]
-!      write(*,*)'===========  r_data [m]=',r_data
-!      write(*,'(a,1p9e11.4)')
-!     &     ' Te,Ti[ev],ne,ni[m3],mi[g],Zeff,rbb[cm],eps,trapfrac=',
-!     &     te_data, ti_data,dene_data, deni_data, fmass(kionm(1)), 
-!     &     zeff_in,  rbb,eps_in,trapfrac_in
-           !trapfrac_in=0.d0 !TEST ONLY!
            call sptz(te_data*1.d-3, ti_data*1.d-3,
      &          dene_data*1.d-6, deni_data*1.d-6, fmass(kionm(1)), 
      &          zeff_in,  rbb,eps_in,trapfrac_in,  
@@ -456,16 +439,12 @@ CMPIINSERT_ENDIF_RANK
            !----------------------------------------------------------
            ![2022-01-06]Better use collisional limit (as in NIMROD):
            e_sptzr= curr_data*(eta_sptzr*pressau2) ! V/m, A/m^2
-           !e_sptzr= curr_data*eta_sptzr !TEST ONLY! V/m, A/m^2
            !In this case - in profiles.f, 
            ! change curra(1,ll)/sig_starnue0(ll)
            !     to curra(1,ll)/sig_starnue(ll)
            !----------------------------------------------------------
            !Just to save data, for printout: (xjin_t is not used during run)
            xjin_t(irow,jtm)=curr_data*1.d-4 ! A/cm^2 
-!      write(*,'(a,1p3e11.4)')'OUT: eta_sptzr[SI],pressau1,pressau2=',
-!     &            sptzr_out,pressau1,pressau2
-!      write(*,*)' '
 
            if(elecfld_data.eq.'jspitzer')then ![2022-07-13] Original option
            !by default, evaluate E as j_data/resistivity.
@@ -474,7 +453,6 @@ CMPIINSERT_ENDIF_RANK
            !so - is it parallel? Should we reset efflag="parallel" ?
            !Also the proper sign is of some concern.
            !Maybe need to use bsign here? 
-           !write(*,'(a,e12.6)')'elecin_t()=',elecin_t(irow,jtm)
            endif !elecfld_data.eq.'jspitzer'
            
 CMPIINSERT_IF_RANK_EQ_0
@@ -483,7 +461,6 @@ CMPIINSERT_IF_RANK_EQ_0
         e_sptzr_abs=abs(e_sptzr)
         if( e_data_abs > 1d-2 )then !Only check when E > 0.01 V/m
         if(abs(e_data_abs-e_sptzr_abs)>0.2*(e_data_abs+e_sptzr_abs))then
-             !eta_data= e_data/curr_data  ! Resistivity [SI]
          write(*,'(a,i5,1p4e11.3)')'  ix,t_data, r_data,e_data,e_sptzr',
      &              irow-1, t_data, r_data, e_data, e_sptzr ![sec; m; V/m]
         endif
@@ -495,7 +472,6 @@ CMPIINSERT_ENDIF_RANK
               dens_imp_t(kstate,irow,jtm)=denzz_data(kstate)*1.d-6 !to cm^-3
            enddo
            
-           !if(transp.eq."enabled")then !could add later
              ![2021-08] Added, For NIMROD coupling 
              !(reading deltaB/B data)
              dbb2in_t(irow,jtm)= db_data**2 !== (dB/B)^2
@@ -503,7 +479,6 @@ CMPIINSERT_ENDIF_RANK
              !See Rechester, Rosenbluth, Phys.Rev.Lett.40,40(1978).
              !A pitch-angle dependence is added as in 
              !Harvey,McCoy,Hsu,Mirin, PRL 47, p.102 (1981)
-           !endif !transp
            
         enddo ! irow=1,njene 
 
@@ -519,7 +494,6 @@ CMPIINSERT_ENDIF_RANK
 
         !YuP[2024-07-25] Added radcoord="polflx" 
         !and "sqpolflx" (through psi_data)
-        !if(t_data.eq.0.d0)then
         if(radcoord.eq.'rminmax')then
           ! with this condition, the definition of rho is based 
           ! on the very first data file. Then ignore other files for ryain. 
@@ -543,10 +517,6 @@ CMPIINSERT_ENDIF_RANK
      &                            (psi_data_lcfs-psi0_data)   )
           endif
         endif !radcoord
-        !endif !(t_data.eq.0.d0)
-        
-        !write(*,*)'ryain=',ryain_t(1:njene,jtm) ! checked: [0;1] range
-        !write(*,*)kelecg,kelecm
         
       endif ! kopt.eq.1 .and. ipresent.eq.1
       

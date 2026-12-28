@@ -62,11 +62,9 @@ c..................................................................
 c     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
 c..................................................................
       if (ichkpnt.ne."disabled") then
-cBH080118        i=getpid(0)
         WRITE(cptline,100) i,ichkpnt
  100    format("chkpnt -p ",i5," -f ",a8)
         PRINT *,cptline
-c        i=dropfile(ichkpnt)
       endif
 CMPIINSERT_ENDIF_RANK
 

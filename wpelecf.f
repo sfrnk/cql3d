@@ -97,9 +97,7 @@ c.......................................................................
         elparnw(ls+1)=0.0
       endif
 
-c%OS  if (kopt.eq.1 .or. kopt.eq.11) return
       return
-c%OS  
 
 c.......................................................................
 cl    3. Adjust velsou according to the new value of E_parallel. This

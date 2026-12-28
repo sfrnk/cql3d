@@ -67,8 +67,6 @@ C
 C     SET MAXIMUM SPECIES INDEX NSPC = NUCZ + 1
 C
       NSPC = NUCZ +1
-      !write(*,*)'ADCAPN: NSPC=',NSPC !YuP[2020-11-16]
-C
 C
       DO 1 JQ = 1,NSPC
       ICOUNT = NUCZ-JQ+1
@@ -174,8 +172,6 @@ C
 C
 C     MAIN SPECIES LOOP
 C
-      !write(*,*)'ADCMORE: NSPC=',NSPC !YuP[2020-11-16]
-
       DO 100 JQ = 1, NSPC
       JJQ = JQ
       IVALNC = NVALNC(JQ)
@@ -455,8 +451,6 @@ C
 C     START MAIN SPECIES LOOP
 C
 C
-      !write(*,*)'ADCMAYR: NSPC=',NSPC !YuP[2020-11-16]
-
       DO 100 JQ = 1 , NSPC
 C
       IVALNC = NVALNC(JQ)

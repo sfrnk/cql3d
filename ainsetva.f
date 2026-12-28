@@ -27,7 +27,6 @@ c.......................................................................
       include 'comm.h'
 CMPIINSERT_INCLUDE
 c
-      !real*8:: tmpt(njene)  !Temporary array, local. YuP[2019-10-29]
       character*6 cdum !local
       real*8:: nbeams1p(kb),kblspecp(kb)
 
@@ -51,14 +50,6 @@ cBH081106:Found following condition leads to overwrite.
 cBH081106:For cqlpmod.ne.enabled, could check code to see how
 cBH081106:essential the condition is.
 
-!YuP[2021-03-30] No longer needed:  if (lsa.lt.lrza) stop 'check that lsa.ge.lrza?'
-
-!      if (cqlpmod.eq."enabled" .and. lza.lt.lsa) !YuP[2021-04-14] lza no longer used
-!     +     stop 'check consistency of lza,lsa for cqlpmod=enabled'
-
-cBH060314      if (nmodsa.ne.3)
-cBH060314     +     stop 'Better check out code for nmodsa.ne.3'
-
       if (nefitera.lt.2) stop 'Coding assumes nefitera.ge.2'
 
 c.......................................................................
@@ -76,7 +67,6 @@ c     cannot run CQL3D with lrzmax>lrz (only CQL or CQLP)
       if (urfmod.ne."disabled" .and. meshy.eq."fixed_mu")
      +  call diagwrng(19)
      
-      !if (urfmod.eq."enabled" .and. iy.gt.255) call diagwrng(22)
         !The above limitation - is it because of call pack() limitation?
         !subr. pack() is not used anymore.
         !YuP[2024-04-24] Removing this limitation - 
@@ -96,7 +86,6 @@ CMPIINSERT_ENDIF_RANK
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)'WARNING: lz is reset to lrz=', lrz
 CMPIINSERT_ENDIF_RANK
-         !STOP
       endif
 
 
@@ -108,8 +97,6 @@ CMPIINSERT_ENDIF_RANK
          iy=iy+1
       endif
 
-c%OS  if (iy .lt. 16) iy=16
-c%OS  if (jx .lt. 8) jx=8
       iyh=iy/2
       jxm1=jx-1
       jxp1=jx+1
@@ -172,25 +159,10 @@ CMPIINSERT_ENDIF_RANK
 
       if (ngen.gt.ngena .or. nmax.gt.nmaxa) call diagwrng(12)
       
-!      if (lz.gt.lza) then !YuP[2021-04-14] lza is not used anymore
-!         lz=lza
-!         WRITE(*,*)'WARNING: lz reset to lza =', lza
-!      endif
-      
-cBH110330      if (msxr.gt.mx) then
-cBH110330        msxr=mx
 cBH110330CMPIINSERT_IF_RANK_EQ_0
-cBH110330        WRITE(*,201) mx 
 cBH110330CMPIINSERT_ENDIF_RANK
-cBH110330 201    format('WARNING: msxr reset to mx =', i5)
-cBH110330      endif
-cBH110331      if (mmsv.gt.mx) then
-cBH110331        mmsv=mx
 cBH110331CMPIINSERT_IF_RANK_EQ_0
-cBH110331        WRITE(*,202) mx
 cBH110331CMPIINSERT_ENDIF_RANK
-cBH110331 202    format('WARNING: mmsv reset to mx =', i5)
-cBH110331      endif
       mxp1=mx+1
       if (njene.gt.njenea) call diagwrng(16)
 
@@ -201,8 +173,6 @@ cBH110331      endif
  100  continue
       iymax=iy
 
-      !ipxy=min(51,iy) !YuP[2020-10-26] Why the lower limit is needed?
-      !jpxy=min(101,jx+1) !YuP[2020-10-26] Why the lower limit is needed?
       if (mod(jpxy,2).eq.0) jpxy=jpxy-1
 
 c.......................................................................
@@ -213,12 +183,6 @@ c        than not at all).
 c        Similarly, will have overwrite if
 c        jpxy*ipxy.gt.(iyp1+1)*(jxp1+1).
 c.......................................................................
-
-      !-YuP: Why needed ???      COMMENTING it out:
-ccc      if(2*jx*(mx+5)*(mx+5).gt.(iy+2)*(jx+2)) then
-ccc      write(*,*)'ainsetva: Possible tamt1 and tamt2 overwrite',jx,iy,mx
-ccc         stop 'problem with tamt1 and tamt2 overwrite'
-ccc      endif
 
       if (jpxy*ipxy .gt.  iy*(jx+1)  .or.
      +    jpxy*ipxy .gt. (iy+1)*jx   ) then
@@ -380,8 +344,6 @@ c         add a species
             endif
           endif
           if (kelec.gt.kionm(1))  kelec=kelec+1
-c201030          fmass(kionm(nionm))=2.*50.*1.676e-24 !YuP:suggested to use "100*proton" here
-c201030          bnumb(kionm(nionm))=50.
           fmass(kionm(nionm))=2.*100.*1.676e-24 !YuP:suggested to use "200*proton" here
           bnumb(kionm(nionm))=100.
           kspeci(1,kionm(nionm))="impurity"
@@ -459,12 +421,8 @@ CMPIINSERT_ENDIF_RANK
             ! to "prbola-t", in case when the run 
             ! is done with nbctime>0 (time-dependent profiles),
             ! but ipro*** values are set to "parabola". 
-!            if(iprone.eq."parabola") then
-!               iprone="prbola-t"
 CMPIINSERT_IF_RANK_EQ_0
-!               WRITE(*,*)'iprone is reset to "prbola-t" '
 CMPIINSERT_ENDIF_RANK
-!            endif
             if(iprote.eq."parabola") then
                iprote="prbola-t"
 CMPIINSERT_IF_RANK_EQ_0
@@ -591,7 +549,6 @@ CMPIINSERT_ENDIF_RANK
           read_data_filenames(i)=
      &      TRIM(read_data_filenames_prefix) //TRIM(cdum)//
      &      TRIM(read_data_filenames_suffix)  ! Filename is formed
-          !write(*,*) read_data_filenames(i)
           !Now try to read it:
           if(read_data_filenames(i).ne."notset")then
             !Try to read this file:
@@ -603,9 +560,6 @@ CMPIINSERT_ENDIF_RANK
             !so that not all rycq0***00.dat will be present.
             if(ipresent.eq.0)then !could not find the file
 !CMPIINSERT_IF_RANK_EQ_0
-!              WRITE(*,*)
-!     &        'read_data_filenames(i)=',TRIM(read_data_filenames(i))
-!              WRITE(*,*) 'FILE NOT FOUND'
 !CMPIINSERT_ENDIF_RANK        
               continue 
             else ! ipresent=1, which means: file is found
@@ -804,7 +758,6 @@ c.......................................................................
       if (cqlpmod.ne."enabled" .or. transp.ne."enabled") then
         !YuP commented:  sbdry="disabled" !YuP[2021-03-03] Why reset?
         !It is getting reset for CQLP, when transp="disabled".
-        !WRITE(*,*)'ainsetva/WARNING: sbdry is reset to ',sbdry
         !YuP: Because of this reset, the problems happen in 
         !subroutine wptrmuy (which is called for meshy="fixed_mu").
         !Example: iy=80, ls=80, then in wptrmuy we get
@@ -883,7 +836,6 @@ CMPIINSERT_ENDIF_RANK
         softxry="disabled"
         symtrap="disabled" !Here: CQLP
         urfmod="disabled"
-c$$$        vlfmod="disabled"
         vlhmod="disabled"
         lh="disabled"
         ech="disabled"
@@ -892,8 +844,6 @@ c$$$        vlfmod="disabled"
         bremsrad="disabled"
         qsineut="disabled"
         pltlos="disabled"
-        !nso=0 ! Why was it set to 0 ?
-        !pltso="disabled" !Why?
         do 315 k=1,ngen
           lossmode(k)="disabled"
           torloss(k)="disabled"
@@ -1010,7 +960,6 @@ CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,399)
 CMPIINSERT_ENDIF_RANK
  3999    format(' WARNING: Strongly recommended to use psimodel=spline')
-         !psimodel="spline" ! YuP: Or should we enforce it?
          !For example, Some arrays that are used in ampfmod calculations
          !in case of eqmod="disabled" are only setup when psimodel="spline"
       endif !YuP[2020-01-29]
@@ -1306,7 +1255,6 @@ CMPIINSERT_ENDIF_RANK
           endif
          endif !YuP[2019-12-26] done checking ampfadd
 
-         !do k=1,ngen
          if(soln_method.eq.'it3drv' .or. 
      +      soln_method.eq.'it3dv'      ) then
 CMPIINSERT_IF_RANK_EQ_0
@@ -1315,7 +1263,6 @@ CMPIINSERT_IF_RANK_EQ_0
 CMPIINSERT_ENDIF_RANK
             soln_method='direct'
          endif
-         !enddo ! k=1,ngen
          if (lrz.ne.lrzmax) then
 CMPIINSERT_IF_RANK_EQ_0
             WRITE(*,*)
@@ -1490,10 +1437,6 @@ CMPIINSERT_ENDIF_RANK
       if (.not.(eqmod.eq."enabled" .and. eqsource.eq."eqdsk"))  then
          if (eqsym.eq."none") then
 CMPIINSERT_IF_RANK_EQ_0
-         !WRITE(*,*)
-         !WRITE(*,*)'WARNING:  Re-setting eqsym="average":'  
-         !WRITE(*,*)'          It should not ="none" for eqmod/eqsource'
-         !WRITE(*,*)
          !YuP[2020] the above message is obsolete; Now can handle any eqsym
 CMPIINSERT_ENDIF_RANK
          endif
@@ -1655,7 +1598,6 @@ CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)'WARNING: transp=enabled not setup for '//
      +                   'radcoord.ne.sqtorflx'
 CMPIINSERT_ENDIF_RANK
-c         stop
       endif
       
 
@@ -1711,7 +1653,6 @@ c     Check on consistency of urfmod
       endif
       if (urfmod.ne."disabled") then
          do krf=1,nmodsa
-cBH100829            if (rftype(krf).eq."notset") ikrf=ikrf+1
             if (rftype(krf).ne."notset") ikrf=ikrf+1
          enddo
       endif
@@ -1876,15 +1817,6 @@ c     Check on structure of integer*1, if (urfmod.ne."disabled").
 c     The following has been set up for the Absoft fortran
 c     compiler.  Other compilers may be different.
 c.......................................................................
-!      if (urfmod.ne."disabled") then
-!         ip0=-128
-!         ip255=127
-!         iu0=ip0+128
-!         iu255=ip255+128
-!         if (iu0.ne.0 .or. iu255.ne.255) then
-!            stop 'check pack unpack in urfpkun.f'
-!         endif
-!      endif
 ! BH,YuP[2020-12-18] The above few lines are no longer needed: 
 ! switched to pack16/unpack16, which uses unteger*2
 	
@@ -1964,12 +1896,6 @@ CMPIINSERT_ENDIF_RANK
       if (eqmod.ne."enabled") pltvs="rho"
       if (pltvs.ne."rho".and. pltvs.ne."psi") pltvs="rho"
       nirzplt=0  ! keeps count of number of radial plot positions
-
-c Having an mplot (compiler?) problem on viz machine:
-c      write(*,*)'ainsetva before nrskip setting mplot: ll=1:lrors,mplot'
-c      do ll=1,lrors
-c         write(*,*) ll,mplot(ll)
-c      enddo
 
       do 500 ll=1,lrors
         if (nrskip .ne. 0) then
@@ -2073,11 +1999,6 @@ c     should not (cannot) occur.
          
 
 c Part of printed output re viz problem
-c      write(*,*)'ainsetva after nrskip: nirzplt= ',nirzplt
-c      write(*,*)'ainsetva after nrskip:   ll=1:lrors,mplot '
-c      do ll=1,lrors
-c         write(*,*) ll,mplot(ll)
-c      enddo
 
       return
       end

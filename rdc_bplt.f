@@ -24,8 +24,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 
       if (noplots.eq."enabled1") return
       if (pltvlhb.ne."enabled") return
-c$$$      if (pltovlp.eq."enabled".and. mrfn.gt.1) then
-ccc      call bcast(temp1(1,0),zero,iy*(jx+1)) ! YuP-101215: error?
       call bcast(temp1(0,0),zero,iyjx2)  !temp1(0:iyp1,0:jxp1)
       
       write(*,*)'rdc_bplt(krf): mrfn =',mrfn,' krf=',krf
@@ -44,11 +42,6 @@ c$$   do 560 k=1,mrfn
  552  format(" Flux surface number",i3,";   all modes, krf=",i2)
       CALL PGMTXT('B',R410,R40,R40,t_)
       
-c$$$  560    continue
-      
-c$$$  endif
-
-
       return
       end
 

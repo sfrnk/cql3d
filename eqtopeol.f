@@ -43,19 +43,15 @@ c
       write(*,*) 'eqtopeol: rmincon,rmaxcon =',rmincon,rmaxcon
       read(10,2) char
       read(10,1) (er(i),i=1,nnr)
-c      write(*,*)'eqtopeol:er(i),i=1,nnr =', (er(i),i=1,nnr)
-cBH070113 1    format(4(1pe15.8))
  1    format(8(1pe15.8))
       read(10,2) char
       read(10,1) (ez(i),i=1,nnz)
-c      write(*,*)'eqtopeol:ez(i),i=1,nnz =', (ez(i),i=1,nnz)
       read(10,2) char
       read(10,1) ((br(i1,j1),i1=1,nnr),j1=1,nnz)
       read(10,2) char
       read(10,1) ((bt(i1,j1),i1=1,nnr),j1=1,nnz)
       read(10,2) char
       read(10,1) ((bz(i1,j1),i1=1,nnr),j1=1,nnz)
-c      write(*,*)'eqtopeol: bz =', ((bz(i1,j1),i1=1,nnr),j1=1,nnz)
  2    format(a15)
       nzc=nnz/2+1
 
@@ -108,7 +104,6 @@ c..................................................................
  10   continue
       epsi(jj,nzc)=psivl
       if (jj.lt.nnr) go to 5
-c      write(*,*)'eqtopeol: epsi(i,nnz/2+1) =',(epsi(i,nnz/2+1),i=1,nnr)
 
 c..................................................................
 c     Integrate in Z direction: 2 nested loops
@@ -175,11 +170,6 @@ c..................................................................
       if (epsi(imin,nzc).lt. epsi(imin+1,nzc)) fac=-1.
 
       
-c$$$      write(*,*)'eqtopeol: bz(i:1,nnr,nzc) =', (bz(i1,nzc),i1=1,nnr)
-c$$$      write(*,*)'eqtopeol: br(imin,j:1,nnz) =',
-c$$$     +                     (br(imin,j1),j1=1,nnz)
-c$$$      write(*,*)'eqtopeol:iin,iout,imin,nzc,fac =',iin,iout,imin,nzc,fac
-
 c..................................................................
 c     Take toroidal current = 1. (Amp) with dirn given by bz(LCFS)
 c..................................................................
@@ -225,13 +215,8 @@ c..................................................................
       rmag=radmaj
       zmag=0.                 ! Up-down symmetry
 
-c      write(*,*)'eqtopeol: imag,iout,jq =',imag,iout,jq
       write(*,*)'eqtopeol: rbox,zbox,radmaj,rboxdst,ymideqd,btor =',
      +                     rbox,zbox,radmaj,rboxdst,ymideqd,btor
-c$$$      write(*,*)'eqtopeol: jq, psiar_,i=1,jq =',jq,(psiar_(i),i=1,jq)
-c$$$      write(*,*)'eqtopeol: jq, fpsiar_,i=1,jq =',jq,(fpsiar_(i),i=1,jq)
-c$$$      write(*,*)'eqtopeol: epsi(imag,i:1,nnz) =',(epsi(imag,i),i=1,nnz)
-c$$$      write(*,*)'eqtopeol: epsi(i,nnz/2+1) =',(epsi(i,nnz/2+1),i=1,nnr)
 
 c..................................................................
 c     Regrid f(psi) to be specified on nnr equi-spaced psi points

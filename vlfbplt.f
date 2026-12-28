@@ -56,7 +56,6 @@ c       Restore at end of loop.
         do l=1,lz
            l_=l
 
-ccc           call bcast(temp1(1,0),zero,iy*(jx+1)) ! YuP-101215: error?
            call bcast(temp1(0,0),zero,iyjx2)  !temp1(0:iyp1,0:jxp1)
 
         do 570 k=1,mrfn
@@ -119,7 +118,6 @@ c..................................................................
           if (kiong(1).eq.1) then
             omn=nharm(k)*bcnst*bmidplne(lr_)/omega(k)
             omomn=1.0-omn
-c990131            signom=sign(1.0,omomn)
             signom=sign(one,omomn)
           endif
 
@@ -196,9 +194,6 @@ c..................................................................
         do  j=1,jx
            do  i=1,iy
               temp1(i,j)=cqlb(i,j,indxlr_,k)
-c              if (mod(i,1).eq.0 .and. mod(j,1).eq.0) then
-c                 write(*,*) 'i,j,cqlb(i,j,indxlr_,k)',i,j,cqlb(i,j,k)
-c              endif
            enddo
         enddo
 
@@ -259,7 +254,6 @@ c..................................................................
           if (kiong(1).eq.1) then
             omn=nharm(k)*bcnst*bmidplne(lr_)/omega(k)
             omomn=1.0-omn
-c990131            signom=sign(1.0,omomn)
             signom=sign(one,omomn)
           endif
 

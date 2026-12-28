@@ -8,7 +8,6 @@ c
 CMPIINSERT_INCLUDE
 
       dimension slrz(2),rwork(80),iwork(30)
-      !real*8 epsierr(lfield) !Not used
       
       !YuP[2020-06-30] Added kopt=2, which allows tracing surface
       ! directly from point (rstart,zstart) when it is given in INPUT
@@ -240,10 +239,6 @@ c     If such subroutine (and related subroutines) are already
 c     present in your library suite, remove r8lsode.f file from
 c     your makefile and use your own lsode.
      
-!      if(istate.lt.0)then
-!      write(*,*)'eqorbit: after lsode: iter,istate=',iter,istate
-!      endif
-      
       solr_(nn)=slrz(1)
       solz_(nn)=slrz(2)
       if (solr_(nn).lt.rmag .and. nmag.eq.0) then
@@ -252,7 +247,6 @@ cBH091011: Following variable is z-coord along the epsicon_ field line.
 cBH091011: Don't think it is used elsewhere, as such, so changing name
 cBH091011: so it doesn't conflict with z-cooord of the magnetic axis.
 cBH091011: (Been this way since pre-early 90's).
-cBH091011:        zmag=(solz_(nmag)+solz_(nmag-1))*.5
         zmag_nn=(solz_(nmag)+solz_(nmag-1))*.5 !Z-location, passing rmag
       endif
       es_(nn)=sout
@@ -298,7 +292,6 @@ c..................................................................
 c     If zstep has been changed too often, call eqwrng.
 c..................................................................
             
-cBH160310            if (iter.gt.10) call eqwrng(3)
             if (iter.gt.25) call eqwrng(3)
             go to 30
          endif
@@ -359,16 +352,12 @@ c     project dr/ds derivative to sval
       solr_(nn)=solr_(nn-1)+drdsval*(es_(nn)-es_(nn-1))
       
       if (eqsym.eq."none") then
-c        First, print out how well the orbit integrator did at closure:
-cBH091031         write(*,*)'eqorbit: solr_(1),solr_(nn)=',solr_(1),solr_(nn)
          
 c        Adjust endpoint values to be max of the two (so don't create
 c        lower min-|B| point on the FS).
 c        [Could smooth our the join abit, if necessary.
 c        Alternatively, start orbit integration at different location,
 c        say, at 45 or 90 deg poloidal angle rays.]
-cYuP         solr_(1)=max(solr_(1),solr_(nn))
-cYuP         solr_(nn)=solr_(1)
          
          ! YuP[2015/05/03] Modified the adjustment of 1st/last point:
          ! At small rho, the "orbit" usually "drifts" towards magn.axis,
@@ -383,13 +372,6 @@ cYuP         solr_(nn)=solr_(1)
       endif
 
       lorbit_=nn
-
-c      write(*,*)
-c      write(*,*)'eqorbit: lorbit_=',lorbit_
-c      do j=1,lorbit_
-c         write(*,*)'j,solr_(j),solz_(j)=',
-c     +        j,solr_(j),solz_(j)
-c      enddo
 
       !YuP-120402: combine two last steps if the last step is too small
       if(      es_(lorbit_)-es_(lorbit_-1)   .lt. 
@@ -429,8 +411,6 @@ c..................................................................
      1    epsirr,epsizz,epsirz,nnra,1,0)
         dpsidz=terp2(solr_(l),solz_(l),nnr,er,nnz,ez,epsi,
      1    epsirr,epsizz,epsirz,nnra,0,1)
-c        epsierr(l)=terp2(solr_(l),solz_(l),nnr,er,nnz,ez,epsi,
-c     1    epsirr,epsizz,epsirz,nnra,0,0)  !NOT USED
         az=dpsidr**2+dpsidz**2
         eqbpol_(l)=sqrt(az)/solr_(l)
         bval=sqrt(az+(fpsi_)**2)/solr_(l)
@@ -492,7 +472,6 @@ c.......................................................................
                if (iwarn.eq.1) then 
 CMPIINSERT_IF_RANK_EQ_0
                  WRITE(*,1000),l,rmag,rcon
-                 !print*,bpsi_(1:l)
 CMPIINSERT_ENDIF_RANK
                end if
                bpsi_(l)=bpsi_(l-1)+em40 !YuP[2015/05/03] redefine: increasing
@@ -519,7 +498,6 @@ CMPIINSERT_ENDIF_RANK
       else
          thtpol_(lorbit_)=2*pi
       endif
-c 60   continue
 
 c......................................................................
 c     zmax_ is field line length from 0 to pi pol angle(eqsym.ne."none")
@@ -573,14 +551,6 @@ c        Find index of min bpsi_:
          call aminmx(bpsi_,1,lorbit_,1,bpsi_min_,bpsi_max_,
      +               lbpsi_min_,lbpsi_max_)
      
-!         do l=1,lorbit_
-!          write(*,'(a,i5,4e15.8)')'eqorbit: l,R,Z,thtpol,bpsi',
-!     +     l,solr_(l)-rmag,solz_(l)-zmag,thtpol_(l),bpsi_(l)
-!         enddo
-!         write(*,*)'lbpsi_min_,lbpsi_max_,bpsi_min_,bpsi_max_',
-!     +              lbpsi_min_,lbpsi_max_,bpsi_min_,bpsi_max_
-!         pause
-
 c        Iterate to find location of min spline value of bpsi_ value:
 c        (Taylor expand in distance s around initial point, take deriv,
 c        and set it = 0.)
@@ -588,7 +558,6 @@ c        Remember, es_ can jump near this point:
 c          If es_min_.lt.zmax_/2, add zmax_, so es_ is continuous in vicinity.
          zmaxd2=zmax_/two
          es_min_=es_(lbpsi_min_)
-c         if (es_min_.lt.zmaxd2) es_min_=es_min_+zmax_
          itab(1)=1
          itab(2)=1
          itab(3)=1
@@ -597,7 +566,6 @@ c         if (es_min_.lt.zmaxd2) es_min_=es_min_+zmax_
             es_min_=es_min_-tab(2)/tab(3)
             if (es_min_.lt.zero) es_min_=es_min_+zmax_
             if (es_min_.ge.zmax_) es_min_=es_min_-zmax_
-cBH091031            write(*,*)'eqorbit: iter,es_min_,bpsi_min_',es_min_,tab(1)
          enddo
 
 c        Reset zero location and re-grid es_ array:
@@ -616,30 +584,14 @@ c        Re-grid orbit data:
          itab(3)=0
          do l=1,lorbit_
 cMAYBE SHOULD RECALC BPSI_ FROM R,Z, SO GET BPSI_(1)=1.0??
-c$$$            call terp1(lorbit_,es_,bpsi_,d2bpsi_,es_new(l),1,tab,itab)
-c$$$            bpsi_new(l)=tab(1)
             call terp1(lorbit_,es_,solr_,d2solr_,es_new(l),1,tab,itab)
             solr_new(l)=tab(1)
             call terp1(lorbit_,es_,solz_,d2solz_,es_new(l),1,tab,itab)
             solz_new(l)=tab(1)
-c$$$            if (l.eq.1) then
-c$$$               thtpol_(1)=0.
-c$$$               eqdell_(1)=0.
-c$$$               eqdells_=0.
-c$$$            else
-c$$$               eqdell_(l)=sqrt((solr_(l)-solr_(l-1))**2+
-c$$$     1              (solz_(l)-solz_(l-1))**2)
-c$$$               eqdells_=eqdells_+eqdell_(l)
-c$$$               thtpol_(l)=atan2(solz_(l)-zmag,solr_(l)-rmag)
-c$$$               if(thtpol_(l).lt.zero) thtpol_(l)=thtpol_(l)+twopi !in [0,pi2)
-c$$$ 1             if(thtpol_(l).gt.pi*.5.and.thtpol_(l-1).lt.pi*.5) lpi2=l
-c$$$            endif
-c$$$         enddo
 
          enddo  !On l
 
          do l=1,lorbit_
-c            bpsi_(l)=bpsi_new(l)
             solr_(l)=solr_new(l)
             solz_(l)=solz_new(l)
          enddo
@@ -652,8 +604,6 @@ c.......................................................................
      1           epsirr,epsizz,epsirz,nnra,1,0)
             dpsidz=terp2(solr_(l),solz_(l),nnr,er,nnz,ez,epsi,
      1           epsirr,epsizz,epsirz,nnra,0,1)
-c            epsierr(l)=terp2(solr_(l),solz_(l),nnr,er,nnz,ez,epsi,
-c     1           epsirr,epsizz,epsirz,nnra,0,0)  !NOT USED
             az=dpsidr**2+dpsidz**2
             eqbpol_(l)=sqrt(az)/solr_(l)
             bval=sqrt(az+(fpsi_)**2)/solr_(l)
@@ -720,7 +670,6 @@ c        Iterate for max |B| point.
          do iter=1,8
             call terp1(lorbit_,es_,bpsi_,d2bpsi_,es_bmax_,1,tab,itab)
             es_bmax_=es_bmax_-tab(2)/tab(3)
-cBH091031            write(*,*)'eqorbit: iter,es_bmax_,bpsi_max_',es_bmax_,tab(1)
          enddo
          bpsi_max_=tab(1)
 
@@ -768,8 +717,6 @@ c......................................................................
      1        epsirr,epsizz,epsirz,nnra,0,1)
          az=dpsidr**2+dpsidz**2
          eqbpol_(l)=sqrt(az)/solr_(l)
-c     bval=sqrt(az+(fpsi_)**2)/solr_(l)  !Use above value
-c     bpsi_(l)=bval/bmidplne_            !Use above value
 
 c        Minus two previous eqdell_(), plus three new eqdell_()
          eqdells_=eqdells_-eqdell_(l-1)-eqdell_(l+1)
@@ -791,15 +738,6 @@ c        Minus two previous eqdell_(), plus three new eqdell_()
             ! Two points with same value of bpsi_() will trigger 
             ! a warning message from luf()
          endif
-
-!         do l=1,lorbit_
-!          write(*,'(a,2i5,3e15.8)')'eqorbit:',
-!     +     l_,l,solr_(l),thtpol_(l),bpsi_(l)
-!         enddo
-!         write(*,*)'lbpsi_max_,bpsi_min_,bpsi_max_',
-!     +              lbpsi_max_,bpsi_min_,bpsi_max_
-!      write(*,*)'eqorbit: epsicon_,solr_(1)',epsicon_,solr_(1)
-         
 
       endif  ! On eqsym
 

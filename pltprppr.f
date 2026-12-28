@@ -44,15 +44,10 @@ c     (which may conflict with call fle_fsa or fle_pol, below).
         endif
 c       Obtain equatorial plane pitch-avg'd distribution for ko model
 c       case.  (Else setup interfere's with subroutine sourceko).
-!        if ((knockon.ne."disabled").and.(n.ge.nonko).and.(n.le.noffko)
-!     &                                                          ) then
             !YuP[2020-12-22] Added (n.ge.nonko).and.(n.le.noffko)
             !In cqlinput, knockon could be set to 'enabled' (or other),
             !but effectively it is disabled because of large 
             !value of nonko=10000 (example).
-c           call fle("setup",0)
-c           call fle("calc",1)
-!            write(*,*)'pltprppr: Not ready for knockon=enabled'
         if (lrz.eq.1) then
            call fle_pol("setup",0) ! lp=0 is of no importance during setup
            if(cqlpmod.ne."enabled")then !YuP[2021-03-08] added if()
@@ -74,8 +69,6 @@ c     plot (fll(+xpar)-fll(-xpar)), and xpar*(fll(+xpar)-fll(-xpar))
           ![2022-03-19] Now fl() is computed&saved for each l_ 
           tem1(jp)=fl(jpxyh+jp-1,l_)-fl(jpxyh-jp,l_) ! fll(+xpar)-fll(-xpar)
           tem2(jp)=xlm(jpxyh+jp-1)*tem1(jp) ! xpar*(fll(+xpar)-fll(-xpar))
-!           write(*,'(a,i4,2e11.3)')'lr_, xpar, fll(+xpar)-fll(-xpar)=', 
-!     &          lr_,xlm(jpxyh+jp-1),tem1(jp)
  30     continue
         call aminmx(tem1,1,jpxyhm,1,fmin1,fmax1,kmin,kmax)
         call aminmx(tem2,1,jpxyhm,1,fmin2,fmax2,kmin,kmax)

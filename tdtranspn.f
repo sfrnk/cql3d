@@ -164,8 +164,6 @@ c.......................................................................
 
       do l=1,lrz   !loop over flux surfaces
          
-c         write(*,*)'tdtranspn: l,ieq+1,ieq_(l),icoeff',
-c     +                         l,ieq+1,ieq_(l),icoeff
          itl=itl_(l)
          itu=itu_(l)
          iyh=iyh_(l)
@@ -309,12 +307,8 @@ c                   No need to distinguish passing or trapped for l=1.
 
               endif
 
-c       if(l.eq.10 .and. j.eq.jx/2) then
-c       write(*,'(3i9,e13.5)') 
 c     ~  i,iar_csr(ieq),jar_csr(icoeff),ar_csr(icoeff)
-c       endif
 
-              
            enddo    ! on indexsww
            
         enddo       ! on j
@@ -323,7 +317,6 @@ c       endif
 
 c  Final element for CSR storage
       iar_csr(ieq+1)=icoeff+1
-c      pause
 
       return
       end

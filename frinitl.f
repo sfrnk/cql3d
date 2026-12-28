@@ -239,7 +239,6 @@ cBH091020:  Simply zeroing.
       ibcx = 0
       ibslow = 0
       fionx = 0.0
-c      nameb = 'h'
       relnub=0. !Not used in CQL3D
       
       nameb = 'd'

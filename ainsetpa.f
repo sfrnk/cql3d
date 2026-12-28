@@ -61,14 +61,10 @@ cl    1. General specification
 c.......................................................................
 
       if (lrz.eq.0) lrz=lrza
-c000720      if (lrza.lt.lrz) lrz=lrza
       if (lrza.lt.lrz) stop 'ainsetpa: lrz.lt.lrza'
-c000720      if (lrzmax .gt. lrza) lrzmax=lrza
       if (lrzmax .gt. lrza) stop 'ainsetpa: lrzmax.gt.lrza'
       if (ls.eq.0) ls=lsa
-c000720      if (lsa.lt.ls) ls=lsa
       if(lsa.lt.ls)stop 'ainsetpa: ls>lsa; Increase lsa in param.h'
-c000720      if (lsmax .gt. lsa) lsmax=lsa
       if(lsmax.gt.lsa) stop 'ainsetpa: lsmax>lsa; Increase lsa'
 
       if (lrzdiff .ne. "enabled") lrzmax=lrz
@@ -208,7 +204,6 @@ c.......................................................................
       half=one/two
       third=one/three
  
-c      pi=3.141592653589793d0
       pi=atan2(zero,-one)
       pio180=pi/180.d0
       twopi=two*pi

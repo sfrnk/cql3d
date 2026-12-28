@@ -89,7 +89,6 @@
 !     Store them in comm.h
      
       implicit integer (i-n), real*8 (a-h,o-z)
-!      save
 !
       include 'param.h'
       include 'comm.h'
@@ -173,9 +172,6 @@ CMPIINSERT_ENDIF_RANK
       do 21 iz=1,nnz
           zz=ez(iz) ! Z
           ! Convert (R,Z)->(rminor,polang)
-         !Early version, only valid for ellipse (not D-shape):
-         !call eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, 
-!     &                              rr,zz, rminor,polang) 
           !New version, valid for D-shape:
           call eq_miller_RZ_to_rpol_fnd(rmag,zmag, radmin,
      &                               delta_e,akappa,drr0,rr,zz, 
@@ -225,7 +221,6 @@ CMPIINSERT_ENDIF_RANK
      &           dpsidr, Rs,Zs, PSI, BR, BPHI, BZ)
            rcontr(ipol)= Rs
            zcontr(ipol)= Zs
-           !write(*,*)'polang,R,Z=',polang,Rs,Zs
       enddo
 
       ! Set limiter = LCFS+10%
@@ -247,7 +242,6 @@ CMPIINSERT_ENDIF_RANK
            Zlim= max(Zlim,ez(1)) ! not smaller than lower border of Z-grid
            rlimiter(ipol)= Rlim
            zlimiter(ipol)= Zlim
-           !write(*,*)'polang,R,Z=',polang,Rs,Zs
       enddo
          
 
@@ -371,7 +365,6 @@ CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)'eq_miller_RZ_to_rpol: rminor<0',rminor
 CMPIINSERT_ENDIF_RANK
          rminor=max(rminor,1.d-8)
-         !stop
       endif
       
       ! Find polang from tg(polang) = (Z-zmag)/kappa/(R-rmag-drr0*r)
@@ -657,10 +650,7 @@ CMPIINSERT_ENDIF_RANK
       
       sk=0.d0 ! S_kappa= (r/kappa)*d(kappa)/dr
       
-      !dpsidr= -2.0*(psimag-psilim)*r/a**2  !assuming parabolic psi(r) !!!
       !Note: in the above line, using r/a**2 vs ra/a gives different accuracy.
-!      if(ra/a-r/a**2.ne.0.d0)
-!     &   write(*,*)'ra/a - r/a**2=',ra/a - r/a**2 !~ e-18 difference
 
       !Now generalized to PSI(r)= psilim +(psimag-psilim)*(1-(r/a)^n)^m
       one_ran= (1.d0-ra**psi_n) !== (1-(r/a)^n)
@@ -693,8 +683,6 @@ CMPIINSERT_ENDIF_RANK
       !Now generalized to PSI(r)= psilim +(psimag-psilim)*(1-(r/a)^n)^m
       PSI=  psilim +(psimag-psilim)*one_ran**psi_m
       ! Note: one_ran= (1.d0-ra**psi_n)
-!      if(PSI_2-PSI.ne.0.d0)
-!     &       write(*,*)'PSI_2-PSI=',PSI_2-PSI ! ~ 1e-10 difference
       ! In the above, we forced psi(r) to have max at magn.axis;
       ! but the proper direction of Bpol field is determined by cursign:
       BR=   +cursign*abs(dpsidr/Rs)*dr_dZ 

@@ -507,14 +507,6 @@ c      logical
      & temp_expt_T0,temp_expt_T1
 
       !---> For new option iprone='prb-expt' :  !YuP[2020-03-18] Not ready
-!      real*8 
-!     & dens_expt_Tend, dens_expt_tau0, dens_expt_tau1, 
-!     & dens_expt_tstart(1:lrza),
-!     & dens_expt_T0(ntotala,1:lrza),dens_expt_T1(ntotala,1:lrza)
-!      common /readscal/ 
-!     & dens_expt_Tend, dens_expt_tau0, dens_expt_tau1,
-!     & dens_expt_tstart,
-!     & dens_expt_T0,dens_expt_T1
 
       real*8 dens0_imp(0:lrza)  !YuP[2019-12-05], for imp_depos_method="instant"
       ! Density of deposited impurity (before ionization).

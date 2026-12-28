@@ -33,7 +33,6 @@ c..................................................................
         write(21,102) initrf,nraypts,ieqbrurf
         close(unit=21)
         write (*,101) n,1
-c990131        istat=ishell('xbr')
         write (*,100) n,1
       endif
       if (call_ech.eq."enabled".and.ech.eq."enabled") then
@@ -49,7 +48,6 @@ c..................................................................
         write(22,102) initrf,nraypts,ieqbrurf
         close(unit=22)
         write (*,101) n,2
-c990131        istat=ishell('toray')
         write (*,100) n,2
       endif
       if (call_fw.eq."enabled".and.fw.eq."enabled") then
@@ -65,7 +63,6 @@ c..................................................................
         write(25,102) initrf,nraypts,ieqbrurf
         close(unit=25)
         write (*,101) n,2
-c990131        istat=ishell('xbr')
         write (*,100) n,2
       endif
  100  format("Call for n=",i5, " mode=",i5,"complete for ray tracing")

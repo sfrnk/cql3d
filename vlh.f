@@ -46,11 +46,6 @@ c
               i0=min(i,iy+1-i) !SF[2026-12-27] for lmax(), below
               vll=x(j)*cosz(i,l,lr_)*vnorm/gamma(j)
               vprp=x(j)*sinz(i,l,lr_)*vnorm/gamma(j)
-cBH091031                 if (l.eq.lz.or.lmax(i,lr_).ne.l) then
-cBH091031                    ax=dtau(i,l,lr_)/tau(i,lr_)
-cBH091031                 else
-cBH091031                    ax=(dtau(i,l,lr_)+dtau(i,l+1,lr_))/tau(i,lr_)
-cBH091031                 endif
               if (eqsym.ne."none") then !i.e. up-down symm
                  !if not bounce interval
                  if(l.eq.lz .or. l.ne.lmax(i0,lr_)) then

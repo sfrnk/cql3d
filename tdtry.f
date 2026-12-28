@@ -16,7 +16,6 @@ c     In general the y mesh will vary from flux surface to flux surface.
 c.......................................................................
 
       if (eqsym.eq."none") then  !Only if eqmod.eq."enabled",
-                                 !        eqsource="eqdsk"
          ilzhfs=lz_bmax(lr_)
       else
          ilzhfs=lz
@@ -24,19 +23,12 @@ c.......................................................................
       if (cqlpmod.eq."enabled" .and. numclas .eq. 1) ilzhfs=lz/2+1
       !YuP[2025-12-12] added cqlpmod.eq."enabled" in the above line     
 
-      !if (ioutput(1).ge.2) then !YuP[2020] diagnostic printout
-      !write(*,*)'tdtry:  ipacktp =',ipacktp
-      !endif
-      !write(*,*)'tdtry: lz,lz_bmax(lr_)=',lz,lz_bmax(lr_)
-
       if (cqlpmod .ne."enabled") then
         zsntrp2=1./bbpsi(ilzhfs,lr_)
-cBH070419        ipacktp=3
 cBH070419 NOTE:  ipacktp now set in tdtrmuy, to coordinate with iytr.
 cBH070419        Now can be 0 or 3 here, depending on tfac sign.
       else ! (cqlpmod.eq."enabled")
         zsntrp2=psis(l_)/bbpsi(ilzhfs,lr_)
-cBH070419        ipacktp=0
 cBH070419 NOTE:  ipacktp now set in tdtrmuy, to coordinate with iytr.
       endif
       thb(l_)=asin(sqrt(zsntrp2))
@@ -86,13 +78,6 @@ c..............................................................
         iyy=2*iyh   !-YuP-101215: Don't use iy=; it's in common /params/
                     ! Don't let overwrite the cqlinput value!
         iy_(l_)=iyy
-        !write(*,*) 'tdtry: iyh,iyy=',iyh,iyy
-cBH070419        if (cqlpmod .ne. "enabled") then
-cBH070419          itl=iu+2
-cBH070419        else
-cBH070419          if (iu .eq. 0) iu=iyh
-cBH070419          itl=iu
-cBH070419        endif
         if (ipacktp.eq.3) then
            itl=iu+2
         elseif (ipacktp.eq.0) then
@@ -128,8 +113,6 @@ c..............................................................
           y(ix,l_)=mun(i)
           idx(i,l_)=ix
  13     continue
-cBH070419        if (cqlpmod .ne. "enabled") itl=iu+2
-cBH070419        if (cqlpmod .eq. "enabled") itl=iu
         if (ipacktp.eq.3) then
            itl=iu+2
         elseif (ipacktp.eq.0) then
@@ -158,7 +141,6 @@ c..............................................................
 c     Make sure the passed/trapping interface is between two meshpoints.
 c..............................................................
 
-cBH070419      if (cqlpmod .ne. "enabled") then
       if (ipacktp.eq.3) then
         diff1=thb(l_)-y(iu,l_)
         if (diff1.lt.tbnd(l_)) tbnd(l_)=diff1/3.
@@ -215,10 +197,6 @@ c..............................................................
           idx(i,0)=1
  15     continue
       endif
-
-ccc      write(*,*)'tdtry: l_,iytr(l_),idx()=',
-ccc     +                  l_,iytr(l_),idx(1:iytr(l_),l_)
-
 
       return
       end

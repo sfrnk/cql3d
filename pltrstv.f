@@ -38,8 +38,6 @@ c
       CALL PGSCH(R41) ! set character size; default is 1.
       call GSWD2D("linlin$",ptime(1,l_),ptime(nch(l_),l_),emin,emax)
       text(1)="spitzer"
-      !-YuP:   call GSCVLB(1)
-      !-YuP:   call GSCVTX(loc(text))
       CALL PGSCI(1) ! black color
       CALL PGSLS(1) ! 1-> solid
       call GPCV2D(ptime(2,l_),sptzrp(2,lmdpln_),nch(l_)-1)

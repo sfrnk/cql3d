@@ -131,7 +131,6 @@ c..................................................................
           call dscal(iyjx2,q1,temp2(0,0),1)
           do 200 j=1,jx
           do 150 i=1,iymax !!YuP[2021-03-11] iy-->iymax or iy_(l_)
-           !source(i,j,k,indxlr_)=source(i,j,k,indxlr_)+temp2(i,j) !before[2022-02-11]
             source(i,j,k,l_)=source(i,j,k,l_)+temp2(i,j) !after[2022-02-11]
  150      continue
  200      continue

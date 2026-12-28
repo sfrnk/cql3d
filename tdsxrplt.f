@@ -30,14 +30,6 @@ c..................................................................
       character*1024 t_
       character*8 softxry,npa_diag ! Both are input args here
 
-c      write(*,*)'tdsxrplt: en(1:nen)',
-c     +     en(1:nen)
-c      write(*,*)'tdsxrplt: eflux(1:nen,1:nv)',
-c     +    (eflux(1:nen,i),i=1,nv)
-c      write(*,*)'tdsxrplt: efluxt(1:nv),inegsxr(1:nv)',
-c     +     efluxt(1:nv),inegsxr(1:nv)
-c      write(*,*)'tdsxrplt: softxry=',softxry
-
 CMPIINSERT_IF_RANK_NE_0_RETURN
  ! make plots on mpirank.eq.0 only
 
@@ -69,18 +61,13 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
          RTAM1(J)=RBOUND(en(j))
       ENDDO
 
-      !write(*,*)'tdsxrplt: fmin,fmax=',fmin,fmax
       ! YuP[2018-02-08] Sometimes fmin<0. Need to check this.
       ! For now, reset to a small value
-      !fmin= max(fmin, .9*fmax-1.e-20) !YuP[2018-02-08]
       
       REMIN=RBOUND(LOG10(fmin))
       REMAX=RBOUND(LOG10(fmax))
-      !write(*,*)'tdsxrplt: LOG10(fmin),LOG10(fmax)=',REMIN,REMAX
-      
       
       CALL PGPAGE
-C     CALL PGENV(Rtam1(1),Rtam1(nen),Remin,Remax,0,20)
       CALL PGSVP(R4P2,R4P8,R4P45,R4P9)
       CALL PGSWIN(Rtam1(1),Rtam1(nen),Remin,Remax)
       CALL PGBOX('BCNST',R40,0,'BCNSTL',R40,0)
@@ -106,8 +93,6 @@ C     CALL PGENV(Rtam1(1),Rtam1(nen),Remin,Remax,0,20)
         CALL PGSLW(lnwidth) ! line thickness/width
         DO J=1,inegsxr(nn)
            rtam2(J)=rbound(eflux(j,nn))
-c           write(*,*)'tdsxrplt.f: nn,j,eflux(j,nn),rtam2(j):',
-c     +                            nn,j,eflux(j,nn),rtam2(j)
            RTAM2(J)=ABS(RTAM2(J))
            if (RTAM2(J).gt.em100) then
               RTAM2(J)=LOG10(RTAM2(J))
@@ -139,14 +124,6 @@ c     +                            nn,j,eflux(j,nn),rtam2(j)
          endif
          CALL PGMTXT('B',R47P5+R4P5*nn,R40,R40,t_)
  300  continue
-c$$$      do 300  nn=1,nv,4
-c$$$         if (nn.eq.nv .and. ((nv/4)*4 .ne. nv)) then
-c$$$            write(t_,612) efluxt(nv)
-c$$$         else
-c$$$            write(t_,611)  (efluxt(in),in=nn,nn+3)
-c$$$         endif
-c$$$         CALL PGMTXT('B',7.+nn,R40,R40,t_)
-c$$$ 300  continue
  611  format(1p4e12.2)
  612  format(1pe12.2,12x)
 
@@ -206,7 +183,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 
       PGER1=er(1)
       PGERNNR=er(nnr)
-c      write(*,*)'tdsxrvw: PGER1,PGERNNR=',PGER1,PGERNNR
       PGEZNNZ=ez(nnz)
       CALL PGSWIN(PGER1,PGERNNR,-PGEZNNZ,PGEZNNZ)
       CALL PGWNAD(PGER1,PGERNNR,-PGEZNNZ,PGEZNNZ)
@@ -282,9 +258,6 @@ c     Full flux surface contours are plotted:
              STOP 'tdsxrvw: Increase dimension of rrtab1,2'
            endif
  40     continue
-
-c        write(*,*) 'tdsxrvw: RRTAB1',(RRTAB1(jj),jj=1,lensxr(nn))
-c        write(*,*) 'tdsxrvw: RRTAB2',(RRTAB2(jj),jj=1,lensxr(nn))
 
         CALL PGLINE(lensxr(nn),RRTAB1,RRTAB2)
 

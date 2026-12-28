@@ -50,7 +50,6 @@ c     vlhmod and vlfmod are only set up for nrf=1
       do 20 kk=1,nrf
 ccc YuP-101220: Commenting next line, because wcqlb-wcqlf 
 ccc are defined for vlfmod="enabled" (but not for vlhmod="enabled")
-ccc      if (vlhmod.eq."enabled" .or. vlfmod.eq."enabled") then
 c     vlhmod and vlfmod are only set up for nrf=1
         if (nrf.gt.1) then
            STOP 'coefrfad/vlh/vlf: STOP, Problem with nrf. Should be 1'
@@ -70,7 +69,6 @@ c     vlhmod and vlfmod are only set up for nrf=1
           enddo  !On krf
           xrf=1.
         endif
-ccc      endif   ! On vlhmod,vlfmod enabled
  20   continue
 
       endif   ! On cqlpmod,vlfmod enabled
@@ -117,29 +115,9 @@ c     rdc module contribution next
 c..................................................................
 
       if (rdcmod.ne."disabled") then
-c         rdcbmax=0.d0     
-c         do j=1,jx
-c            do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-c               rdcbmax=max(rdcbmax,rdcb(i,j,indxlr_))
-c            enddo
-c         enddo
-!         if (ioutput(1).ge.2) then
 !         !write(*,*)'coefrfad: Before rdcmod add, rdcbmax ,indxlr_=',
 c     &        rdcbmax,indxlr_
-!         endif
          
-c$$$         do j=1,jx
-c$$$            do i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
-c$$$              dbb(i,j)=dbb(i,j)+rdcb(i,j,indxlr_)
-c$$$              dff(i,j)=dff(i,j)+rdcf(i,j,indxlr_)
-c$$$              db(i,j)=db(i,j)+rdcb(i,j,indxlr_)
-c$$$              dc(i,j)=dc(i,j)+scatfrac*rdcc(i,j,indxlr_)
-c$$$              de(i,j)=de(i,j)+scatfrac*rdce(i,j,indxlr_)
-c$$$              df(i,j)=df(i,j)+scatfrac*rdcf(i,j,indxlr_)
-c$$$           enddo
-c$$$        enddo
-c$$$        xrf=1.
-
         l=indxlr_
         do 40 krf=1,nrdc
 c         Check if this rf mode is to applied to the current species k:
@@ -153,9 +131,6 @@ c$$$                !urfR23,urfR33 are expr.through urfb,urfc,urfR13
 c$$$                !It can be shown that if the local delB=0, then also
 c$$$                ! delC=0, delE=0, delF=0, and then all urfR** coeffs are zero.
                 delc0=  rdcc(i,j,l,krf)
-c$$$            BH180511: Could try following, as an alternative to direct calc.
-c$$$                dele0=  delc0*sinn(i,l_)   ! urfe ! valid for ZOW&FOW
-c$$$                delf0= (delc0*dele0)/delb0 ! urff ! valid for ZOW&FOW
                 dele0=rdce(i,j,l,krf)
                 delf0=rdcf(i,j,l,krf)
                 dbb(i,j)= dbb(i,j)+delb0

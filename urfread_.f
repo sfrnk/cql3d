@@ -96,7 +96,6 @@ c..................................................................
                    !earlier).
 
       do 10 iray=1,nray(krf)
-c        write(*,*)'urfread_:Here0, iray, iformat1',iray,iformat1
         if (iformat1.eq.1) go to 7
         read(i_,3,iostat=io1) nrayelt(iray,krf),jslofas(iray,krf),
      +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
@@ -107,13 +106,7 @@ c        write(*,*)'urfread_:Here0, iray, iformat1',iray,iformat1
            iformat2=1
            go to 100
         endif
-c        write(*,*)'urfread_:Here0.1, iray, iformat2',iray,iformat2
         
-c        write(*,3) nrayelt(iray,krf),jslofas(iray,krf),
-c     +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
-c     +        jpis(iray,krf),istarts(iray,krf),
-c     +        iprmt5(iray,krf),jhlfs(iray,krf)
-c        write(*,*)'urfread_:Here1, iray, iformat1',iray,iformat1
         go to 6
 
 c     Alternate format for this read:
@@ -133,13 +126,6 @@ cBH091116  with cnper is being read.
            iformat2=1
            go to 100
         endif
-
-c        write(*,3) nrayelt(iray,krf),jslofas(iray,krf),
-c     +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
-c     +        jpis(iray,krf),istarts(iray,krf),
-c     +        iprmt5(iray,krf),jhlfs(iray,krf)
-c        write(*,*)'urfread_:nray(krf),krf,iray,nrayelt(iray,krf)=',
-c     +                                krf,iray,nrayelt(iray,krf)
 
  6      read(i_,2) sxxrt(iray,krf),skpsi(iray,krf),skth(iray,krf),
      1    skphi(iray,krf)
@@ -246,9 +232,6 @@ c     from cql3d.
      1             eqsource,bsign,bsign1(krf)
            endif
            do is=1,nrayelt(iray,krf)
-c              if(is.eq.1) write(*,*)
-c     1                  'urfread_:is,iray,krf, sbtot((is,iray,krf) = ',
-c     1                  is,iray,krf,sbtot(is,iray,krf)
               sbtot(is,iray,krf)=bsign1(krf)*sbtot(is,iray,krf)
               wnpar(is,iray,krf)=sbsign*wnpar(is,iray,krf)
               cwexde(is,iray,krf)=sbsign*cwexde(is,iray,krf)
@@ -283,31 +266,18 @@ cBH091116:  iformat1, iformat2 have been set above
       read(i_,1) nray(krf),nharm(krf),freqcy(krf)
 
       do 110 iray=1,nray(krf)
-c        write(*,*)'urfread_:Here0.2, iray, iformat1',iray,iformat1
         if (iformat1.eq.1) go to 107
         read(i_,3,iostat=io1) nrayelt(iray,krf),jslofas(iray,krf),
      +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
      +        jpis(iray,krf),istarts(iray,krf),
      +        iprmt5(iray,krf),jhlfs(iray,krf)
 
-c        write(*,3) nrayelt(iray,krf),jslofas(iray,krf),
-c     +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
-c     +        jpis(iray,krf),istarts(iray,krf),
-c     +        iprmt5(iray,krf),jhlfs(iray,krf)
-c        write(*,*)'urfread_:Here1.2,iray,io1,iformat1',iray,io1,iformat1
         go to 106
 
  107    read(i_,4,iostat=io2) nrayelt(iray,krf),jslofas(iray,krf),
      +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
      +        jpis(iray,krf),istarts(iray,krf),
      +        iprmt5(iray,krf),jhlfs(iray,krf)
-
-c        write(*,3) nrayelt(iray,krf),jslofas(iray,krf),
-c     +        nurefls(iray,krf),keiks(iray,krf),jpes(iray,krf),
-c     +        jpis(iray,krf),istarts(iray,krf),
-c     +        iprmt5(iray,krf),jhlfs(iray,krf)
-c        write(*,*)'urfread_:nray(krf),krf,iray,nrayelt(iray,krf)=',
-c     +                                krf,iray,nrayelt(iray,krf)
 
  106    read(i_,2) sxxrt(iray,krf),skpsi(iray,krf),skth(iray,krf),
      1    skphi(iray,krf)
@@ -370,9 +340,6 @@ c     Change sign of sbtot(if neg)  and wnpar:  See above comments.
      1             eqsource,bsign,bsign1(krf)
            endif
            do is=1,nrayelt(iray,krf)
-c              if(is.eq.1) write(*,*)
-c     1                  'urfread_:is,iray,krf, sbtot((is,iray,krf) = ',
-c     1                  is,iray,krf,sbtot(is,iray,krf)
               sbtot(is,iray,krf)=bsign1(krf)*sbtot(is,iray,krf)
               wnpar(is,iray,krf)=sbsign*wnpar(is,iray,krf)
               cwexde(is,iray,krf)=sbsign*cwexde(is,iray,krf)
@@ -404,8 +371,6 @@ c     vertically shifted in subroutine equilib:
  2    format(5(1pe16.9))
  3    format(9i6)
  4    format(9i5)
-ccc 3    format (9i5) ! YuP:  as in GENRAY
-ccc 4    format (9(' ',i4)) ! YuP:  as inGENRAY
 
       return
       end
@@ -574,8 +539,6 @@ cBH091116:  iformat1, iformat2 have been set above
  2    format(5(1pe16.9))
  3    format(9i6)
  4    format(9i5)
-ccc 3    format (9i5) ! YuP:  as in GENRAY
-ccc 4    format (9(' ',i4)) ! YuP:  as inGENRAY
 CMG added 11/13/2017
       if(allocated(urfwk)) deallocate(urfwk)
 CMG end added 11/13/2017

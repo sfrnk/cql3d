@@ -167,7 +167,6 @@ c     Set ibeampon= beam pulse on-indicator (used in coefstup)
 c         ibeamponp= indicates freya calc carried out for given pulse.
 c.......................................................................
       if (frmodp.eq."enabled") then !YuP[2025-12-12] added if
-!YuP[2022-11-17]      if ((n+1).eq.nonvphi .or. (n+1).eq.noffvphi) then
       if ((n+1).ge.nonvphi .and. (n+1).lt.noffvphi) then
         !Update NBI deposition (==> update ion source)
 CMPIINSERT_IF_RANK_EQ_0      
@@ -220,11 +219,6 @@ c           Determine if in an on-period of the beam pulse cycle
         endif                   !On (n+1)
       enddo                     !On is
       endif ! k>0
-
-c$$$c    Alternative to above do loop, test coding:
-c$$$      ibeampon=1
-c$$$      ibeamponp=1
-
 
 c.......................................................................
 c     Obtain transport time-dependent scale factor, for required cases
@@ -439,7 +433,6 @@ c        Get given boundary condition (i.e., edge) elec field, at time
 c        advanced position (i.e., elecfldn(ll,n+1,0) at ll=lrz+1 point).
 c        If time-dependent (nbctime>0),
 c        then it is given by time advanced elecb() or elecin_t(njene,).
-cBH191012         call ampfefldb(n+1,time+dtr)  BH: time=0. here.
          call ampfefldb(n+1,timet+dtr)
 c        Besides, subr.ampfefldb Sets zero iteration of elecfldn 
 c        equal to previous time step radial profile, like this:
@@ -459,8 +452,6 @@ c        Initialize elecfldn(ll,n+1,it=0) for upcoming ampfsoln
          do ll=1,ilend
             elecfldn(ll,n+1,0)=elecfld(ll)/300.d0
          enddo
-         !YuP[21-08-2017] added but then commented out: 
-         !elecfldn(lrz+1,n+1,0)=elecfldb/300.d0 !Not needed, done in ampfefldb
 
 c        Obtain the h and g functions over all radii and iteratively
 c        solve Ampere-Faraday eqns for the tor electric field.
@@ -494,16 +485,9 @@ CMPIINSERT_MPIWORKER
                                   !Gives fh,fg(,,1,ll) for each ll.
                                   !it_ampf is passed in common block
                ! YuP test/printout (comment when not needed):
-               !amp_f_=ampfarl(f_(0:iy+1,0:jx+1,kelec,ll),ll)*dtr !ampfarl has 1/dtr factor
-               !amp_f= ampfarl( f(0:iy+1,0:jx+1,kelec,ll),ll)*dtr !ampfarl has 1/dtr factor
-               !amp_h= ampfarl(fh(0:iy+1,0:jx+1,kelec,ll),ll)*dtr
-               !amp_g= ampfarl(fg(0:iy+1,0:jx+1,kelec,ll),ll)*dtr
                !YuP[2019-05-30] Note that fh() and fg() are allocated as
                ! fh(0:iy+1,0:jx+1,1,1:lrz), i.e. k=1 index (for now).
                ! If kelec>1, we can get a problem here.
-!               WRITE(*,'(a,4i4,3e12.4)')
-!     +         'after achiefn(3): mpirank,n,it,ll,integrals f, f-h, g:',
-!     +            mpirank,n,it,ll, amp_f, amp_f-amp_h, amp_g  
                ! YuP test/printout: 
                !Confirmed that f() remains unchanged during
                !iterations in this it loop, and it remains equal to f_()
@@ -513,7 +497,6 @@ CMPIINSERT_SEND_RECV_AMPF
             enddo ! ll
 CMPIINSERT_BARRIER
             !Restore distribution f from f_ (done on all cores):
-            !f(0:iy+1,0:jx+1,kelec,:)=f_(0:iy+1,0:jx+1,kelec,:) !amp-far: restore
       call tmr_start(kt_copyf)
             call dcopy(iyjx2*lrors,f_(0:iymax+1,0:jx+1,1:1,1:lrors),1,
      &                              f(0:iymax+1,0:jx+1,1:1,1:lrors),1) !ampfmod=enabled
@@ -586,12 +569,6 @@ CMPIINSERT_BARRIER
       ! Result in such run3 is exactly same as in a normal run3, 
       ! when these 6 lines are commented (so f is NOT overwritten).
       ! It proves that the data is recordered and read correctly.
-!c      if((n.eq.0 .and. nstop.eq.2).or.(n.eq.13))then !FOR TEST ONLY: 0 for run2; 13 for run3
-!c        nlrestrt='ncdfdist'  ! FOR TEST ONLY: temporary enable
-!c        l_=lrors !Because the data is only read when l_=lrors in tdreadf
-!c        call tdreadf(2)      ! FOR TEST nstop02_test14 ONLY
-!c        nlrestrt='disabled'  ! FOR TEST ONLY: restore 
-!c      endif ! FOR TEST ONLY
       !For run2(modified) - This placement is important, BEFORE f->f_ copying
       !Then run2 gives same as test 9--12 (same as usual finit->tdreadf)
       
@@ -600,12 +577,10 @@ c     Copy current distribution f(old,prev.step) into f_
       ! f_(0:iy+1,0:jx+1,1:ngen,1:lrors)=f(0:iy+1,0:jx+1,1:ngen,1:lrors)
       !This also gives overflow: f_=f 
       ! But using dcopy() is ok (with range specified, or not specified - same)
-      !write(*,*)'tdchief-597 sum(f_),sum(f)=',sum(f_),sum(f)
       call tmr_start(kt_copyf)
       call dcopy(iyjx2*ngen*lrors,f(0:iymax+1,0:jx+1,1:ngen,1:lrors),1,
      &                           f_(0:iymax+1,0:jx+1,1:ngen,1:lrors),1)
       call tmr_stop(kt_copyf)
-            !write(*,*)'tdchief-522 after f_ to f', sum(f_),sum(f)
 
       if (transp.eq."enabled" .and. n.ne.0 .and. adimeth.ne."enabled"
      +      .and. soln_method.ne."it3drv" .and. nefiter.eq.1)  then
@@ -630,13 +605,11 @@ c..................................................
       call tmr_start(kt_profil)
       if(nefiter.eq.1) then 
          call profiles
-             !write(*,*)'tdchief[587]/profiles: n,n_(1)',n,n_(1)
          if(cqlpmod.ne."enabled")  call impurity_update         
       endif ! (nefiter.eq.1)
       call tmr_stop(kt_profil)
                  
 c.......................................................................
-cBH131103      do 1 ll=1,ilend   !ilend=lrz for cqlpmod.ne.'enabled'
 c
 c     Can reverse order of do 1 ll=1,ilend, if needed for purposes
 c     of solving Ampere-Faraday eqns starting at given edge voltage.
@@ -726,59 +699,6 @@ c     soln_method='direct' (for now)
  1    continue ! End loop over radius (or point along fld line, for CQLP):
                !  New f is obtained for each l_
                
-!      if(n.eq.1)then
-!         open(unit=17,file="pitch_i.txt",status="replace")
-!            write(17,'(10ES12.5E2)') (y(i,1),i=1,iymax) !for l_=1 only
-!         close(17)
-!         open(unit=18,file="u_j.txt",status="replace")
-!            write(18,'(10ES12.5E2)') (vnorm*x(j),j=1,jx)
-!         close(18)
-!         open(unit=19,file="f_ij.txt",status="replace")
-!         do j=1,jx
-!            write(19,'(10ES12.5E2)') (f(i,j,1,1)/vnorm**3, i=1,iy)
-!         enddo
-!         close(19)
-!
-!         open(unit=17,file="pitch_long_i.txt",status="replace")
-!            write(17,'(10ES16.9E2)') (y(i,1),i=1,iymax) !for l_=1 only
-!         close(17)
-!         open(unit=17,file="dpitch_long_i.txt",status="replace")
-!            write(17,'(10ES16.9E2)') (dy(i,1),i=1,iymax)
-!         close(17)
-!
-!         m=0
-!         write(*,*)' m, 0.5*(2*m+1)*sum(dcofleg(:,m))=',
-!     &               m,0.5*(2*m+1)*sum(dcofleg(:,1,m,1))
-!         m=1
-!         write(*,*)' m, 0.5*(2*m+1)*sum(dcofleg(:,m))=',
-!     &               m,0.5*(2*m+1)*sum(dcofleg(:,1,m,1))
-!         open(unit=17,file="P1_i.txt",status="replace")
-!            write(17,'(10ES16.9E2)') (dcofleg(i,1,m,1),i=1,iymax) !for l_=1 only
-!         close(17)
-!         m=2
-!         write(*,*)' m, 0.5*(2*m+1)*sum(dcofleg(:,m))=',
-!     &               m,0.5*(2*m+1)*sum(dcofleg(:,1,m,1))
-!         open(unit=17,file="P2_i.txt",status="replace")
-!            write(17,'(10ES16.9E2)') (dcofleg(i,1,m,1),i=1,iymax) !for l_=1 only
-!         close(17)
-!         m=3
-!         write(*,*)' m, 0.5*(2*m+1)*sum(dcofleg(:,m))=',
-!     &               m,0.5*(2*m+1)*sum(dcofleg(:,1,m,1))
-!         open(unit=17,file="P3_i.txt",status="replace")
-!            write(17,'(10ES16.9E2)') (dcofleg(i,1,m,1),i=1,iymax) !for l_=1 only
-!         close(17)
-!         m=4
-!         write(*,*)' m, 0.5*(2*m+1)*sum(dcofleg(:,m))=',
-!     &               m,0.5*(2*m+1)*sum(dcofleg(:,1,m,1))
-!         open(unit=17,file="P4_i.txt",status="replace")
-!            write(17,'(10ES16.9E2)') (dcofleg(i,1,m,1),i=1,iymax) !for l_=1 only
-!         close(17)
-!         pause
-!      endif
-!
-               
-!      write(*,*)'tdchief aft.achiefn: MIN,MAX,SUM of f:',
-!     & n,MINVAL(f),MAXVAL(f),SUM(f) 
 !      Checked: sum(da),etc, are same in run2(restart) and run3(no restart)
 CMPIINSERT_IF_RANK_EQ_0
       if(sum(srckotot).gt.0.d0)then !YuP[2020-10-20] print only if >0
@@ -789,8 +709,6 @@ CMPIINSERT_IF_RANK_EQ_0
       endif
 CMPIINSERT_ENDIF_RANK
 
-      !YuP[2020-02-11] call profiles  !YuP: moved this further, after call_diaggnde
-      
       write(*,*)'=====> tdchief[828] after FPE soln, aft.profiles. n=',n
       write(*,*)' '
 CMPIINSERT_BARRIER
@@ -855,7 +773,6 @@ c..................................................................
               nefiter_out=nefiter_(l_)
               nefiter_all=nefiter_all+nefiter_out 
               ! nefiter_all will remain 0 if nefiter_out=0 for each flux surface.
-              !!!nefiter_(l_)=nefiter_(l_)+1 ! counts iterations for each flux surf.
               ! Comment the line above to skip iterations for surfaces for which 
               ! target current is achieved (otherwise - check them during next iteration)
             endif
@@ -866,8 +783,6 @@ c..................................................................
          do ll=1,ilend 
             ! determine local variables depending on flux surface (l_, iy,..)
             call tdnflxs(ll)
-c            call dcopy(iyjx2,f_(0:iy+1,0:jx+1,kelec,l_),1, 
-c     &                        f(0:iy+1,0:jx+1,kelec,l_),1)
             f(0:iymax+1,0:jx+1,kelec,l_)=f_(0:iymax+1,0:jx+1,kelec,l_)
             !YuP[2019-05-30] Corrected species index '1'-->'kelec'
          enddo ! ll
@@ -971,12 +886,10 @@ CMPIINSERT_ENDIF_RANK
         if (n .ge. nstop) call dsk_gr
       call tmr_stop(kt_output)
       enddo ! ll
-      !write(*,*)'tdchief-935 sum(f_),sum(f)=',sum(f_),sum(f)
       !YuP[2020-02-11] Moved the updating of profiles here,  
       ! after rescaling of f(), and after call_diaggnde :
       ! Need to know the values of currtp() [calc-ed in diaggnde]
       ! for some options in subr.profiles [curr_fit]
-      !call profiles !YuP[2021-08-04] Moved even more further down,
       !after "do 30" loop.
       !Reason: When transp='enabled', the call to diaggnde is done further,
       !around line 1045. The update of time-dependent profiles should be done
@@ -1036,7 +949,6 @@ c.......................................................................
             if (meshy.ne."fixed_mu") call wptrafx
             call wpsavf
           enddo
-          !write(*,*)'tdchief-986 sum(f_),sum(f)=',sum(f_),sum(f)
           !Restore the time step:
           dtreff=dtreff*n_sub_wp !YuP/was: noffso(1,1)*dtreff
       call tmr_stop(kt_wptrans)
@@ -1097,9 +1009,6 @@ c..................................................
             !and then gn becomes 0.0 in diaggnde.
             !Once gn=0.0, the "stop" is triggered at this mpi core
             if (l_ .eq. lmdpln_) then
-              !if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
-              !write(*,*)'tdchief before xlndnr: n,l_',n,l_
-              !endif
               do 25 k=1,ngen
                 xlndnr(k,lr_)=xlndn(k,lr_)
                 energyr(k,lr_)=energy(k,lr_)
@@ -1111,9 +1020,6 @@ c..................................................
               call tdtrfcop(2) !copy fvn-->f, and call diaggnde
               call diaggnde
               if (l_ .eq. lmdpln_) then
-              !if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
-              !write(*,*)'tdchief before xlndnv: n,l_',n,l_
-              !endif
                 do 26 k=1,ngen
                   xlndnv(k,lr_)=xlndn(k,lr_)
                   energyv(k,lr_)=energy(k,lr_)
@@ -1124,16 +1030,9 @@ c..................................................
             call tdtrfcop(3)  !Restore f() [Copies all ngen species]
             call diaggnde     !Loops over all species
             endif !(soln_method.ne.'it3drv') !YuP[2024-07-25] added if()
-c$$$  Commenting following, in favor of dimensioning pwrrfs with l_,
-c$$$    to save results calculated in impavnc0 ==> diagimpd ==> diagentr.
-c$$$    BH090806
-c$$$            do k=1,ngen
-c$$$               call diagentr(3,k) !To get pwrrfs at current l_ surface
-c$$$            enddo
             if (noplots.ne."enabled1" .and. 
      +          (iplot.ne.0 .or. n.ge.nstop) ) then
                 !YuP[2017-11-27] Added n.ge.nstop, similar to achiefn
-c$$$            if ( iplot.ne.0) then
       call tmr_start(kt_plots)
               call pltmain ! and only when transp.eq."enabled" here
       call tmr_stop(kt_plots)
@@ -1224,7 +1123,6 @@ CMPIINSERT_ENDIF_RANK
       call tmr_start(kt_sxr)
             call tdsxray(icall,iplotsxr) !Soft Xray diagnostic
       call tmr_stop(kt_sxr)
-            !if(n.eq.nstop)WRITE(*,*)'tdchief/aft. tdsxray rank=',mpirank
             call tdnflxs(ilold)
          endif
       endif
@@ -1254,7 +1152,6 @@ c.......................................................................
       call tmr_start(kt_plots)
           call tdpltmne
 c         if equilibrium changed during run:
-C%OS      if (eqmod.eq."enabled".and.n.ge.nstop) call tdplteq
             ! Plot the change in Total N of ptcles as a func of rho, for different time.
             call plt_fow_cons ! Can be used for ZOW
       call tmr_stop(kt_plots)

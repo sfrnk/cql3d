@@ -45,13 +45,6 @@ c......................................................................
             areac=areac+abs((solr_(l)-solr_(l-1))*
      1           0.5*(solz_(l)+solz_(l-1)-2.*zdiag))
          enddo
-c      else
-c         do l=2,lorbit_
-c            volum=volum+(solr_(l)-solr_(l-1))*(solz_(l)+solz_(l-1))*
-c     1           (solr_(l)+solr_(l-1))
-c            areac=areac+(solr_(l)-solr_(l-1))*(solz_(l)+solz_(l-1))
-c         enddo
-c      endif
       if (eqsym.ne."none") then ! up-down symmetry
           !-YuP: same as non-sym case, 
           ! but only half of flux surface was traced

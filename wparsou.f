@@ -25,9 +25,7 @@ c.......................................................................
 c     restarted runs read spasou from restart file
       if (n.eq.0 .and. (nlrestrt.ne."disabled")) return
 
-c%OS  
       if (n .eq. 0) return
-c%OS  
 
       call bcast(spasou(0,0,1,1),zero,iyjx2*ngen*lrors)
       call bcast(zdns,zero,lrors)
@@ -252,27 +250,7 @@ c.......................................................................
  100  continue
 
 c%OSc interpolate on node points
-c%OS  if (mod(nummods,10) .le. 4) then
-c%OS  do 210 i=1,iy_(ls)
-c%OS  spasou(i,j,k,ls)=spasou(ilpm1ef(i,ls,-1),j,k,ls-1)+
-c%OS  /             dszm5(ls)/(dszm5(ls)+dszm5(ls-1))*
-c%OS  1           (spasou(ilpm1ef(i,ls,-1),j,k,ls-1)-
-c%OS  1               spasou(ilpm1ef(ilpm1ef(i,ls,-1),ls-1,-1),j,k,ls-2))
-c%OS  210        continue
-c%OS  do 211 l=ls-1,2,-1
-c%OS  do 211 i=1,iy_(l)
-c%OS  spasou(i,j,k,l)=(1.-dls(i,j,k,l))*spasou(i,j,k,l)+
-c%OS  +                      dls(i,j,k,l)*spasou(ilpm1ef(i,l,-1),j,k,l-1)
-c%OS  211        continue
-c%OS  do 212 i=1,iy_(1)
-c%OS  spasou(i,j,k,1)=2.*spasou(i,j,k,1)-
-c%OS  1                                     spasou(ilpm1ef(i,1,+1),j,k,2)
-c%OS  212        continue
-c%OS  endif
-c%OS  200    continue
-c%OS  100  continue
 
-c%OS  
 c     check spasou and velsou total densities
       do 500 k=1,ngen
         do 501 j=1,jx
@@ -284,7 +262,6 @@ c     check spasou and velsou total densities
  503        continue
             do 504 i=1,iyh_(l)
               ii=iymax+1-i !YuP[2021-03-11] why not iymax-->iy_(l) ? Not sure
-              !ii=iy_(l)+1-i !YuP/test
               ief=iy_(l)+1-i
               zdnspa2(i)=zdnspa2(i)+spasou(i,j,k,l)*cynt2(i,l)*cint2(j)
      !          *dsz(l)/dsz(1)/lrors
@@ -324,7 +301,6 @@ c
         zspa2i(i)=zdnspa2(i)+zdnspa2(iymax+1-i)
         zvel2i(i)=zdnvel2(i)+zdnvel2(iymax+1-i)
  512  continue
-c%OS  
 
       return
       end

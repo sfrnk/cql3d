@@ -35,36 +35,6 @@ c.......................................................................
 
 cBH100719:  Replacing following cross-section with
 cBH100719:  formula preferred by Aaron Bader, email to BH, 100719.
-c$$$      pcf(1)=-72.6656    
-c$$$      pcf(2)=-5.49142
-c$$$      pcf(3)=-3.42948
-c$$$      pcf(4)=-1.98377
-c$$$      pcf(5)=-.878009
-c$$$      pcf(6)=-.198932
-c$$$      pcf(7)=.0837431
-c$$$      pcf(8)=.121252 
-c$$$      pcf(9)=.0827182 
-c$$$      pcf(10)=1.2e-1 
-c$$$      pcf(11)=6.3e5
-c$$$       
-c$$$
-c$$$cvt  do equation 16 on CompX SXR report for NPA...
-c$$$cBH100423:  But only need cross-section in enmin_npa,enmax_npa range?
-c$$$
-c$$$      do 101 ien=1,nen_npa
-c$$$
-c$$$cBH100423 sigmanpa(j)=twopi*x(j)*cint2(j)*vnorm*temc1(2)**2*cxcs(endum)
-c$$$cBH100423 Subroutine from IAEA Alladin web site.
-c$$$         call alcheb(en_(ien)*1000d0, pcf, kdummy, cxcross, kermsg)
-c$$$         if (kermsg.ne.'') then
-c$$$            write(*,*)  trim(kermsg), endum,' keV, set cxcross=0.'
-c$$$            cxcross=0d0
-c$$$         endif
-c$$$
-c$$$cBH100425:  Looks like this should simply be sigmanpa(j)=cxcross
-c$$$cBH100425:   sigmanpa(j)=twopi*u(j)*cint2(j)*temc1(2)**2*cxcross
-c$$$         sigmanpa(ien)=cxcross
-c$$$ 101  continue
 
 c     Deuterium charge exchange cross section from Aaron Bader, 100719.
       if (npa_process(1).eq.'cxh') then
@@ -138,12 +108,6 @@ c        Take Te=electron energy=Electron temperature T_elec.
 c           (Perhaps (3/2)*T_elec would be better?)
 c        Actually, move this calc to tdnpa, since don't have
 c        the radial bin (for temperature) here.
-c         do ien=1,nen_npa
-c            e=en_(ien)*1.d3  !energy in eV here.
-c            sigmanpa(ien,5)=1.d4*(9.95d-14/(1.d0+e/13.6d0)
-c     1                           +4.98e-14/(1.d0+e/3.4d0))
-c            sigmanpa(ien,5)=2.105d-22
-c         enddo
       endif  ! on npa_process(5).eq.'radrecom'
 
 c     Add more CX's here.

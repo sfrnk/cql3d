@@ -83,7 +83,6 @@ c     it isn't done at the moment....
       PGZERO=0.
       PGEZNNZ=ez(nnz)
       !In case of eqmod='disabled' solr() and solz() could be empty.
-      !write(*,*)'tdplteq:',PGER1,PGERNNR,PGZMIN,PGZMAX 
       !Actually, with psimodel='spline', they are set now !YuP[2020-01-29]
       if(cqlpmod.eq."enabled")then !YuP[2021-03-05] Added 
         ! plot upper and lower halves, for any case of eqsym
@@ -113,7 +112,6 @@ c     it isn't done at the moment....
       endif
 
       IF (LRZMAX.GT.200) then
-        !STOP 'TDPLTEQ: CHECK DIM OF TEXTT'
         !YuP[2021]Do not stop, just use textt(min(l,200)) below.
         write(*,*)
      &  'TDPLTEQ/WARNING: DIM OF TEXTT(200) is smaller than lrzmax'
@@ -151,7 +149,6 @@ c     it isn't done at the moment....
       RTAB2(1)=sngl(zmag)
       CALL PGPT1(RTAB1(1),RTAB2(1),2) !'+' Marker at magnetic axis
 
-      !if(eqmod.eq."enabled")then
       if((eqsym.eq.'none').or.(cqlpmod.eq."enabled") .or.
      + ((urfmod.ne."disabled") .and. (pltrays.eq.'enabled')) ) then
      
@@ -185,9 +182,6 @@ c     it isn't done at the moment....
         endif
         
       endif !eqsym.eq.'none' or (urfmod.ne."disabled")&(pltrays.eq.'enabled')
-      !endif !(eqmod.eq."enabled")
-      
-      
       
 c..................................................................
 c YuP[03-2016] Added plotting rays in cross-sectional view
@@ -210,19 +204,12 @@ c YuP[03-2016] Added plotting rays in cross-sectional view
         CALL PGSCI(2) !red color for rays
         do iray=1,nray_krf  !Loop over rays, for a given wave type krf
            nrayelt00=nrayelt(iray,irfn(krf))
-c           write(*,*)'tdplteq: krf, iray, nrayelt00=',
-c     +                         krf, iray, nrayelt00
-c           write(*,'(a,3i6)')
-c     +      'tdplteq: iray,lloc(nrayelt00),llray(nrayelt00)=',
-c     +      iray,lloc(nrayelt00,iray,krf),llray(nrayelt00,iray,krf) !local to ray element point.
            wk_ray_r=0.0 ! reset
            wk_ray_z=0.0 ! reset
            do is=1,nrayelt00
              wk_ray_r(is)=wr(is,iray,irfn(krf)) !YuP[2020-10-19] corrected
              wk_ray_z(is)=wz(is,iray,irfn(krf)) !YuP[2020-10-19] corrected
            enddo
-c           write(*,*)'tdplteq: krf, minval(wk_ray_r),maxval(wk_ray_r)=',
-c     +                         krf, minval(wk_ray_r),maxval(wk_ray_r)
            CALL PGLINE(nrayelt00,wk_ray_r,wk_ray_z)
         enddo  ! iray 
         CALL PGSCI(1) !restore black color
@@ -234,7 +221,6 @@ c     +                         krf, minval(wk_ray_r),maxval(wk_ray_r)
         !so they are still a function of krf (wave type); 
         !But freqcy was duplicated, so use irfn(krf).
         CALL PGMTXT('T',R4P9,R40,R40,t_) ! 0.9=just outside of viewport
-        !enddo
       endif  
 c..................................................................
 

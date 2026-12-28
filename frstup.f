@@ -150,11 +150,6 @@ CMPIINSERT_ENDIF_RANK
 CMPIINSERT_IF_RANK_EQ_0      
         WRITE(*,*)'frstup: kionm(1:nionm)=',kionm(1:nionm)
 CMPIINSERT_ENDIF_RANK
-!        if(kionm(nionm)-kionm(1)+1 .lt. nion) then
-!          WRITE(*,*)
-!     &    'frstup: Need to have nprim+nimp ion Maxwellian species'
-!          STOP 'frstup'
-!        endif
         !YuP[2023-01-09] Changed nion to nimp
         !(i.e., take impurity ion from Maxwellian_ion list
         ! and primary ion(s) from general_ion list)
@@ -230,7 +225,6 @@ CMPIINSERT_ENDIF_RANK
             !so it can be lower than temp(k,ll)
             dn=dn+reden(k,ll)
             kk=kk+1 !Increment index that counts general ions
-            !write(*,*)'frstup: ll,tp,energy(k,ll)=',ll,tp,energy(k,ll)
           endif
         enddo !k=1:ngen
         !Add impurity ions, if present:
@@ -258,7 +252,6 @@ c..................................................................
           ! This is an ion gen. species
           do ll=1,lrzmax
             tr1(ll)=reden(k,ll)
-            !write(*,*) kk,k, ll, tr1(ll), ' ion density'
           enddo ! ll
 CMPIINSERT_IF_RANK_EQ_0      
           WRITE(*,'(a,i3,a,1pe14.5)')
@@ -300,7 +293,6 @@ c..................................................................
           ! This is an ion gen. species
           do ll=1,lrzmax
             tr1(ll)=bnumb(k)
-            !write(*,*) kk,k, ll, tr1(ll), ' ion Charge state'
           enddo ! ll
           call frsplft(lrzmax,equilpsp(1),tr1(1),mfm1,eqpsi,zzi(1,kk))
           !zzi(:,kk) corresponds to zfreya list, starting with kk=1 
@@ -333,7 +325,6 @@ CMPIINSERT_ENDIF_RANK
       call frsplft(lrzmax,equilpsp(1),zeff(1),mfm1,eqpsi,zeffctv(1))
       !YuP[2022-12] For some reason, zeffctv may become 0.999999999999999
 
-      !YuP[2021-01-11] if(nprim.eq.1 .and. nimp.eq.1) then
        !Removed if(nprim.eq.1 .and. nimp.eq.1) condition,
        !so now it is used for any nprim and nimp (why not?)
 CMPIINSERT_IF_RANK_EQ_0      
@@ -347,14 +338,12 @@ CMPIINSERT_ENDIF_RANK
          !YuP[2021-01-11]: use interpolated array zeffctv(), not zeff() !!!
          zzi(j,kk)= zeffctv(j) !== Z_eff(rho); saved into kk=nion+1 index
 !--CMPIINSERT_IF_RANK_EQ_0      
-!         WRITE(*,*) 'j,zzi(j,nion+1) = ',j,zzi(j,nion+1)
 !--CMPIINSERT_ENDIF_RANK
        enddo
 CMPIINSERT_IF_RANK_EQ_0      
        WRITE(*,*) 'MIN/MAX of zzi(:,nion+1) =',
      +  minval(zeffctv(1:mfm1)),maxval(zeffctv(1:mfm1))
 CMPIINSERT_ENDIF_RANK
-      !YuP[2021-01-11] endif
 c
 c..................................................................
 c     Change eqpsi back to convention at call to this subroutine.

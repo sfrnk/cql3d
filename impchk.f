@@ -14,12 +14,10 @@ c..................................................................
       include 'param.h'
       include 'comm.h'
       include 'advnce.h'
-C%OS  
       dimension zermx(51),imx(51),jmx(51),zsumj3(iymax),zsumj4(iymax)
       !YuP[2021-03-11] Renamed iy-->iymax in declarations, just in case.
       dimension zdiffj(iymax),zdiffi(jx)
       dimension zdns(lrors) !local (not really needed)
-C%OS  
       fpithta(i,j)=f(i+1,j,k,l_)*(1.-dithta(i,j,l_)) + 
      +  f(i  ,j,k,l_)*dithta(i,j,l_)
 
@@ -36,7 +34,6 @@ c..................................................................
 
       do 10 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         if ((i.eq.itl .or. i.eq.itu) .and. cqlpmod.ne."enabled")go to 10
-c%OS  do 2 j=1,jx
         do 2 j=2,jx-1
           temp4(i,j)=(f(i,j,k,l_)-f_(i,j,k,l_))
      1      *vptb(i,lr_)*cynt2(i,l_)*cint2(j)
@@ -91,7 +88,6 @@ c%OS  should be j=1,jx? may depend on lbdry
 
  50   continue
 
-C%OS  
 c     compute highest errors
       do 99 ii=1,10
         zermx(ii) = 0.0
@@ -143,9 +139,6 @@ c
         zdiffi(j) = zsumi4-zsumi3
  120  continue
 c
-C%OS  if (l_.eq.1 .and. (n/2)*2..eq.n)
-C%OS  + write(6,'(1pe10.2,2i5)') (zermx(ii),imx(ii),jmx(ii),ii=1,10)
-
 c..................................................................
 c     Symmetry about pi/2. in trapped region.
 c..................................................................
@@ -169,11 +162,9 @@ c..................................................................
         if (error.gt.1.e-8) call diagwrng(15)
       endif
 
-c%OS  
       if (l_ .eq. lrors) then
         idumy=0
  999    continue
       endif
-c%OS  
       return
       end

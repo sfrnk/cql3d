@@ -123,8 +123,6 @@ c..................................................................
              else
                ! k=ion species
                ! So, here: i-i
-               !ti_ev= t_kk_ev
-               !densi= dens_kk
                zikk= bnumb(kk) ! Z of this ion
                zikk2= zikk*zikk
                aw_kk= fmass(kk)/proton    ! mi/m_proton ratio
@@ -185,11 +183,9 @@ c..................................................................
         do k=1,ntotal
           sk=energy(k,lr_)/fmass(k)
           if (cqlpmod.eq."enabled") sk=enrgypa(k,ls_)/fmass(k)
-c990131          sf=amax1(si,sk)
           sf=max(si,sk)
           vikf=sqrt(sf*ergtkev*2.)
           gam3=gamt(i,k)*deby*vikf
-c990131          gama(i,k)=(alog(gam3)-.5)
           gama(i,k)=(log(gam3)-.5)
         enddo ! k=1,ntotal
       enddo ! i=1,ntotal
@@ -198,17 +194,6 @@ c990131          gama(i,k)=(alog(gam3)-.5)
  99   continue
  
 CMPIINSERT_IF_RANK_EQ_0
-!      if((n.eq.0).and.(lr_.eq.1 .or. lr_.eq.lrz))then
-!      WRITE(*,*)'n,lr_=',n,lr_
-!      do ktot1=1,ntotal
-!      do ktot2=1,ntotal
-!        WRITE(*,*)'k1,k2, ln(Lambda)==gama(k1,k2)=', 
-!     +             ktot1,ktot2,  gama(ktot1,ktot2)
-!        !YuP[2020-10-20] This is also printed from tdoutput,
-!        !but only at the end of run. Commenting out.
-!      enddo
-!      enddo
-!      endif
 CMPIINSERT_ENDIF_RANK
 
 c..................................................................

@@ -47,14 +47,12 @@ CMPIINSERT_INCLUDE
 c..................................................................
 c     Call routine to scale distribution if desired.
 c..................................................................
-ccc      call diagscal(k)  ! YuP: moved outside
 
 c..................................................................
 c     Initialize..
 c..................................................................
 
 
-      !call dcopy(iyjx2,f(0,0,k,l_),1,temp2(0,0),1)
       temp2(0:iymax+1,0:jx+1)= f(0:iymax+1,0:jx+1,k,l_)
             !YuP[2021-03-11] Changed iy-->iymax 
             !(just in case if iy is changed by iy=iy_(l_) somewhere)
@@ -140,7 +138,6 @@ c     Compute density lost at upper terminator (j=jx)
 c..................................................................
 
       sgain(4,k)=vflux(jx,k,l_)*dtreff ! Note: j=jx here
-ccc       write(*,'(a,i5,e13.5)')'diagimpd sgain(4,k)=', l_,sgain(4,k)
 
 c..................................................................
 c     Compute normalized flux
@@ -187,7 +184,6 @@ c..................................................................
 c     if ineg="enabled" or "enabled1" or "trunc_d", set f.le.0 to zero.
 c..................................................................
 
-      !call dcopy(iyjx2,temp2(0,0),1,temp1(0,0),1)
       temp1=temp2 ! for all (0:iy+1,0:jx+1)
       call bcast(temp4,zero,iyjx2)
 
@@ -211,7 +207,6 @@ c..................................................................
       if (ineg.ne."enabled1") then
                 !If source is present, jmin_nosource.gt.1 will be found.
       do j=jx,1,-1 ! Scan from largest v towards zero
-        !source_j=sum(abs(source(:,j,k,lr_))) ! Sum over i (all i-range)!before[2022-02-11]
         source_j=sum(abs(source(:,j,k,l_))) !Sum over i ![2022-02-11]
         if (source_j .ne.zero) then !source is present for this j-level
           jmin_nosource= j+1 ! Smallest j above which there is no source
@@ -270,8 +265,6 @@ c     find min and max of f
         fmax=-ep100
         do 500 j=1,jx
           call aminmx(temp1(1,j),1,jx,1,ffmin,ffmax,jmin,jmax)
-c990131          fmin=amin1(ffmin,fmin)
-c990131          fmax=amax1(ffmax,fmax)
           fmin=min(ffmin,fmin)
           fmax=max(ffmax,fmax)
  500    continue
@@ -308,21 +301,10 @@ c     change of line density (/2) and line energy density
  141  continue
  
 CMPIINSERT_IF_RANK_EQ_0      
-      !WRITE(*,*)'diagimpd fmin,jmin_nosource=',fmin,jmin_nosource
-!      WRITE(*,'(a,2i4,2e15.7)')
-!     + 'diagimpd BEFORE f update. n,l_,MIN(temp2),MAX(temp2)',
-!     +   n,l_,MINVAL(temp2),MAXVAL(temp2)
-!      WRITE(*,'(a,2i4,2e15.7)')
-!     + 'diagimpd neg.val.adjusted n,l_,MIN(temp1),MAX(temp1)',
-!     +   n,l_,MINVAL(temp1),MAXVAL(temp1)
 CMPIINSERT_ENDIF_RANK
       call dcopy(iyjx2,temp1(0,0),1,f(0,0,k,l_),1)
 CMPIINSERT_IF_RANK_EQ_0      
-!      WRITE(*,*)
-!     + 'diagimpd AFTER  f update. MIN(f),MAX(f),SUM(f)=', 
-!     +          MINVAL(f),MAXVAL(f),SUM(f)
 CMPIINSERT_ENDIF_RANK
-      !!!if(l_.eq.lrz)  pause
       
       if (n .gt. 0 .and. n/nchec*nchec .eq. n) then
         call diagentr(9,k)

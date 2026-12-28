@@ -134,17 +134,6 @@ CMPIINSERT_INCLUDE
      &        tr(l),1,tab,itab)
          presofr(l,1,1,2)=tab(2)/presofr(l,1,1,1) ! (dPe/dpsi)/Pe (thermal)
          !......   test/printout .................................
-!         k=kelecm
-!         l0=l
-!         lp=l+1
-!         lp=min(lp,lrz) 
-!         lm=l-1
-!         lm=max(lm,1) 
-!         dp_dpsi= (presofr(lp,1,1,1)-presofr(lm,1,1,1))/(tr(lp)-tr(lm))
-!         write(*,*)'tdboothi k=kelecm: dp/dpsi/p=',presofr(l,1,1,2),
-!     &    dp_dpsi*2./(presofr(lp,1,1,1)+presofr(lm,1,1,1))
-         ! printout: inner points: same result (last digit difference)
-         !......   test/printout .................................
       enddo
 
       endif
@@ -228,17 +217,6 @@ CMPIINSERT_INCLUDE
      &        tr(l),1,tab,itab)
          tempofr(l,1,2,2)=tab(2)/tempofr(l,1,2,1) ! (dTe/dpsi)/Te (nonthermal)
 !         !......   test/printout .................................
-!         k=kelecg
-!         if(l.eq.1)then
-!            dt_drho= (temp(k,l+1)-temp(k,l))/(equilpsi(l+1)-equilpsi(l))
-!         elseif(l.eq.lrzmax)then
-!            dt_drho= (temp(k,l)-temp(k,l-1))/(equilpsi(l)-equilpsi(l-1))
-!         else ! inner points:
-!            dt_drho= (temp(k,l+1)-temp(k,l-1))/(equilpsi(l+1)-equilpsi(l-1))
-!         endif
-!         write(*,*)'tdboothi k=kelecg: dT/drho=',tab(2),dt_drho
-!         ! printout: inner points: same result (last digit difference)
-!         !......   test/printout .................................
          call terp1(lrzmax,tr(1),presofr(1,1,2,1),presofr(1,1,2,3),
      &        tr(l),1,tab,itab)
          presofr(l,1,2,2)=tab(2)/presofr(l,1,2,1) ! (dPe/dpsi)/Pe (nonthermal)
@@ -259,7 +237,6 @@ CMPIINSERT_INCLUDE
       do kk=1,niong
          if (k.eq.kiong(kk)) then
             do l=1,lrzmax
-               !densi=den_fsa(k,l) !!changed to <n>FSA [7-18-2014]
                ! The change in bs_i is in 4th-5th digit
                ! (in test for NSTX/scaleb=0.5) 
                ! and the profile is somewhat more coarse (noisy).
@@ -376,29 +353,21 @@ CMPIINSERT_INCLUDE
          l_=l
          call eqflxavg_lz(l_,bbpsi(1,l_),bb0_aver,sum_a_ds_bp)
          !output: bb0_aver=<B/B0>= sum(bbpsi*ds/Bp)/sum(ds/Bp)
-         !write(*,*) l,rya(l),bb0_aver,(psiavg(1,l)-bb0_aver)/psiavg(1,l)
 
 !        k refers to electrons or ions.  kk to thermal or nonthermal.
          do kk=1,2
 
-!cyup         fj0oB=-fpsi(l)*presofr(l,1,kk,1)*cnst/(psiavg(1,l)*bmidplne(l))
          ! YuP: rearranged to avoid pe/pe = 0/0 problem when e_gen are not present:
          fj0oB=-fpsi(l)*cnst/(bb0_aver*bmidplne(l))
          pe_kk= presofr(l,1,kk,1) ! pressure of e_maxw, or e_gen
          pi_kk= presofr(l,2,kk,1) ! pressure of i_maxw, or i_gen
 CMPIINSERT_IF_RANK_EQ_0
-!         WRITE(*,'(a,2i4,4e14.7)')
-!     &   'tdboothi: lr,kk, starnuee, starnui, pe_kk,pi_kk',
-!     &              l, kk, starnuee, starnui, pe_kk,pi_kk
 CMPIINSERT_ENDIF_RANK
          
          if (jhirsh.eq.88) then
 
             xx=ft/(1.-ft)
  
-            !tmp1=a31(xx,zz)/ddf(xx,zz)
-            !tmp2=a32(zz)/ddf(xx,zz)
-
             k=1 ! electrons
             bscurm(l,k,kk)=fj0oB*xx*pe_kk*
      &                     ( a31(xx,zz)*presofr(l,k,kk,2)
@@ -410,9 +379,6 @@ CMPIINSERT_ENDIF_RANK
      &                 (presofr(l,k,kk,2)+alphai(xx)*tempofr(l,k,kk,2))
 
          elseif(jhirsh.eq.99) then
-
-            !tmp1=sa31(ft,zz)/ft
-            !tmp2=sa32(ft,zz)/ft
 
             k=1 ! electrons
             bscurm(l,k,kk)=fj0oB*pe_kk*(sa31(ft31,zz)*presofr(l,k,kk,2)
@@ -450,15 +416,6 @@ CMPIINSERT_ENDIF_RANK
       enddo ! lr
 
 CMPIINSERT_IF_RANK_EQ_0
-!      WRITE(*,*)' lr, Jbs_e_maxw, Jbs_e_gen,  Jbs_i_maxw, Jbs_i_gen '
-!      do l=1,lrzmax
-!         WRITE(*,'(i4,4e12.4)') l, bscurm(l,1,1),bscurm(l,1,2),
-!     &                             bscurm(l,2,1),bscurm(l,2,2)
-!      enddo
-!      WRITE(*,*)'time step=',n
-!      WRITE(*,*)'radcoord=',radcoord
-!      WRITE(*,*)'kelecm,kelecg,nionm,niong=',kelecm,kelecg,nionm,niong
-      !pause
 CMPIINSERT_ENDIF_RANK
 
       return
@@ -551,9 +508,6 @@ CMPIINSERT_ENDIF_RANK
            !clear which to use we take the average between game(e,e) and game(e,i)
            !This expression for sptzr is given by Eq. 4.2-77 in ONETWO manual,
            !GA-A16178, the same as Eq. 5.66 of Hinton-Hazeltine, Rev. Mod. Phys.
-c           write(*,'(a,i3,1p2e12.3)')
-c     &       ' starnue_sptz: l,gama(e,e),starnue(l)=',
-c     &                       l,gama(kelec,kelec),starnue(l)
        enddo ! l=1,lsmax 
        do ll=1,lrors ! sptzr is not over full grid, it is over FPE grid
           call tdnflxs(ll)
@@ -658,7 +612,6 @@ c     &                       l,gama(kelec,kelec),starnue(l)
       else !(te_ev .gt. 10*zeff**2)
          gamaei=24.d0 -log(sqrt(redene)/te_ev) !high Te range
       endif
-      !write(*,*)'zeff,CL=',zeff,0.5*(gamaee+gamaei)
       
       !vth is the thermal velocity = sqrt(T/m), T is in keV
       vthe=  sqrt(tempe*ergtkev/fmasse)
@@ -709,8 +662,6 @@ c     &                       l,gama(kelec,kelec),starnue(l)
       ! I guess R is in meters.
 !      starnue_s= 
 !     &    0.012*(redene*1.d-14)*zeff*(rbb/100)/(tempe**2 *eps**1.5)
-!      write(*,'(a,1p4e11.3)')'eps, tempe, starnue, starnue_s= ',
-!     & eps, tempe, starnue, starnue_s
       !From this test: When starnue and starnue_s are small (0.2--10),
       !they match well. When they are large (starnue~8000 [at low Te]),
       ! the value of starnue_s is ~2x larger (~17000). 

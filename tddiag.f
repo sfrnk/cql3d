@@ -64,19 +64,6 @@ c.......................................................................
      &         zreshin(lr_),zreskim(lr_),zressau1,zressau2)
           sig_starnue(lll)=  1.d0/(zressau2*sptzr(l_)) ! sigma [cgs]
           sig_starnue0(lll)= 1.d0/(zressau1*sptzr(l_)) ! sigma [cgs]
-!          !Before YuP[2020-02-12] :
-!          !-1-> call resthks with collisional starnue:
-!          !Neoclassical resistivity, including collisionality:
-!          call resthks(l_,lr_,lmdpln_,
-!     &         zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-!          sig_starnue(lll)= 1.d0/(zreshin(lr_)*sptzr(l_)) ! sigma [cgs]
-!          !-2-> call resthks with starnue=0:
-!          starnue(lr_)=zero
-!          call resthks(l_,lr_,lmdpln_,
-!     &         zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-!          sig_starnue0(lll)= 1.d0/(zreshin(lr_)*sptzr(l_)) ! sigma [cgs]
-!          !-3-> Restore collisional starnue
-!          starnue(lr_)=starnue_save ! restored 
         !Save some values:
         !Note: elecfld is found below (after call_dgesv) as 
         ! elecfld(ll)=elecfldn(ll,nn,it)*300.d0 ! V/cm

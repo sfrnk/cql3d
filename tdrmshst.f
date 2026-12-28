@@ -34,7 +34,6 @@ CMPIINSERT_INCLUDE
       else
         rmn=radmin
       endif
-cBH050917      if (eqmod.eq."disabled") rmn=radmin
 
       if (ifirst.eq."first") then 
       !!YuP[07-2017] added: do this only at 1st call
@@ -70,7 +69,6 @@ cBH050917      if (eqmod.eq."disabled") rmn=radmin
           else
             rpmconz(lrzmax)=rmaxcon
           endif
-          !write(*,*)'tdrmshst: l,rpmconz(l)=',l,rpmconz(l)
         enddo
 
       elseif (eqmod.eq."enabled") then
@@ -108,7 +106,6 @@ c     LCFS at ez=0.
         ! which means: find the starting point from knowledge of epsicon_ 
         ! and zmag coordinate (stored in comm.h).
           call eqvolpsi(epsicon_,volmid(l),areamid(l))
-          !!write(*,'(i4,3f15.3)') l,rpmconz(l),rpconz(l),areamid(l)
           ! YuP [Apr/2014]: jump in areamid(l) at last l=lrzmax, 
           ! because of jump in rpmconz(l).
           ! Not really a bug; it depends how you define 
@@ -180,7 +177,6 @@ c     l-th volume.  (not sure about accuracy here. BobH, 950221).
           write(*,*)'tdrmshst: rya(1),dpsidrho(1)=',rya(1),dpsidrho(1)
         else ! lrzmax>1
           call coeff1(lrzmax,worka(1),bmdplne,d2bmdpl,i1p,1,workk)
-          !YuP160304 call coeff1(lrzmax,rz(1),equilpsi(1),d2equ,i1p,1,workk)
           tr(0:lrzmax)= psimag-equilpsi(0:lrzmax)
           !pol.flux, in ascending order needed for coeff1
           call coeff1(lrzmax,rya(1),tr(1),d2equ,i1p,1,workk)
@@ -188,7 +184,6 @@ c     l-th volume.  (not sure about accuracy here. BobH, 950221).
           itab(2)=1
           itab(3)=0
           do l=1,lrzmax
-           !YuP160304 call terp1(lrzmax,rz(1),equilpsi(1),d2equ,rz(l),1,tab,itab)
            call terp1(lrzmax,rya(1),tr(1),d2equ,rya(l),1,tab,itab)
            dpsidrho(l)=-tab(2) ! '-' because we used ascending psi function
           enddo
@@ -243,7 +238,6 @@ c.......................................................................
         h_r(l)=tab(2)/(4.*pi**2*radmaj)
  70   continue
       call terp1(lrzmax,rz(1),volcon(1),d2volcon(1),radmin,1,tab,itab)
-C%OS  h_r(lrzmax)=tab(2)
       h_r(lrzmax)=tab(2)/(4.*pi**2*radmaj)
       endif ! (lrzmax.gt.1)
       
@@ -369,18 +363,6 @@ c.......................................................................
 
       do ll=1,lrzmax
 
-c$$$         if (ll.eq.1) then
-c$$$            do l=1,lorbit(ll)
-c$$$               delrho(l,ll)=abs((psivalm(1)-psimag)/
-c$$$     +              (solr(l,ll)*eqbpol(l,ll)))
-c$$$            enddo
-c$$$         else
-c$$$            do l=1,lorbit(ll)
-c$$$               delrho(l,ll)=abs((psivalm(ll)-psivalm(ll-1))/
-c$$$     +              (solr(l,ll)*eqbpol(l,ll)))
-c$$$            enddo
-c$$$         endif
-         
          ! Define the bin width around bin center #ll 
          ![which is at R=rpconz(ll), having upper boundary at R=rpmconz(ll)]
          drpmconz(ll)=rpmconz(ll)-rpmconz(ll-1)
@@ -390,12 +372,9 @@ c$$$         endif
 
          dlpgpsii(ll)=zero
          do l=2,lorbit(ll)
-cBH170304            dlpgpsii(ll)=dlpgpsii(ll)+eqdell(l,ll)*0.25*
-cBH170304     +      (solr(l-1,ll)+solr(l,ll))*(eqbpol(l-1,ll)+eqbpol(l,ll))
             dlpgpsii(ll)=dlpgpsii(ll)+eqdell(l,ll)*
      +           0.5*(eqbpol(l-1,ll)+eqbpol(l,ll))
          enddo
-cBH170304         dlpgpsii(ll)=dlpgpsii(ll)/(solr(1,ll)*eqbpol(1,ll))
 CAYP201124 eqbpol and eqdell and dlpgpsii can be zeroes, added logic to avoid
          if(dabs(eqbpol(1,ll)).lt.1.d-177) then
          dlpgpsii(ll)=dlpgpsii(ll)/1.d-177
@@ -416,8 +395,6 @@ CAYP201124 eqbpol and eqdell and dlpgpsii can be zeroes, added logic to avoid
          rbpol0= solr(1,ll)*eqbpol(1,ll)
          do l=2,lorbit(ll)
             lm=l-1
-cYuP            dlpsii(ll)=dlpsii(ll)+(es(l,ll)-es(l-1,ll))*
-cYuP     +           0.5*(bpsi(l-1,ll)+bpsi(l,ll))  !YuP[03-2017] Changed to:
             !YuP: setup the tor field:
 cAYP201124 solr can be zero, added logic to avoid
             if(dabs(solr(l,ll)).lt.1.d-177) then
@@ -448,8 +425,6 @@ cAYP201124 bmidplne can be zero, added logic to avoid
          else
          dlpsii(ll)=dlpsii(ll)/bmidplne(ll) ! Divided by B0 (equatorial)
          endif
-c         write(*,*)'tdrmshst: ll, bmidplne(ll),fpsi(ll)/solr(1,ll)=',
-c     +    ll, bmidplne(ll),fpsi(ll)/solr(1,ll)
 
       enddo ! ll
       
@@ -516,7 +491,6 @@ c     +    ll, bmidplne(ll),fpsi(ll)/solr(1,ll)
       ! Note that the last point (ll=lrzmax) is omitted.
       ! Instead, we adjust the width of the last bin:
       ! Original: drpmconz(lrzmax)= rmaxcon-rpmconz(lrzmax-1)
-      !drpmconz(lrzmax)= rpconz(lrzmax)-rpmconz(lrzmax-1) ! Adjusted,
       ! which sets it to half-width of the interior-cell width.
       ! (This adjustment is not very useful: gives a small bend in E(r)
       ! at the edge of r-grid).

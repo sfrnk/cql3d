@@ -28,10 +28,8 @@ c..................................................................
         pegyz(k,lr_)=entr(k,12,l_)
         pplossz(k,lr_)=entr(k,6,l_)
  5    continue
-cBH081202      psyncz(lr_)=entr(kelecg,11,l_)
       if (kelecg.ne.0) then
          psyncz(lr_)=entr(kelecg,11,l_)
-         !write(*,*)' tdtoarray: l_,psyncz(lr_)=',l_,psyncz(lr_)
       else
          psyncz(lr_)=zero
       endif

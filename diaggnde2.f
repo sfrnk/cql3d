@@ -145,8 +145,6 @@ c..................................................................
         enrgypa(k,ls_)=en/gn*fions(k)
         if (l_ .eq. lmdpln_) then
           energy(k,lr_)=sn/hn*fions(k)
-cBH080502          wpar(k,lr_)=wpar_*fions(k)/zmaxpsi(lr_)*ergtkev
-cBH080502          wperp(k,lr_)=wperp_*fions(k)/zmaxpsi(lr_)*ergtkev
           wpar(k,lr_)=wpar_*fions(k)/hn
           wperp(k,lr_)=wperp_*fions(k)/hn
         endif
@@ -166,9 +164,7 @@ c     mesh the integral will be density reden at timet 0.
 c..................................................................
 
         if (n.eq.0) then
-c%OS  
           print *,'diaggnde2: l_= ',l_,'  gn= ',gn
-c%OS  
           gni=1./gn
           hni=0.0
           if (l_ .eq. lmdpln_) hni=1./hn
@@ -180,7 +176,6 @@ c..................................................................
 
           zfact=hni*zmaxpsi(lr_)*reden(k,lr_)
           if (cqlpmod.eq."enabled") zfact=gni*denpar(k,ls_)
-cBH070414  if (.not. nlrestrt) call dscal(iyjx2,zfact,f(0,0,k,l_),1)
           if (nlrestrt.eq."disabled") 
      1         call dscal(iyjx2,zfact,f(0,0,k,l_),1)
 
@@ -192,8 +187,6 @@ c..................................................................
 
           if (l_ .eq. lmdpln_) then
             xlndn(k,lr_)=reden(k,lr_)*zmaxpsi(lr_)
-cBH080502            wperp(k,lr_)=wperp(k,lr_)*reden(k,lr_)*hni*zmaxpsi(lr_)
-cBH080502            wpar(k,lr_)=wpar(k,lr_)*reden(k,lr_)*hni*zmaxpsi(lr_)
             wpar(k,lr_)=wpar_*fions(k)/hn
             wperp(k,lr_)=wperp_*fions(k)/hn
           endif
@@ -387,7 +380,6 @@ c......................................................................
             zeff1=zeff1+bnumb(k)*denpar(k,ls_)
            endif
  80     continue
-        !YuP[2020-06-22] if(gamafac.eq."hesslow".and.(kelec.ne.0))then
         if(nstates.gt.0)then !YuP[2020-06-22] Changed the above logic to this.
           ! If no suitable impurity is present 
           ! (example: imp_type is set to 0 in cqlinput),

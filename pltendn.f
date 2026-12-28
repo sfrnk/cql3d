@@ -27,9 +27,7 @@ c     PGPLOT REAL*4 Variables:
 
 cCH090220      data em33/1.d-35/
       data em33/1.d-33/
-c      write(*,*)'pltendn:  HERE0'
 
-c
       if (noplots.eq."enabled1") return
       if (pltend.eq."disabled") return
       dgts=1.e-8
@@ -53,9 +51,6 @@ c...
         CALL PGPAGE
 
 cBH070419
-c        write(*,*)'pltendn:  HERE1'
-c        write(*,*)'pltendn: nch(l_),pefld(1:nch(l_),1)=',
-c     +                      nch(l_),pefld(1:nch(l_),1)
 
         call aminmx(pefld(1,l_),1,nch(l_),1,emin,emax,kmin,kmax)
         if (abs(emin-emax).lt.abs(emax)*dgts) emax=emin+.001*abs(emin)
@@ -71,8 +66,6 @@ c     +                      nch(l_),pefld(1:nch(l_),1)
         IF ( RPG2-RPG1 .le. 1.e-16 ) THEN
            RPG2= RPG1+1.e-16
         ENDIF
-c        write(*,*)'Elec Fld: RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2',
-c     +             RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2   
         CALL PGSWIN(RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2)
         CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
         CALL PGLINE(nch(l_),RNONCHA1,RNONCHA2)
@@ -92,19 +85,12 @@ c     +             RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2
            RPG2= RPG1+1.e-16
         ENDIF
         CALL PGSVP(R4P2,R4P8,R4P3,R4P6)
-c        write(*,*)'Curr Den: RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2',
-c     +             RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2   
         CALL PGSWIN(RNONCHA1(1),RNONCHA1(NCH(L_)),RPG1,RPG2)
         CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
         CALL PGLAB('Time (sec)','Curr Den (A/cm^2)',' ')
         CALL PGLINE(nch(l_),RNONCHA1,RNONCHA2)
 
 C       Have to fix following up to plot a mark:
-C        CALL PGLINE(nch(l_),ptime(1,l_),currv_(k,lr_))
-C        CALL PGSLS(3)
-C        CALL PGLINE(nch(l_),ptime(1,l_),currr(k,lr_))
-C        CALL PGSLS(1)     ! Reset line style back to full.
-
 
         curramp=pcurr(nch(l_),k,l_)
         RILIN=5.
@@ -152,7 +138,6 @@ C        CALL PGSLS(1)     ! Reset line style back to full.
             endif
           endif
           cdeffncy=curr(k,lr_)/entr(k,3,l_)/3.e9*areaovol
-          !fnu0=2.0/tauee(lr_)
           xj=curr(k,lr_)/reden(k,lr_)/charge/vth(kelec,lr_)
           xp=entr(k,3,l_)/reden(k,lr_)/vth(kelec,lr_)**2/fmass(k)/fnu0
      +      *1.e+7
@@ -317,18 +302,9 @@ c       Convert from statAmps/cm**2 to Amps/cm**2, dividing by 3.e9
 
 
 
-c       if (pltlim.eq.'u/c') then
-c          write(t_,10184) 
-c       elseif (pltlim.eq.'energy') then
-c          write(t_,10185) 
-c       else
-c          write(t_,10186) 
-c       endif
 10184  format("u/c")
 10185  format("energy (keV)")
 10186  format("u/unorm")
-c       CALL PGLAB(t_,' ',' ')
-
 
        if (nrf .eq. 0.and. urfmod.eq."disabled"
      +     .and. rdcmod.eq."disabled") go to 220
@@ -365,7 +341,6 @@ c...
         ENDDO
         RPG1=RBOUND(fnmin)
         RPG2=RBOUND(fnmax)
-        !if (abs(RPG1-RPG2).le.(2.1*em33)) RPG2=RPG1+10.*em33
         IF ( RPG2-RPG1 .le. 1.e-16 ) THEN
            RPG2= RPG1+1.e-16
         ENDIF
@@ -416,8 +391,6 @@ c...
         IF ( RPG2-RPG1 .le. 1.e-16 ) THEN
            RPG2= RPG1+1.e-16
         ENDIF
-c        write(*,*)'consn(l_): RNONCHA1(1),RNONCHA1(nch(l_)),RPG1,RPG2',
-c     +                        RNONCHA1(1),RNONCHA1(nch(l_)),RPG1,RPG2   
         CALL PGSWIN(RNONCHA1(1),RNONCHA1(nch(l_)),RPG1,RPG2)
         CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
         CALL PGLINE(nch(l_),RNONCHA1,RNONCHA2)
@@ -508,7 +481,6 @@ c..................................................................
       DO ir=1,LRZMAX
          RLRZAP(ir)=rpcon(ir) ! outermost-midplane R of flux surf.
          RLRZAP1(ir)=tr(ir)   ! rho
-         !RLRZAP11(ir)= consnp(nonch,ir)
       ENDDO
 
       ! If the horizontal coord is rho, set the limits to [0.,1.]
@@ -554,9 +526,6 @@ c..................................................................
         ! Label for horizontal axis (better control of position):
         CALL PGSCH(R41P44)
         CALL PGMTXT('B',R41P8,R4P5,R4P5, 'time (sec)') 
-!        write(t_,10250) conserv_nptcl(k,n+1)
-!10250   format("ratio(t_end)=",1pe12.4)
-!        CALL PGMTXT('B',3.,R40,R40,t_)
         CALL PGUNSA !-1
 
 
@@ -582,10 +551,7 @@ c..................................................................
         CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
         CALL PGSLS(1)  ! 1-> solid; 2-> dashed; 3-> -.-.- ;
         DO it=1,n+1 !nonch ! Plot all curves (for all time steps)
-           !RNONCHA1(it)=RBOUND(ptime(it,1))
-cBH171231           RLRZAP11(1:LRZMAX)= consnp(it,1:LRZMAX)
             RLRZAP11(1:LRZ)= consnp(it,1:LRZ)
-cBH171231           CALL PGLINE(lrzmax,RLRZAP1(1),RLRZAP11(1)) 
            CALL PGLINE(lrz,RLRZAP1(1),RLRZAP11(1)) 
         ENDDO   
         CALL PGSCH(R41)
@@ -594,10 +560,7 @@ cBH171231           CALL PGLINE(lrzmax,RLRZAP1(1),RLRZAP11(1))
         ! Label for horizontal axis (better control of position):
         CALL PGSCH(R41P44)
         CALL PGMTXT('B',R41P8,R4P5,R4P5,t_horiz) 
-!        write(t_,3002) k,kspeci(1,k),kspeci(2,k),n
-! 3002   format("species no. ",i2,4x,a8,2x,a8,2x," time step n=",i5)  
         CALL PGSCH(R41)
-!        CALL PGMTXT('T',1.,R40,R40,t_)
         CALL PGUNSA !-2
 
 

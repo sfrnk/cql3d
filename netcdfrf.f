@@ -126,12 +126,6 @@ C-----------------------------------------------------------------------
          return
       endif
 
-c     Maximum iy as function of radius:
-c$$$      iy=0
-c$$$      do l=1,lrz
-c$$$         iy=max(iy,iy_(l))
-c$$$      enddo
-
       nray_krf= nray(irfn(krf)) !YuP[2020-09-23] 
         !Such arrays as freqcy, delpwr, cwexde, etc, -
         !they are not functions of krf (wave type; Example: krf=1:mrf=1:2),
@@ -157,13 +151,11 @@ c     Following counting vectors set up to facilitate writing
 c     of the various arrays. Set up here to ensure initialization
 c     in each call to the subroutine.
 
-c$$$      count(1)=iy
       count(1)=iymax
       count(2)=jx
       count(3)=lrz
       count(4)=1
 
-c$$$      count1(1)=iy
       count1(1)=iymax
       count1(2)=jx
       count1(3)=1
@@ -176,7 +168,6 @@ c$$$      count1(1)=iy
       r0_count(1)=lrzmax
       r0_count(2)=1
 
-c$$$      y_count(1)=iy
       y_count(1)=iymax
       y_count(2)=lrz
 
@@ -189,7 +180,6 @@ cl    1. Initialize, creating new netcdf file
 c
 
 c --- begin if ---
-      !WRITE(*,*)'netcdfrf: n,kopt,krf= ',n,kopt,krf
       if ((kopt.eq.0) .and. (n.eq.0)) then 
 
 C-----------------------------------------------------------------------
@@ -214,15 +204,6 @@ cl    1.1.2 define dimensions
 c     p. 67 of netcdf-2 manual
 c     integer function ncddef(ncid,dim_name,dim_siz,error_code)
 c       returns dimension id.
-
-c-YuP:      xdim=ncddef(ncid,'x',jx,istatus)
-c-YuP:      ydim=ncddef(ncid,'y',iymax,istatus)
-c-YuP:      rdim=ncddef(ncid,'r',lrz,istatus)
-c-YuP:      r0dim=ncddef(ncid,'r0',lrzmax,istatus)
-c-YuP:      twodim=ncddef(ncid,'two',2,istatus)
-c-YuP:      neltdim=ncddef(ncid,'neltmax',neltmax,istatus)
-c-YuP:      nraydim=ncddef(ncid,'nrays',nray(1),istatus)
-c-YuP:      cdim=ncddef(ncid,'cdim',8,istatus)
 
       istatus= NF_DEF_DIM(ncid, 'x',      jx ,      xdim)  !-YuP: NetCDF-f77
       istatus= NF_DEF_DIM(ncid, 'y',      iymax,    ydim)
@@ -556,17 +537,6 @@ c         Do nothing: no storage defined.
      +        'Above: c=cos(theta),c0=c at B0, t=theta',istatus)
          call ncaptc2(ncid,vid,'units',NCCHAR,12,
      +        'cgs/vnorm**3',istatus)
-c         vid=ncvdef2(ncid,'urfe',NCDOUBLE,3,dims,istatus)
-c         call ncaptc2(ncid,vid,'long_name',NCCHAR,42,
-c     +        'u * BA<c*s/(psi*c0) QL Dut> * v_par0*tau_bounce',istatus)
-c         call ncaptc2(ncid,vid,'units',NCCHAR,12,
-c     +        'cgs/vnorm**3',istatus)
-c         vid=ncvdef2(ncid,'urff',NCDOUBLE,3,dims,istatus)
-c         call ncaptc2(ncid,vid,'long_name',NCCHAR,55,
-c     +        'BA<c**2*s/(psi**(3/2)*c0**2) QL Dtt> * v_par*tau_bounce',
-c     +        istatus)
-c         call ncaptc2(ncid,vid,'units',NCCHAR,12,
-c     +        'cgs/vnorm**2',istatus)
 !YuP[03/18/2015] urfe,urff are expressed through urfb,urfc
 ! No need to save them.
       else ! netcdfshort='disabled'; Standard o/p: f at last time step
@@ -608,27 +578,21 @@ c--------------------------
 c     Time-independent data
 c--------------------------
 
-c-YuP:      vid=ncvid(ncid,'lrzmax',istatus)
       istatus= NF_INQ_VARID(ncid,'lrzmax',vid)  
       call ncvpt_int2(ncid,vid,1,1,lrzmax,istatus)
 
-c-YuP:      vid=ncvid(ncid,'rya',istatus)
       istatus= NF_INQ_VARID(ncid,'rya',vid)  
       call ncvpt_doubl2(ncid,vid,1,lrzmax,rya(1),istatus)
 
-c-YuP:      vid=ncvid(ncid,'rhomax',istatus)
       istatus= NF_INQ_VARID(ncid,'rhomax',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,rhomax,istatus)
 
-c-YuP:      vid=ncvid(ncid,'lrz',istatus)
       istatus= NF_INQ_VARID(ncid,'lrz',vid)  
       call ncvpt_int2(ncid,vid,1,1,lrz,istatus)
 
-c-YuP:      vid=ncvid(ncid,'lrindx',istatus)
       istatus= NF_INQ_VARID(ncid,'lrindx',vid)  
       call ncvpt_int2(ncid,vid,1,lrz,lrindx(1),istatus)
 
-c-YuP:      vid=ncvid(ncid,'jx',istatus)
       istatus= NF_INQ_VARID(ncid,'jx',vid)  
       call ncvpt_int2(ncid,vid,1,1,jx,istatus)
 
@@ -641,41 +605,32 @@ c-YuP:      vid=ncvid(ncid,'jx',istatus)
       istatus= NF_INQ_VARID(ncid,'krf',vid)  !-YuP: added
       call ncvpt_int2(ncid,vid,1,1,krf,istatus)
 
-c-YuP:      vid=ncvid(ncid,'x',istatus)
       istatus= NF_INQ_VARID(ncid,'x',vid)  
       call ncvpt_doubl2(ncid,vid,1,jx,x,istatus)
 
-c-YuP:      vid=ncvid(ncid,'vnorm',istatus)
       istatus= NF_INQ_VARID(ncid,'vnorm',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,vnorm,istatus)
 
-c-YuP:      vid=ncvid(ncid,'enorm',istatus)
       istatus= NF_INQ_VARID(ncid,'enorm',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,enorm,istatus)
 
-c-YuP:      vid=ncvid(ncid,'iy',istatus)
       istatus= NF_INQ_VARID(ncid,'iy',vid)  
       call ncvpt_int2(ncid,vid,1,1,iymax,istatus)
 
       call pack21(y,1,iy,1,lrors,tem1,iymax,lrors)
-c-YuP:      vid=ncvid(ncid,'y',istatus)
       istatus= NF_INQ_VARID(ncid,'y',vid)  
       call ncvpt_doubl2(ncid,vid,start,y_count,tem1,istatus)
 
-c-YuP:      vid=ncvid(ncid,'iy_',istatus)
       istatus= NF_INQ_VARID(ncid,'iy_',vid)  
       call ncvpt_int2(ncid,vid,1,count(3),iy_,istatus)
 
-c-YuP:      vid=ncvid(ncid,'itl',istatus)
       istatus= NF_INQ_VARID(ncid,'itl',vid)  
       call ncvpt_int2(ncid,vid,1,count(3),itl_,istatus)
 
-c-YuP:      vid=ncvid(ncid,'itu',istatus)
       istatus= NF_INQ_VARID(ncid,'itu',vid)  
       call ncvpt_int2(ncid,vid,1,count(3),itu_,istatus)
       
       call pack21(tau,1,iy,1,lrzmax,tem1,iy,lrzmax)
-c-YuP:      vid=ncvid(ncid,'tau',istatus)
       istatus= NF_INQ_VARID(ncid,'tau',vid)  
       call ncvpt_doubl2(ncid,vid,start,tau_count,tem1,istatus)
 
@@ -700,76 +655,6 @@ c--------------------------------------------------------
 cUNNECESSARY      call ncclos(ncid,istatus)
       istatus=NF_CLOSE(ncid)
 
-
-c$$$C-----------------------------------------------------------------------
-c$$$c
-c$$$cl    2. Restart from previous run
-c$$$c        The following data is NOT read in:
-c$$$c          vnorm,x,y,z,dvol,flux,press,hflux,pdens,flux_a,flux_b,
-c$$$c          hflux_a,hflux_b,pdens0
-c$$$c
-c$$$
-c$$$c --- begin if ---
-c$$$      if ((kopt.ne.0) .and. (n.eq.0)) then 
-c$$$
-c$$$c.......................................................................
-c$$$cl    2.1 Open previous netCDF file
-c$$$
-c$$$      ncid = ncopn(filename,NCWRITE,istatus)
-c$$$
-c$$$c.......................................................................
-c$$$cl    2.2 read in dimension IDs and sizes
-c$$$
-c$$$      xdim = ncdid(ncid,'x',istatus)
-c$$$      ydim = ncdid(ncid,'y',istatus)
-c$$$      rdim = ncdid(ncid,'z',istatus)
-c$$$      tdim = ncdid(ncid,'tau',istatus)
-c$$$
-c$$$c --- inquire about dimension sizes ---
-c$$$c     ncdinq(netCDF_id, dimension_id_from_ncdid, returned_dim_name,
-c$$$c     returned_dim_size)
-c$$$c     Note: for unlimited dimension, returned_dim_size=current maximum
-c$$$c     which is the same as the maximum record number
-c$$$
-c$$$      call ncdinq(ncid,ydim,name,iyp,istatus)
-c$$$      call ncdinq(ncid,xdim,name,jxp,istatus)
-c$$$      call ncdinq(ncid,rdim,name,kzp,istatus)
-c$$$
-c$$$c --- stop if dimension sizes don't match ---
-c$$$      if ((iyp.ne.iy) .or. (jxp.ne.jx) .or. (kzp.ne.kz)) then
-c$$$         write(6,*) "set the following parameter values in RUN_FPET"
-c$$$         write(6,*) "  iy = ",iyp,"  jx = ",jxp, "  kz = ",kzp
-c$$$         stop "non-matching dimensions in NCDFWRITE"
-c$$$      endif
-c$$$
-c$$$c --- set the time-step counter ==> numrec(krf)
-c$$$      call ncdinq(ncid,tdim,name,numrec(krf),istatus)
-c$$$      start(4)=numrec(krf)
-c$$$
-c$$$c.......................................................................
-c$$$cl    2.3 Read data
-c$$$c
-c$$$c     Here we read in only what's needed to re-start
-c$$$c     the run from the previous time-step.
-c$$$c
-c$$$c     ncvgt(netCDF_id, variable_id_from_ncvid, vector_of_starting_index,
-c$$$c     vector_of_lengths, returned_variable, integer_info)
-c$$$c
-c$$$      vid = ncvid(ncid,'tau',istatus)
-c$$$      call ncvgt(ncid,vid,start(4),1,tau,istatus)
-c$$$
-c$$$      vid = ncvid(ncid,'dtau',istatus)
-c$$$      call ncvgt(ncid,vid,1,1,dtau,istatus)
-c$$$
-c$$$      vid = ncvid(ncid,'elecfld',istatus)
-c$$$      call ncvgt(ncid,vid,start(3),count(3),zarray1d(1),istatus)
-c$$$      do k=start(3),start(3)+count(3)-1
-c$$$        elecfld(k)=zarray1d(k)
-c$$$      enddo
-c$$$      .   .   .   .  .   .   .    .    .     .
-c$$$
-c$$$c --- endif ((kopt.ne.0) .and. (n.eq.0)) ---
-c$$$      endif
 
 C-----------------------------------------------------------------------
 c
@@ -868,8 +753,6 @@ c--------------------------
 
       istatus= NF_INQ_VARID(ncid,'freqcy',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,freqcy(irfn(krf)),istatus)
-!      write(*,*)'netcdfrf: kopt,krf,freqcy(irfn(krf))=',
-!     & kopt,krf,freqcy(irfn(krf))
 
       istatus= NF_INQ_VARID(ncid,'lh',vid)  
       call ncvptc2(ncid,vid,1,8,lh,8,istatus)
@@ -1057,18 +940,6 @@ c --- full update of data file (last time-step only) ---
                call ncvpt_doubl2(ncid,vid,start1,count1,
      +              urfc(1,1,lrindx(ll),irfn(krf)),istatus) !-YuP: (1)->(krf)
             enddo
-c            istatus= NF_INQ_VARID(ncid,'urfe',vid) 
-c            do ll=1,lrz
-c               start1(3)=ll
-c               call ncvpt_doubl2(ncid,vid,start1,count1,
-c     +              urfe(1,1,lrindx(ll),irfn(krf)),istatus) !-YuP: (1)->(krf)
-c            enddo
-c            istatus= NF_INQ_VARID(ncid,'urff',vid) 
-c            do ll=1,lrz
-c               start1(3)=ll
-c               call ncvpt_doubl2(ncid,vid,start1,count1,
-c     +              urff(1,1,lrindx(ll),irfn(krf)),istatus) !-YuP: (1)->(krf)
-c            enddo
 !YuP[03/18/2015] urfe,urff are expressed through urfb,urfc
 ! No need to save them.
          endif  !On netcdfshort
@@ -1161,12 +1032,6 @@ c --- begin if ---
 
 c     Open existing netCDF file
 
-c-YuP      ncid=ncopn(rffile(krf),NCNOWRITE,istatus)
-c-YuP      write(*,*)'after ncopn ncid=',ncid,'istatus',istatus
-c-YuP      if (istatus.ne.0) then
-c-YuP         write(*,*)'   ***   Problem opening rf .nc data file   ***'
-c-YuP         Stop
-c-YuP      endif      
       istatus = NF_OPEN(rffile(krf), 0, ncid) !-YuP: NetCDF-f77
       if (istatus .NE. NF_NOERR) then         !-YuP: NetCDF-f77
          WRITE(*,*)'   ***   Problem opening rf .nc data file   ***'
@@ -1174,29 +1039,18 @@ c-YuP      endif
       endif                                   !-YuP: NetCDF-f77
                
 c     Get dimension ID from dimension name
-c-YuP:      neltdim=ncdid(ncid,'neltmax',istatus)
-c-YuP:      nraydim=ncdid(ncid,'nrays',istatus)
-c-YuP:      twodim=ncdid(ncid,'two',istatus)
       istatus= NF_INQ_DIMID(ncid,'neltmax',neltdim) ! dep. on krf 
       istatus= NF_INQ_DIMID(ncid,'nrays',  nraydim) ! dep. on krf
       istatus= NF_INQ_DIMID(ncid,'two',    twodim)  !-YuP: NetCDF-f77 get twodim
 
 c     Query netcdf file for dimensions:
-c-YuP:      call ncdinq(ncid,neltdim,name,neltmax,istatus)
-c-YuP:      call ncdinq(ncid,nraydim,name,nrays,istatus)
-c-YuP:      call ncdinq(ncid,twodim,name,ntwo,istatus)
       istatus= NF_INQ_DIM(ncid,neltdim,name,neltmax)  ! dep. on krf 
       istatus= NF_INQ_DIM(ncid,nraydim,name,nrays)    ! dep. on krf
       istatus= NF_INQ_DIM(ncid,twodim,name,ntwo)     !-YuP: NetCDF-f77 get ntwo
 
       !-YuP: Why needed ???      COMMENTING it out:
 cBH110329  Now using urftmp temporary storage rather than temp1, etc.
-cBH110329      if (neltmax*nrays*2 .gt. (iy+2)*(jx+2)) then
-cBH110329        WRITE(*,*)'STOP in netcdfrf, neltmax*nrays*2.gt.(iy+2)*(jx+2)'
-cBH110329        WRITE(*,*)'netcdfrf: neltmax,neltmax*nrays*2,(iy+2)*(jx+2)=',
-cBH110329     +                       neltmax,neltmax*nrays*2,(iy+2)*(jx+2)
 cBH110329c        STOP 'Increase iy or jx'
-cBH110329      endif
 
 c     Read data:
 c     The following presupposes that the rank (number of dimensions)
@@ -1209,9 +1063,7 @@ c     (Checks could be placed in the code.)
       
 c     Variable nharm in toray.nc and 3d.nc, is called nharm1 in
 c     the cql3d mnemonic_rf.nc file.  Allow for this.
-      !!!-YuP       call NCPOPT(NCVERBOSL)
       istatus= NF_INQ_VARID(ncid,'nharm',vid)  
-      !!!-YuP       call NCPOPT(NCVERBOS+NCFATAL)
       if (istatus.ne.0) then
       istatus= NF_INQ_VARID(ncid,'nharm1',vid)  
       endif
@@ -1262,51 +1114,37 @@ c..................................................................
          STOP
       endif
 
-c-YuP:      vid=ncvid(ncid,'ws',istatus)
       istatus= NF_INQ_VARID(ncid,'ws',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(ws(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'spsi',istatus)
       istatus= NF_INQ_VARID(ncid,'spsi',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(spsi(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'wr',istatus)
       istatus= NF_INQ_VARID(ncid,'wr',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(wr(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'wphi',istatus)
       istatus= NF_INQ_VARID(ncid,'wphi',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(wphi(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'wz',istatus)
       istatus= NF_INQ_VARID(ncid,'wz',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(wz(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'wnpar',istatus)
       istatus= NF_INQ_VARID(ncid,'wnpar',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(wnpar(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'wnper',istatus)
       istatus= NF_INQ_VARID(ncid,'wnper',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(wnper(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
@@ -1319,8 +1157,6 @@ c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
 c     The toray .nc file puts out variable sdpwri rather
 c     than sdpwr.  But toray always has sdpwri=0.
 c     Trap around the difficulty, if there is no sdpwr variable.
-      !!!-YuP       call NCPOPT(NCVERBOS)
-c-YuP:      vid=ncvid(ncid,'sdpwr',istatus)
       istatus= NF_INQ_VARID(ncid,'sdpwr',vid)  
       if (istatus.ne.0) then
          WRITE(*,*)
@@ -1330,20 +1166,16 @@ c-YuP:      vid=ncvid(ncid,'sdpwr',istatus)
          WRITE(*,*)'***************************************************'
          WRITE(*,*)
       else
-c-YuP:         call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
          call unpack21(sdpwr(1,1,krf),1,nrayelts,1,nrayn,
      1        urftmp,neltmax,nray(krf)) ! depends on krf
       endif
-      !!!-YuP       call NCPOPT(NCVERBOS+NCFATAL)
 
 c     The toray .nc file does not contain variable wdnpar.
 c     If there is trouble reading wdnpar (istatus.ne.0),
 c     then wdnpar is set equal to the standard value from
 c     toray, corresponding to the DIII-D half angle at half-power EC
 c     power pattern equal to 1.7 degrees.
-      !!!-YuP       call NCPOPT(NCVERBOS)
-c-YuP:      vid=ncvid(ncid,'wdnpar',istatus)
       istatus= NF_INQ_VARID(ncid,'wdnpar',vid)  
       if (istatus.ne.0) then
          WRITE(*,*)
@@ -1360,16 +1192,12 @@ c-YuP:      vid=ncvid(ncid,'wdnpar',istatus)
             enddo
          enddo
       else
-c-YuP:         call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
          istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
          call unpack21(wdnpar(1,1,krf),1,nrayelts,1,nrayn,
      1        urftmp,neltmax,nray(krf)) ! depends on krf
       endif
-      !!!-YuP       call NCPOPT(NCVERBOS+NCFATAL)
       
-c-YuP:      vid=ncvid(ncid,'cwexde',istatus)
       istatus= NF_INQ_VARID(ncid,'cwexde',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       ii=0
       len_ii=nray(krf)*neltmax ! depends on krf
@@ -1380,9 +1208,7 @@ c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
          enddo
       enddo
 
-c-YuP:      vid=ncvid(ncid,'cweyde',istatus)
       istatus= NF_INQ_VARID(ncid,'cweyde',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       ii=0
       len_ii=nray(krf)*neltmax ! depends on krf
@@ -1393,9 +1219,7 @@ c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
          enddo
       enddo
 
-c-YuP:      vid=ncvid(ncid,'cwezde',istatus)
       istatus= NF_INQ_VARID(ncid,'cwezde',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       ii=0
       len_ii=nray(krf)*neltmax ! depends on krf
@@ -1406,39 +1230,27 @@ c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
          enddo
       enddo
 
-c-YuP:      vid=ncvid(ncid,'fluxn',istatus)
       istatus= NF_INQ_VARID(ncid,'fluxn',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(fluxn(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'sbtot',istatus)
       istatus= NF_INQ_VARID(ncid,'sbtot',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(sbtot(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'sene',istatus)
       istatus= NF_INQ_VARID(ncid,'sene',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(sene(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'salphac',istatus)
       istatus= NF_INQ_VARID(ncid,'salphac',vid)  
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(salphac(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
 
-c-YuP:      vid=ncvid(ncid,'salphal',istatus)
       istatus= NF_INQ_VARID(ncid,'salphal',vid)  
-cBH050318      call unpack21(salphal(1,1,krf),1,nrayelts,1,nrayn,
-cBH050318     1     urftmp,neltmax,nray(krf))
-c-YuP:      call ncvgt(ncid,vid,start,ray_count,urftmp,istatus)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,start,ray_count,urftmp) !-YuP: NetCDF-f77
       call unpack21(salphal(1,1,krf),1,nrayelts,1,nrayn,
      1     urftmp,neltmax,nray(krf)) ! depends on krf
@@ -1457,10 +1269,6 @@ c
         enddo
         wdnpar_new_min=minval(wdnpar(1:nrayelt(iray,krf),iray,krf))
         wdnpar_new_max=maxval(wdnpar(1:nrayelt(iray,krf),iray,krf))
-!YuP        write(*,'(a,2i4,4e12.3)')
-!YuP     +   'netcdfrf(2): iray,krf, min/max for wdnpar_old,new:',
-!YuP     +        iray, krf, wdnpar_old_min,wdnpar_old_max,
-!YuP     +                   wdnpar_new_min,wdnpar_new_max
 
 c     Change sign of sbtot and wnpar, if bsign.lt.0.
 c     (see cqlinput_help and further explanation in urfread_.f)
@@ -1554,16 +1362,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 
       WRITE(*,*)'Begin of netcdf_rdc, krf=',krf
 
-c$$$C-----------------------------------------------------------------------
-c$$$C     Only set up for cqlpmod.ne."enabled",ngen=1, for the time being.
-c$$$C-----------------------------------------------------------------------
-c$$$
-c$$$      if (ngen.ne.1) then
-c$$$         WRITE(*,*) 'WARNING: netcdf_rdcb subroutine not implemented'
-c$$$         WRITE(*,*) '         for ngen.gt.1'
-c$$$         return
-c$$$      endif
-
 cBH180515:  Valid for multiple rdc files and ngen.ge.1
 
 c     Following counting vectors set up to facilitate writing
@@ -1596,7 +1394,6 @@ c     istatus is 0, if no errors.
       write(t_,100) mnemonic(1:length_char(mnemonic)),krf
  100  format(a,"_rdc.",i1,".nc")
       WRITE(*,*)'netcdf_rdcb:t_ = ',t_(1:length_char(t_))
-c-YuP:      ncid=nccre(t_,NCCLOB,istatus)
       istatus = NF_CREATE(t_, NF_CLOBBER, ncid) !-YuP: NetCDF-f77
       call check_err(istatus)
 
@@ -1606,10 +1403,6 @@ c     p. 67 of netcdf-2 manual
 c     integer function ncddef(ncid,dim_name,dim_siz,error_code)
 c       returns dimension id.
 
-c-YuP:      xdim=ncddef(ncid,'x',jx,istatus)
-c-YuP:      ydim=ncddef(ncid,'y',iymax,istatus)
-c-YuP:      rdim=ncddef(ncid,'r',lrz,istatus)
-c-YuP:      r0dim=ncddef(ncid,'r0',lrzmax,istatus)
       istatus= NF_DEF_DIM(ncid, 'x',  jx ,    xdim)  !-YuP: NetCDF-f77
       istatus= NF_DEF_DIM(ncid, 'y',  iymax,  ydim)
       istatus= NF_DEF_DIM(ncid, 'r',  lrz,    rdim)
@@ -1618,7 +1411,6 @@ c-YuP:      r0dim=ncddef(ncid,'r0',lrzmax,istatus)
 
 c     unlimited dimension for time, dimension name= 'time'
 c     ncddef(ncid,'time',NF_UNLIMITED,error_code)
-c-YuP:      tdim=ncddef(ncid,'time',NCUNLIM,istatus)
       istatus= NF_DEF_DIM(ncid, 'time',NF_UNLIMITED,tdim) !-YuP: NetCDF-f77
 
 c     define vector of dimensions [for urfb(iy,jx,lrz,mrfn)], unlimited last
@@ -1756,7 +1548,6 @@ c.......................................................................
 cl    1.1.4 end the define-mode and start the data-mode
 c     p. 51-2 of manual
 
-c-YuP:      call ncendf(ncid,istatus)
       istatus= NF_ENDDEF(ncid) !-YuP: NetCDF-f77
       call check_err(istatus)
 
@@ -1783,76 +1574,59 @@ c--------------------------
 c     Time-independent data
 c--------------------------
 
-c-YuP:      vid=ncvid(ncid,'lrzmax',istatus)
       istatus= NF_INQ_VARID(ncid,'lrzmax',vid)  
       call ncvpt_int2(ncid,vid,1,1,lrzmax,istatus)
 
-c-YuP:      vid=ncvid(ncid,'rya',istatus)
       istatus= NF_INQ_VARID(ncid,'rya',vid)  
       call ncvpt_doubl2(ncid,vid,1,tau_count(2),rya(1),istatus)
 
-c-YuP:      vid=ncvid(ncid,'rpconz',istatus)
       istatus= NF_INQ_VARID(ncid,'rpconz',vid)  
       call ncvpt_doubl2(ncid,vid,1,tau_count(2),rpconz(1),istatus)
 
-c-YuP:      vid=ncvid(ncid,'rhomax',istatus)
       istatus= NF_INQ_VARID(ncid,'rhomax',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,rhomax,istatus)
 
-c-YuP:      vid=ncvid(ncid,'lrz',istatus)
       istatus= NF_INQ_VARID(ncid,'lrz',vid)  
       call ncvpt_int2(ncid,vid,1,1,lrz,istatus)
 
-c-YuP:      vid=ncvid(ncid,'lrindx',istatus)
       istatus= NF_INQ_VARID(ncid,'lrindx',vid)  
       call ncvpt_int2(ncid,vid,1,lrz,lrindx(1),istatus)
 
-c-YuP:      vid=ncvid(ncid,'jx',istatus)
       istatus= NF_INQ_VARID(ncid,'jx',vid)  
       call ncvpt_int2(ncid,vid,1,1,jx,istatus)
 
-c-YuP:      vid=ncvid(ncid,'x',istatus)
       istatus= NF_INQ_VARID(ncid,'x',vid)  
       call ncvpt_doubl2(ncid,vid,1,jx,x,istatus)
 
-c-YuP:      vid=ncvid(ncid,'vnorm',istatus)
       istatus= NF_INQ_VARID(ncid,'vnorm',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,vnorm,istatus)
 
-c-YuP:      vid=ncvid(ncid,'enorm',istatus)
       istatus= NF_INQ_VARID(ncid,'enorm',vid)  
       call ncvpt_doubl2(ncid,vid,1,1,enorm,istatus)
 
-c-YuP:      vid=ncvid(ncid,'iy',istatus)
       istatus= NF_INQ_VARID(ncid,'iy',vid)  
       call ncvpt_int2(ncid,vid,1,1,iymax,istatus)
 
       if (iy*lrors.gt.iyjx2) stop 'netcdfrf:  Need to set jx>lrza'
       call pack21(y,1,iy,1,lrors,tem1,iymax,lrors)
-c-YuP:      vid=ncvid(ncid,'y',istatus)
       istatus= NF_INQ_VARID(ncid,'y',vid)  
       call ncvpt_doubl2(ncid,vid,start,y_count,tem1,istatus)
 
-c-YuP:      vid=ncvid(ncid,'iy_',istatus)
       istatus= NF_INQ_VARID(ncid,'iy_',vid)  
       call ncvpt_int2(ncid,vid,1,lrz,iy_,istatus)
 
-c-YuP:      vid=ncvid(ncid,'itl',istatus)
       istatus= NF_INQ_VARID(ncid,'itl',vid)  
       call ncvpt_int2(ncid,vid,1,lrz,itl_,istatus)
 
-c-YuP:      vid=ncvid(ncid,'itu',istatus)
       istatus= NF_INQ_VARID(ncid,'itu',vid)  
       call ncvpt_int2(ncid,vid,1,lrz,itu_,istatus)
       
       call pack21(tau,1,iy,1,lrzmax,tem1,iy,lrzmax)
-c-YuP:      vid=ncvid(ncid,'tau',istatus)
       istatus= NF_INQ_VARID(ncid,'tau',vid)  
       call ncvpt_doubl2(ncid,vid,start,tau_count,tem1,istatus)
 
 c     rdcb coefficient write
 
-c-YuP:      vid=ncvid(ncid,'rdcb',istatus)
       istatus= NF_INQ_VARID(ncid,'rdcb',vid)  
       do ll=1,lrz
          start1(3)=ll
@@ -1896,7 +1670,6 @@ c     Additional rfc.... coefficients write
       endif  ! On netcdfshort
 
 c     Close netcdf file
-c-YuP:      call ncclos(ncid,istatus)
       istatus = NF_CLOSE(ncid) !-YuP: NetCDF-f77
       
       call check_err(istatus)

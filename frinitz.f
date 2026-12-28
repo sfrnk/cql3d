@@ -63,7 +63,6 @@ CDIR$ NEXTSCALAR
       else
         kelec=kelecm
       endif
-cBH180908      if (kelec.eq.0) call diagwrng(9)
       if (kelec.eq.0) then
 CMPIINSERT_IF_RANK_EQ_0
          WRITE(*,*)
@@ -138,7 +137,6 @@ CMPIINSERT_ENDIF_RANK
         if (k.eq.kelecg .or. k.eq.kelecm) go to 500 
         kk=kk+1   !Counts non-electron, i.e.,ion species in cql3d list
         if (kk.gt.nprim) go to 500
-!        if (k.eq.kfrsou) ibion=kk  Modifying for more than one NB species
         if (k.eq.kfrsou(ib)) ibion(ib)=kk
         namep(kk)=kspeci(1,k)
 CMPIINSERT_IF_RANK_EQ_0
@@ -153,12 +151,6 @@ CMPIINSERT_ENDIF_RANK
         STOP
       endif
       enddo  !On ib
-
-cBH081022      kk=0
-cBH081022      do 510 k=ntotal+1-nimp,ntotal
-cBH081022        kk=kk+1
-cBH081022        namei(kk)=kspeci(1,k)
-cBH081022 510  continue
 
 cBH081022:  Find impurity species name (not previously working)
 cBH081022:  Presently set up for only one species. (Else, more coding).

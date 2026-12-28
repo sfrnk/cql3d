@@ -24,7 +24,6 @@ c     Toroidal scenario first.
 c..................................................................
 
 cBH151202 Attempting to get code working with machine.eq.'mirror'
-cBH151202      if (machine.eq."toroidal") then
       if ((machine.eq."toroidal").or.(machine.eq."mirror")) then
 
 cFollowing makes more sense[BH:990816]    if (l_.eq.lrzmax) call eqalloc
@@ -63,7 +62,6 @@ c..................................................................
           call eq_miller_set ! Set er(ir),ez(iz) grids and epsi(ir,iz)
         elseif (eqsource.eq."mirror1") then
           STOP 'eqsource=mirror1 is not available in this CQL3D version'
-          !call eq_mirror1_set ! Set er(ir),ez(iz) grids and epsi(ir,iz)
         elseif (eqsource.eq."eqdsk"   .or.  !Includes machine="mirror"
      +          eqsource.eq."topeol"  .or.
      +          eqsource.eq."tsc"   ) then
@@ -119,8 +117,6 @@ c..................................................................
 
         if(machine.eq."toroidal")then
            ! Define qsafety(lr_) == the safety factor.
-C%OS  qsafety(lr_)=rovera(lr_)*(radmin*btoru(lr_))/(radmaj*bthr(lr_))
-CBH020914   qsafety(lr_)=rgeom(lr_)*btoru(lr_) / (r0geom(lr_)*bthr(lr_))
 CBH020914   Still very inaccurate.  Interpolate from the eqdsk data.
           itab(1)=1
           itab(2)=0
@@ -239,7 +235,6 @@ c.....................................................................
 c     qsafety(lr_) is the safety factor..
 c.....................................................................
 
-C%OS  qsafety(lr_)=rovera(lr_)*(radmin*btoru(lr_))/(radmaj*bthr(lr_))
         qsafety(lr_)=rgeom(lr_)*btoru(lr_) / (r0geom(lr_)*bthr(lr_))
 
 c.....................................................................

@@ -281,39 +281,10 @@ c.......................................................................
  2332         continue
  2331       continue
 
-c%OS  
             call dcopy(ilslen*iband,zmat,1,zmat2,1)
             call dcopy(ilslen,rhspar(1,i,1),1,zxdumy2,1)
-c%OS  
 
-c%OS  
-c%OS  if (ilstart.eq.1 .and. ilspts.eq.ilslen-1 .and. iband.eq.3)
-c%OS  1         then
 c%OScdir$novector
-c%OS  do 2334 l=1,ilslen/2
-c%OS  zzz=rhspar(l,i,1)
-c%OS  rhspar(l,i,1)=rhspar(ilslen-l+1,i,1)
-c%OS  rhspar(ilslen-l+1,i,1)=zzz
-c%OS  ijmat=(l-1)*iband+1
-c%OS  ijmat2=(ilslen-l)*iband+1
-c%OS  zzzbm=zmat(ijmat)
-c%OS  zzzb0=zmat(ijmat+1)
-c%OS  zzzbp=zmat(ijmat+2)
-c%OS  zmat(ijmat)=zmat(ijmat2+2)
-c%OS  zmat(ijmat+1)=zmat(ijmat2+1)
-c%OS  zmat(ijmat+2)=zmat(ijmat2)
-c%OS  zmat(ijmat2)=zzzbp
-c%OS  zmat(ijmat2+1)=zzzb0
-c%OS  zmat(ijmat2+2)=zzzbm
-c%OS  2334         continue
-c%OS  if ((ilslen/2)*2 .ne. ilslen) then
-c%OS  ijmat=(ilslen/2)*iband+1
-c%OS  zzzbm=zmat(ijmat)
-c%OS  zmat(ijmat)=zmat(ijmat+2)
-c%OS  zmat(ijmat+2)=zzzbm
-c%OS  endif
-c%OS  endif
-c%OS  
 
 c.......................................................................
 cl    2.3.3.2 Call solver
@@ -328,31 +299,7 @@ c.......................................................................
             if (icond .ne. 0) write(6,'(/," WARNING: bad condition in",
      +        " nonsym: icond = ",i4)') icond
 
-c%OS  
-c%OS  if (ilstart.eq.1 .and. ilspts.eq.ilslen-1 .and. iband.eq.3)
-c%OS  1         then
 c%OScdir$novector
-c%OS  do 2335 l=1,ilslen/2
-c%OS  zzz=rhspar(l,i,1)
-c%OS  rhspar(l,i,1)=rhspar(ilslen-l+1,i,1)
-c%OS  rhspar(ilslen-l+1,i,1)=zzz
-c%OS  2335         continue
-c%OS  endif
-c%OS  
-
-c%OS  check solution
-c%OS  zdiff=0.0
-c%OS  do 2336 l=1,ilslen
-c%OS  zzzl=0.0
-c%OS  do 2337 jcol=1,iband
-c%OS  zzzl=zzzl+zmat2((l-1)*iband+jcol)*rhspar(l-ileft-1+jcol,i,1)
-c%OS  2337       continue
-c%OS  zdiff=zdiff + abs((zxdumy2(l)-zzzl)/zxdumy2(l))
-c%OS  2336     continue
-c%OS  zdiff=zdiff/(1.*ilslen)
-c%OS  if (zdiff .gt. 1.0E-08) print *,' zdiff,i,j,n= ',zdiff,i,j,n
-c%OS  
-
 
  233      continue
 

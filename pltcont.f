@@ -92,7 +92,6 @@ cyup                   BUT, for 2d plots, use u/c units, not keV
       if (pltlim.eq."disabled") then ! whole range in x(j)
          jxq=jx
          xmaxq=x(jxq)
-         !iyjxq=iymax*jxq !YuP[2021-03] What for? Commented
          tx_='v_parallel (u/vnorm)'
          ty_='v_perp (u/vnorm)'
       elseif (pltlim.eq.'u/c' .or. pltlim.eq.'energy') then
@@ -103,20 +102,17 @@ cyup                   BUT, for 2d plots, use u/c units, not keV
          endif
          jxq=min(luf(pltlimmm,uoc,jx),jx)
          xmaxq=uoc(jxq)
-         !iyjxq=iy*jxq !YuP[2021-03] What for? Commented
          tx_='v_parallel (u/c)'
          ty_='v_perp (u/c)'
       elseif (tandem.eq."enabled" .and. fmass(k).gt.1.e-27) then
          jxq=jlwr
          xmaxq=xlwr
-         !iyjxq=iy*jlwr !YuP[2021-03] What for? Commented
          tx_='v_parallel (u/vnorm)'
          ty_='v_perp (u/vnorm)'
       else ! 'x'
          pltlimmm=pltlimm
          jxq=min(luf(pltlimmm,x,jx),jx)
          xmaxq=x(jxq)
-         !iyjxq=iy*jxq !YuP[2021-03] What for? Commented
          tx_='v_parallel (u/vnorm)'
          ty_='v_perp (u/vnorm)'
       endif
@@ -193,7 +189,6 @@ C
          !-2-> For the given ploc, find the nearest i index
          !     in y0pi(i) pitch grid.
          call lookup_tdf(ploc,y,iy_(l_),pweightu,pweightl,iloc)
-         !write(*,*)ploc,iloc
          ! ploc is between y(iloc-1) and y(iloc).
          !-3-> Interpolate values of f(i,j) from four points
          !     to (vpar,vprp) point, with ~zero outside of tam1(jxq) border
@@ -326,11 +321,9 @@ c     equal to that defined for the distribution:
       ENDDO
       DO JS=1,NCONT
          RCONT(JS)=CONT(JS)
-         !write(*,*)'pltcont: t_,lr_,JS,CONT(JS)=',lr_,JS,CONT(JS)
          if(CONT(JS).gt.0.d0)then
            if(pltcase.eq.1) then !YuP[2021-08-04] added branch
              RCONTLOG(JS)=LOG10(CONT(JS)) !Can be used for (as an option):
-           !CALL PGCONT(RTEMP2,npar,nprp,1,npar,1,nprp,RCONTLOG,-NCONT,TR)
            ! where RTEMP2(ipar,iprp)=log10(fparprp(ipar,iprp)) 
            ! The LOG10 scale is needed for PGIMAG()
            else
@@ -348,10 +341,8 @@ c     equal to that defined for the distribution:
            RXMAXQ=1.
         ENDIF
       CALL PGSWIN(-RXMAXQ,RXMAXQ,R40,RXMAXQ)
-      !CALL PGBOX('BCNST',R40,0,'BCNST',R40,0)
        !moved PGBOX AFTER plotting contours,
        !otherwise ticks are overlapped by colored levels
-      !CALL PGLAB(tx_,ty_,tt_)
 
       if( (itype.eq.1 .and. pltd.eq.'color')   .or. 
      +    (itype.eq.1 .and. pltd.eq.'df_color')      .or.
@@ -408,7 +399,6 @@ c     equal to that defined for the distribution:
         do iprp=1,nprp
          RTEMP2(ipar,iprp)=log10(fparprp(ipar,iprp)) ! to REAL*4
          ! LOG scale - better for color plots?
-         !FLOGMIN=MIN(FLOGMIN,RTEMP2(ipar,iprp))
         enddo
         enddo
         ! Draw the map with PGIMAG. 
@@ -442,8 +432,6 @@ c     equal to that defined for the distribution:
 
       ! Or plot the interpolated fparprp(ipar,iprp) 
       ! over (vpar,vprp) rectangular grid:
-      !CALL PGSLW(1) !lnwidth=1 thin line
-      !CALL PGCONT(RTEMP2,npar,nprp,1,npar,1,nprp,RCONTLOG,-NCONT,TR)
       CALL PGSLW(3) !restore lnwidth=3 normal line width
       CALL PGBOX('BCNST',R40,0,'BCNST',R40,0) !with ticks on sides
       CALL PGLAB(tx_,ty_,tt_) !labels
@@ -584,8 +572,6 @@ C     THIS SUBROUTINE MOVES PEN TO NORMALIZED V_PARALLEL,V_PERP COORDS.
 
       XWORLD=XX*COS(YY)
       YWORLD=XX*SIN(YY)
-
-C      write(*,*) 'visble,x,y,z,xworld,yworld',visble,x,y,z,xworld,yworld
 
       IF (VISBLE.EQ.0) THEN
          CALL PGMOVE(XWORLD,YWORLD)

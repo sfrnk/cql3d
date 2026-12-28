@@ -18,13 +18,9 @@ c......................................................
        REAL*8,DIMENSION(3,3,3)::a,b
        REAL*8::si,sz,i1,j1,k1,ne2,no
        INTEGER::i,j,k
-c       print*,eng,ne,te,zeff,stopcs
-c       ne2=ne/1e6 !converts electron density to 1/cm3
        no=1.0e13  !constant in fit
        ne2=ne/no !divide by no 
       
-c       print *,eng,ne2,te,zeff       
-       
 c A coefficients
        a(1,1,1)=4.40
        a(1,1,2)=-2.49e-2
@@ -80,5 +76,4 @@ c B coefficients for Carbon
 c stopping cross section in cm^2
        stopcs=exp(si)*(1+(zeff-1)*sz)/eng*1e-16
 c testing
-!       stopcs=1e-30
        END SUBROUTINE bscs

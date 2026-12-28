@@ -46,7 +46,6 @@ c...
         if (abs(emin-emax).lt.emax*dgts) emax=emin+.001*abs(emin)
         if(emax.gt.0.) emax=emax*1.02 ! extend the upper limit        
         if(emin.gt.0.) emin=emin*0.98 ! reduce the lower limit        
-        !write(*,*) 'pltends-1:',ptime(1,l_),ptime(nch(l_),l_)
         CALL PGSVP(R4P2,R4P8,R4P6,R4P9) !(.2,.8,.6,.9) !---> 1st subplot
         CALL PGSCH(R41) ! set character size; default is 1.
         call GSWD2D("linlin$",ptime(1,l_),ptime(nch(l_),l_),emin,emax)
@@ -55,14 +54,11 @@ c...
 10120   format("density(s) of species",i2)
         RILIN=0.
         CALL PGLAB('time (sec)',t_,' ')
-        !CALL PGSCH(R4P8) ! set character size; default is 1.
-        !CALL PGMTXT('LV',RILIN,R40,R40,t_) ! Left-Vertical
 
         call aminmx(pengy(1,k,l_),1,nch(l_),1,emin,emax,kmin,kmax)
         if (abs(emin-emax).lt.emax*dgts) emax=emin+.001*abs(emin)
         if(emax.gt.0.) emax=emax*1.02 ! extend the upper limit        
         if(emin.gt.0.) emin=emin*0.98 ! reduce the lower limit        
-        !write(*,*) 'pltends-2:', ptime(1,l_),ptime(nch(l_),l_),emin,emax
         CALL PGSVP(R4P2,R4P8,R4P2,R4P5) !(.2,.8,.2,.5)!----> 2nd subplot
         CALL PGSCH(R41) ! set character size; default is 1.
         call GSWD2D("linlin$",ptime(1,l_),ptime(nch(l_),l_),emin,emax)
@@ -71,8 +67,6 @@ c...
 10110   format("energy(s) of species",i2)
         CALL PGLAB('time (sec)',t_,' ')
         RILIN=0.
-        !CALL PGSCH(R4P8) ! set character size; default is 1.
-        !CALL PGMTXT('LV',RILIN,R40,R40,t_) ! Left-Vertical
 
         write(t_,10140) denpar(k,ls_),enrgypa(k,ls_)
 10140   format("local density(s) (/cm**2) = ",1pe13.6,
@@ -104,7 +98,6 @@ c...
         call aminmx(pcurr(1,k,l_),1,nch(l_),1,emin,emax,kmin,kmax)
         if (abs(emin-emax).lt.emax*dgts) emax=emin+.001*abs(emin)
         if(emax.gt.0.) emax=emax*1.05 ! extend the upper range
-        !write(*,*) 'pltends-3:', ptime(1,l_),ptime(nch(l_),l_),emin,emax
         CALL PGSVP(R4P2,R4P8,R4P6,R4P9) !(.2,.8,.6,.9)
         CALL PGSCH(R41) ! set character size; default is 1.
         call GSWD2D("linlin$",ptime(1,l_),ptime(nch(l_),l_),emin,emax)
@@ -181,8 +174,6 @@ c       Convert from statAmps/cm**2 to Amps/cm**2, dividing by 3.e9
         
         if(cqlpmod.eq."enabled")then !YuP[2021-03-03] added for CQLP:
         write(t_,10032) l_,sz(l_)
-!10032   format("Index along B, l=",i4, 4x,  
-!     &       "Parallel position s=",1pe14.6,"cm") !defined above
         RILIN=RILIN+1.
         CALL PGMTXT('B',RILIN,R40,R40,t_)
         endif
@@ -203,7 +194,6 @@ cmnt  Generate plot "consn(l_)"
 c...  
       CALL PGPAGE ! new page
       call aminmx(consnp(1,l_),1,nch(l_),1,emin,emax,kmin,kmax)
-      !write(*,*) 'pltends-6:', ptime(1,l_),ptime(nch(l_),l_),emin,emax
       CALL PGSVP(R4P2,R4P8,R4P6,R4P9) !(.2,.8,.6,.9)
       CALL PGSCH(R41) ! set character size; default is 1.
       call GSWD2D("linlin$",ptime(1,l_),ptime(nch(l_),l_),emin,emax)
@@ -241,20 +231,6 @@ c...
       
       do 280 k=1,ngen
         CALL PGPAGE ! new page(s)
-c$$$    Possibly write t_ greater than present dimension character*512:
-c$$$        write(t_,10260) k,(sgaint(i,k,l_),i=1,8)
-c$$$        call gptx2d(t_)
-c$$$10260   format("total gain (+) or loss (-) to date for species",i3,";",
-c$$$     &    "(in particles/cm**2 - units of line density)",";",
-c$$$     &    "forcing nonnegative f x-sweep (implct=disabled)",e12.5,";",
-c$$$     &    "forcing nonnegative f y-sweep (implct=disabled)",e12.5,";",
-c$$$     &    "due to particle source=",e12.5,";","due to runaway=",e12.5,
-c$$$     +    ";",
-c$$$     &    "due to lossmode(k)=",e12.5,";","due to torloss(k)=",e12.5,
-c$$$     +    ";",
-c$$$     &    "due to fusion losses=",e12.5,";",
-c$$$     &    "forcing nonnegative distribution (implct=enabled)=",e12.4,
-c$$$     +    ";","$")
  280  continue
         write(t_,10150) n,timet
         RILIN=0.

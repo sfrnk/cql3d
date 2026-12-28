@@ -131,7 +131,6 @@ c..................................................................
       k=kfrsou(ibstart) !YuP[2018-01-24] added species identification,
                        ! for plots
 c..................................................................
-c     Call NFREYA (cray32 from ONETWO)
 c..................................................................
 
 CMPIINSERT_IF_RANK_EQ_0      
@@ -170,7 +169,6 @@ c     stands.
 c..................................................................
 
       curdep=0.d0 !YuP[2022-12]added d0
-cBH171014      do 10 ib=1,nbeams
       do 10 ib=ibstart,(ibstart-1)+nbeams1(kbsp)
       do 20 ie=1,3
         curdep=curdep+bneut(ie,ib)*(one-fap(ie,ib))*(one-fwall(ie,ib))

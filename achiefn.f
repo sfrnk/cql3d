@@ -35,7 +35,6 @@ CMPIINSERT_INCLUDE
 c..................................................
 c     bring background profiles up to time step n
 c..................................................
-ccc      if(nefiter.eq.1) call profiles !-YuP: moved to tdchief
 
 c.....................................................................
 c     compute electric field either according to direct specification, 
@@ -79,15 +78,10 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
       !Determine particle sources...
 !YuP[2020-02-11] no need in n.ne.1   if (n.ne.1 .and. nefiter.eq.1) call sourcee
       if (nefiter.eq.1) then
-        !call sourcee !before [2022-02-11]
       call tmr_start(kt_source)
         if (l_ .eq. lmdpln_) call sourcee !after[2022-02-11]
       call tmr_stop(kt_source)
       endif
-!        if (ioutput(1).ge.2) then !YuP[2020] diagnostic printout
-!         write(*,*)'achief[89/kopt0]sourcee: xlncur(1,l_)=',
-!     +    n,xlncur(1,l_)
-!        endif
       ! Note: at n=0 sourcee is called from ainitial
       ! First call to achiefn is with n=0, then advanced in tdchief.
       !generate collisional F.P. coefficients...
@@ -95,11 +89,9 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
        call cfpcoefc ! time-consuming calculations
       call tmr_stop(kt_cfpmaxw)
       !call implicit time advancement routine if implct.eq."enabled"
-      !write(*,*)'achiefn before impavnc0',l_
       call tmr_start(kt_impavnc)
       if (implct .eq. "enabled") call impavnc0(kopt)
       call tmr_stop(kt_impavnc)
-      !write(*,*)'achiefn aft impavnc0',l_
 CMPIINSERT_ENDIF_RANK
 
 c...........................................................
@@ -120,7 +112,6 @@ c..................................................................
       if (kopt.eq.3) then
          n=n+1  ! n is used by logics in cfpcoefn, impavnc0, etc.
          zdttot=one
-         !call cfpgamma
          if (adimeth.eq."enabled" .and. transp.eq."enabled"
      +        .and. n.ge.nonadi) zdttot=2.0
          timet=timet+zdttot*dtreff
@@ -146,8 +137,6 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
         if (it_ampf.eq.1) call sourcee !determine particle sources..(sourceko)
       call tmr_stop(kt_source)
         !YuP[2020-01] Added (it_ampf.eq.1): Reuse sources from 1st iteration.
-!         write(*,*)'achief[139/kopt3]sourcee: xlncur(1,l_)=',
-!     +    n,xlncur(1,l_)
         ! Note: at n=0 sourcee is called from ainitial
         ! First call to achiefn is with n=0, then advanced in tdchief.
         ! MPI is in ll index.
@@ -161,7 +150,6 @@ CMPIINSERT_IF_RANK_EQ_MPIWORKER
         if (implct .eq. "enabled") call impavnc0(kopt) ! kopt=3
       call tmr_stop(kt_impavnc)
 cBH110309:  Restore n
-cBH110309:        n=n-1
 CMPIINSERT_ENDIF_RANK
       endif  !On kopt.eq.3
 
@@ -235,15 +223,11 @@ c..................................................
            call pltrun  !here: lrzmax=1
       call tmr_stop(kt_plots)
         endif
-ccc        if (netcdfnm.ne."disabled" .and. nstop.ne.0) then
-ccc           call netcdfrw2(1) !YuP: Why here? Also called from tdchief
-ccc        endif
         if(n.eq.nstop) then
       call tmr_start(kt_output)
            call dskout(l_)
       call tmr_stop(kt_output)
            call pgend
-cBH080106           cputime=etime(tarray)
            call cpu_time(cputime)
            write (*,*) 'achiefn/lrzmax=1: CPU time (seconds)', cputime
            if (ichkpnt.ne."disabled") then

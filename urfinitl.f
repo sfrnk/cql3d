@@ -22,9 +22,7 @@ CMPIINSERT_IF_RANK_EQ_0
  1000 format("Urf (lower hybrid, fast wave, ech, ebw...) parameters:")
       CALL PGMTXT('T',-R47,R40,R40,t_)
 
-c      write(t_,1001) nrayn,nrayelts
  1001 format("====>NRAYn =",i5,"     ====>NRAYELTs = ",i5)
-c      CALL PGMTXT('T',-R48,R40,R40,t_)
 
       write(t_,1002) nmodsa
  1002 format("====>NMODSA = ", i3)

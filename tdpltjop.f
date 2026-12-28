@@ -12,7 +12,6 @@ CMPIINSERT_INCLUDE
       REAL*4 RLRZAP1(0:LRZA),RLRZAP11(0:LRZA),RLRZAP12(0:LRZA),
      +     RLRZAP13(0:LRZA),RLRZAP14(0:LRZA)
       REAL*4 RLRZAP(0:LRZA)
-      !YuP[2019-09] REAL*4 LNWIDTH ! It is integer, in name_decl.h
 
       REAL*4 :: R40=0.,R41P44=1.44,R42P5=2.5,R4P5=.5,R41P5=1.5,R41P2=1.2
       REAL*4 :: R41=1.,R42=2.,R43=3.,R44=4.,R45=5.,R46=6.,R41P8=1.8
@@ -53,7 +52,6 @@ c..................................................................
       else
         do 30 l=1,lrzmax
           tr(l)=rya(l) !YuP: was rz(l)/radmin
-          !write(*,*)'lr,radmin,rz(lr),rya(lr)=',l,radmin,rz(l),rya(l)
  30     continue
         write(t_horiz,'(a6,a8,a1)') 'rho (=', radcoord, ')'
       endif
@@ -115,9 +113,6 @@ c..................................................................
       if(RPGmin.le.0.2) RPGmin=0. ! Lower limit in plots: extend to 0.
       if(RPGmax.ge.0.8 .and. RPGmax.lt.1.) RPGmax=1. ! Upper limit: extend to 1.
       
-cyup      call aminmx(totcurz(1),1,lrzmax,1,gmin,gmax,kmin,kmax)
-cyup      if (gmin.lt.fmin) fmin=gmin
-cyup      if (fmax.lt.gmax) fmax=gmax
 cyup [May-2014] Do not plot the total current anymore, 
 cyup because in present setup, it may include
 cyup a bootstrap analytical current (jhirsh88/99) for electrons.
@@ -182,10 +177,6 @@ c..................................................................
         CALL PGSLS(1) ! Restore solid line
         CALL PGSCI(1) !black color restored        
 cyup        ! Total: [YuP: do not plot anymore]
-cyup        DO I=1,LRZMAX
-cyup           RLRZAP13(I)=totcurz(i)
-cyup        ENDDO
-cyup        CALL PGLINE(lrzmax,RLRZAP1(1),RLRZAP13(1))
         CALL PGSAVE
         CALL PGSCH(R41P44)
         CALL PGLAB(' ','curr density (A/cm\u2\d)',' ')
@@ -254,9 +245,6 @@ c..................................................................
       call aminmx(currtpzi(1),1,lrzmax,1,gmin,gmax,kmin,kmax)
       if (gmin.lt.fmin) fmin=gmin
       if (fmax.lt.gmax) fmax=gmax
-cyup      call aminmx(totcurzi(1),1,lrzmax,1,gmin,gmax,kmin,kmax)
-cyup      if (gmin.lt.fmin) fmin=gmin
-cyup      if (fmax.lt.gmax) fmax=gmax
       if (fmax-fmin.lt.1.e-8) fmin=fmax-.1*abs(fmax)-1.e-5
       if(fmax.gt.0.) fmax=fmax*1.05 ! extend the upper range
       RPG1=fmin
@@ -285,7 +273,6 @@ cyup      if (fmax.lt.gmax) fmax=gmax
      &   'Blue/dotted: using currz(k,lr) over ionic general species') !YuP[2019-12-20]
         DO I=1,LRZMAX
            RLRZAP11(I)=currtzi(i) 
-           !currtzi(ll)=currtzi(ll-1)+darea(ll)*currtz(ll)
            !where currtz(lr_)=currt(lr_)/3.e+9 
            ! is the sum over ionic general species.
         ENDDO
@@ -298,16 +285,10 @@ cyup      if (fmax.lt.gmax) fmax=gmax
      &   'Red/dashed: using curr(k,lr) over all general species') !YuP[2019-12-20]
         DO I=1,LRZMAX
            RLRZAP12(I)=currtpzi(i)
-           !currtpzi(ll)=currtpzi(ll-1)+darea(ll)*currtpz(ll)
            !where currtpz(lr_)=currtp(lr_)/3.e+9 
            ! is the sum over general species k of curr(k,lr_)
         ENDDO
         CALL PGLINE(lrzmax,RLRZAP1(1),RLRZAP12(1))
-cyup        CALL PGSLS(3)
-cyup        DO I=1,LRZMAX
-cyup           RLRZAP13(I)=totcurzi(i)
-cyup        ENDDO
-cyup        CALL PGLINE(lrzmax,RLRZAP1(1),RLRZAP13(1))
         CALL PGSLS(1) ! restore solid line
         CALL PGSLW(lnwidth) ! restore
         CALL PGSCI(1) ! black color restored
@@ -325,16 +306,9 @@ c..................................................................
 C-----------------------------------------------------------------------
 C     IF NO POWER NO PLOT
 C-----------------------------------------------------------------------
-C%OS  
 
 cBH171014:  Need to check whether more than kfrsou(1) needed for
 cBH171014:  more than 1 beamline species.
-c     Adjust for kfrsou=0 (can occur when no NBI):
-cyup      if (kfrsou(1).ne.0) then
-cyup         kfrsou1=kfrsou(1)
-cyup      else
-cyup         kfrsou1=1
-cyup      endif
 cyup: kfrsou1 is not used anymore [2018-06-27],
 cyup: Instead, plot/print values for each k_gen species
 cyup: or print/plot values of the sum over k_gen, see below.
@@ -350,13 +324,11 @@ cyup: or print/plot values of the sum over k_gen, see below.
       enddo
       enddo
 
-      !write(*,*)'tdpltjop: sorpwtza=', sorpwtza, maxval(sorpwt)
       IF (abs(sorpwtza)+maxval(powurf).le.1.e-25) goto 809 !IF NO POWER NO PLOT
       !YuP[2022-05-10] Sometimes sorpwtza is negative 
       !(from instability in distr func)
       ! although powurf is positive. Added abs(), and also
       ! added maxval(powurf) for the if() check above.
-C%OS  
       ! PRINT OUT OF SOURCE POWER (WATTS/CC): 
       ! sorpwt(l),sorpw_nbi(k,l),sorpw_rf(1,l),sorpw_rf(2,l),sorpw_rf(3,l)
       CALL PGPAGE  
@@ -550,32 +522,6 @@ c     Continue printing results on second page, if lrzmax.gt.40
  6131 format("      mode/harmonic krf, nharm(krf), powurf(krf)=",
      +              2i4,1pe12.4)
  
-!      if (mrfn.ge.1) then
-!         write(t_,6124) powurf(1)
-!         CALL PGMTXT('T',-RILIN,R40,R40,t_)
-!         RILIN=RILIN+1.
-!      endif
-!      if (mrfn.ge.2) then
-!         write(t_,6125) powurf(2)
-!         CALL PGMTXT('T',-RILIN,R40,R40,t_)
-!         RILIN=RILIN+1.
-!      endif
-!      if (mrfn.ge.3) then
-!         write(t_,6126) powurf(3)
-!         CALL PGMTXT('T',-RILIN,R40,R40,t_)
-!         RILIN=RILIN+1.
-!      endif
-!      if (mrfn.ge.4) then
-!         write(t_,6127) powurf(4)
-!         CALL PGMTXT('T',-RILIN,R40,R40,t_)
-!         RILIN=RILIN+1.
-!      endif
-!      if (mrfn.ge.5) then
-!         write(t_,6128) powurf(5)
-!         CALL PGMTXT('T',-RILIN,R40,R40,t_)
-!         RILIN=RILIN+1.
-!      endif
-      
       write(t_,6129) powurfc(0)
       CALL PGMTXT('T',-RILIN,R40,R40,t_)
       RILIN=RILIN+1.
@@ -609,7 +555,6 @@ c..................................................................
       call aminmx(sorpwt(1),1,lrzmax,1,fmin,fmax,kmin,kmax)
       if (gmin.lt.fmin) fmin=gmin
       if (gmax.gt.fmax) fmax=gmax
-      !if (fmax-fmin.lt.1.e-16) fmin=fmax-.1*abs(fmax)-1.e-5
       if(fmax.gt.0.) fmax=fmax*1.05 ! extend the upper range
       RPG1=fmin ! could be negative because of numerical errors
       RPG2=fmax

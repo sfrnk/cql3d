@@ -422,9 +422,6 @@ c     Printing max diffusion coefficients, as check
 c.................................................................
 
 cTMP
-cBH090424      vc_cgs2=vc_cgs*vc_cgs
-cBH090424      vc_cgs3=vc_cgs2*vc_cgs
-cBH090424      vc_cgs4=vc_cgs2*vc_cgs2
 
       rdc_cqlbmax=0.d0 
       rdc_cqlfmax=0.d0 
@@ -433,11 +430,9 @@ cBH090424      vc_cgs4=vc_cgs2*vc_cgs2
          do i_uprp=1,n_uprp
             rdc_cqlbmax=max(rdc_cqlbmax,rdc_cqlb(i_uprp,i_upar,i_psi))
 cTMP     +                  /vnorm4
-cBH090424     +                  /vc_cgs4
      +                  /vnorm4
             rdc_cqlfmax=max(rdc_cqlfmax,rdc_cqlf(i_uprp,i_upar,i_psi))
 cTMP     +                  /vnorm2
-cBH090424     +                  /vc_cgs2
      +                  /vnorm2
          enddo
       enddo
@@ -455,19 +450,15 @@ c  Put diffusion coeffs in code units
             do i_uprp=1,n_uprp
                rdc_cqlb(i_uprp,i_upar,i_psi)=
 cTMP     &              rdc_cqlb(i_uprp,i_upar,i_psi)/vnorm4
-cBH090424     &              rdc_cqlb(i_uprp,i_upar,i_psi)/vc_cgs4
      &              rdc_cqlb(i_uprp,i_upar,i_psi)/vnorm4
                rdc_cqlc(i_uprp,i_upar,i_psi)=
 cTMP     &              rdc_cqlc(i_uprp,i_upar,i_psi)/vnorm3
-cBH090424     &              rdc_cqlc(i_uprp,i_upar,i_psi)/vc_cgs3
      &              rdc_cqlc(i_uprp,i_upar,i_psi)/vnorm3
                rdc_cqle(i_uprp,i_upar,i_psi)=
 cTMP     &              rdc_cqle(i_uprp,i_upar,i_psi)/vnorm3
-cBH090424     &              rdc_cqle(i_uprp,i_upar,i_psi)/vc_cgs3
      &              rdc_cqle(i_uprp,i_upar,i_psi)/vnorm3
                rdc_cqlf(i_uprp,i_upar,i_psi)=
 cTMP     &              rdc_cqlf(i_uprp,i_upar,i_psi)/vnorm2
-cBH090424     &              rdc_cqlf(i_uprp,i_upar,i_psi)/vc_cgs2
      &              rdc_cqlf(i_uprp,i_upar,i_psi)/vnorm2
             enddo
          enddo
@@ -501,10 +492,6 @@ c......................................................................
      .        call allocate_error("ddd, sub rdc_multi",0,istat)
          call bcast(ddd,zero,SIZE(ddd))
 
-!         !Allocate for debugger testing purposes:
-!         allocate (dd_in(n_upar),STAT=istat)
-!         allocate (dd_out(n_upar),STAT=istat)
-
          do i_psi=1,n_psi
 
             call dcopy(n_upar*n_uprp,rdc_cqlb(1,1,i_psi),1,ddd(1,1,1),1)
@@ -524,13 +511,11 @@ c......................................................................
                iimn =min(iimn,n_upar-med_window+1)  !limit at high i
                iimx= min(n_upar,i+med_size)     !limit at high i
                iimx= max(iimx,med_window)         !limit at low i
-!               dd_in(i)=ddd(j,i,kk)   !For debugger testing
                !r8median gives median value out_med of rin_med
                rin_med=ddd(j,iimn:iimx,kk) ! r8median rearranges input
                out_med=r8median(msp1,med_window,rin_med)
                if (abs(ddd(j,i,kk)).gt.abs(trim1*out_med)) 
      +              ddd(j,i,kk)=out_med
-!               dd_out(i)=ddd(j,i,kk)   !For debugger testing
             enddo
          enddo
          enddo
@@ -546,13 +531,11 @@ c......................................................................
                iimn =min(iimn,n_upar-med_window+1)  !limit at high i
                iimx= min(n_upar,i+med_size4)     !limit at high i
                iimx= max(iimx,med_window)         !limit at low i
-!               dd_in(i)=ddd(j,i,kk)   !For debugger testing
                !r8median gives median value out_med of rin_med
                rin_med=ddd(j,iimn:iimx,kk) ! r8median rearranges input
                out_med=r8median(msp1,med_window,rin_med)
                if (abs(ddd(j,i,kk)).gt.abs(trim1*out_med)) 
      +              ddd(j,i,kk)=out_med
-!               dd_out(i)=ddd(j,i,kk)   !For debugger testing
             enddo
          enddo
 
@@ -627,24 +610,17 @@ c   at the minimum B-field point.  Normalization is adjusted to vnorm.
 c   These are du0u0_input arrays.
 
 cTMP      dupar=(upar_max-upar_min)/(n_upar-1)*vc_cgs/vnorm
-cBH090424      dupar=(upar_max-upar_min)/(n_upar-1)*vc_cgs/vc_cgs
       dxpar=(xpar_max-xpar_min)/(n_upar-1)
       do i=1,n_upar  !-YuP: was 1,n_upar-1
          upar(i)=xpar_min+(i-1)*dxpar
-         !write(*,*)'upar(i),i=1,n_upar',i,upar(i)
       enddo
       
 cTMP      duprp=(uprp_max-uprp_min)/(n_uprp-1)*vc_cgs/vnorm
-cBH090424      duprp=(uprp_max-uprp_min)/(n_uprp-1)*vc_cgs/vc_cgs
       dxprp=(xprp_max-xprp_min)/(n_uprp-1)
       do i=1,n_uprp !-YuP: was 1,n_uprp-1
          uprp(i)=xprp_min+(i-1)*dxprp
-         !write(*,*)'uprp(i),i=1,n_uprp',i,uprp(i)
       enddo
       dxpdxp=dxpar*dxprp
-
-c      write(*,*)'dupar,duprp,dupdup=',dupar,duprp,dupdup
-
 
 c.................................................................
 c     The radial mesh of data from the full-wave code is assumed
@@ -665,32 +641,20 @@ c.................................................................
 c     
 
 
-      !if (eqsym.eq."none") then !YuP[03/26/2015] symm is set in aingeom now
-      !   symm=one
-      !else
-      !   symm=two
-      !endif
-
       do ll=1,lrz
       do j=1,jx
          do i=1,iy
             xupar=x(j)*coss(i,ll)
             xuprp=x(j)*sinn(i,ll)
-c            write(*,*)'upar_min,upar_max,uprp_min,uprp_max,xupar,xuprp',
-c     +                 upar_min,upar_max,uprp_min,uprp_max,xupar,xuprp
             if (xupar.lt.xpar_max .and. xupar.gt.xpar_min) then
                if (xuprp.lt.xprp_max .and. xuprp.ge.xprp_min) then
                   ipar=(xupar-xpar_min)/dxpar+1
                   iprp=(xuprp-xprp_min)/dxprp+1
                   w00=(upar(ipar+1)-xupar)*(uprp(iprp+1)-xuprp)/dxpdxp
-c                  write(*,*)'upar(ipar+1),uprp(iprp+1),dupdup',
-c     +                       upar(ipar+1),uprp(iprp+1),dupdup
                   w01=(upar(ipar+1)-xupar)*(xuprp-uprp(iprp))/dxpdxp
                   w10=(xupar-upar(ipar))*(uprp(iprp+1)-xuprp)/dxpdxp
                   w11=(xupar-upar(ipar))*(xuprp-uprp(iprp))/dxpdxp
                   wsum=w00+w01+w10+w11
-c                  write(*,*)'ipar,iprp,w00,w01,w10,w11,wsum=',
-c    +                       ipar,iprp,w00,w01,w10,w11,wsum
                   rdcb(i,j,ll,krf)=(w00*rdc_cqlb(iprp,ipar,ll)
      +                     +w01*rdc_cqlb(iprp+1,ipar,ll)
      +                     +w10*rdc_cqlb(iprp,ipar+1,ll)
@@ -712,8 +676,6 @@ c    +                       ipar,iprp,w00,w01,w10,w11,wsum
      +                     +w11*rdc_cqlf(iprp+1,ipar+1,ll))/symm
 
                   
-c                  write(*,*)'diff_coeff_rd: i,j,ll,rdcb(i,j,ll)',
-c     +                      i,j,ll,rdcb(i,j,ll)
                endif
             endif
          enddo
@@ -781,36 +743,7 @@ c.................................................................
       write(*,*)'rdc_multi: sum_pos_dtt,sum_neg_dtt',
      +                      krf,sum_pos_dtt,sum_neg_dtt
 
-c$$$c     Non-symmetry of rdcc,rdce  [Visual exam shows
-c$$$c       this non-symmetry is general].
-c$$$      do ll=1,lrz
-c$$$      do j=1,jx
-c$$$         do i=1,iy
-c$$$         if (rdcc(i,j,ll).ne.rdce(i,j,ll)) then
-c$$$         write(*,*)'Non-sym coeffs: ll,i,j,rdcc(i,j,ll),rdce(i,j,ll)',
-c$$$     +                              ll,i,j,rdcc(i,j,ll),rdce(i,j,ll)
-c$$$         endif
-c$$$         enddo
-c$$$      enddo
-c$$$      enddo
-
-
 c     Non-parabolic cross-coeffs
-c$$$      do ll=1,lrz
-c$$$      do j=1,jx
-c$$$         do i=1,iy
-c$$$         if (rdcc(i,j,ll)*rdce(i,j,ll) .gt.
-c$$$     +             1.0005*rdcb(i,j,ll)*rdcf(i,j,ll)) then
-c$$$         write(*,*)'Non-para coeffs: ll,i,j,rdcc(i,j,ll)*rdce(i,j,ll),
-c$$$     +1.0005*rdcb(i,j,ll)*rdcf(i,j,ll)',
-c$$$     +           ll,i,j,rdcc(i,j,ll)*rdce(i,j,ll),
-c$$$     +           1.0005*rdcb(i,j,ll)*rdcf(i,j,ll)
-c$$$         endif
-c$$$                   
-c$$$         enddo
-c$$$      enddo
-c$$$      enddo
-
 
 c..................................................................
 c     Symmetrize about pi/2 in the pass/trapped boundary.
@@ -841,7 +774,6 @@ c..................................................................
 c.................................................................
 c     Modifying coeffs to ensure parabolic diffusion coeffs
 c.................................................................
-c      goto 100 !!!!!!!!!!!!!!!!!!!!!!!! skip adjustments ------------------------
 
       do ll=1,lrz
          call tdnflxs(ll)
@@ -858,14 +790,10 @@ c      goto 100 !!!!!!!!!!!!!!!!!!!!!!!! skip adjustments ----------------------
                if (rdcc(i,j,ll,krf).eq.zero .and. 
      +            rdce(i,j,ll,krf).ne.zero) then
                   rdce(i,j,ll,krf)=zero
-c$$$                  write(*,*)'rdcc zero but rdce not,i,j,ll',
-c$$$     +                                              i,j,ll
                endif
                if (rdce(i,j,ll,krf).eq.zero .and.
      +            rdcc(i,j,ll,krf).ne.zero) then
                   rdcc(i,j,ll,krf)=zero
-c$$$                  write(*,*)'rdce zero but rdce not,i,j,ll',
-c$$$     +                                              i,j,ll
                endif
                ! Dut=Dtu, so rdcc and rdce should have same sign: 
                if (rdcc(i,j,ll,krf)*rdce(i,j,ll,krf).lt.zero) then
@@ -875,15 +803,12 @@ c$$$     +                                              i,j,ll
                   !-YuP: set both C and E to zero:
                   rdcc(i,j,ll,krf)=zero 
                   rdce(i,j,ll,krf)=zero 
-c$$$                  write(*,*)'Neg rdcc(i,j,ll)*rdce(i,j,ll),i,j,ll',
-c$$$     +                                                     i,j,ll
                endif
 c     Further ensuring have parabolic equations.
                ! Ensure that  rdcb*rdcf-rdcc*rdce =0 !-YuP: =0 or >0 ??
                B0F0= rdcb(i,j,ll,krf)*rdcf(i,j,ll,krf)
                C0E0= rdcc(i,j,ll,krf)*rdce(i,j,ll,krf)
                if (B0F0 .ne. zero) then
-                  !if (C0E0.ne.zero) then !-YuP: to enforce C0E0=B0F0
                   if (C0E0.gt.B0F0) then !-YuP: to enforce C0E0 =< B0F0
                      scaled=sqrt(B0F0/C0E0)
                      rdcc(i,j,ll,krf)=rdcc(i,j,ll,krf)*scaled
@@ -892,16 +817,12 @@ c     Further ensuring have parabolic equations.
                      !-YuP: Could be either rdcb=0 or rdcf=0
                      !-YuP: How to choose? Usually rdcf is small, 
                      !-YuP: so set it to zero, but leave Duu as it is:
-                     !rdcf(i,j,ll)=zero ! Comment this line when using if(C0E0>B0F0)
                   endif
                else ! B0F0=0 => Should have rdcc*rdce=0.
                   ! Dut=Dtu so that both should be zero:
                   rdcc(i,j,ll,krf)=zero
                   rdce(i,j,ll,krf)=zero
                endif
-               !rdce(i,j,ll)=zero ! Un-comment to set E0=0:
-               !rdcc(i,j,ll)=-rdcc(i,j,ll) ! Un-comment to reverse C0
-               !rdce(i,j,ll)=-rdce(i,j,ll) ! Un-comment to reverse E0
             enddo ! i
          enddo ! j
       enddo ! ll
@@ -983,8 +904,6 @@ c.................................................................
       endif
 
       write(*,*)' END of rdc_multi'
-c      write(*,*)'STOP: END of rdc_multi' 
-c      STOP
 
 c.................................................................
 c     Dallocate local storage

@@ -31,8 +31,6 @@ c..................................................................
 !BH171211      particularly for freqa, on number of major radius grid points
 !BH171211      between the magnetic axis and the plasma edge, in some
 !BH171211      cases, this is number is too small for good accuracy.
-!BH171211      nconteq="psigrid"
-!BH171211      nconteqn=0
       nconteq="disabled"
       nconteqn=50
       povdelp=.2

@@ -38,7 +38,6 @@ c        Compute reaction rates for "equivalent" maxwellians.
 c YuP[06-2016] Why do we need to call this sub again?
 c All cases of isigsgv1 are treated inside of sigv5d*.
 c Commenting out:
-cYuP            if (isigsgv1.eq.1) call sigv5d
 CMPIINSERT_ENDIF_RANK
 CMPIINSERT_RECV_FUS
 CMPIINSERT_SEND_FUS
@@ -74,8 +73,6 @@ c     Store time dependent data. nch has been set by ntdstore.
             sigmtt(nch(1),knumb)=sigmt(knumb)
  80       continue
         endif
-
-cBH110401      endif  ! on icall
 
       return
       end

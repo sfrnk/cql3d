@@ -66,10 +66,6 @@ cBH081218:  Present usage, machinea=2 works with 32- and 64-bit machines
 cBH120727:  Moved nmaxa up to 8, for SWIM Plasma State Abridged species 
 cBH120727:  list + elec.
       parameter(nmaxa=8)
-ccc      parameter(mxa=3)     YuP-101216: Not used anymore
-ccc      parameter(jxa=300)   YuP-101216: Not used anymore
-ccc      parameter(iya=160)   YuP-101216: Not used anymore
-ccc      parameter(noncha=2000) YuP-101221: Not used anymore
       integer nbctimea,ndtr1a,nplota,nefitera
       parameter(nbctimea=201)
       parameter(ndtr1a=10)
@@ -90,12 +86,6 @@ c..................................................................
       integer nsoa
       parameter (nsoa=3)
       
-c..................................................................
-c     jfla is maximum length of grid for the reduced parallel
-c     distribution function used for the Besedin-Pankratov 
-c     knock-on source. Use odd number. [Not used anymore]
-c..................................................................
-ccc      parameter (jfla=jxa)    YuP-101216: Not used anymore
 
 
 c*******************************************************************
@@ -110,7 +100,6 @@ c     equatorial pitch angle.
 c
 c..................................................................
       integer i0param
-cBH180720      parameter (i0param=1001)
       parameter (i0param=2001)
 
 
@@ -146,10 +135,8 @@ c     (ryain, tein, tiin, enein, elecin)
 c..................................................................
       integer lrza,lsa,lsa1,lza,lrorsa
       parameter(lrza=128)
-!     parameter(lsa=max(80,lrza), lsa1=lsa+1) !YuP: Now lsa can be smaller than lrza
       parameter(lsa=128, lsa1=lsa+1)
       
-!     parameter(lza=lsa) !YuP[2021-04-14] lza not used anymore. Set lz in cqlinput
 c     Default lz=40;  If cqlpmod=enabled, lz is set equal to lsmax
 
 c     lrorsa should be equal to max of lrza and lsa
@@ -159,7 +146,6 @@ c     lrorsa should be equal to max of lrza and lsa
       integer nena,nva,ntrmdera,njenea
       parameter(nena=60,nva=100)
       parameter(ntrmdera=4)
-      !parameter(njenea=256)
       parameter(njenea=290) !YuP[2024-08-02]
 
 c*******************************************************************
@@ -175,11 +161,8 @@ c     lfielda is the maximum number of poloidal points allowed
 c     in the orbit calculation. (250 is a good number)
 c..................................................................
       integer nnra,nnza,lfielda,nreqa,nzeqa
-c      parameter(nnra=201)
-c      parameter(nnza=201)
       parameter(nnra=257)
       parameter(nnza=257)
-c      parameter(lfielda=250) !YuP[2021-04-13] Not used anymore
          !All relevant arrays are dimensioned with lfield,
          !Default is lfield=250 (set to other value in cqlinput)
 
@@ -187,7 +170,6 @@ c$$$P-> Grid size for storing the values
 c$$$c     of equilibrium field (Beqr,Beqz,Beqphi, etc.)
 c$$$c     on req(1:nreqa),zeq(1:nzeqa) grid
 c$$$c     for finite-orbit-width (FOW) tracing.
-c$$$      parameter(nreqa=128, nzeqa=196)
 c$$$c-YuP-> Could be set to (nnra,nnza) ?
 
 
@@ -230,8 +212,6 @@ c
 c     nharma is maximum harmonic number for cyclotron interactions.
 c..................................................................
 
-c      parameter (nraya=1) 
-c      parameter (nrayelta=1) 
 c     YuP 101122: nraya and nrayelta are not used anymore.
 c     YuP 101122: Instead, nrayn and nrayelts are determined 
 c     YuP 101122: in urfsetup by reading rays\' data files.
@@ -239,7 +219,6 @@ c     YuP 101122: in urfsetup by reading rays\' data files.
       parameter (nmodsa=155)  !Suggest not using .le.3, unless check
                              !cqlinput that some vestigial inputs
                              !are not set for index larger than nmodsa.
-ccc      parameter (nharma=1,nharm2a=nharma+2)
 c     YuP 101208: nharma is not used anymore.
 c
 c..................................................................
@@ -274,12 +253,8 @@ cBH150620  Suspect table controlled by electrons.
 cBH150620  Quick fix may be to increase mtaba by !mp/me
 cHB150620  With mtaba=1000000, still only get 31 nonzero entries in svtab()
 cBH150620  Needs further investigation/coding!
-cBH150620      parameter (mtaba=1000)
       integer mtaba
       parameter (mtaba=1000000)
-
-ccc      parameter (mmsva=mxa)    YuP-101216: Not used anymore
-
 
 c     END OF PARAMETER SET WHICH IS NORMALLY USER CHOSEN FOLLOW
 c***********************************************************************
@@ -291,31 +266,14 @@ c     Parameters defined just below should not be altered
 c     (with the possible exception of negyrga (used in plots)).
 c..................................................................
       integer negyrga,mbeta
-cBH160911      parameter(negyrga=3)
       parameter(negyrga=4)
       parameter(mbeta=10)
-ccc      parameter(mxp1a=mxa+1)  YuP-101216: Not used anymore
-ccc      parameter(ngenpa=ngena+1)  Not used anymore
-ccc      parameter(iyjxa=iya*jxa) YuP-101216: Not used anymore
-ccc      parameter(iyjx2a=(iya+2)*(jxa+2)) YuP-101216: Not used anymore
-ccc      parameter(iyjxnga=iyjxa*ngena) YuP-101216: Not used anymore
-ccc      parameter(jxp1a=jxa+1) YuP-101216: Not used anymore
-ccc      parameter(iyp1a=iya+1) YuP-101216: Not used anymore
       integer ntotala,ift07a,ift21a
       parameter(ntotala=ngena+nmaxa)
       parameter(ift07a=01,ift21a=01)
 
-ccc      parameter(ipxya=iya)    YuP-101216: Not used anymore
-ccc      parameter(jpxya=jxa+1)  YuP-101216: Not used anymore
-ccc      parameter(iyjxua=iya*(jxa+1)) YuP-101216: Not used anymore
-ccc      parameter(iyujxa=(iya+1)*jxa) YuP-101216: Not used anymore
-ccc      parameter(miyjxa=6*iyjxa)     YuP-101216: Not used ?
       integer incza,inczpa
-ccc      parameter(incza=301,inczpa=incza+1)  YuP[2021-04] Not used
 
-c      integer tlfld1a !YuP[2021-04-13] Not used anymore; see work(3*lfield+1)
-c      parameter(tlfld1a=3*lfielda+1) !YuP[2021-04-13] Not used anymore
-c     parameter(nconteqa=nnra)
       integer nconteqa,nnrab2
       parameter(nnrab2=(nnra+1)/2)
       parameter(nconteqa=nnrab2)
@@ -357,7 +315,6 @@ c..................................................................
       parameter(k_=3,k_m1=k_-1)
 c     WARNING: DO NOT ALTER nap UNLESS IT IS ALTERED ALSO IN SUB ROTATE
       parameter(nap=10)
-ccc      parameter(kjp=maxp+1) YuP-101211: Not used?
 
 c     ibytes is bytes per integer word, for 64 or 32-bit integers.
 c     (1 byte contains 8 bits).  
@@ -376,7 +333,6 @@ c     of ray data (*jjxa) in the ifct1_,ifct2_ 16-bit-word arrays.
       parameter(ibytes16=ibytes/2)
 
       integer nrada,ninta,nint1a
-cBH070118      parameter (nrada=129,ninta=8,nint1a=ninta+1)
       parameter (nrada=nnra,ninta=8,nint1a=ninta+1)
 c
 c.......................................................................

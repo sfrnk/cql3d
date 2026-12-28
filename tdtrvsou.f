@@ -21,7 +21,6 @@ c..............................................................
 c.......................................................................
 
 c     include cthta in vsou at n=nontran-1/2
-c%OS  if (n .eq. nontran) call wpcthta
 
       zdns(l_)=0.0
       zdns1(l_)=0.0
@@ -37,7 +36,6 @@ c.......................................................................
         !of many arrays.
         if ((i.eq.itl.or.i.eq.itu) .and. cqlpmod.ne."enabled") go to 100
 c%OS  should be j=2,jx-1? may depend on lbdry
-c%OS  do 110 j=1,jx
         do 110 j=2,jx-1
           velsou(i,j,k,l_)=qz(j)*(gfi(i,j,k)-gfi(i,j-1,k))+
      +      ry(i,j)*(hfi(i,j)-hfi(i-1,j))+
@@ -51,17 +49,11 @@ c%OS  do 110 j=1,jx
      +    sbdry.ne."periodic") then
           if (l_ .le. 2) then
             do 111 j=2,jx-1
-c%OS  fedge(i,j,k,l_)=velsou(i,j,k,l_)*dtreff-
-c%OS  -                      (dtreff+0.5*dszp5(1)/vnorm/x(j)/coss(i,l_))*
-c%OS  *                          cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j))
               fedge(i,j,k,l_)=-dszp5(1)/vnorm/x(j)/coss(i,l_)*
      *          cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j))
  111        continue
           else if (l_ .ge. lrors-1) then
             do 112 j=2,jx-1
-c%OS  fedge(i,j,k,l_-lrors+4)=velsou(i,j,k,l_)*dtreff-
-c%OS  -                     (dtreff+0.5*dszm5(ls)/vnorm/x(j)/coss(i,l_))*
-c%OS  *                          cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j))
               fedge(i,j,k,l_-lrors+4)=-dszm5(ls)/vnorm/x(j)/
      /          coss(i,l_)*cthta(i,j)*(fpithta(i,j)-fpithta(i-1,j))
  112        continue

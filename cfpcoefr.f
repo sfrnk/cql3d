@@ -27,17 +27,11 @@ c..................................................................
       gmans(m,ng,j)=gman(m,ng,j)*asnha(j)   ! gamma^m * alpha^-ng * ln(alpha+gamma)
       
       ! First derivative: d(gamma^m * alpha^-n) / d(v/vnorm)
-!!!      dgawv(m,n,j)=gman(m,n,j)*(m*alphan(j,-1)*gamman(j,-2)*cnormi-
-!!!     *  n*alphan(j,1)/cnorm)      
       dgawv(m,ng,j)=gman(m,ng,j)*gamman(j,-2)*alphan(j,1)*
      *  ( (m-ng)*alphan(j,-2) - ng )*cnormi 
       !-YuP-> New version: rearranged to improve accuracy
      
       ! Second derivative: d^2(gamma^m * alpha^-n) / d(v/vnorm)^2
-!!!      dgawvv(m,n,j)=gman(m,n,j)*(
-!!!     *  m*(m-2)*alphan(j,-2)*gamman(j,-2)*gamman(j,-2)+
-!!!     *  m*(1-2*n)*gamman(j,-2)+
-!!!     *  n*(n+1)*alphan(j,2) )*cnorm2i
       dgawvv(m,ng,j)=gman(m,ng,j)*alphan(j,2)*gamman(j,-2)*gamman(j,-2)*
      +  (  (ng-m)*(ng-m+1)*alphan(j,-2)*alphan(j,-2) +
      +     (2*ng*(ng-m+1)+m)*alphan(j,-2) + ng*(ng+1)  )*cnorm2i
@@ -48,9 +42,6 @@ c..................................................................
      *  gman(m,ng,j)*gamman(j,-1)*cnormi
      
       ! Second derivative: d^2(gamma^m * alpha^-n * ln(alpha+gamma)) / d(v/vnorm)^2
-!!!      dgaswvv(m,n,j)=dgawvv(m,n,j)*asnha(j)+
-!!!     *  2.*dgawv(m,n,j)*gamman(j,-1)*cnormi-
-!!!     *  gman(m,n,j)*alphan(j,-1)*gamman(j,-2)*gamman(j,-1)*cnorm2i
       dgaswvv(m,ng,j)=dgawvv(m,ng,j)*asnha(j) +
      +  2.*alphan(j,1)*gamman(j,-2)*gamman(j,-1)*
      * ( (m-ng-0.5)*alphan(j,-2) - ng )*gman(m,ng,j)*cnorm2i
@@ -120,7 +111,6 @@ c     Split each velocity bin into nintg pieces and integrate.
 c..................................................................
 cBH080215 Following cfpcoefn example
         nintg0=41.*max(1.d0,sqrt(fmass(k)/1.67e-24))
-cBH080215        nintg=max0(21,min0(51,int(x(2)/sqrt(.2*cnorm2/reltmp))))
         nintg=max(nintg0,min0(51,int(x(2)/sqrt(.2*cnorm2/reltmp))))
         nintg=2*(nintg/2)+1
         do 10 i=1,nintg
@@ -468,7 +458,6 @@ c
             do 330 l1=0,m/2
               do 331 l2=0,m-2*l1
                 cons1=((-1.)**(l1+l2))*(2.**(-m))*choose(m,l1)*
-cBH090808    *            choose(2*(m-l1),m)*choose(m-2*l1,l2)
 cBH090808  Bounds error due to choose(2*(m-l1), ).  
 cYP090808  Also, questionable looking df/dt in velocity space.
 cYP090808  Notes also should have choose(2*(m-l1),l1), from Franz thesis
@@ -698,19 +687,14 @@ c..................................................................
      *                      (dgawvv(ig1,ia0,j)*tamt1(ivn,j,ia1,ig0)+
      *                      dgawvv(ig0,ia1,j)*tamt1(idd,j,ia0,ig1))
  324                    continue
-!!!       write(*,'(a,7i3)') 'm,l1,l2,l3,l4,ia0-1,ig0=', 
 !!!     ~ m,l1,l2,l3,l4,ia1,ig0
  326                  continue ! l4= 0 : 2*l3-1
                     endif    ! if(l3>0)
  327              continue ! l3= 0 : l2/2+1
                 endif    ! l2 odd/even
  331          continue ! l2= 0 : m-2*l1
-!!!         write(*,'(a,2i3,6e10.1)') 'tam1-6, m,l1=', m,l1,
-!!!     +tam1(3),tam2(3),tam3(3),tam4(3),tam5(3),tam6(3)
-!!!         write(*,'(a,i3,2e10.1)') 'tamt2, m=', m,
 !!!     ~   tamt2(1,3,ia1,ig0),tamt2(2,3,ia1,ig0)
  330        continue ! l1= 0 : m/2
-!!!        pause
 
 c..................................................................
 c     Calculate the Terms in the Local Coefficients

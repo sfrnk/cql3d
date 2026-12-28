@@ -25,7 +25,6 @@ c..............................................................
         do 20 j=1,jx
           do 30 i=1,iytr(lrors)
             do 40 l=l_lower(i),lrors-1
-C%OS  do 40 l=l_lower(i),lrors
               ilr=lrindx(l)
               ilrm1=lrindx(l-1)
 
@@ -45,22 +44,14 @@ c..............................................................
               f(id,j,k,l)=(frn(id,j,k,l)-frn_2(id,j,k,l))/dttr*
      1          vpint_(id,ilr)*cint2(j)/zmaxpsi(ilr)*dvol(ilr)
               if (l.ne.lpt(i).or. nobind.eq."enabled") then
-c%OS  if (l.ne.lpt(i).or. nobind.eq."enabled".or.l.eq.lrors)then
-c%OS  if (l.ne.1) then
                 if (l.ne.1 .and. l.ne.lrors) then
                   fxsp(id,j,k,l)=cosovb(id,l)*(h_r(ilr)*bovcos(id,l)
      1              *sfu(i,j,k,l)-h_r(ilrm1)*bovcos(ie,l-1)
      +              *sfu(i,j,k,l-1))
      1              *cynt2_(id,l)*cint2(j)*4.*pi**2*radmaj
                 else
-c%OS  else if (l .eq. 1) then
                   fxsp(id,j,k,l)=cosovb(id,l)*(h_r(ilr)*bovcos(id,l)
      1              *sfu(i,j,k,l))*cynt2_(id,l)*cint2(j)*4.*pi**2*radmaj
-C%OS  
-c%OS  else
-c%OS  fxsp(id,j,k,l)=-cosovb(id,l)*h_r(ilrm1)*bovcos(ie,l-1)
-c%OS  +          *sfu(i,j,k,l-1)*cynt2_(id,l)*cint2(j)*4.*pi**2*radmaj
-C%OS  
                 endif
               else if (lpt(i).ne.lrors .and. l.eq.lpt(i)) then
                 id=idx(i,l)

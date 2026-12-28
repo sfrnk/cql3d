@@ -43,7 +43,6 @@ CMPIINSERT_ENDIF_RANK
       
       stop ! stop at all MPI cores
       
-c      if (kerr.eq.0) return
 10010 format("machine = toroidal only  for 3-d calc. in cqlinput")
 10020 format("wdmodel =ech1 only for 3-d calc. in cqlinput")
 10030 format("rya(ll).lt.rya(ll-1) for an ll; rzset error (cqlinput)")

@@ -31,10 +31,6 @@ c..................................................................
       qz=.75*u/pi
       qqg=.75*uu/pi
       do 11 i=1,itl-2
-!      if(l_.eq.15)then
-!      write(*,*)'i, tau,psiiv=',
-!     & i,tau(i,lr_), psiiv(i,lr_)
-!      endif
         qx=coss(i,l_)*sinn(i,l_)**2*cynt2(i,l_)
         s=s+qx/(tau(i,lr_)*(psiiv(i,lr_)-sinn(i,l_)**2))
         ssg=ssg+qx/(tau(i,lr_)*(1.-psiba(i,lr_)*sinn(i,l_)**2))

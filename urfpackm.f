@@ -8,7 +8,6 @@ c       PACK - Compresses stored data
 c       This version prepared for Absoft compiled data
 c       (BobH, 990201).  (lf95, BobH, 050809)
 c       SYNOPSIS
-c           CALL PACK(ip, nbits, iu, nw)
 c           PACK compresses stored integer data.  The following is 
 c           a list of valid arguments for this routine.
 c           ip        On exit, vector of packed data in range -32768:32767,
@@ -44,7 +43,6 @@ c
 c       NAME
 c           UNPACK - Compresses stored data
 c      SYNOPSIS
-c           CALL UNPACK(p, nbits, u, nw)
 c           UNPACK compresses stored integer data.  The following is 
 c           a list of valid arguments for this routine.
 c           ip        On exit, vector of packed data.

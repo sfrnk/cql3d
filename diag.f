@@ -65,11 +65,6 @@ c..................................................................
       consn(l_)=(dentot-xlndn0(lr_)-sgaint1(l_)) /
      /  (.5*(xlndn0(lr_)+dentot))
      
-ccc      if(l_.eq.1)then
-ccc       write(*,*)'diag ',
-ccc     + dentot-xlndn0(lr_),dentot-xlndn0(lr_)-sgaint1(l_),consn(l_)
-ccc       write(*,'(i5,e13.5)') l_,sgain(4,1)
-ccc      endif
 c..................................................................
 c     compute power transfer diagnostics (see sub diagentr)
 c..................................................................

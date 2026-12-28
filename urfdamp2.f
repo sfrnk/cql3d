@@ -2,7 +2,6 @@ c
 c
       subroutine urfdamp2(krf)
       implicit integer (i-n), real*8 (a-h,o-z)
-cyup      save
 
 c..................................................................
 c     This routine computes the damping for all
@@ -20,7 +19,6 @@ c.......................................................................
 CMPIINSERT_INCLUDE
 
       complex*16 cwz,cwxyp,cwxym,cei
-ccc      include 'advnce.h'  ! YuP: No need?
 
       integer*1 ipwr(nrayelts) ! YuP: For MPI:  indicator  (0 or 1) 
                                ! that a ray element contributed any power
@@ -47,19 +45,6 @@ c     k is general species which this krf mode damps on:
       qmca= abs(qmc) 
       o65535= 1.d0/65535.d0
       vnorm4i= 1.d0/vnorm4
-c..................................................................
-c     Express the Chang-Cooper weighted average g_(i,j+1/2,l_)
-c..................................................................
-c      call bcast(fppj,zero,iyjx2)
-c      do i=1,iy
-c      do j=1,jx
-c         fppj(i,j)=g_(i,j+1,k,l_)  +
-c     1            (g_(i,j,k,l_)-g_(i,j+1,k,l_))*dj(i,j,k,l_)
-         !YuP: above is same as below, but only one '*':
-c        fppj(i,j)=g_(i,j+1,k,l_)*(1.-dj(i,j,k,l_)) +
-c     1            g_(i,j,k,l_)*dj(i,j,k,l_)
-c      enddo
-c      enddo
       !YuP-101228: Setting fppj as an array rather than a function
       !reduces cpu time - fppj does not need to be calc. along each ray
       
@@ -83,14 +68,12 @@ c.......................................................................
 c     Set indicators of electrons or ions
 c.......................................................................
 
-cBH080920      if (kionn.eq.1) then
       if (kiongg(k).eq.k) then
         signi=1.0
       else
         signi=0.0
       endif
 
-cBH080920      if (kelecg.eq.1) then
       if (kelecg.eq.k) then
         signe=1.0
       else
@@ -113,7 +96,6 @@ c..................................................................
 
         do 20 is=1,nrayelt(iray,krf)
 
-ccc          if(lr_.ne.lloc(is,iray,krf)) go to 20
           lr_=lloc(is,iray,krf)
           l_=indxlr(lr_)
           call tdnflxs(lmdpln(l_)) !-> Determine itl,itu, etc.
@@ -140,9 +122,6 @@ ccc          if(lr_.ne.lloc(is,iray,krf)) go to 20
 c..................................................................
 c     Unpack stored data - see subroutine urfpack
 c..................................................................
-          !if(urfb_version.eq.1)then ! 2 is the new version developed by YuP
-             ! if 1, it will use the original version
-             !call unpack16(ilowp(locatn16,krf),8,ilim1(1:jjx),jjx)
              call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx) ![2026-01-24]
              call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx) ![2026-01-24]
              !BH,YuP[2020-12-18] Changed unpack-->unpack16(which uses integer*2)
@@ -154,13 +133,11 @@ c..................................................................
                 !and the 1st arg, in unpack16 is integer*2,
                 ! while ilowp,iupp,ifct1_,ifct2_ are integer*4 by default.
                 !This is done by design of unpack and unpack16 subroutines.
-          !endif
           
 c..................................................................
 c     rr is the major radius R location of the ray element.
 c     ll if the index of the array pol (poloidal angle array).
 c..................................................................
-          ! rr=wr(is,iray,krf) ! YuP: Not used?
           ll=llray(is,iray,krf)
 
 c..................................................................
@@ -291,7 +268,6 @@ c     Account for extension of j-values by +1.
 
           call bcast(temp1(0,0),zero,iyjx2)
           call urfmidv_db(jmin,jmax)
-ccc          call bcast(temp1(0,0),zero,iyjx2) ! Not really necessary
           call urfmidv_dc(jmin,jmax)
           
           do j=jminm-1,jmaxp

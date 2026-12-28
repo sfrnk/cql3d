@@ -57,7 +57,6 @@ c       chosen integer.
         do 10 j=1,jx
         do 20 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
            !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-            !if(gone(i,j,k,lr_).eq.zero)then !YuP[07-14-2014]
                ! Only count particles that are NOT in the loss cone
                ! (gone array is set to -1 in the loss cone).
                ! Another option would be simply to remove particles
@@ -73,16 +72,12 @@ c     include vptb=|cos(th0)| * tau
             tam4(j)=tam4(j)+f(i,j,k,l_)*cynt2(i,l_)*
      1        abs(coss(i,lmdpln_))*tau(i,lr_)*(1.-sinn(i,l_)**2*
      1        psiba(i,lr_))
-cBH080502            tam5(j)=tam5(j)+f(i,j,k,l_)*cynt2(i,l_)*vptb(i,lr_)*
 cBH080502  Error:  only need one vptb= abs(coss)*tau factor
             tam5(j)=tam5(j)+f(i,j,k,l_)*cynt2(i,l_)*
      1        abs(coss(i,lmdpln_))*tau(i,lr_)*(sinn(i,l_)**2*
      1        psiba(i,lr_))
-            !endif
  20     continue ! i
  10     continue ! j
-
-c     write(*,*) 'diaggnde:l_,(tau(i,lr_),i=1,iy)', l_,(tau(i,lr_),i=1,iy)
 
         denra(k,l_)=0.d0
         curra(k,l_)=0.d0
@@ -194,16 +189,11 @@ CMPIINSERT_ENDIF_RANK
           energy(k,lr_)=sn/hn*fions(k) ! FSA for ZOW only
           ! at n>0, this definition will be over-written by FOW/ZOW
           ! universal procedure: through reconstruction of local f(R,Z).
-cBH080502          wpar(k,lr_)=wpar_*fions(k)/zmaxpsi(lr_)*ergtkev
-cBH080502          wperp(k,lr_)=wperp_*fions(k)/zmaxpsi(lr_)*ergtkev
 cBH180531:  Following wpar/wperp (diaggnde2 also) needs clarification..
           wpar(k,lr_)=wpar_*fions(k)/hn
           wperp(k,lr_)=wperp_*fions(k)/hn
         endif
 cCMPIINSERT_IF_RANK_EQ_0   
-c        write(*,*)
-c     + 'diaggnde: k,lr_,l_,en,hn,fions(k),energym(k,l_),energy(k,lr_)',
-c     +            k,lr_,l_,en,hn,fions(k),energym(k,l_),energy(k,lr_)
 cCMPIINSERT_ENDIF_RANK
 
 c..................................................................
@@ -221,9 +211,6 @@ c     mesh the integral will be density reden at timet 0.
 c..................................................................
 
         if (n.eq.0) then
-c%OS  
-c          print *,'diaggnde:  l_= ',l_,'  gn,hn= ',gn,hn
-c%OS  
           gni=1.d0/gn
           hni=0.d0
           if (l_ .eq. lmdpln_) hni=1.d0/hn
@@ -239,14 +226,12 @@ c..................................................................
 CMPIINSERT_IF_RANK_EQ_0   
           if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
           if (cqlpmod.eq."enabled") then
-            !WRITE(*,*)'----------------------- ls_===', ls_
             WRITE(*,'(a,i4,3e12.4)')
      +      'diaggnde_n=0 ls_, denpar, gn, sum_ij(gone)',
      +                   ls_,denpar(k,ls_),gn,sum(gone(:,1:jx,k,lr_))
              !Is gone() array used in CQLP? It is allocated for lrz=1
              !in case of CQLP
           else
-            !WRITE(*,*)'----------------------- lr_===', lr_
             WRITE(*,'(a,2i4,3e12.4)')
      +      'diaggnde_n=0 k,lr_, reden, gn, sum_ij(gone)',
      +                    k,lr_,reden(k,lr_),gn,sum(gone(:,1:jx,k,lr_))
@@ -261,8 +246,6 @@ CMPIINSERT_ENDIF_RANK
              call dscal(iyjx2,zfact,f(0,0,k,l_),1) 
              !where zfact=hni*zmaxpsi(lr_)*reden(k,lr_)
           endif
-c          write(*,*)'diaggnde: k,lr_,zfact,reden(k,lr_)=',
-c     +                         k,lr_,zfact,reden(k,lr_)
 
 c..................................................................
 c     xlndn is the field line density (particles/cm**2)
@@ -272,8 +255,6 @@ c..................................................................
 
           if (l_ .eq. lmdpln_) then
             xlndn(k,lr_)=reden(k,lr_)*zmaxpsi(lr_) !n=0: an approximation
-cBH080502            wperp(k,lr_)=wperp(k,lr_)*reden(k,lr_)*hni*zmaxpsi(lr_)
-cBH080502            wpar(k,lr_)=wpar(k,lr_)*reden(k,lr_)*hni*zmaxpsi(lr_)
             wpar(k,lr_)=wpar_*fions(k)/hn
             wperp(k,lr_)=wperp_*fions(k)/hn
           endif
@@ -515,7 +496,6 @@ c.......................................................................
             zeff1=zeff1+bnumb(k)*denpar(k,ls_)
            endif
  80     continue
-        !YuP[2020-06-22] if(gamafac.eq."hesslow".and.(kelec.ne.0))then
         if(nstates.gt.0)then !YuP[2020-06-22] Changed the above logic to this.
           ! If no suitable impurity is present 
           ! (example: imp_type is set to 0 in cqlinput),

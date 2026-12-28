@@ -26,13 +26,10 @@ cl    1.1 radial mesh
           thta=rstmss/temp(k,l)
           if (thta.gt.100. .or. relativ.eq."disabled") then
             energy(k,l)=1.5*temp(k,l)
-            !write(*,*)'ainpla.1:  energy(k,l)/1.5=',energy(k,l)/1.5
           else
             call cfpmodbe(thta,bk1,bk2)
             energy(k,l)=rstmss*(bk1/bk2-1.+3./thta)
-            !write(*,*)'ainpla.2:  energy(k,l)/1.5=',energy(k,l)/1.5
           endif
-c          write(*,*)'ainpla: k,l,energy(k,l):',k,l,energy(k,l)
           vth(k,l)=((temp(k,l)*ergtkev)/fmass(k))**.5
           if (k .eq. kelec) vthe(l)=vth(kelec,l)
  111    continue
@@ -92,7 +89,6 @@ c.......................................................................
           !SF[2026-12-27] Count each ion once (matters with izeff=
           !"backgrnd"): skip Maxwellian copy of a general species.
           if (izeff.ne."ion" .and. kg_copy(k).ne.0) goto 210
-cBobH990128          if (k.eq.izeff) goto 210
           xq=xq+1.
           if(cqlpmod.eq."enabled")then !generalized to include CQLP
            dens= denpar(k,l)
@@ -104,7 +100,6 @@ cBobH990128          if (k.eq.izeff) goto 210
           zeff1=zeff1+bnumb(k)*dens
  210    continue 
 
-        !if(nstates.gt.0)then
          !YuP[2020-06-22] Skip this part 
          ![contribution of partially ionized impurities to Zeff],
          !because nstates and bnumb_imp() are not set yet 
@@ -112,14 +107,6 @@ cBobH990128          if (k.eq.izeff) goto 210
          !This is not important, because
          !tdinitl->ainitial->diaggnde calculates zeff() and zeff4() anyway
          !(at each n, including n=0).
-         !  do kstate=1,nstates ! Now additional ions from impur.source.
-         !   dens_kstate=dens_imp(kstate,lr_)
-         !   xq=xq+1
-         !   zeff(lr_)= zeff(lr_) +dens_kstate*bnumb_imp(kstate)**2
-         !   zeff4(lr_)=zeff4(lr_)+dens_kstate*bnumb_imp(kstate)**4
-         !   zeff1=     zeff1     +dens_kstate*bnumb_imp(kstate)            
-         !  enddo ! kstate
-        !endif ! 
         zeff4(l)=zeff4(l)/xq
         zeff(l)=zeff(l)/zeff1
  200  continue ! l= 1 to lrzmax or lsmax
@@ -335,7 +322,6 @@ CMPIINSERT_ENDIF_RANK
       !to be found at each time step and each lr flux surface.
       allocate(dens_imp(0:nstates,1:lrz),STAT=istat)
       allocate(temp_imp(0:nstates,1:lrz),STAT=istat)
-      !allocate(dens_imp_allstates(1:lrz),STAT=istat)
       fz(0:nstates)=0.d0 ! initialize
       dens_imp(0:nstates,1:lrz)=0.d0 ! initialize
       temp_imp(0:nstates,1:lrz)=0.d0 ! initialize
@@ -712,8 +698,6 @@ CMPIINSERT_ENDIF_RANK
       else ! r_nD0_ne can be 0., or very small
         dlog10_nD0ne= dlog10_n0ne_min !Set to lowest value in the table 
         ! If nD0/ne is lower than lowest value in table, use lowest value:
-        !     WRITE(*,*)
-        ! &'set_get_ADPAK/WARNING: input dens_nD0/dens_ne < lowest in table'
       ! In ADPAK tables, the values of nD0/ne are in the range 1e-7...1.0,
       ! and the results (<Z> values) are almost same at small
       ! values of nD0/ne. In other words, when nD0~0, 
@@ -902,11 +886,9 @@ CMPIINSERT_INCLUDE
       real*8  wl,wu ! local: weight factors for lin.interpolation
       real*8 sum_fz_Z1, sum_fz_Z2 ! local, for printout
       
-      !is=0 ! array index counter, to be incremented in loop
       ! Form fz(z,<z>) as a function of z (parametrically dep. on z1av==<z>)
       ! Loop over iz=0:Zatom   ! Array of charge states
       do iz=0,Zatom  ! Neutral and Ionized states are included here
-         !is=is+1  
          if (iz<=z1av-3) then
            fz(iz)= 0.1d0* 3**(iz-(z1av-3))  !--> 0.1 at iz=z1av-3
          elseif (iz<z1av-2) then ! z1av-3 < iz < z1av-2
@@ -922,8 +904,6 @@ CMPIINSERT_INCLUDE
            wl= (z1av-0) - iz ! weight factor for left (lower) node
            wu= iz - (z1av-1) ! weight factor for upper node
            fz(iz)= 0.5d0*wl + 1.0d0*wu  
-!         elseif (iz==z1av)  then !          iz=z1av
-!           fz(iz)= 1.d0  
          elseif (iz<z1av+1) then ! z1av   < iz < z1av+1
            wl= (z1av+1) - iz ! weight factor for left (lower) node
            wu= iz - (z1av+0) ! weight factor for upper node
@@ -956,19 +936,6 @@ CMPIINSERT_ENDIF_RANK
       ! This is not guaranteed by the present crude model,
       ! but the tests show that it is close.
       
-!      ! For printout/verification:
-!      sum_fz_Z1=0.d0
-!      sum_fz_Z2=0.d0
-!      do iz=0,Zatom
-!        write(*,*) iz,fz(iz)
-!        sum_fz_Z1= sum_fz_Z1 +fz(iz)*iz
-!        sum_fz_Z2= sum_fz_Z2 +fz(iz)*iz*iz
-!      enddo
-!      write(*,*)'% Above: z, fz(z)  over all charge states z'
-!      write(*,*)'% z1av,z2av=',z1av,z2av
-!      write(*,*)'% sum(fz*z)=', sum_fz_Z1
-!      write(*,*)'% sum(fz*z^2)=', sum_fz_Z2
-
       return
       end subroutine get_distr_charge_states
       
@@ -1442,7 +1409,6 @@ CMPIINSERT_ENDIF_RANK
         if(timet-pellet_tstart.lt.0.d0) return ! Not launched yet.
         
         !If all pellet is ablated, no need to continue these calculations
-        !write(*,*)'Rpellet,dMpellet_sum=',Rpellet,dMpellet_sum
         if(dMpellet_sum.ge.pellet_M0) return ! All pellet is ablated.
         
         ! When timet.ge.pellet_tstart, 
@@ -1501,8 +1467,6 @@ CMPIINSERT_ENDIF_RANK
           ! Pellet is in [rfull(irnew); rfull(irnew-1)] range
           ir0=irnew-1
           ir1=irnew
-         !write(*,*)'1',ir1,irnew,ir0,rfull(irnew),Rnew,rfull(irnew-1)
-         !pause
         endif
         endif
         if(irnew.lt.lrfull)then
@@ -1510,8 +1474,6 @@ CMPIINSERT_ENDIF_RANK
           ! Pellet is in [rfull(irnew+1); rfull(irnew)] range
           ir0=irnew
           ir1=irnew+1
-         !write(*,*)'2',ir1,irnew,ir0,rfull(irnew+1),Rnew,rfull(irnew)
-         !pause
         endif
         endif
         ! So, the pellet is in [ir0;ir1] index range,
@@ -1541,8 +1503,6 @@ CMPIINSERT_ENDIF_RANK
         wght0= 1.d0-wght1
         den_loc= ne(lr0)*wght0 + ne(lr1)*wght1 
         tem_loc= Te(lr0)*wght0 + Te(lr1)*wght1 
-        !write(*,*) rfull(ir1),Rnew,rfull(ir0)
-        !write(*,*) te(lr0), tem_loc, te(lr1)
         
         dMpellet(1:lrfull)=0.d0 !Initialize array for dM ablated over range
         !of ir where pellet propagates during this call (at this time step)
@@ -1679,7 +1639,6 @@ CMPIINSERT_ENDIF_RANK
 CMPIINSERT_IF_RANK_EQ_0
               WRITE(*,*)'Pellet at timet=',timet
               WRITE(*,*)'Pellet is near magn.axis: Rfull(ir)=',rfull(ir)
-              !WRITE(*,*)'dMpellet_sum/pellet_M0=',dMpellet_sum/pellet_M0
               WRITE(*,*)'(pellet_M0-dMpellet_sum)/pellet_M0=',
      &                   (pellet_M0-dMpellet_sum)/pellet_M0
               WRITE(*,*)
@@ -1771,7 +1730,6 @@ CMPIINSERT_ENDIF_RANK
                     istop=1 
                 endif
             enddo
-            !WRITE(*,*)'5. timet,ir,irm,irp=', timet,ir,irm,irp
             ! The ablation cloud is within 
             !    [rloc - pellet_rcloud1 ; rloc + pellet_rcloud2]
             ! It "covers" the radial grid points (in rfull grid) 
@@ -1791,11 +1749,6 @@ CMPIINSERT_ENDIF_RANK
                wk(icloud)= wk(icloud)*dvol_full(icloud) !Volume factor- not sure
                ! Notice that this weight factor is smallest at cloud edge,
                ! where drii = pellet_rcloud2 (with grid-space accuracy)
-               ! Another version: square shape:
-               ! wk(icloud)=1.0
-               !else
-               ! wk(icloud)=1.0 
-               !end
             enddo
             endif ! if !!! irm>0
             ! If irm=0, wk() remains zero (if irp=0 also, see below)
@@ -1811,11 +1764,6 @@ CMPIINSERT_ENDIF_RANK
                wk(icloud)= wk(icloud)*dvol_full(icloud) !Volume factor- not sure
                ! Notice that this weight factor is smallest at cloud edge,
                ! where drii = pellet_rcloud1 (with grid-space accuracy)
-               ! Another version: square shape:
-               ! wk(icloud)=1.0    
-               !else
-               ! wk(icloud)=1.0 
-               !end
             enddo
             endif ! if !!! irp>0
             
@@ -1868,7 +1816,6 @@ CMPIINSERT_ENDIF_RANK
         !Sanity check: Compare sum(dMdv_sum*dvol) 
         ! with  pellet_M0-Mpellet(t) == dMpellet_sum
 CMPIINSERT_IF_RANK_EQ_0
-        !WRITE(*,*)'irold,irnew, lrfull=', irold,irnew,lrfull
         WRITE(*,*)'sum(dMdv_sum*dvol)=',DOT_PRODUCT(dMdv_sum,dvol)
         WRITE(*,*)'timet, dMpellet_sum=',timet, dMpellet_sum
 CMPIINSERT_ENDIF_RANK
@@ -1927,11 +1874,6 @@ CMPIINSERT_INCLUDE
      &           ipellet_iter_max, pellet_iter_accur, pellet_Cablation,
      &              Gablation,dMpellet_sum, dMpellet_dvol_sum(1:lrz) ) 
 !CMPIINSERT_IF_RANK_EQ_0
-!         do ll=1,lrz
-!          WRITE(*,'(a,i4,2e14.7)')
-!     +   'tdchief/set_get_pellet: n,dMpellet_sum,dMpellet_dvol_sum(ll)',
-!     +    n,dMpellet_sum,dMpellet_dvol_sum(ll)
-!         enddo
 !CMPIINSERT_ENDIF_RANK
      
              ! Find and save local rho at pellet position (for plots)

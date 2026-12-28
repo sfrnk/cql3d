@@ -75,12 +75,10 @@ c     Bremsstrahlung:
             r02_alf= (charge**2/c1)**2/137.
             do kk=1,nionm
                kkk=kionm(kk)
-               !c1=fmass(kelecg)*clite2 !YuP: it is set above
                c2= r02_alf*bnumb(kkk)**2
                c3=1./bnumb(kkk)**(1./3.)
                c5=sqrt(c3)
                c4=183.*c3
-               !c3=137.*c3 ! YuP: not used below
                gam3=c5*gam2
                gam4=brfacgm3*gam3
                sigmarad=0.
@@ -108,13 +106,11 @@ c     Bremsstrahlung:
             enddo ! kk=1,nionm
  
             !YuP[2020-06-22] !Contribution from partially ionized impurities.
-            !!goto 200 ! Temporary, to skip this part.
             if(n.gt.0 .and. nstates.gt.0)then 
              ! If no suitable impurity is present 
              ! (example: imp_type is set to 0 in cqlinput),
              ! then nstates remains 0 ==> Effectively, no impurities.
              z_imp=bnumb_imp(nstates) !Atomic number (as in fully ionized state)
-             !c1= fmass(kelecg)*clite2 ! m_e*c^2
              !r02_alf= (charge**2/c1)**2/137. !Set above (in Maxw.ions section)
              c3=1./z_imp**(1./3.) !This will go under ln(), as ln(c4).
              c5=sqrt(c3)

@@ -4,7 +4,6 @@ c
       !YuP: Somewhat confusing: urfdamp1 is called for each wave mode (in 1:mrfn)
       !rather than wave type (in 1:mrf). Better use 'krfmode' notation here.
       implicit integer (i-n), real*8 (a-h,o-z)
-cyup      save
 
 c.......................................................................
 c     This routine computes the damping for all
@@ -62,14 +61,12 @@ c.......................................................................
 c     Set indicators of electrons or ions
 c.......................................................................
 
-cBH080920      if (kionn.eq.1) then
       if (kiongg(k).eq.k) then
         signi=1.0
       else
         signi=0.0
       endif
 
-cBH080920      if (kelecg.eq.1) then
       if (kelecg.eq.k) then
         signe=1.0
       else
@@ -93,8 +90,6 @@ c..................................................................
 
         do 20 is=1,nrayelt(iray,krf)
 
-ccc          if(lr_.ne.lloc(is,iray,krf)) go to 20
-          
 c..................................................................
 c     rr is the major radius R location of the ray element.
 c     ll if the index of the array pol (poloidal angle array).
@@ -104,11 +99,9 @@ c..................................................................
           zz=wz(is,iray,krf)
           bray=sbtot(is,iray,krf) ! B-field at the ray element
           !-> For FOW (some values at the ray-element coord):
-          !if (fow.ne.'disabled') then
              R_loc= rr   !-> store in common/orb_loc/
              Z_loc= zz   !-> store in common/orb_loc/
              B_loc=bray  !-> store in common/orb_loc/
-          !endif
           !->
           ll=llray(is,iray,krf)
           lrloc=lloc(is,iray,krf) !local to ray element point.
@@ -153,7 +146,6 @@ c     urfmult is a multiplier for the QL diffusion coefficients and
 c     damping, defaulted to 1.0.
 c..................................................................
           ! Define vpar_res (resonance Vpar corresponding to npar0)
-          !vpar_res= clight*(1.d0-wcn_w)/anpar0
           ! Check that |vpar_res| is within u-grid 
           ! ( |vpar_res| < vnorm  ):
           if( abs(clight*(1.d0-wcn_w)).ge.abs(vnorm*anpar0)
@@ -161,24 +153,9 @@ c..................................................................
                 ! Resonance is outside of u-grid.
                 ! The above condition includes the case of Npar=0.
                 jminray(is,iray,krf)=jx+1 !To indicate: out of grid
-                !WRITE(*,*)'iray,is,jmin=', iray,is,jmin
                 goto 20 !-> next ray element
           endif
           vpar_res= clight*(1.d0-wcn_w)/anpar0
-
-!          if(urfb_version.eq.2)then ! new version developed by YuP
-!              ! if 1, it will continue with the original version
-!              lr_=lrloc !default value for ZOW; to be found for FOW.
-!              !!!! For now, Only setup for ICRH/Non-Relativistic,
-!              !!!! which is the case if(kiongg(k).eq.k)
-!              iurfb=1 !1 for calc. prf_rayel 
-!              call urfb_add(anpar0,vpar_res,
-!     +             abssl,alf_rayelt,
-!     +             bray,wcn_w,cwz,cwxyp,cwxym,krf,
-!     +             iurfb,prf_rayel)
-!              goto 200 !-> Define urfpwr(is,iray,krf)=prf_rayel;
-!                       ! Then - next ray-element.
-!          endif 
 
 c..................................................................
 c     Unpack stored data - see subroutine urfpack
@@ -192,9 +169,6 @@ c..................................................................
             ! locatn16 specifies the storage location 
             ! in the compressed arrays.
             locatn= (jjx/ibytes16)*(is-1) +1 ![2026-01-24]
-            !if(urfb_version.eq.1)then ! 2 is the new version developed by YuP
-            ! if 1, it will use the original version
-            !call unpack16(ilowp(locatn16,krf),8,ilim1(1:jjx),jjx)
             call unpack16(ilowp(locatn,iray,krf),8,ilim1(1:jjx),jjx) ![2026-01-24]
             call unpack16( iupp(locatn,iray,krf),8,ilim2(1:jjx),jjx) ![2026-01-24]
             !BH,YuP[2020-12-18] Changed unpack-->unpack16(which uses integer*2)
@@ -206,7 +180,6 @@ c..................................................................
                 !and the 1st arg, in unpack16 is integer*2,
                 ! while ilowp,iupp,ifct1_,ifct2_ are integer*4 by default.
                 !This is done by design of unpack and unpack16 subroutines.
-          !endif
 
           prf_rayel=0.d0 !sum-up contribution from a given ray element.
 
@@ -232,53 +205,6 @@ c..................................................................
               rrr=rrr+(1.d0-wcn_w*gammi(j+1))**2
             endif
             rrr=rrr/div
-
-c$$$ BH: 170101: Reverting back to older method, keeps backwards compatibility.
-c$$$                  !YuP[04-2016] Added averaging of rrr over [i2;i1] points.
-c$$$                  !The value of sqrt(rrr) is |vpar_res*npar/c|.
-c$$$                  !Instead of using |vpar_res|, we can use |v*cos(theta_loc)|
-c$$$                  !and average it over few points in theta_local.
-c$$$                  lr_=lrloc
-c$$$                  l_=indxlr(lr_)
-c$$$                  call tdnflxs(lmdpln(l_)) !Determine itl,itu,indxlr_, etc.
-c$$$                  upar_loc_sum=0.d0 ! initialize
-c$$$                  theta_loc_sum=0.d0
-c$$$                  !Adjust the range in i, to be at least 3 pts.
-c$$$                  !(from printout: sometimes i2=i1, and it can be vpar~0)
-c$$$                  i22=i2
-c$$$                  i11=i1
-c$$$                  if(i2-i1 .le. 1) then
-c$$$                    ! One or two points only. Add two more points:
-c$$$                    if(i2.ge.2 .and. i1.le.iy-1) then
-c$$$                      i22=i2-1
-c$$$                      i11=i1+1
-c$$$                    endif
-c$$$                    if(i2.eq.1) then
-c$$$                      i22=i2
-c$$$                      i11=i1+2
-c$$$                    endif
-c$$$                    if(i1.eq.iy) then
-c$$$                      i22=i2-2
-c$$$                      i11=i1
-c$$$                    endif
-c$$$                  endif
-c$$$                  do i=i22,i11 ! loop in theta_local, for a given u-level
-c$$$                     im1=max(i-1,1)  ! i-1, but never a 0
-c$$$                     ip1=min(i+1,iy) ! i+1, but never iy+1 
-c$$$                     dtheta_loc= 0.5*(yz(ip1,ll,lr_)-yz(im1,ll,lr_))
-c$$$                     cos_loc= cosz(i,ll,lr_) ! can be 0 ! cos(theta_local)
-c$$$                     upar_loc=ulocg*cos_loc !ulocg is speed vnorm*x(j)/gamma
-c$$$                     upar_loc_sum= upar_loc_sum+abs(upar_loc)*dtheta_loc
-c$$$                     theta_loc_sum= theta_loc_sum+dtheta_loc
-c$$$                  enddo ! iloc
-c$$$                  upar_loc_avg= upar_loc_sum/theta_loc_sum
-c$$$                  !The range theta_loc_sum in theta_local
-c$$$                  !is supposed to be small.
-c$$$                  !Now define "averaged" rrr:
-c$$$                  rrr= (upar_loc_avg*anpar0/clight)**2
-c$$$                  !YuP[04-2016] Added averaging of |upar_loc| and rrr: done
-c$$$                  !This part over-writes the original definition of rrr.
-c$$$                  !Same procedure could be added to urfdamp2 and vlf.
 
 c.................................................................
 c     Determine most of the argument of the Bessel functions, also
@@ -309,7 +235,6 @@ c.................................................................
               indx=sinz(i,ll,lr_)*arg_bssl+1
               ! Make certain indx is within table bounds
               indx=min(indx,nbssltbl)
-              !!! if (indx.gt.nbssltbl) call urfwrong(1)
               sinn_=sinn(i,l_)
               coss_=coss(i,l_)
               dbij= alfaj*thtf1i/dpsi(lr_)
@@ -342,11 +267,6 @@ c.................................................................
               zfact=zmaxpsii(lr_)*dvol(lr_)*fmass(k)*vnorm2i
 cbug          sum_i= sum_i -4.*thtf1i*ggfij*cynt2(i,l_)*zfact
               sum_i= sum_i    -thtf2i*ggfij*cynt2(i,l_)*zfact !ZOW
-c         write(*,*) dcij,(f(i+1,j,k,l_)-f(i-1,j,k,l_)),ggfij
-c         if(sum_i.lt.0.d0)then
-c           write(*,*)'urfdamp1: sum_i<0; ggfij=',ggfij
-c           pause
-c         endif
  50         continue ! i=i2,i1
             !-------------------------------------------ZOW
 

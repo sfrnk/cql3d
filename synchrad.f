@@ -2,7 +2,6 @@ c
 c
       subroutine synchrad !called for each lr_ (indxlr_)
       implicit integer (i-n), real*8 (a-h,o-z)
-      !save
 
 c..................................................................
 c     This routine computes  synchrotron radiation loss coefficients 
@@ -42,16 +41,6 @@ c     Temporary, for writing/printing:
      *           (psisq(i,lr_)-sinn(i,l_)**2*psicu(i,lr_)) ! D ~1/gamma  (YuP: correct)
          enddo
       enddo
-
-!      synca_gyro=0.d0 !call bcast(synca_gyro,zero,jx) !For printout
-!      syncd_gyro=0.d0 !call bcast(syncd_gyro,zero,jx)
-!      do j=1,jx
-c         do i=1,iy !For printout only:
-!          i=11 !YuP[2018-01-16] Why i=11? Only for printout, anyway.
-!            synca_gyro(j)=synca_gyro(j)+ synca(i,j,indxlr_)
-!            syncd_gyro(j)=syncd_gyro(j)+ syncd(i,j,indxlr_)
-c         enddo
-!      enddo
 
       endif !(syncrad.eq."gyro" .or. syncrad.eq."gyrogeom")
       
@@ -94,8 +83,6 @@ c         enddo
 
       if (ioutput(1).ge.2) then !YuP[2020] diagnostic printout
        if(syncrad.eq."gyro")then !YuP[2023-06-28] added if()
-        !write(*,*) 'synchrad: synca_gyro: ',synca_gyro
-        !write(*,*) 'synchrad: syncd_gyro: ',syncd_gyro
         !Shorter printout:
         write(*,'(a,i3,1p2e12.5)')' synchrad:  l_,  synca,  syncd=',
      &    indxlr_, synca(iyh,jx,indxlr_), syncd(iyh,jx,indxlr_)

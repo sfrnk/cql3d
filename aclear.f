@@ -41,7 +41,6 @@ c     lrza
         bdre(l)=0.0
         bdrep(l)=0.0
         sorpwt(l)=0.0
-        !xlncurt(l)=0.0
         area(l)=0.0
         areamid(l)=0.0
         volmid(l)=0.0
@@ -123,21 +122,8 @@ c     lrorsa
       !YuP[2021-03-18] Moved most of these initializations into ainalloc, 
       ! next to their allocations
       do 110 l=1,lrorsa ! FPE grid (can be smaller than full grid)
-        !n_(l)=0        ! ! allocated in ainsetpa
-        !time_(l)=0.d0  ! ! allocated in ainsetpa
-        !consn(l)=0.0
-        !consn0(l)=0.0
-        !currmtp(l)=0.0
-        !currmt(l)=0.0
-        !sgaint1(l)=0.0
-        !thb(l)=0.0
         tbnd(l)=0.0 ! in namelist: dimensioned as (lrorsa)
-        !currmtz(l)=0.0
-        !currmtpz(l)=0.0
-        !vfluxz(l)=0.d0
-        !rovsloc(l)=0.0
         irzplt(l)=0 ! in namelist: dimensioned as (lrorsa)
-        !sptzr(l)=0.0
  110  continue
 
       
@@ -181,7 +167,6 @@ c     (ngena,lrza)
           wpar(k,l)=0.0
           wperp(k,l)=0.0
           xlndn00(k,l)=0.0
-          !xlncur(k,l)=0.0
           xlndn(k,l)=0.0
           xlndnr(k,l)=0.0
           energyr(k,l)=0.0
@@ -194,19 +179,10 @@ c     (ngena,lrza)
           rfpwrz(k,l)=0.0
           pegyz(k,l)=0.0
           pplossz(k,l)=0.0
-          !denra(k,l)=0.0 !YuP[2021-04-09] now pointer (ngen,lrors)
-          !curra(k,l)=0.0 !YuP[2021-04-09] now pointer (ngen,lrors)
-          !fdenra(k,l)=0.0 !YuP[2021-04-09] now pointer (ngen,lrors)
-          !fcurra(k,l)=0.0 !YuP[2021-04-09] now pointer (ngen,lrors)
  215    continue
         xlncur(k,:)=0.d0 !YuP[2022-02-11] Now as lrors
 
 c     (ngen,lrors)
-!        do 216 l=1,lrors
-!          currm(k,l)=0.0      !Now in ainalloc
-!          energym(k,l)=0.0    !Now in ainalloc
-!          jchang(k,l)=0       !Now in ainalloc
-! 216    continue
  210  continue ! k
 
 c     (lrza,nmodsa)

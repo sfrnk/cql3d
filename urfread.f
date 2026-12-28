@@ -100,16 +100,13 @@ c     irftype (0 for old input method, 1 for new) is dtrmnd in urfinitl.
 
          do krf=1,mrf
             if (rftype(krf).eq."ec") then
-cBH080911         krf=krf+1
 cBH080911         Move krf down.
                call netcdfrf(2,krf)
             endif
             if (rftype(krf).eq."fw") then
-cBH080911         krf=krf+1
                call netcdfrf(2,krf)
             endif
             if (rftype(krf).eq."lh") then
-cBH080911         krf=krf+1
                call netcdfrf(2,krf)
                if(partner.eq.'lsc') then
                   do is=1,nrayelt(iray,krf)
@@ -152,7 +149,6 @@ c.......................................................................
       !irffile() is indicator whether input rffile() values are
       !separate (.ne.each other), or duplicates for which power absorption
       !is then combined.
-      !irffile()="separate"  !Is default.
                           !Apply damping to ray data files either
                           !as "separate" or combined (damping on
                           !more than one species).
@@ -319,65 +315,6 @@ cBH081106                                krfn(k).ne.1: i.e., neg B0.
 c     Temporary printout of some input ray data
 c     Dimensioning is nrayelt(nrayn,mrfn),
 c                     ws(nrayelts,nrayn,mrfn),etc.
-c$$$      write(*,*)'****************************************************'
-c$$$      do krf=1,mrfn
-c$$$      write(*,*)'urfread:  mode krf = ',krf
-c$$$      write(*,*)'nray(krf),nharms(krfn(krf)),freqcy(krf),nharm(krf)',
-c$$$     1           nray(krf),nharms(krfn(krf)),freqcy(krf),nharm(krf)
-c$$$      write(*,*)'urfread:nrayelt(*,krf)',(nrayelt(i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:ws(1,*,krf)',(ws(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:spsi(1,*,krf)',(spsi(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wr(1,*,krf)',(wr(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wz(1,*,krf)',(wz(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wphi(1,*,krf)',(wphi(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wnpar(1,*,krf)',(wnpar(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wnper(1,*,krf)',(wnper(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:delpwr(1,*,krf)',
-c$$$     1     (delpwr(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:sdpwr(1,*,krf)',(sdpwr(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wdnpar(1,*,krf)',
-c$$$     1     (wdnpar(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:cwexde(1,*,krf)',
-c$$$     1     (cwexde(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:cweyde(1,*,krf)',
-c$$$     1     (cweyde(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:cwezde(1,*,krf)',
-c$$$     1     (cwezde(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:fluxn(1,*,krf)',(fluxn(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:sbtot(1,*,krf)',(sbtot(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:sene(1,*,krf)',(sene(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:salphac(1,*,krf)',
-c$$$     1     (salphac(1,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:salphal(1,*,krf)',
-c$$$     1     (salphal(1,i,krf),i=1,nray(krf))
-c$$$
-c$$$      write(*,*)'urfread:ws(2,*,krf)',(ws(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:spsi(2,*,krf)',(spsi(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wr(2,*,krf)',(wr(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wz(2,*,krf)',(wz(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wphi(2,*,krf)',(wphi(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wnpar(2,*,krf)',(wnpar(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wnper(2,*,krf)',(wnper(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:delpwr(2,*,krf)',
-c$$$     1     (delpwr(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:sdpwr(2,*,krf)',(sdpwr(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:wdnpar(2,*,krf)',
-c$$$     1     (wdnpar(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:cwexde(2,*,krf)',
-c$$$     1     (cwexde(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:cweyde(2,*,krf)',
-c$$$     1     (cweyde(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:cwezde(2,*,krf)',
-c$$$     1     (cwezde(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:fluxn(2,*,krf)',(fluxn(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:sbtot(2,*,krf)',(sbtot(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:sene(2,*,krf)',(sene(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:salphac(2,*,krf)',
-c$$$     1     (salphac(2,i,krf),i=1,nray(krf))
-c$$$      write(*,*)'urfread:salphal(2,*,krf)',
-c$$$     1     (salphal(2,i,krf),i=1,nray(krf))
-c$$$      enddo
-c$$$      write(*,*)'****************************************************'
  
       return
       end

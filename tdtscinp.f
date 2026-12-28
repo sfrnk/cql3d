@@ -135,12 +135,9 @@ c     determining if (psi-psilim) has changed sign.
       do 231  j=1,nnz
  231  ez(j)=zbot_+(j-1)*dzz
 
-c990131      dss=0.9*amin1(drr,dzz)
-c990131      dthetap=8.*atan2(1.,1.)/201.
       dss=0.9*min(drr,dzz)
       dthetap=8.d0*atan2(one,one)/201.d0
       thetap=0.0
-c990131      ismax=max1((rright-rleft)/dss,(ztop_-zbot_)/dss)
       ismax=max((rright-rleft)/dss,(ztop_-zbot_)/dss)
       jmin=nnz
       jmax=1
@@ -274,12 +271,10 @@ c
       iprote="disabled"
       iproti="disabled"
       iprozeff="disabled"
-cBH070116      nnv=npsitm
       nfp=npsitm
       psimago=psimag
       psilimo=psilim
 c
-cBH070116      do 10 i=1,nnv
       do 10 i=1,nfp
         elecf(i)=elecf(i)/(2.*pi*radmaj*100.)
  10   continue

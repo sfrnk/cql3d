@@ -24,17 +24,13 @@ c..............................................................
          lpt(i)=lrors
          if (idx(i,lrors).lt.itl_(lrors)) go to 20
          do 30 l=lrors-1,2,-1
-c         write(*,*)'tdtrflg:l,i,idx(i,l),itl_(l),idx(i,l-1),itl_(l-1)'
-c     +           ,l,i,idx(i,l),itl_(l),idx(i,l-1),itl_(l-1)
          if (ipacktp.eq.3) then !Older system for soln_method=direct,tfac=1.
             if (idx(i,l).gt.itl_(l) .and. idx(i,l-1).lt. itl_(l-1)) then
                if (idx(i,l-1).ne.0) lpt(i)=l
-c               write(*,*)'lpt(i),i,l',lpt(i),i,l
             endif
          elseif (ipacktp.eq.0) then
             if (idx(i,l).ge.itl_(l) .and. idx(i,l-1).lt. itl_(l-1)) then
                if (idx(i,l-1).ne.0) lpt(i)=l
-c               write(*,*)'lpt(i),i,l',lpt(i),i,l
             endif
          endif
  30   continue

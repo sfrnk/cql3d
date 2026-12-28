@@ -53,7 +53,6 @@ c     descending order lr_=lrzmax,1,-1.
 c......................................................................
 
 
-c      if (eqcall.eq."enabled") then   !Called on first run through.
       if (lr_.eq.lrzmax) then   !Called on first run through.
         ibd(1)=4
         ibd(2)=4
@@ -86,21 +85,6 @@ c     between er(imag-1) and er(imag+1). Use Newton iteration.
 c     imag was determined in subroutine eqrhopsi.
 c..................................................................
 
-c        rmag=er(imag)
-c        zmag=0.
-c        do 5 iter=1,8
-c          dpsidr=terp2(rmag,zmag,nnr,er,nnz,ez,epsi,epsirr,epsizz,
-c     1      epsirz,nnra,1,0)
-c          d2psidrr=terp2(rmag,zmag,nnr,er,nnz,ez,epsi,epsirr,epsizz,
-c     1      epsirz,nnra,2,0)
-c          rmag=rmag-dpsidr/d2psidrr
-c 5      continue
-c        psimag=terp2(rmag,zmag,nnr,er,nnz,ez,epsi,epsirr,epsizz,
-c     1    epsirz,nnra,0,0)
-c        eqpsi(1)=psimag
-c      endif
-
-
 c     Simple search for more accurate rmag, based in bi-cubic spline
 c     of the equilibrium data.  Above simple Newton-Raphson failed 
 c     for high beta (shifted flux surface) equilibria (bobh, 960309).
@@ -118,7 +102,6 @@ c                rya() which can be successfully used.
         psimag_old=psimag
         
         if (eqsym.ne."none") then  !i.e., assuming mag axis at 0.
-cBH091017           imag=nnr/2  !nnr set, e.g., by read of eqdsk
            drr=er(2)-er(1)
            dzz=ez(2)-ez(1)
            imag=nint((rmag-er(1))/drr)+1  !nint() is nearest integer
@@ -157,15 +140,6 @@ cBH091017           imag=nnr/2  !nnr set, e.g., by read of eqdsk
            imag=nint((rmag-er(1))/drr)+1  !nint() is nearest integer
            jmag=nint((zmag-ez(1))/dzz)+1
 !           
-!        write(*,*)'eqrhopsi: er(imag+-1)',er(imag-1),er(imag),er(imag+1)
-!        write(*,*)'eqrhopsi: ez(jmag+-1)',ez(jmag-1),ez(jmag),ez(jmag+1)
-!        write(*,*)'epsi',
-!     +    epsi(imag-1,jmag-1),epsi(imag,jmag-1),epsi(imag+1,jmag-1)
-!        write(*,*)'epsi',
-!     +    epsi(imag-1,jmag),epsi(imag,jmag),epsi(imag+1,jmag)
-!        write(*,*)'epsi',
-!     +    epsi(imag-1,jmag+1),epsi(imag,jmag+1),epsi(imag+1,jmag+1)
-!
            if(imag.gt.1)then
              er1=er(imag-1)
              er2=er(imag+1)
@@ -203,7 +177,6 @@ cBH091017           imag=nnr/2  !nnr set, e.g., by read of eqdsk
         
         if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
         write(*,*)'eqrhopsi: psilim=',psilim
-        !write(*,*)'eqrhopsi: ez(jmag+-1)',ez(jmag-1),ez(jmag),ez(jmag+1)
         write(*,'(a,i6,2e13.4)')'eqrhopsi: imag, rmag_old/new =', 
      +                                     imag, rmag_old, rmag
         write(*,'(a,i6,2e13.4)')'eqrhopsi: jmag, zmag_old/new =',
@@ -215,7 +188,6 @@ cBH091017           imag=nnr/2  !nnr set, e.g., by read of eqdsk
         write(*,'(a,e13.4)')'eqrhopsi: ez(jmag)=',ez(jmag)
         endif
 
-c      endif  !On eqcall
       endif   !On lr_.eq..rzmax
 
 
@@ -229,10 +201,8 @@ c..................................................................
       write(*,*)'eqrhopsi: generate,radcoord: ',generate,radcoord
 
       if (generate.eq."enabled") then     ! generate eqpsi
-!        nzc=(nnz-1)/2+1                   ! up-down symmetry assumed
         nzc=jmag
         if(eqsource.eq."ellipse") psilim=0.
-!        nrc=nnr/2
         nrc=imag
         amax=epsi(nrc,nzc) ! =psimag
         imag=nrc ! =1 in mirror machine
@@ -354,7 +324,6 @@ c         inside the psilim flux surface.
             if (epsi(j,nzc).le. eqpsimin) then 
               !YuP[03-2016]  changed to .le. (was .lt.) see notes below.
               nconteqn=nconteqn+1
-              !!!eqpsi(nconteqn)=eqpsimin+(eqpsi(nconteqn-1)-eqpsimin)*.1
               !YuP[03-2016] The above line appears to have a flaw:
               !(Note: eqpsimin=psilim, and epsi(j,nzc) and eqpsi()
               ! are descending with j).
@@ -379,8 +348,6 @@ c         inside the psilim flux surface.
                 !consider the previous points as the last :
                 nconteqn=nconteqn-1 ! un-do the increment done above.
               endif  
-c              write(*,*)'eqrhopsi: nconteqn,eqpsi(nconteqn-1),eqpsimin',
-c     +                             nconteqn,eqpsi(nconteqn-1),eqpsimin
               go to 12 ! done, quit the loop
             endif
             eqpsi(j-imag+1)=epsi(j,nzc)
@@ -440,13 +407,8 @@ c..................................................................
         ! which means: find the starting point from knowledge of epsicon_ 
         ! and zmag coordinate (stored in comm.h).
         elseif(machine.eq."mirror")then
-!          write(*,*)'j=', j,
-!     +       ' eqrhopsi: calling eqorbit_mirror with epsicon_[cgs]=',
-!     +         epsicon_
           STOP 'machine=mirror not available in this version'
-          !call eqorbit_mirror(epsicon_)
         else
-        !WRITE(*,*)'calling eqorbit: machine="toroidal" or "mirror" only'
         WRITE(*,*)'calling eqorbit: machine="toroidal" '
         stop
         endif
@@ -482,8 +444,6 @@ c
           bpolsqlm=bpolsqlm**2
         endif
         q_(j)=2.*fpsi_*onovrp2*zmaxpsi_/(twopi*bmidplne_)
-c        write(*,*)'eqrhopsi: j,eqvol(j),eqrmcon(j),eqrpcon(j),q_(j) =',
-c     +                       j,eqvol(j),eqrmcon(j),eqrpcon(j),q_(j)
  20   continue ! j=2,nconteqn
  
       eqrpcon(1)=rmag
@@ -509,7 +469,6 @@ c..................................................................
       if(machine.eq."mirror") rmincon=-rmaxcon ! YuP[03-2016] ok? 
       if(machine.eq."mirror") rmincon=0.1*er(2) ! YuP[03-2016] ok? 
       if(machine.eq."mirror") rmincon=0.d0 ! YuP[03-2016] ok? 
-c      write(*,*)'eqrhospi: rmincon,rmaxcon',rmincon,rmaxcon
 
 c..................................................................
 c     Determine the toroidal flux array, eqrho.
@@ -595,7 +554,6 @@ c     Change back eqpsi sign.
 c.................................................................
 c     Determine the maximum axial position for the plasma.
 c..................................................................
-c      write(*,*)'eqrhopsi:solz_(j),j=1,lorbit_', (solz_(j),j=1,lorbit_)
       call aminmx(solz_,1,lorbit_,1,zmincon,zmaxcon,kmin,kmax)
       if (eqsym.ne."none") then
          zmaxcon=max(abs(zmincon),abs(zmaxcon))
@@ -610,7 +568,6 @@ c     Could check for non-up-down symmetric case, BH091023.
 C-----------------------------------------------------------------------
 c     left and right radius of psi=psilim surface at midplane
 c     assume magnetic axis is at the midplane of the eqdsk.
-c      izmag=nnz/2 + 1
       izmag=jmag
       if(machine.eq."mirror")then
         rgeom1=rmag

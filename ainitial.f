@@ -23,7 +23,6 @@ c     coefficients
 c YuP[Sept-2014] moved this part outside of ainitial: 
 c needed for proper work of FOW-logic.
 c See notes in tdinitl, after if(fow.ne.'disabled')...
-cyup      call micxinil
 c...........................................................
 
 c.....................................................................
@@ -31,13 +30,6 @@ c     call orbit bounce time routine.  Also orbit shift calc.
 c YuP[Sept-2014] moved this part outside of ainitial: 
 c needed for proper work of FOW-logic.
 c See notes in tdinitl, after if(fow.ne.'disabled')...
-c      if (l_ .eq. lmdpln_) then
-c         if(taunew.eq."enabled") then
-cyup            call baviorbt
-c         else
-cyup            call baviorbto
-c         endif
-c      endif
 c.....................................................................
 
 c.....................................................................
@@ -137,7 +129,6 @@ c.......................................................................
             elseif (vlhmod.eq."enabled") then
                call vlh("setup")
             else
-c     call rf("setup")
                do 850 ku=1,ngen
                   call diagentr(3,ku)
  850           continue

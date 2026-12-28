@@ -10,7 +10,6 @@ c................................................................
       include 'comm.h'
 CMPIINSERT_INCLUDE
 
-c      integer pgbeg
       integer pgopen
 
       INTEGER PG_I, PG_L, PG_C1, PG_C2, PG_NC !YuP
@@ -21,9 +20,7 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 
       if (noplots.eq."enabled1") return
 
-c      write(*,*) 'PLTINIT-1'
 c      Remember, pgbeg should be integer
-c      ier=pgbeg(0,'plot.ps/VPS',1,1)
 c      Remember, pgopen should be integer
       write(t_,1000) mnemonic(1:length_char(mnemonic))
  1000 format(a,".ps/VCPS") !YuP: was /VPS (vertical black&white)
@@ -32,11 +29,6 @@ c      Remember, pgopen should be integer
       CALL PGSCI(1)
       CALL PGSLW(lnwidth)
       write(*,*) 'PLTINIT-1 ier=1 is OK: ier=',ier
-c      ier=pgbeg(0,'?',1,1)
-c      if (ier.ne.1) write(*,*) 
-c     +              'Problem1 with initiating PGPLOT library'
-c      ier=pgbeg(0,'?',1,1)
-c      write(*,*) 'ier=',ier
 
       !YuP[2018-02-07] Added:
       !inquire PGPLOT general information: use PGQINF()

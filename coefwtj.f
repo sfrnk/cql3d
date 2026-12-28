@@ -20,7 +20,6 @@ c..................................................................
 
       include 'advnce.h'
       
-c-YuP      call bcast(dj(1,0,k,l_),half,iyjxp1) ! could it be error?
       call bcast(dj(0,0,k,l_),half,(iymax+2)*(jx+1))  !YuP[2021-03-11] iy-->iymax
       !Note:  dj(0:iymax+1,0:jx,1:ngen,lrors)
       
@@ -40,7 +39,6 @@ c..................................................................
             if(db_dbb.ne.zero)then
             temc1(i)=dx(j)*da(i,j)*op*db(i,j)/db_dbb**2
             else
-            !write(*,*)'coefwtj: db_dbb=0.', op*db(i,j),dbb(i,j)
             temc1(i)=zero
             endif
  20       continue

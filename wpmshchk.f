@@ -16,17 +16,6 @@ c.......................................................................
 c.......................................................................
 cl    1. compare sin(th)dth with Bdmu
 c
-c%OS  do 100 i=2,iymax/2
-c%OS  write(6,9100) i,(sinn(i,l+1)*dy(i,l+1)/(sinn(i,l)*dy(i,l)),
-c%OS  !         psis(l+1)/psis(l)*coss(i,l)/coss(i,l+1),l=1,l_upper(i)-1)
-c%OS  100  continue
-c%OS  9100 format(i3,1p10e12.4,/,(3x,1p10e12.4))
-
-c%OS  write(6,9100)
-c%OS  do 100 i=1,iymax/2
-c%OS  write(6,9101) i,(sinn(i,l)/sqrt(psis(l)),
-c%OS  !        coss(i,l)*dy(i,l)/sqrt(psis(l)),l=1,l_upper(i))
-c%OS  100  continue
       print *," for each i, coss(i,l)*cynt2(i,l)/psis(l),l=1,l_upper(i)"
       do 101 i=1,iymax/2
         write(6,9101) i,(cynt2(i,l)/psis(l)*coss(i,l)

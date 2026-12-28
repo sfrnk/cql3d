@@ -75,11 +75,9 @@ c..................................................................
 c     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
 c..................................................................
       if (ichkpnt.ne."disabled") then
-cBH080118        i=getpid(0)
         WRITE(cptline,100) i,ichkpnt
  100    format("chkpnt -p ",i5," -f ",a8)
         PRINT *,cptline
-c        i=dropfile(ichkpnt)
       endif
       
       WRITE(*,*) 'diagwrng: kerr=',kerr 
@@ -88,7 +86,6 @@ CMPIINSERT_ENDIF_RANK
 
 
       stop   ! can be stopped by any core
-c      if (kerr.eq.0) return
       return
       
 10010 format("velocity normalization error called from ainitial")

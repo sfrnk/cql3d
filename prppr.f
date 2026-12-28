@@ -22,7 +22,6 @@ c...............................................................
 c     ipxy refers to xperp,
 c     jpxy refers to xpar (make it odd).
 
-cbh960801      if (mod(jpxy,2).eq.0) jpxy=jpxy-1
       ipxym=ipxy-1
       jpxym=jpxy-1
       icase=1
@@ -65,14 +64,10 @@ cbh960801      if (mod(jpxy,2).eq.0) jpxy=jpxy-1
         xmgrlu=xmglu*cnorm*sqrt(1./(1.-xmglu))
         xmgrul=xmgul*cnorm*sqrt(1./(1.-xmgul))
         xmgruu=xmguu*cnorm*sqrt(1./(1.-xmguu))
-c990131        xminn=amin1(xmgrll,xmgrlu,xmgrul,xmgruu)
-c990131        xmaxx=amax1(xmgrll,xmgrlu,xmgrul,xmgruu)
         xminn=min(xmgrll,xmgrlu,xmgrul,xmgruu)
         xmaxx=max(xmgrll,xmgrlu,xmgrul,xmgruu)
         if (icase.gt.1) xmaxx=1.
       else
-c990131        xminn=amin1(xmgll,xmglu,xmgul,xmguu)
-c990131        xmaxx=amax1(xmgll,xmglu,xmgul,xmguu)
         xminn=min(xmgll,xmglu,xmgul,xmguu)
         xmaxx=max(xmgll,xmglu,xmgul,xmguu)
       endif
@@ -91,8 +86,6 @@ c990131        xmaxx=amax1(xmgll,xmglu,xmgul,xmguu)
       thlu=acos(cosslu)
       thul=acos(cossul)
       thuu=acos(cossuu)
-c990131      thminn=amin1(thll,thlu,thul,thuu)
-c990131      thmaxx=amax1(thll,thlu,thul,thuu)
       thminn=min(thll,thlu,thul,thuu)
       thmaxx=max(thll,thlu,thul,thuu)
       iminn=luf(thminn,y,iy_(l_))-1  !YuP[2021-03-11] iy-->iy_(l_)
@@ -136,13 +129,6 @@ c     difficulties in unsymmetric interpolation near the v-grid edge..
  52      continue
       endif
 
-c      do jp=1,jpxy
-c      write(*,*)'prppr: jp, xpar(jp)=',jp, xpar(jp)
-c      enddo
-c      do ip=1,ipxy
-c      write(*,*)'prppr: ip, xperp(ip)=',ip, xperp(ip)
-c      enddo
-
       do 130 ip=1,ipxy-1
         xperp2=xperp(ip)**2
         do 120 jp=2,jpxy-1
@@ -157,7 +143,6 @@ c      enddo
           endif
           if (xmgr.ge.xmax) goto 100
           cosse=xpar(jp)/xmg
-c990131          if (abs(cosse).gt.1.)  cosse=sign(1.,cosse)
           if (abs(cosse).gt.1.)  cosse=sign(one,cosse)
           thet=acos(cosse)
           do 60 i=iminn,imaxxm1
@@ -191,11 +176,6 @@ c990131          if (abs(cosse).gt.1.)  cosse=sign(1.,cosse)
  120    continue ! jp=2,jpxy-1
  130  continue ! ip=1,ipxy-1
 
-c      do jp=1,jpxy
-c      do ip=1,ipxy
-c         write(*,*)'prppr: jp,ip,fpn(jp,ip):',jp,ip,fpn(jp,ip)
-c      enddo
-c      enddo
 c-obsolete      wmax=0.
 c-obsoletec     (The first half-interval is integrated with average(fpn)*x_perp.
 c-obsoletec      Thereafter, trapazoidal integration).

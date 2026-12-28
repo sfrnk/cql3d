@@ -34,7 +34,6 @@ c     following diaggnde integration
       hn=zero
       sn=zero
       do j=1,jx
-         !tam3(j)=tam3(j)*x(j)*gammi(j)*cint2(j)*dxi(j)
          cn=cn+tam3(j)*x(j)*gammi(j)*cint2(j) !we only need cn here; no need to keep tam3
          
          !Flux surface averaged energy (per particle)
@@ -48,18 +47,12 @@ c     following diaggnde integration
 
 !     Adjust poloidal length dlpgpsii for eqsym.ne."none" cases
       !YuP: Already done in aingeom:
-!      if (eqsym.eq."none") then
-!         symm=one
-!      else
-!         symm=two
-!      endif
 
       !factor1= clight*dtr/(4.d0*pi*3.e9) ! effectively included below,
       ! except 3.e9 .
       ! If you change definition of ampf_curr, be sure to adjust 
       ! factor1 in sub.ampfsoln
       ampf_curr= (4.d0*pi*(-charge*vnorm))/
-cBH131110     +        vnorm*drpmconz(ll)*dlpsii(ll)*cn
 cBH131110, BUT think vnorm* is correct, cancels vnorm in impanvc0:dfdvz
      +        (clight*dtr) *cn    ! now [statA/cm^2 /cm]
         !YuP[02-2017] removed drpmconz(ll) factor.
@@ -192,7 +185,6 @@ c.......................................................................
       enddo  !On nn
       do nn=1,nstop
          do ll=1,lrz
-            !delecfld0(ll,nn)=zero !YuP: not used
             do it=1,nampfmax
                delecfld0n(ll,nn,it)=zero !actually, already done in ainalloc
             enddo
@@ -212,17 +204,6 @@ c     with the n=nonampf values, for plotting purposes.
 c YuP[21-08-2017] This is already done in tdchief, line ~700,
 c and it is done properly: elecfldn(ll,n+1,niter)=elecfld(ll)/300.d0
 c for all niter=0,nampfmax.
-c So commenting it here:
-c      if (nonampf.gt.0) then
-c         do nn=0,nonampf-1
-c            do ll=0,lrz
-c               do it=0,nampfmax
-c                  elecfldn(ll,nn,it)=elecfldn(ll,nonampf,1) ! for all it
-c               enddo
-c            write(*,*)'nn,ll,elecfldn*300=',nn,ll,elecfldn(ll,nn,1)*300
-c            enddo
-c         enddo
-c      endif
 
       write(*,*)'-------------- done with ampfinit ------------'
 
@@ -266,10 +247,7 @@ c     Follow subroutine tdxinitl
           ! nn= nonampf,nonampf+1,...,nstop
         elseif(iproelec.eq."spline") then ! YuP[03-2017] added option
           ! Was set in tdxinitl:
-          !call tdinterp("zero","free",ryain,elecin,njene,rya(1),
      +    !       elecfld(1),lrzmax)
-          !elecfldc=elecin(1)
-          !elecfldb=elecin(njene)
           elecfldn(lrz+1,nn,0)=elecfldb/300.d0 !here: ampfefldb(nn.ge.nonampf)
         else
           STOP 
@@ -310,7 +288,6 @@ c     [But maybe just use eledfldb from sub profiles?]
          else !Not set (i.e., set to 0.) for any other iproelec.ne."prbola-t"
            WRITE(*,*)'ampfefldb: nn,elecfldn(lrz+1,nn,0)=',nn,
      &      elecfldn(lrz+1,nn,0)
-           !pause
          endif ! iproelec.eq."prbola-t"
       endif  !On efswtch
       
@@ -328,21 +305,14 @@ c     Scale boundary electric field
 
 c     Set zero iteration of elecfldn equal to previous time
 c     step radial profile, or previous iteration.
-      !it_prev=0 ! YuP[21-08-2017] was 0
       it_prev=nampfmax ! But logically, should be the last? YuP[21-08-2017]
       do ll=0,lrz
          elecfldn(ll,nn,0)=elecfldn(ll,nn-1,it_prev)
          !YuP: Now: previous time step, but the LAST iteration at that step
       enddo
 
-c      do ll=0,lrz+1
-c      write(*,*)'ampfefldb: n,ll,elecfldn(ll,n+1,0)*300=',
-c     +                      n,ll,elecfldn(ll,nn,0)*300
-c      enddo
-
 c     Zero delecfld0
       do ll=1,lrz
-         !delecfld0(ll,nn)=zero !YuP: not used
          delecfld0n(ll,nn,1)=zero
       enddo
 
@@ -491,19 +461,6 @@ CMPIINSERT_INCLUDE
      &         zreshin(lr_),zreskim(lr_),zressau1,zressau2)
           sig_starnue(lll)=  1.d0/(zressau2*sptzr(l_)) ! sigma [cgs]
           sig_starnue0(lll)= 1.d0/(zressau1*sptzr(l_)) ! sigma [cgs]
-!          !Before YuP[2020-02-12] :
-!          !-1-> call resthks with collisional starnue:
-!          !Neoclassical resistivity, including collisionality:
-!          call resthks(l_,lr_,lmdpln_,
-!     &         zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-!          sig_starnue(lll)= 1.d0/(zreshin(lr_)*sptzr(l_)) ! sigma [cgs]
-!          !-2-> call resthks with starnue=0:
-!          starnue(lr_)=zero
-!          call resthks(l_,lr_,lmdpln_,
-!     &         zreshin(lr_),zreskim(lr_),zressau1,zressau2)
-!          sig_starnue0(lll)= 1.d0/(zreshin(lr_)*sptzr(l_)) ! sigma [cgs]
-!          !-3-> Restore collisional starnue
-!          starnue(lr_)=starnue_save ! restored 
           !Save some values for verification:
           !Note: elecfld is found below (after call_dgesv) as 
           ! elecfld(ll)=elecfldn(ll,nn,it)*300.d0 ! V/cm
@@ -544,22 +501,12 @@ CMPIINSERT_INCLUDE
         ! Example of these values:
         ! bscurm(ll,1,2), ampfln(ll)*factor1,  ampflh(ll)*factor1,
         !       ampflg(ll)*delecfld0n(ll,nn,it)*factor1
-        ! -0.153E+03 -0.744E+03 -0.747E+03  0.298E+01 !Example of printout
         do lll=1,lrz 
          !-1-> Printout the currents - they are in A/cm^2
-!         write(*,'(a,4e11.3)')'bscurm,ampfl[n,h,g]*cdt/4pi3e9',
-!     &   bscurm(lll,kelecg,2),
-!     &   ampfln(lll)*factor1,  ampflh(lll)*factor1,
-!     &   ampflg(lll)*delecfld0n(lll,nn,it-1)*factor1
-         ! -0.153E+03 -0.744E+03 -0.747E+03  0.298E+01 !Example of printout
          !Note: delecfld0n(ll,nn,it) is computed below.
          !Here, we can only have delecfld0n(ll,nn,it-1) at best.
          !Note that at it=1, delecfld0n(lll,nn,0) is not defined.
          !-2-> Printout energies [keV]
-!         write(*,'(a,4e11.3)')'energy,ampf_energy_n,h,gdE',
-!     &   energy(kelecg,lll),
-!     &   ampf_energy_n(lll),  ampf_energy_h(lll),
-!     &   ampf_energy_g(lll)*delecfld0n(lll,nn,it-1)
          !Example of printout for the above(energy):
          !energy,ampf_energy_n,h,gdE  0.427E+01  0.427E+01  0.424E+01 -0.283E-06
          !energy,ampf_energy_n,h,gdE  0.651E+01  0.651E+01  0.647E+01 -0.269E-06
@@ -569,10 +516,6 @@ CMPIINSERT_INCLUDE
          !The values of energy() and ampf_energy_h[based on f_h] are close.
          !The values of ampf_energy_g*delecfld0n are always small. 
          !-3-> Printout densities [cm^-3]
-!         write(*,'(a,4e11.3)')'reden,ampf_reden_n,h,gdE',
-!     &   reden(kelecg,lll),
-!     &   ampf_reden_n(lll),  ampf_reden_h(lll),
-!     &   ampf_reden_g(lll)*delecfld0n(lll,nn,it-1)
          !Example of printout for reden:
          !reden,ampf_reden_n,h,gdE  0.800E+14  0.800E+14  0.800E+14 -0.191E+12
          !reden,ampf_reden_n,h,gdE  0.798E+14  0.798E+14  0.798E+14 -0.420E+12
@@ -585,9 +528,6 @@ CMPIINSERT_INCLUDE
               ! if ampf_reden_g()*delecfld0n() is included
          endif
          !-4-> Print dbscurm and other currents  [A/cm^2]
-!         write(*,'(a,4e14.6)')'bscurm_n,dbscurm,Jn,dj[A/cm2]',
-!     &   bscurm_n(lll),dbscurm(lll),ampfln(lll)*factor1,
-!     &   dsig(lll)*delecfld0n(lll,nn,it-1)
          !example of printout: 
          ! bscurm_n=-0.150702E+03     dbscurm=-0.424516E-01
          ! ampfln(lll)*factor1=-0.775531E+03
@@ -597,7 +537,6 @@ CMPIINSERT_INCLUDE
          !currpar_starnue_n-currpar_starnue0_n= -0.593003E+02 (-0.252757E+02)
          !dsig(lll)*delecfld0n(lll,nn,it-1)= -0.672896E+01
         enddo ! lll
-!        write(*,*)'---ampfsoln  nn(=n+1), it=',nn,it
       endif !(it.gt.1) !YuP[2019-12-18] Form jbs[n+1]-jbs[n] , etc
 
 
@@ -651,20 +590,12 @@ ctmp      Set up ampfaa (coefficient next to deltaE(llp,n+1)
          enddo
       enddo
 
-!      WRITE(*,'(a,3i4)')'ampfsoln: nn,it-1,mpirank=', nn,it-1,mpirank
-!      do ll=0,lrz+1
-!        WRITE(*,'(a,i4,2e15.6)')
-!     +'ampfsoln before soln: ll,elecfldn(ll,nn,it-1)*300,elecfld(ll)=',
-!     +                       ll,elecfldn(ll,nn,it-1)*300,elecfld(ll)
-!      enddo
-
 c     Set up the rhs vector
 ctmp      Setup ampf2ebar,ampfc  (1:lrz), Check elecfldn has it=0 dimensioning
 ctmp      and set up.  elecfldn(,,0) is set up from elecfld at previous
 ctmp      time step.
       do ll=1,lrz
          ! This is 2E^bar (l,n) in notes
-cBH170329 ampf2ebar(ll)=elecfld0n(ll,nn,it-1)+elecfld0n(ll-1,nn,it-1)![statV/cm]
          ampf2ebar(ll)=two*elecfldn(ll,nn,it-1) ![statV/cm]
          !here nn is from nonampf,...,nstop  range
       enddo
@@ -691,10 +622,6 @@ cBH170329 ampf2ebar(ll)=elecfld0n(ll,nn,it-1)+elecfld0n(ll-1,nn,it-1)![statV/cm]
 c     Solve linear equations for delecfld0n(ll,nn,it) using
 c     Gaussian elimination with pivoting.
 
-!      if (.not. allocated(ipiv)) then
-!         allocate(ipiv(lrz),STAT=istat)
-!         if (istat.ne.0)  STOP 'ampfsoln: ipiv alloc problem'
-!      endif
       call dgesv(lrz,1,ampfaa,lrz,ipiv,ampfc,lrz,info)
       !    DGESV( N,NRHS, A,  LDA,IPIV,  B,  LDB,INFO ) 
       !computes the solution to a system of linear equations A * X = B
@@ -721,7 +648,6 @@ c     (Alternatively, consider code mod to work entirely in V/cm?)
       
       ! YuP[2019-12-27] Added E(0) values 
       !(only used for plots)
-      !elecfld(0)=elecfld(1) ! Simple version.
       !Another version, based on parabolic shape of E(rho) and
                                 !dE/drho=0 at rho=0, per diffusion eqn:
       ! E(1)= E(0) - a*rho(1)**2
@@ -736,17 +662,10 @@ c     (Alternatively, consider code mod to work entirely in V/cm?)
      &               (elecfld(1)-elecfld(2))*(rho12+rho22)/(rho22-rho12)
      &                )
       
-!      do ll=0,lrz+1
-!        WRITE(*,'(a,2i4,2e15.6)')
-!     +'ampfsoln aft soln:Mpirank,ll,elecfldn(ll,nn,it)*300,elecfld(ll)',
-!     +                   mpirank,ll,elecfldn(ll,nn,it)*300,elecfld(ll)
-!      enddo
       !here nn is from nonampf,...,nstop  range
       
 c     Update total delecfld0 for this time step nn
-!      do ll=1,lrz
 !YuP: not used  delecfld0(ll,nn)=delecfld0(ll,nn)+delecfld0n(ll,nn,it) ![statV/cm]
-!      enddo
 
       return
       end subroutine ampfsoln

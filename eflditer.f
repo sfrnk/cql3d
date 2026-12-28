@@ -21,15 +21,8 @@ c     Return, for cases not implemented:
       if (ngen.gt.1 .or. kelecg.ne.1) stop 'check operation of eflditer'
       
 c-YuP: moved this control outside of this subroutine:
-c     Set (stop iteration) flag and return, if beyond iteration limit:
-c-YuP      if (nefiter+1.gt.nefitera) then
-c-YuP         nefiter=0
-c-YuP         go to 999
-c-YuP      endif
-
 c     Set diagnostic variable elecn, on first iteration:
       if (nefiter.eq.1) then
-cBH171230         elecfldn(nefiter,n,l_)=elecfld(lr_)
          elecn(l_,n,nefiter)=elecfld(lr_)
          do iter=2,nefitera
             elecn(l_,n,iter)=0.
@@ -37,12 +30,6 @@ cBH171230         elecfldn(nefiter,n,l_)=elecfld(lr_)
       endif
             
 c-YuP: moved this control outside of this subroutine:
-c     Set (stop iteration) flag and return, if n.lt.(control turn on step):
-c-YuP      if (n.le.noncntrl) then
-c-YuP         nefiter=0
-c-YuP         go to 999
-c-YuP      endif
-
 c     Calculate current (following subroutine diaggnde).
 c     This is parallel current at minimum B point on a flux surface.
 
@@ -145,15 +132,11 @@ c        Subtract old elecfld contribution to FP equation coefficients:
 
 c        Find new elecfld:
          corrf=efrelax1*currerrf
-         !corrf=MIN(corrf,0.95d0)   !-YuP: limited by +0.95 from above
-         !corrf=MAX(-0.95d0,corrf)  !-YuP: limited by -0.95 from below
          elecfld(lr_)=elecfld_old*(1.d0-corrf)
-c-YuP         call coefefad(1) !-YuP: don't add el.field here;
                                ! It will be added during next iteration 
                                ! through impavnc0->coefstup->coefefad
          
 c        Save elecfld values for diagnostic purposes:
-cBH171230         elecfldn(nefiter,n,l_)=elecfld(lr_)
          elecn(l_,n,nefiter)=elecfld(lr_)
       write(*,'(a,i5,4e12.4)')'elecfld,currpar/psifct,currxj0,currerrf',
      +     lr_,elecfld(lr_),currpar(lr_)/psifct1,currxj0(lr_),currerrf

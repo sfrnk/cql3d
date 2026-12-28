@@ -113,8 +113,6 @@ c..................................................................
         do 103 j=1,jx
           do 1031 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
             !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
-!            da(i,j)=(1d0+0.5/(j+1)**2)*   !Kerbel Correction!
-!     1              cal(i,j,k,l_)-(eal(i,j,k,1,l_)+eal(i,j,k,2,l_))
             da(i,j)=cal(i,j,k,l_)-(eal(i,j,k,1,l_)+eal(i,j,k,2,l_))
             db(i,j)=cbl(i,j,k,l_)-(ebl(i,j,k,1,l_)+ebl(i,j,k,2,l_))
             dc(i,j)=ccl(i,j,k,l_)
@@ -158,7 +156,6 @@ c..................................................................
       elseif (lefct.eq.5) then
         if (n .lt. nonso(k,1) .or. n .gt. noffso(k,1)) go to 3000
         call bcast(tam1,zero,jx)
-        !call dcopy(iyjx2,source(0,0,k,indxlr_),1,so,1)!before[2022-02-11]
         if (l_ .eq. lmdpln_) then !For CQLP, source is set at l_=1 only
           call dcopy(iyjx2,source(0,0,k,l_),1,so,1) !after[2022-02-11]
         else
@@ -303,11 +300,6 @@ c..................................................................
         tott=tott+tam1(j)*tcsgm1(j)  !tcsgm1=2*(clight/vnorm)**2*(gamma-1)
  1004 continue
  
-!      if(l_.eq.1 .or. l_.eq.10)then ! pol.index 1 and 10
-!      if(lefct.eq.-1) write(*,'(a,i3,e11.3)')
-!     &               'entr(-1)[Maxw_e]: l_,tott=',l_,tott
-!      endif
-      
 c..................................................................
 c     Above collisional calc uses power=integral du**3*energy*df/dt.
 c     Would be interesting to compare with calc after u-integration
@@ -323,10 +315,7 @@ c..................................................................
       const= 1.602e-16*zmaxpsii(lr_)*fions(k)*one_
       const_m= 1.e-7*vnorm**2*fmass(k)*zmaxpsii(lr_)*one_
       if (lefct.eq.3) then
-        !call bcast(pwrrf(1,k,l_),zero,jx)  !-YuP: not really needed
-        !call bcast(pwrrfs(1,k,l_),zero,jx) !-YuP: not really needed
         do 1005 j=1,jx
-          !pwrrf(j,k,l_)=tam1(j)*tcsgm1(j)*const*dxi(j)
           ![YuP 09-09-2015] The above expression is based on 
           !difference of fluxes, like (F_j+0.5 - F_j-0.5)/dx .
           !Such form is prone to numerical errors because effectively
@@ -351,9 +340,6 @@ c..................................................................
  1005   continue ! j
  
       !YuP[2019-07-08]For no-RF runs, all these values are supposed to be zero:
-      !!write(*,*)'diagentr: sums for da,db,dc,dd,de,df,dbb,dff=',
-      !! & sum(da),sum(db),sum(dc),sum(dd),sum(de),sum(df),sum(dbb),sum(dff)
-      !!write(*,*)'diagentr: SUM(tam2[~pwrrf])=', l_,SUM(tam2)
       !Initially they are zero (see the beginning of this subr.),
       !but after a call coefmidv(db,2) [see few lines above]
       ! the values of db(i,j) are reset to a small non-zero value em40,
@@ -365,9 +351,6 @@ c..................................................................
         do j=2,jx
           pwrrfs(j,k,l_)=pwrrfs(j-1,k,l_)+dx(j)*pwrrf(j,k,l_)
         enddo
-!        if (ioutput(1).ge.2) then
-         !write(*,*)'pwrrfs(jx,k,l_),l_:',l_,pwrrfs(jx,k,l_)
-!        endif
       endif ! lefct.eq.3
 
       entr(k,lefct,l_)=tott*const
@@ -404,7 +387,6 @@ cBH120807:  subrtine arg.  Maybe this was cause of BH050616 prblm below?
       do llefct=-1,15
          do k=1,ngen
             entrintr(k,llefct)=0.0
-c            write(*,*)'diagentr: entrintr(k,llefct)',entrintr(k,llefct)
             do ll=1,lrz
 cBH050616:  Added if statement since above zeroing of entrintr 
 cBH050616:  is not working?
@@ -415,11 +397,8 @@ cBH050616:  is not working?
                entrintr(k,llefct)=entrintr(k,llefct)+
      1              entr(k,llefct,ll)*dvol(lrr)
             enddo
-c            write(*,*)'diagentr: entrintr(k,llefct)',entrintr(k,llefct)
          enddo
       enddo
-c      write(*,*)'diagentr: entrintr',(entrintr(1,llefct),llefct=-1,15)
-c      write(*,*)'diagentr: entr(1,5,*)',(entr(1,5,ll),ll=1,lrz)
       
       return
       end

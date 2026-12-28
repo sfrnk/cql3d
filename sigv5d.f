@@ -51,7 +51,6 @@ c     Species 1 (i.e., "a"):
       kk=igenrl(1,knumb)
       k=imaxwln(1,knumb)
       if(k.eq.0 .and. kk.eq.0) go to 90 !-> next reaction type
-      !write(*,*)'sigv5d:Reactant#1: knumb,igenrl,imaxwln=',knumb,kk,k
 
 cBH120314: Removed isigsvg2 option, since no sensible use for it.
 cBH120314: Also, maxwln distributions added below for temp1 had
@@ -59,20 +58,14 @@ cBH120314: different density normalization:
 cBH120314: Distributions now normalized int*d^3x{f}=reden.
 cBH120314:
 cBH120314:c     Put a background Maxwellian in temp1 with energy of k,
-cBH120314:c     density of kk,  if isigsvg2.eq.1:
-cBH120314:      call bcast(temp3(0,0),zero,iyjx2)
-cBH120314:      if (k .ne. 0 .and. isigsgv2 .eq. 1) call sigmaxwl(k,kk)
-cBH120314:      call dcopy(iyjx2,temp3(0,0),1,temp1(0,0),1)
 
       call bcast(temp3(0,0),zero,iyjx2)
       if (kk .eq. 0) then  !No species 'a' general distrn.  Use maxwl.
-            !write(*,*)'sigv5d:Reactant#1: Use Maxwellian with k=',k
          bn1=reden(k,lr_)
          call sigmax(k) !gives Maxwl species "a" in temp3
       else  !i.e., kk.ne.0
          bn1=reden(kk,lr_)
          if (isigsgv1 .eq. 0) then
-            !write(*,*)'sigv5d:Reactant#1: Use f(..kk..)  for kk=',kk
             do j=0,jx+1
                do i=0,iy+1
                   temp3(i,j)=f(i,j,kk,l_)
@@ -95,17 +88,14 @@ c       Species 2, (i.e., "b"):
          kk=igenrl(2,knumb)
          k=imaxwln(2,knumb)
          if(k.eq.0 .and. kk.eq.0) go to 90 !-> next reaction type
-         !write(*,*)'sigv5d:Reactant#2: knumb,igenrl,imaxwln=',knumb,kk,k
 
          call bcast(temp3(0,0),zero,iyjx2)
          if (kk.eq.0) then
-               !write(*,*)'sigv5d:Reactant#2: Use Maxwellian with k=',k
             bn2=reden(k,lr_)
             call sigmax(k)      !Maxwl in temp3
          else                   !i.e., kk.ne.0
             bn2=reden(kk,lr_)
             if (isigsgv1 .eq. 0) then
-               !write(*,*)'sigv5d:Reactant#2: Use f(..kk..)  for kk=',kk
                do j=0,jx+1
                   do i=0,iy+1
                      temp3(i,j)=f(i,j,kk,l_)
@@ -188,12 +178,10 @@ c     cql is the 1D in radius, pre-cql3d radial code.
            ! and given reaction type (knumb).
       
       if (isigsgv1 .eq. 0) then
-        !fus_rate_sigf(lr_,l,knumb)= sum !local, at (lr,l) point
         !Flux surface (i.e. volume) averages:
         sigf(knumb,lr_)=sigf(knumb,lr_)
      +    +sum*dz(l,lr_)/bbpsi(l,lr_)/zmaxpsi(lr_)
       else
-        !fus_rate_sigm(lr_,l,knumb)= sum !local, at (lr,l) point
         !Flux surface (i.e. volume) averages:
         sigm(knumb,lr_)=sigm(knumb,lr_)
      +    +sum*dz(l,lr_)/bbpsi(l,lr_)/zmaxpsi(lr_)

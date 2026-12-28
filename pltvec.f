@@ -72,7 +72,6 @@ c     to appropriate limit:
             xmaxq=pltlimmm
          endif
          
-cBH060411         CALL PGSVP(.2,.8,.25,.55)
          CALL PGSVP(R4P2,R4P8,R4P25,R4P5)
          RILIN=5.
 c     
@@ -94,19 +93,6 @@ c
  60      if (abs(elecfld(lr_)) .lt. 1.e-09) go to 190
          call coefefad(k)
          
-c$$$         write(*,*)'pltvec:((da(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((da(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((db(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((db(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((dc(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((dc(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((dd(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((dd(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((de(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((de(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((df(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((df(i,j),i=46,50),j=1,20)
-
          CALL PGPAGE
          write(t_,210) k
          CALL PGMTXT('B',RILIN,R40,R40,t_)
@@ -127,9 +113,6 @@ c$$$     +                    ((df(i,j),i=46,50),j=1,20)
          CALL PGPAGE
          write(t_,230) k
          CALL PGMTXT('B',RILIN,R40,R40,t_)
-         !write(t_,231) !YuP[2020-10-26] Moved it down, avail. for each type of plot
-         !RILIN=RILIN+1.
-         !CALL PGMTXT('B',RILIN,R40,R40,t_)
          
  120     continue ! exit/continue handle
          
@@ -179,22 +162,6 @@ c...................................................................
          call coefmidt(de,2)
          call coefmidt(df,3)
 
-c$$$         if (lefct.eq.2) then
-c$$$         write(*,*)'pltvec:((da(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((da(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((db(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((db(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((dc(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((dc(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((dd(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((dd(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((de(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((de(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((df(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((df(i,j),i=46,50),j=1,20)
-c$$$         endif
-
-
          if (lefct .eq. 3 .and. xrf .eq. 0) go to 190
          call bcast(temp5(0,0),zero,iyjx2)
          call bcast(temp4(0,0),zero,iyjx2)
@@ -211,13 +178,6 @@ c          components of Gamma, respectively, on the x,theta-mesh.
                   temp4(i,j)=tam2(j)*sinn(i,l_)+tam3(j)/tann(i,l_)
  141           continue
  140        continue
-
-c$$$         write(*,*)'pltvec:((temp5(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((temp5(i,j),i=46,50),j=1,20)
-c$$$         write(*,*)'pltvec:((temp4(i,j),i=46,50),j=1,20)',
-c$$$     +                    ((temp4(i,j),i=46,50),j=1,20)
-            
-
 
          else
             temp1(0:iy_(l_)+1,0:jx+1)=f_(0:iy_(l_)+1,0:jx+1,k,l_)
@@ -249,15 +209,10 @@ c     Above gives flux flux_par(u,theta) ~ temp5, flux_perp ~ temp4.
 c     The following calls to prppr and dcopy put 
 c     flux_par into xhead, flux_perp into yhead, on an x,y-grid.
 
-c      write(*,*)'pltvec:  lr_,lefct =',lr_,lefct
-c      write(*,*)'pltvec:  temp4, temp5',
-c     +     ((temp4(i,j),temp5(i,j),i=1,10),j=1,10)
-
          call dcopy(iyjx2,temp5(0,0),1,temp3(0,0),1) !temp5-->temp3
 
          call prppr(target,"norm",xll,xlu,xpl,xpu) !uses temp3; makes fpn
 
-cBH090226         call dcopy(iyjx2,temp2(0,0),1,temp1,1)
          ipxjpx=jpxy*ipxy
          call dcopy(ipxjpx,fpn,1,xhead,1)
 
@@ -265,7 +220,6 @@ cBH090226         call dcopy(iyjx2,temp2(0,0),1,temp1,1)
 
          call prppr(target,"norm",xll,xlu,xpl,xpu) !uses temp3; makes fpn
 
-cBH090226          call dcopy(iyjx2,temp2(0,0),1,temp4,1)
          call dcopy(ipxjpx,fpn,1,yhead,1)
          
          do 150 i=1,ipxy
@@ -276,9 +230,6 @@ cBH090226          call dcopy(iyjx2,temp2(0,0),1,temp4,1)
  150     continue
          xh(:,:)=xhead(:,:) !YuP[2020-12-17] Save. xhead can be adjusted below
          yh(:,:)=yhead(:,:) !YuP[2020-12-17] Save. yhead can be adjusted below
-         !write(*,*)'pltvec: jpxy,xpar=',jpxy,(xpar(j),j=1,jpxy)
-         !write(*,*)'pltvec: ipxy,xperp=',ipxy,(xperp(i),i=1,ipxy)
-
 
          !------- LOWER plot (linear scale for arrows) --------------
          RPG1=xmaxq
@@ -297,33 +248,6 @@ cBH090226          call dcopy(iyjx2,temp2(0,0),1,temp4,1)
          CALL PGLAB('Parallel '//t_,'Perp '//t_,' ')
 c     Plot vector field, vector lengths proportional to |flux|:
          
-c      write(*,*)'pltvec:  lr_,lefct =',lr_,lefct
-c      do jp=1,jpxy
-c      do ip=1,ipxy
-c         write(*,*)'pltvec: jp,ip,xhead,yhead:',
-c     +                 jp,ip,xtail(jp,ip),ytail(jp,ip)
-c         write(*,*)'pltvec: jp,ip,xhead,yhead:',
-c     +                 jp,ip,xhead(jp,ip),yhead(jp,ip)
-c      enddo
-c      enddo
-c         write(*,*)'pltvectr lin: n,lr_,lefct=',n,lr_,lefct
-
-         !YuP[2020-12-17] Trying some adjustments for arrow length,
-         ! for linear-scale plot:
-!         do i=1,ipxy !perp index
-!         do j=1,jpxy ! par index
-!           if(l_.eq.1 .and. i.eq.2)then
-!             rheads(j)=sqrt(xhead(j,i)**2+yhead(j,i)**2)
-!             write(*,'(a,3e11.3)')'xhead,yhead,rheads(j)',
-!     &        xhead(j,i),yhead(j,i),rheads(j)
-!           endif
-!           !xhead(j,i)=min(xhead(j,i),1.d23)
-!           !xhead(j,i)=max(xhead(j,i),-1.d23)
-!           !yhead(j,i)=min(yhead(j,i),1.d23)
-!           !yhead(j,i)=max(yhead(j,i),-1.d23)
-!         enddo
-!         enddo
-         
          call pltvectr(xtail,ytail,xhead,yhead,jpxy,ipxy,veclen,
      +                noplots)  ! here: LOWER plot - lin.scale
      
@@ -335,12 +259,9 @@ c         write(*,*)'pltvectr lin: n,lr_,lefct=',n,lr_,lefct
          if (t0t .lt. 1.) then
             RPGX(1)=0.
             RPGY(1)=0.
-cBH060411            RPGX(2)=xmaxq*t0t
             RPGX(2)=xmaxq
-cBH060411            RPGY(2)=xmaxq
             RPGY(2)=xmaxq*t0t
             CALL PGLINE(2,RPGX,RPGY)
-cBH060411            RPGX(2)=-xmaxq*t0t
             RPGX(2)=-xmaxq
             CALL PGLINE(2,RPGX,RPGY)
          else
@@ -377,7 +298,6 @@ cBH060411            RPGX(2)=-xmaxq*t0t
  171          continue
  170     continue
 
-cBH060411           CALL PGSVP(.2,.8,.6,.9)
            CALL PGSVP(R4P2,R4P8,R4P65,R4P9)
            RPG1=xmaxq
            CALL PGSWIN(-RPG1,RPG1,R40,RPG1)
@@ -403,12 +323,9 @@ c     from max(abs(flux)) to contrmin*max(abs(flux)):
            if (t0t .lt. 1.) then
               RPGX(1)=0.
               RPGY(1)=0.
-cBH170721            RPGX(2)=xmaxq*t0t
               RPGX(2)=xmaxq
-cBH170721            RPGY(2)=xmaxq
               RPGY(2)=xmaxq*t0t
               CALL PGLINE(2,RPGX,RPGY)
-cBH170721            RPGX(2)=-xmaxq*t0t
               RPGX(2)=-xmaxq
               CALL PGLINE(2,RPGX,RPGY)
            else

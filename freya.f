@@ -173,7 +173,6 @@ c       to the next
 c     rinsid(i)       major radius (cm) along horizontal chord inside
 c       and through the magnetic axis vs. a uniform mesh
 c       in sqrt(psi-psiax); rinsid is needed only if
-c     iborb=1
 c     rotsid(i)       major radius (cm) along horizontal chord outside
 c       and through the magnetic axis vs. a uniform mesh
 c     in sqrt(psi-psiax); rotsid(1) and rotsid(mf) are
@@ -253,8 +252,6 @@ c     hibrz(i,ie,ib)  normalized hot ion birth rate
 c     hdepz(i,ie,ib)  normalized hot ion deposition rate
 c     ipts            number of birth points to be plotted
             !YuP[2022] Actually, not only for plotting; ipts is used in 
-            !call freyasou(... ipts input: to form the source(), 
-            !see "do 100 ipar=1,ipts" )
 c     xpts(ii)          x coordinate of birth point
 c     ypts(ii)          y coordinate of birth point
 c     zpts(ii)          w coordinate of birth point
@@ -351,17 +348,8 @@ c
             enddo
          enddo
       enddo
-!      do l=1,kz
-!         do i=1,ke
-!            do ib=1,kb
-!               sgxn(1,l,i,ib)=0.d0
-!               sgxn(2,l,i,ib)=0.d0
-!               sgxn(3,l,i,ib)=0.d0
 !               sgxn(4,l,i,ib)=0.d0 !YuP[2022-12-15]: BUG? 
 !               !See above declaration: real*8 sgxn(kcmp1,kz,kbe,ksge)
-!            enddo
-!         enddo
-!      enddo
       sgxn=0.d0 !YuP[2022-12-15] replaced the above.
       endif  !On ibstart.eq.1
       pzone=0.D0
@@ -403,10 +391,6 @@ c          rotsid, rinsid equal 0, potsid(mf),potsid(1)set but other 0.
       drot   = (rotsid(mf)-rotsid(1))/mfm1
       drin   = (rinsid(1)-rinsid(mf))/mfm1
       drutp  = sqrt(potsid(mf)-potsid(1))/mfm1
-c990131      drot   = amax1(drot,1.e-6)
-c990131      drin   = amax1(drin,1.e-6)
-c990131      drutp  = amax1(drutp,1.e-6)
-c990131      elong  = amax1(elong,1.e-6)
       deps=1.d-6
       drot   = max(drot,deps)
       drin   = max(drin,deps)
@@ -447,7 +431,6 @@ c     ONETWO DIVERGENCE   - delete reference to ionization efficiency
 c     routines.
           beff=1.d0 ! output of subr.logint; set to any value here.
           call logint(ebx,beff)  ! JK
-c          beff=1.
           ebev = 1.e3*ebx
           vbeam(ie,ib) = 1.384e6*sqrt(ebev)  !adjstd for mass, cm/sec
           bion(ie,ib)  = 0.625e19*fbcur(ie,ib)*bcur(ib) ! molecular src
@@ -459,7 +442,6 @@ c          beff=1.
                                        !and renormalize for bptor below.
           bneut(ie,ib) = ie*beff*bion(ie,ib)  !ion rates at energy/ie.
           bpow(ie,ib)  = ebeam(ie,ib)*bneut(ie,ib)/0.625e16
-          !write(*,*)'freya:ib,fbcur(ie,ib)',ib,fbcur(ie,ib)
           bntot = bntot + bneut(ie,ib)
  21   continue !ie
  20   continue !ib
@@ -552,32 +534,9 @@ c
 ! Save the value of Zeff into zzis(nion+1) == zzis(nprim+nimp+1)
 
 !OLD      if(nprim.eq.1 .and. nimp.eq.1) then
-!OLD       do j=1,kz
-!OLD         znis(j,1)=zni(j,2) !Maxw
-!OLD         znis(j,2)=zni(j,3) !Impur
-!OLD         zzis(j,1)=zzi(j,2) !Maxw
-!OLD         zzis(j,2)=zzi(j,3) !Impur
-!OLD         zzis(j,3)=zzi(j,4)  ! Zeff profile: see frsetup: 
-!OLD       enddo
-!OLD      else  !on nprim/nimp
-!OLD       do j=1,kz
-!OLD         do i=1,kion
-!OLD           znis(j,i)=zni(j,i)
-!OLD           zzis(j,i)=zzi(j,i)
-!OLD         enddo
-!OLD       enddo
-!OLD      endif
 
 !NEW:
       !This is how it is treated in sub.nbsgxn:
-!      do ki=1,nion ! Note: nion=nprim+nimp
-!        if (ki .le. nprim) then
-!          znipm(ki) = znis(j,ki) !ki=1:nprim [Primary ion species]
-!        else !ki= (nprim+1):(nprim+nimp)
-!          kk = ki - nprim
-!          zniim(kk) = znis(j,ki) !ki=(nprim+1):(nprim+nimp) [Impurity]
-!        endif
-!      enddo
 
        !YuP[2021-01-11] Now generalized to
        do j=1,mfm1 !kz (radial grid)
@@ -592,8 +551,6 @@ c
 c
 CMPIINSERT_IF_RANK_EQ_0      
       WRITE(*,*) 'iexcit = ',iexcit
-c       WRITE(*,*) 'zte:'
-c       WRITE(*,'(5(2x,1pe14.5))') (zte(j),j=1,1)
        WRITE(*,*) 'zti(flux zone=1):'
        WRITE(*,'(5(2x,1pe14.5))') (zti(j),j=1,1) !j is radial zone here
        WRITE(*,*) 'zne:'
@@ -604,17 +561,7 @@ c       WRITE(*,'(5(2x,1pe14.5))') (zte(j),j=1,1)
        WRITE(*,'(5(2x,1pe14.5))') (znis(j,2),j=1,1)
        WRITE(*,*) 'zni(j,3):'
        WRITE(*,'(5(2x,1pe14.5))') (znis(j,3),j=1,1)      
-c       WRITE(*,*) 'zzi(j,1):'
-c       WRITE(*,'(5(2x,1pe14.5))') (zzis(j,1),j=1,1)
-c       WRITE(*,*) 'zzi(j,2):'
-c       WRITE(*,'(5(2x,1pe14.5))') (zzis(j,2),j=1,1)
-c       WRITE(*,*) 'zzi(j,3):'
-c       WRITE(*,'(5(2x,1pe14.5))') (zzis(j,3),j=1,1)
-c       WRITE(*,*) 'zzi(j,4):'
-c       WRITE(*,'(5(2x,1pe14.5))') (zzis(j,4),j=1,1)
 CMPIINSERT_ENDIF_RANK
-c       stop
-c
 c
 c     calculate macroscopic cross sections
 c
@@ -624,7 +571,6 @@ c
           atwb= atw(ibion_ib) ! atwb==atw_beam is the input
           write(*,*) 'calling nbsgxn ... with ibion_ib=',ibion_ib,
      &                '  atw(ibion_ib)=',atw(ibion_ib),'  ne_tk=',ne_tk
-          !write(*,'(a,1p3e11.2)') '  bef.nbsgxn sgxnmi=',sgxnmi(1:ke,1)
           call nbsgxn(iexcit,namep(1:kprim),namei(1:kimp),
      &         mb,mfm1,ne_tk,nprim,
      .         nimp,nion,atwb,atw(1:kion),ebkev(1:kb),fe_tk,ibion_ib,
@@ -633,35 +579,10 @@ c
      &         zzis(1:kz,1:kion),de_tk,dtemax,dnemax,dzemax,
      .         hxfrac(1:ke,1:kb),sgxn(1:4,1:kz,1:kbe,1:ksge),
      &         sgxnmi(1:ke,1:kb),ibstart)
-          !write(*,'(a,1p3e11.2)') '  aft.nbsgxn sgxnmi=',sgxnmi(1:ke,1)
         enddo ! ib
         
-c      do ib=ibstart,mb
-c       do j=1,3
-c         WRITE(*,'(2i3,2x,1p1e12.4,a12)') j,ib,sgxnmi(j,ib),' sgxnmi'
-c       enddo
-c      enddo
-c      stop
-c
-c... old coding (JK)
-c      if(iexcit.le.0)then
 c     ONETWO DIVERGENCE
-c        call crsecs(atw,ebkev,ibion,ke,kz,mb,mfm1,nion,vbeam,
-c     &    zne,zni,zte,zzi,sgvxne,sgxn,sgxnmi,iexcit,
-c     &    dtemax,dnemax,dzemax)
-c         do ib = 1, mb
-c           do j = 1, 3
-c             do i=1,mfm1
-c        write(*,'(3i3,2x,1p1e10.4,a12)') i,j,ib,sgxn(i,j,ib), ' sgxn'
-c             enddo
-c           enddo
-c         enddo
-c         stop
-c      else
 c     ONETWO DIVERGENCE
-c         write(*,*) 'freya: before frhexdrv'
-c        call frhexdrv(mb,sgxn,sgxnmi,hxfrac)
-c      endif
 c... end old coding
 c
       endif  !on read_birth_pts.ne."enabled"
@@ -670,7 +591,6 @@ c     calculate total plasma volume
       volume = 0.
       do i=1,mfm1
 CMPIINSERT_IF_RANK_EQ_0      
-        !write(*,*)'freya: i,psivol(i)=',i,psivol(i)
 CMPIINSERT_ENDIF_RANK
         volume = volume + psivol(i)
       enddo
@@ -684,18 +604,12 @@ c----------------------------------------------------------------------
 c     begin loop over beams, ib
 c----------------------------------------------------------------------
 
-c     Following statment executed in subroutine frset.
-c      if (read_birth_pts.eq."enabled") npart=nbirth_pts  !nubeam case
-
-cBH110309      iskip =       1 + (npart-1)/1500
       maxp=1500000 !Formerly parameter giving max # of ions launched, 
                   !according to code comment
       iskip =       1 + (npart-1)/maxp
       ic    = 0
       ipts  = 0 !To be accumulated over all {ib,ie}
             !YuP/note: ipts is used in 
-            !call freyasou(... ipts input: to form the source(), 
-            !see "do 100 ipar=1,ipts" )
             
       x0=0.d0  !YuP[2022-11-28] added
       y0=0.d0  !YuP[2022-11-28] added
@@ -737,8 +651,6 @@ cBH130915: Not sure of effect of this change. Reverting:do 40  i=1,naptr
             if(ashape(i,ib).eq.'b-horiz') iatype(i,ib)=8
             if(ashape(i,ib).eq.'b-d3d')   iatype(i,ib)=9
 CMPIINSERT_IF_RANK_EQ_0      
-c        WRITE(*,*) 'ashape(i,ib) = ',i,ib,ashape(i,ib)
-c        WRITE(*,*) 'iatype(i,ib) before rotate = ',iatype(i,ib)
 CMPIINSERT_ENDIF_RANK
  40      continue
 c     
@@ -790,7 +702,6 @@ c
              ii=0
           endif
 c
-cBH130925          npar = (bneut(ie,ib)/bntot) * npart
           if(npar.eq.0) go to 201
           nparx = 0
           newpar = 0  ! JK
@@ -807,26 +718,13 @@ c
              mlost=0 !YuP[2021-01-11] Added. Normally, it is found 
                      !by sub.rotate below. Need to initialize it here,
                      !in case of "goto 120" jump, at next line.
-             !if(ib.eq.2)WRITE(*,*)'freya ipar,newpar=',ipar,newpar
              if(newpar.eq.0) go to 120 ! YuP[171103] moved from above
 c
 c... generate neutral particle at beam source
 c
-!             if(ipar.eq.1)then
-!              write(*,*)'bef.sorspt1 x0,y0,z0=',x0,y0,z0
-!              write(*,*)'isourc,ie',isourc,ie
-!             endif
              call sorspt1(bshape,bheigh,bwidth,bhfoc,bvfoc,bhdiv,
      .            bvdiv,ib,ie,isourc,nsourc,sfrac1,vbeam(1:ke,1:kb),
      .            x0,y0,z0,vx0,vy0,vz0)
-!             if(ipar.eq.1)then
-!              write(*,*)'AFT.sorspt1 x0,y0,z0=',x0,y0,z0
-!              write(*,*)'isourc,ie=',isourc,ie
-!             endif
-c
-c            call sorspt(bshape,bheigh,bwidth,bhfoc,bvfoc,bhdiv,bvdiv,
-c     &        ib,ie,isourc,ke,nsourc,sfrac1,vbeam,x0,y0,z0,vx0,vy0,
-c     +        vz0)
 c
 c... transform coordinates and advance particle to pivot point
 c
@@ -834,28 +732,14 @@ c
      &        bvofset,cangv,cangh,ib,isourc,costp,sintp,costpp,
      &        sintpp,blenp,nsourc,sangv,sangh,rpivot,zpivot,mlost,
      &        x0,y0,z0,vx0,vy0,vz0)
-c      WRITE(*,*)'freya,rotate:x0,y0,z0,vx0,vy0,vz0',x0,y0,z0,vx0,vy0,vz0
 c
 c     skip injection if particle is lost at aperture
-cCheck inj  WRITE(*,*)'freya: ie,ipar,npar,mlost',ie,ipar,npar,mlost
-c 120        if(mlost.ne.0) go to 160
   120       continue
             if (mlost .ne. 0)  go to 160
 c
 c... inject particle into plasma, i.e., follow particle from pivot
 c     point into, through, or around plasma. Use old subroutine
 c     inject for crsecs.
-c
-c       open(42,file='psi.dat',status='unknown')
-c       write(42,*) 'psi data for DIII-D #122080 from cql3d'
-c       write(42,*) '(nw,nh) = ',65,65
-c       do i=1,65
-c        do j=1,65
-c          write(42,'(2i4,2x,1p1e15.7,a16)') i,j,psi(i,j),' psi'
-c        enddo
-c       enddo
-c       close(42)
-c       stop
 c
             if (iexcit.le.0) then
              call inject_old(atw,codeid,drutpi,droti,dri,dzi,
@@ -867,9 +751,6 @@ c
      &             pzone,rzone,rpos,xpos,ypos,zpos)
             else
              atwb=atw(ibion(ib)) !YuP[2018-01-25] Added: atwb is the input
-         !if(ipts.eq.1)then
-         !write(*,'(a,1p3e11.2)') '   bef.inject1 sgxnmi=',sgxnmi(1:ke,1)
-         !endif
              call inject1(atwb,codeid,de_tk,drutpi,droti,dri,ds_tk,dzi,
      &             elongi,ib,ie,kb,kbe,ksge,ke,kz,ki,mfm1,mim1,
      &             mjm1,ne_tk,newpar,nout,potsid(1),
@@ -881,9 +762,6 @@ c
      &             zax,zmin,zmax,izone,
      &             pzone,rzone,rpos,xpos,ypos,zpos,tenter,
      &             smax,texit)
-         !if(ipts.eq.1)then
-         !write(*,'(a,1p3e11.2)') '   aft.inject1 sgxnmi=',sgxnmi(1:ke,1)
-         !endif
             endif
 
 c           Shift from particle birth point to guiding center point
@@ -922,11 +800,9 @@ c
 c
 c... skip birth data if:  particle missed plasma
 c
-            !if(ie.eq.1)WRITE(*,*)'freya-5 ipts,izone=',ipts,izone
             if(izone.ge.mf) go to 170
             
 c     For removing NBI source at all psi outside of psicutoff: 
-          !print*,'Rpos,Zpos, pzone,psicutoff=',rpos,zpos,pzone,psicutoff
             if(psicutoff.ne.0.d0  .and. (-pzone).lt.psicutoff) go to 170
             ! pzone is increasing from center to edge.
             ! equilpsi is decreasing, and psicutoff is based on equilpsi
@@ -937,34 +813,24 @@ c
             hicmz(izone,ie,ib,1) = hicmz(izone,ie,ib,1) + sgxnloc(1)
             hicmz(izone,ie,ib,2) = hicmz(izone,ie,ib,2) + sgxnloc(2)
             hicmz(izone,ie,ib,3) = hicmz(izone,ie,ib,3) + sgxnloc(3)
-c           WRITE(*,*) 'hibrz(1,1,2) = ',hibrz(1,1,2)
-c          WRITE(*,*) 'hibrz = ',hibrz(izone,ie,ib)
-c          WRITE(*,*) 'hicmz-1 = ',hicmz(izone,ie,ib,1)
 c
 c... Calculate pitch angle cosine at birth point; accumulate average
 c    pitch angle cosine. Calculate toroidal angular momentum deposited
 c    in shell by each monte carlo ion.
-c990131            zetai = amin1(zetai,1.)
-c990131            zetai = amax1(zetai,-1.)
             zetai = (-ypos*vx0+xpos*vy0)/(rpos*vbeam(ie,ib))    ! Original
             vplane = SQRT (vx0**2+vy0**2)                       ! Onetwo
-cBH130914   zetai  = csgn*(xpos*vy0-ypos*vx0)/(rpos*vplane)     ! Onetwo
             zetai = min(zetai,one)
             zetai = max(zetai,-one)
             vtroid=zetai*vbeam(ie,ib)                           ! Original
-cBH130914   vtroid = csgn*zetai*vplane                          ! Onetwo
             vrad   = -SQRT (1.0 - zetai**2) * vplane            ! Onetwo
             angmtm=rpos*vtroid*atwb*1.673e-24
             angmpz(izone,ie,ib) = angmpz(izone,ie,ib) + angmtm  ! Onetwo
             if(iborb.ne.1) then
               zetaz(izone,ie,ib) = zetaz(izone,ie,ib) + zetai
-c             angmpz(izone,ie,ib)=angmpz(izone,ie,ib) + angmtm
             endif
 c
 c... save occasional birth point for subsequent plotting
             !YuP[2022] Actually, not only for plotting; ipts is used in 
-            !call freyasou(... ipts input: to form the source(), 
-            !see "do 100 ipar=1,ipts" )
             ic = ic + 1
             if(mod(ic-1,iskip).eq.0) then
               ipts = ipts+1
@@ -1058,12 +924,6 @@ c
 c... normalize average pitch angle cosine. normalize momentum and birth
 c    mode in each shell to a single particle.
 c
-            !if(ib.eq.2)WRITE(*,*) 'after do180.  ie,npar=',ie,npar
-c          do i=1,mfm1
-c        WRITE(*,'(3i4,2x,1p1e10.4,a16)')i,ie,ib,hibrz(i,ie,ib),' hibrz'
-c          enddo
-c          stop
-c
           do 182 i=1,mfm1
             xnorm = hibrz(i,ie,ib)
             if (xnorm.ne.0) then
@@ -1101,10 +961,6 @@ c
           xloss2 = fap(ie,ib) + fwall(ie,ib) + forb(ie,ib)
           if(xloss1.ge.1.) go to 201
 c
-c         do i = 1, mfm1
-c         WRITE(*,'(i4,2x,1p2e12.4,a12)') i, psivol(i), hibrz(i,ie,ib),
-c     .        ' hibrz-pre'
-c         enddo
           do 190 i=1,mfm1
             hibrz(i,ie,ib) = hibrz(i,ie,ib)*volume
      +        /((one-xloss1)*npar*psivol(i))
@@ -1115,7 +971,6 @@ c         enddo
      +          /((one-xloss2)*npar*psivol(i))
             endif
  190      continue
-c      if(ie.eq.1 .and. ib.eq.2) stop
 c
 c... normalize orbit widths and fractions
 c
@@ -1142,15 +997,7 @@ c
       if (read_birth_pts.ne."enabled") then
 c
 CMPIINSERT_IF_RANK_EQ_0      
-!       write(*,*) 'hibrz(i,1,1),hibrz(i,2,1),hibrz(i,3,1)'
-!       do i=1,mfm1
-!         write(*,'(i4,2x,0p9f9.4)') i, hibrz(i,1,1),
-!     >        hibrz(i,2,1),hibrz(i,3,1),
-!     >        hibrz(i,1,2),hibrz(i,2,2),hibrz(i,3,2),
-!     >        hibrz(i,1,3),hibrz(i,2,3),hibrz(i,3,3)
-!       enddo
 CMPIINSERT_ENDIF_RANK
-c       stop
 c
 c... renormalize currents and powers to bptor
 c
@@ -1191,24 +1038,9 @@ c       (in the future) to adjust the calculation of izone, perhaps
 c       to base it on the rho coordinate and rotsid,  and to
 c       fill in the rotsid() array.
 CMPIINSERT_IF_RANK_EQ_0      
-!      write(*,*)
-!      write(*,*)'freya, hot ion birth rate vs rotsid, for ib=1, ie=1:3'
-!      write(*,*) (rotsid(i),i=1,mfm1) 
-!      write(*,*) (hibrz(i,1,1),i=1,mfm1)
-!      write(*,*) (hibrz(i,2,1),i=1,mfm1)
-!      write(*,*) (hibrz(i,3,1),i=1,mfm1)
-c
-!      WRITE(*,*)
       WRITE(*,*) 'fap(ie=1:3)',(fap(i,1),i=1,3)
       WRITE(*,*) 'fwall(ie=1:3)',(fwall(i,1),i=1,3)
       WRITE(*,*) 'forb(ie=1:3)',(forb(i,1),i=1,3)
-!      WRITE(*,*)
-c      WRITE(*,*)
-c      WRITE(*,*)'freya:i,xpts(i),ypts(i),zpts(i),rpts(i),vx(i),vy(i),vz(i)'
-c      do i=1,5
-c         WRITE(*,*) i,xpts(i),ypts(i),zpts(i),rpts(i),vx(i),vy(i),vz(i)
-c         WRITE(*,*) i,xpts(i),ypts(i),zpts(i),rpts(i),vx(i),vy(i),vz(i)
-c      enddo
 CMPIINSERT_ENDIF_RANK
 c
 c     calculate neutral beam deposition density on (r,w) grid
@@ -1216,8 +1048,6 @@ c     calculate neutral beam deposition density on (r,w) grid
         !See above: inubpat=0  !Then, frnbdep2 is Not used with cql3d
         stop 'freya-->frnbdep2 should not be used'
         !If want to use, need to correct sgxn shape
-!        call frnbdep2(psi,mi,mj,r,w,potsid,mf,rzpat,nrpat,nzpat,
-!     &  ke,mb,sgxn,vbeam,hxfrac,inubpat,ibstart)
       endif
 c
       return
@@ -1386,7 +1216,6 @@ c     printout birth_rates, as check for consistency
       implicit integer (i-n), real*8 (a-h,o-z)
       save
          
-c      dimension psi(ki,*),r(*),z(*)
       dimension psi(ki,*),r(*),z(*)
       real*8 wk_r(4),wk_z(4), wk_p(4,4)
 
@@ -1415,10 +1244,7 @@ c      dimension psi(ki,*),r(*),z(*)
       wk_r(1:4)=r(i-1:i+2)
       wk_z(1:4)=z(j-1:j+2)
       wk_p(1:4,1:4)=psi(i-1:i+2,j-1:j+2)
-      !!write(*,*)'freya/pfit',rpos,zpos,wk_p
       call pfit(wk_p, wk_r, wk_z, rpos, zpos, ki, pzone, dum, dum)
-cyup      call pfit(psi(i-1,j-1), r(i-1), z(j-1), rpos, zpos, ki, pzone,
-cyup     *  dum, dum)
  126  pzone= max(pzone,psiax)
       izone= izone_psi(pzone,psiax,drutpi,mfm1) !SF[2026-12-27]
 

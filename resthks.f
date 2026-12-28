@@ -54,7 +54,6 @@ c
      /  /(1.+zc33*starnue(klmdpln)*eps(klr_)**1.5)
       zftraph=zfcol*sqrt(eps(klr_)) - (zfcol-1.)*eps(klr_)
 
-c%OS  preshin=znzeff/(1.-zftraph)
       preshin=1.0/(1.-zftraph)
 c
 cl    2. Kim from thesis, which is Hirshman-Sigmar formula
@@ -71,7 +70,6 @@ cl    3. Sauter formula
 c        O. Sauter, C. Angioni and Y.R. Lin-Liu, Phys. of Plasmas 6, 
 c        1834 (1999).
 c
-c%OS  pressau1=znzeff*(1.+1.24*zg)
       pressau1=1.0*(1.+1.24*zg)
       pressau2=(1.+1.24*zfcol/zk033*zg)
 

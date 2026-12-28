@@ -90,7 +90,6 @@ c     Note: dcofleg(imax) includes contribution up to turning point
 
  200  continue
       sa=dfloat(2*m+1)*0.5  !Per Eq. 3.1.63 in Killeen book for V_m
-      !call dscal(jx,sa,tam1,1) !YuP[2022-12] issues in some debug mode
       tam1=tam1*sa !YuP[2022-12-16] same as above dscal
 
       return

@@ -58,9 +58,7 @@ c.......................................................................
       if (abs(currm(kelec,l_)) .gt. 1.e-10) then
          
          if (l_ .eq. lmdpln_) then
-C%OS  old:   resist=elecfld(lr_)/(300.*curr(kelec,lr_))
             
-
             if (efflag.ne."parallel") then
 
             if (efswtchn.eq."neo_hh" .and. cqlpmod.ne."enabled") then
@@ -96,14 +94,9 @@ C%OS  old:   resist=elecfld(lr_)/(300.*curr(kelec,lr_))
          endif
 
          if (cqlpmod.eq."enabled") then   !Local along fld line resist
-c%OS  if (mod(nummods,10).le.4 .or. n.ge.nontran) then
             resistlo=elecfld(lr_)/300.*rmag*fpsi(lr_)/bmidplne(lr_)/
      +           (psis(l_)*solrs(l_)**2) / currm(kelec,l_)
-c%OS  else
-c%OS  resistlo=elecfld(lr_)/300.*rmag*fpsi(lr_)/bmidplne(lr_)/
-c%OS  /           0.125/(psis(l_)+psis(l_+1))/(solrs(l_)+solrs(l_+1))**2
 c%OS  /                                                  /currm(kelec,l_)
-c%OS  endif
          endif
       endif !if (abs(currm(kelec,l_)) .gt. 1.e-10)
 

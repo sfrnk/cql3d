@@ -79,7 +79,6 @@ CMPIINSERT_ENDIF_RANK
             endif
          enddo
          if (istat0.ne.0) stop 'Allocation problem in it3dalloc'
-c$$$  
          
       elseif ( soln_method.eq.'itsol1' ) then
       

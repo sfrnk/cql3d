@@ -2,7 +2,6 @@ c
 c
       subroutine urfdamp0(irfpwr,kopt)
       implicit integer (i-n), real*8 (a-h,o-z)
-cyup      save
 
 c..................................................................
 c     This routine calculates the power flowing along each ray
@@ -34,9 +33,6 @@ c..................................................................
       include 'timers.h'
 CMPIINSERT_INCLUDE
 
-cyup      character*8 ifirst
-cyup      data ifirst/"first"/
-
       call bcast(powrft(1),zero,lrzmax)
       call bcast(powurf(0),zero,nmodsa+1)
       call bcast(powurfc(0),zero,nmodsa+1)
@@ -47,12 +43,9 @@ cyup      data ifirst/"first"/
       call bcast(powurfi(0,0),zero,(lrza+1)*(nmodsa+1))
 
       call bcast(urfpwr(1,1,1),zero,nrayelts*nrayn*mrfn)
-cyup      if (ifirst.eq."first") then
          call bcast(urfpwrc(1,1,1),zero,nrayelts*nrayn*mrfn)
          call bcast(urfpwrl(1,1,1),zero,nrayelts*nrayn*mrfn)
-cyup      endif
       call bcast(scalurf,one, nrayelts*nrayn*mrfn)
-cBH120815      call bcast(salphac,zero,nrayelts*nrayn*mrfn)
 
       do krfmode=1,mrfn ! loop over wave modes.
 c..................................................................
@@ -72,11 +65,8 @@ c..................................................................
              ! damping: urfpwrc(is,iray,krfmode) urfpwrl(is,iray,krfmode)
       enddo
 
-ccc        call bcast(da(1,0),zero,iyjxp1) ! YuP: Why needed? No effect.
       if (n.ge.nondamp) then
-ccc      do 6 ll=1,lrz ! Loop over flux surfaces
       do 5 krfmode=1,mrfn ! loop over wave modes.
-ccc          call tdnflxs(lmdpln(ll)) !-> Determine l_, lr_, etc.
           if (n.gt.0 .and. urfdmp.eq."secondd") then
       call tmr_start(kt_urfdamp2)
              call urfdamp2(krfmode)
@@ -87,14 +77,11 @@ ccc          call tdnflxs(lmdpln(ll)) !-> Determine l_, lr_, etc.
       call tmr_stop(kt_urfdamp1)
           endif
  5    continue ! krfmode=1,mrfn ! loop over wave modes.
-ccc 6    continue ! ll
       endif
 
 CMPIINSERT_BARRIER 
 CMPIINSERT_BCAST_URFPWR
  
-
-cyup      ifirst="notfirst"
 
 c..................................................................
 c
@@ -175,8 +162,6 @@ c..................................................................
       do 500 ktype=1,mrf ! loop over wave types.
          krf=irfn(ktype) !index of lowest harmonic in 1:mrfn (all modes)
                          !for each ktype
-c         write(*,*)'urfdamp0: ktype, krf, pwrscale(ktype)',
-c     +                        ktype, krf, pwrscale(ktype)
 c.......................................................................
 c     Update power flowing along the rays using run indicator irffile,
 c     set in urfread.
@@ -190,12 +175,6 @@ c     then sum power absorption over all modes,
 c     and set pwr absorption data for irffile()="combine2" files
 c     equal to the "combined1" data.
 c.......................................................................
-
-c        maxmodes=nharms(ktype)           
-c        if (irffile.eq.'combined') then
-c           maxmodes=mrfn
-c           if (ktype.ge.2) goto 501 !I.E., finished with the loop
-c        endif ! if (irffile.eq.'combined')
 
         if (irffile(ktype).eq."separate") then
            maxmodes=nharms(ktype)
@@ -226,8 +205,6 @@ c        endif ! if (irffile.eq.'combined')
                delpwr(is,iray,krf)=delpwr(ism,iray,krf)*(1.d0-urfpwrt)
                !!!!!!! here some of delpwr may become <0, because urfpwr>1.
                !(but normally, urfpwr<<1.)
-               !write(*,*)'kopt=1: iray,is, urfpwrt=', iray,is, urfpwrt
-               !if(urfpwrt.ge.1.d0) pause
                if(delpwr(is,iray,krf).le.1.d-6*delpwr(1,iray,krf))then
                  ! The left-over power in the ray element is negligible
                  delpwr(is:nrayelt(iray,krf),iray,krf)=em100
@@ -327,26 +304,6 @@ c        endif ! if (irffile.eq.'combined')
  
  501  continue ! After end of do 500 ! (Not used)
 
-c..................................................................
-c     Print out min/max , for diagnostic purposes 
-c      do kkk=1,5
-c      urfb_max=zero
-c      urfb_min=ep100
-c      do iray=1,nrayn
-c         do is=1,nrayelts
-c            yuri= urfpwr(is,iray,kkk) 
-c            urfb_max1=max(urfb_max,yuri)
-c            urfb_min1=min(urfb_min,yuri)
-c            if (urfb_max1.gt.urfb_max) then
-c               urfb_max=urfb_max1
-c            endif
-c            if (urfb_min1.lt.urfb_min) then
-c               urfb_min=urfb_min1
-c            endif
-c         enddo
-c      enddo
-c      write(*,*)'powurf-e->:',kkk,powurf(kkk),powurfl(kkk)
-c      enddo
 c...................................................................
 
       return

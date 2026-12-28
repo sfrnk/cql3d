@@ -28,7 +28,6 @@ c..................................................................
       !Meaning of lz: Grid size along poloidal field line
 
 c%OS  compute psi_prime as df/ds
-c%OS  fpsismi(l)=psis(l)*dls(2,2,1,l)+psis(l+1)*(1-dls(2,2,1,l))
 c YuP      fpsismi(l)=(0.5-0.5*(1/(l+1))+0.5*(1/(ls+1-l)))*psis(l)+
 c YuP     +  (0.5+0.5*(1/(l+1))-0.5*(1/(ls+1-l)))*psis(l+1)
 c YuP: fpsismi() is not used
@@ -58,11 +57,6 @@ c......................................................................
          z_bmax(lr_)=zmax(lr_)
          lz_bmax(lr_)=lz
          bpsi_z_bmax(lr_)=psif(zmax(lr_))
-c         do l=1,lz
-c         write(*,*) l,z(l,lr_),zmid(l,lr_)
-c         enddo
-c         write(*,*)'micxiniz: l,z,zmid for lr_=',lr_
-c         pause
       endif
 
 c......................................................................
@@ -90,11 +84,6 @@ c     so the max-|B| point is a mesh point.
          !-YuP Note: zmid is defined at lz-1 points; 
          !-YuP The mesh z is defined at lz points, 
          !-YuP  but last point = 1st point in R,Z coords.
-c         do l=1,lz
-c         write(*,*) l,z(l,lr_),zmid(l,lr_)
-c         enddo
-c         write(*,*)'micxiniz: l,z,zmid for lr_=',lr_
-c         pause
          bpsi_z_bmax(lr_)=bpsi_max(lr_)  !New variable name for z-mesh.
       endif
 
@@ -106,7 +95,6 @@ c..................................................................
 
       if (psimodel.eq."spline") then
         if (eqmod.eq."disabled") then
-          !lfield=lfielda !YuP[2021-04] lfielda is not used anymore
           !Now all relevant arrays are pointers of size lfield
           lorbit(lr_)=lfield
           delz=zmax(lr_)/(lfield-1)
@@ -134,19 +122,8 @@ c..................................................................
            d2bpsi(1,lr_)=0.
         endif
 
-c-YuP Print this:        
-c         step2=55./nstps
-c         pt=0. 
-c         do il=1,nstps
-c            write(*,*)'micxiniz before coeff1 pt,psif=',pt,psif(pt)
-c            pt=pt+step2
-c         enddo
-
 c-YuP: Here psif(pt) is ok; monotonically increasing with pt.
         
-c-YuP        call coeff1(lorbit(lr_),es(1,lr_),bpsi(1,lr_),d2bpsi(1,lr_)
-c-YuP     1    ,i1p,1,work) !-> to get d2bpsi (2nd derivatives)
-
 c-YuP: Here psif(pt) is bad - non-monotonic (after coeff1 interpolation)
         
 c-YuP From print out of d2bpsi: The 2nd derivative is quite bad.
@@ -172,39 +149,9 @@ c-YuP In this case there is no problem around B=Bmin point.
 c..................................................................
 c     Determine an evenly spaced psi array.
 c..................................................................
-c%OS  
-c%OS  
-c%OS  dels=es(lorbit(lr_),lr_)/float(incza-1)
-c%OS  psiesfi(1,lr_)=1.
-c%OS  esfi(1,lr_)=0.
-c%OS  do 29 iv=2,incza-1
-c%OS  esfi(iv,lr_)=(iv-1)*dels
-c%OS  call terp1(lorbit(lr_),es(1,lr_),bpsi(1,lr_),
-c%OS  1     d2bpsi(1,lr_),esfi(iv,lr_),1,tab,itab)
-c%OS  psiesfi(iv,lr_)=tab(1)
-c%OS29continue
-c%OS  psiesfi(incza,lr_)=bpsi(lorbit(lr_),lr_)
-c%OS  esfi(incza,lr_)=es(lorbit(lr_),lr_)
-c%OS  
 c%OSc..................................................................
 c%OSc Determine an evenly spaced (in argument) s array (arg is psi)
 c%OSc..................................................................
-c%OS  
-c%OS  call coeff1(lorbit(lr_),bpsi(1,lr_),es(1,lr_),d2es(1,lr_),
-c%OS  1     i1p,1,work)
-c%OS  deltapsi(lr_)=(bpsi(lorbit(lr_),lr_)-1.)/(incza-1)
-c%OS  psifi(1,lr_)=1.
-c%OS  espsifi(1,lr_)=0.
-c%OS  do 28 iv=2,incza-1
-c%OS  psifi(iv,lr_)=psifi(iv-1,lr_)+deltapsi(lr_)
-c%OS  call terp1(lorbit(lr_),bpsi(1,lr_),es(1,lr_),d2es(1,lr_),
-c%OS  1      psifi(iv,lr_),1,tab,itab)
-c%OS  espsifi(iv,lr_)=tab(1)
-c%OS28continue
-c%OS  espsifi(incza,lr_)=zmax(lr_)
-c%OS  espsifi(inczpa,lr_)=zmax(lr_)
-c%OS  psifi(inczpa,lr_)=bpsi(lorbit(lr_),lr_)
-c%OS  psifi(incza,lr_)=bpsi(lorbit(lr_),lr_)
         pol(1,lr_)=0. ! the midplane outer point
         if (eqsym.eq."none") then
            pol(lz,lr_)=2*pi
@@ -303,17 +250,11 @@ c.......................................................................
           pol(l,lr_)=pi*z(l,lr_)*zmaxi(lr_)
  25     continue
 
-cBH000416        if (vlfmod.eq."enabled") then
           do 26 l=1,lz
             solrz(l,lr_)=radmaj*(1.+eps(lr_)*cos(pol(l,lr_)))
-           !solzz(l,lr_)=radmaj*(1.+eps(lr_)*sin(pol(l,lr_))) ! YuP[07-2017] BUG
             solzz(l,lr_)=radmaj*( zmag/rmag +eps(lr_)*sin(pol(l,lr_)) ) !correct
             !Note: rmag=radmaj in this model, and zmag=0.
-c            write(*,'(a,2i4,3f13.2)')
-c     +         'micxiniz: lr_,l, solrz(),solzz(),pol(l,lr_)',
-c     +          lr_,l, solrz(l,lr_), solzz(l,lr_), pol(l,lr_)
  26       continue
-cBH000416        endif
 
       endif  ! On psimodel
 
@@ -435,7 +376,6 @@ c.......................................................................
             temppar(ik,il)=0.0
  401      continue
  400    continue
-        !do 410 il=0,lsmax+1,lsmax+1 !YuP[2021-03] Changed to:
         do 410 il=0,ls+1,ls+1
           !YuP: Error? These arrays below are over FPE grid (ls)
           ![2021-02]Suggest to change lsmax-->ls here
@@ -459,11 +399,9 @@ c     0 <=> lsmax and lsmax+1 <=> 1
             temppar(ik,il)=temppar(ik,iequiv)
  421      continue
  420    continue
-        !do 430 il=0,lsmax+1,lsmax+1 !YuP[2021-03] Changed to
         do 430 il=0,ls+1,ls+1
           !YuP: Error? These arrays below are over FPE grid (ls)
           ![2021-02]Suggest to change lsmax-->ls here
-          !iequiv=il/(lsmax+1)+lsmax*((lsmax+1-il)/(lsmax+1)) !YuP[2021-03] Changed to
           iequiv=il/(ls+1)+ls*((ls+1-il)/(ls+1))
           sz(il)=sz(iequiv)
           psisp(il)=psisp(iequiv)
@@ -481,20 +419,6 @@ c     0 <=> lsmax and lsmax+1 <=> 1
 c.......................................................................
 cl    5. Define dpsis/ds in the same way as df/ds in transport equation
 c.......................................................................
-
-c%OS  
-c%OS  if (noffso(1,2) .eq. 999) go to 999
-c%OS  
-c%OS  do 500 l=1,ls
-c%OS  psisp(l)=(fpsismi(l)-fpsismi(l-1))/dsz(l)
-c%OS  500  continue
-c%OS  psisp(0)=0.0
-c%OS  psisp(ls+1)=0.0
-c%OS  if (sbdry .eq. "periodic") then
-c%OS  psisp(0)=psisp(ls)
-c%OS  psisp(ls+1)=psisp(1)
-c%OS  endif
-c%OS  
 
 c.......................................................................
 

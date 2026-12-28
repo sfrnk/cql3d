@@ -43,8 +43,6 @@ cBH070419
       real*8 a(*),alu(*),w(n+1),droptol
 cBH070419
       integer ja(*),ia(n+1),jlu(*),ju(n),jw(2*n),lfil,iwk,ierr
-cyup      real*8 a(*),alu(*),w(*),droptol
-cyup      integer ja(*),ia(*),jlu(*),ju(*),jw(*),lfil,iwk,ierr
 c----------------------------------------------------------------------*
 c                      *** ILUT preconditioner ***                     *
 c      incomplete LU factorization with dual truncation mechanism      *
@@ -398,8 +396,6 @@ cBH070419
        integer n, im, maxits, iout, ierr, ja(*), ia(n+1), jlu(*), ju(n)
 cBH070419
        real*8 vv(n,*), rhs(n), sol(n), aa(*), alu(*), eps
-cyup       integer n, im, maxits, iout, ierr, ja(*), ia(*), jlu(*), ju(*)
-cyup       real*8 vv(n,*), rhs(*), sol(*), aa(*), alu(*), eps
 c----------------------------------------------------------------------*
 c                                                                      *
 c                 *** ILUT - Preconditioned GMRES ***                  *
@@ -492,34 +488,6 @@ c-------------------------------------------------------------
        data epsmac/1.d-16/
        n1 = n + 1
        its = 0
-
-cTEMPORARY PRINTOUT
-c$$$       iunit=41
-c$$$       open(iunit)
-c$$$       nnz=ia(n+1)-ia(n)
-c$$$       nnz1=ju(n)-ju(1)
-c$$$       write(iunit,*)'pgmres: n,nnz,nnz1,im,maxits,eps',
-c$$$     +      n,nnz,nnz1,im,maxits,eps
-c$$$       write(iunit,*)'rhs(1:n)'
-c$$$       write(iunit,101) (rhs(i),i=1,n)
-c$$$       write(iunit,*)'sol(1:n)'
-c$$$       write(iunit,101) (sol(i),i=1,n)
-c$$$       write(iunit,*)'aa(1:nnz)'
-c$$$       write(iunit,101) (aa(i),i=1,nnz)
-c$$$       write(iunit,*)'ja(1:nnz)'
-c$$$       write(iunit,102) (ja(i),i=1,nnz)
-c$$$       write(iunit,*)'ia(1:nnz)'
-c$$$       write(iunit,102) (ia(i),i=1,n)
-c$$$       write(iunit,*)'alu(1:nnz1)'
-c$$$       write(iunit,101) (alu(i),i=1,nnz1)
-c$$$       write(iunit,*)'jlu(1:nnz1)'
-c$$$       write(iunit,102) (jlu(i),i=1,nnz1)
-c$$$       write(iunit,*)'ju(1:n)'
-c$$$       write(iunit,102) (ju(i),i=1,n)
-c$$$       close(iunit)
-c$$$ 101   format(10(1pe9.2))
-c$$$ 102   format(10i9)
-
 
 c-------------------------------------------------------------
 c outer loop starts here..
@@ -1072,7 +1040,6 @@ c-----------------------------------------------------------------------
 
       real*8 function dnrm2 ( n, dx, incx)
       integer          next
-cBH100826  real*8   dx(1), cutlo, cuthi, hitest, sum, xmax,zero,one
       real*8   dx(*), cutlo, cuthi, hitest, sum, xmax,zero,one
       data   zero, one /0.0d0, 1.0d0/
 c
@@ -1111,8 +1078,6 @@ c                   thus cuthi = 2**(63.5) = 1.30438e19
 c     cutlo, d.p.   u/eps = 2**(-67) for honeywell and dec.
 c                   thus cutlo = 2**(-33.5) = 8.23181d-11
 c     cuthi, d.p.   same as s.p.  cuthi = 1.30438d19
-c     data cutlo, cuthi / 8.232d-11,  1.304d19 /
-c     data cutlo, cuthi / 4.441e-16,  1.304e19 /
       data cutlo, cuthi / 8.232d-11,  1.304d19 /
 c
       cutlo = dsqrt(EPSILON(one))

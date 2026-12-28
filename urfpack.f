@@ -13,13 +13,6 @@ c.......................................................................
       include 'comm.h'
       data nray0 /1/
 
-c     Temporary printout, checking ray data is on radial mesh.
-c      krf=1
-c      do iray=nray0,nray(krf)
-c      write(*,*)'urfpack:lloc(*,iray,1):',
-c     1        (lloc(is,iray,1),is=1,nrayelt(iray,krf))
-c      enddo
-
 c.......................................................................
 c     Uses library routines:
 c     luf(x,table,n) (MATHLIB) which is a function returning the index
@@ -32,7 +25,6 @@ c.......................................................................
 
 
       wx=.5
-c**bh930729bcnst=charge/(fmass(kelecg)*clight)
 
 c..................................................................
 c     Loop over modes (or harmonics) and flux surfaces..
@@ -92,7 +84,6 @@ c     From man pack on Cray C90 and J90 (after one or more "q"):
 c      NAME
 c           PACK - Compresses stored data
 c      SYNOPSIS
-c           CALL PACK(p, nbits, u, nw)
 c      IMPLEMENTATION
 c           Cray PVP systems
 c      DESCRIPTION
@@ -184,13 +175,8 @@ c..................................................................
 c     rmag is the location of the magnetic axis
 c..................................................................
 
-cBH091012:              rnew=rray-rmag
 cBH091012:  For consistency with other thetapol defns
 cBH091012:  (and non-updown symmetry). 
-c$$$             thetapol=atan(abs(zray)/abs(rnew))
-c$$$              if (rnew.lt.0.) then
-c$$$                thetapol=pi-thetapol
-c$$$              endif
             if (eqsym.ne."none") then  !up-down symmetrize: abs(zz-zmag)
                thetapol=atan2(abs(zray-zmag),rray-rmag) ! in [0,pi]
                !but can be only [0; +pi/2) range in mirror machine
@@ -206,9 +192,6 @@ c..................................................................
 
               ll=luf(thetapol,pol(1,lr_),lz)
               if (ll.gt.lz) then
-c      write(*,*)
-c     +'urfpack: thetapol,lr_,lz,pol(lz,lr_),pol(lz,lr_-1)=',
-c     +          thetapol,lr_,lz,pol(lz,lr_),pol(lz,lr_-1)
                  if (abs(thetapol-pol(lz,lr_)).lt.em12*thetapol) then
                     ! just a small over-shooting
                     ll=lz-1 ! YuP: or maybe ll=lz ?
@@ -223,7 +206,6 @@ c     +          thetapol,lr_,lz,pol(lz,lr_),pol(lz,lr_-1)
                          ll=lz
                          thetapol= pol(lz,lr_) !adjusted
                       else !(lr_.ge.2) then
-                         !ll=luf(thetapol,pol(1,lr_-1),lz) ! try the lower lr
                          ! Or do same as for lr_=1 :
                          ll=lz
                          thetapol= pol(lz,lr_) !adjusted
@@ -254,7 +236,6 @@ c     +          thetapol,lr_,lz,pol(lz,lr_),pol(lz,lr_-1)
               signom=1.0
 
 c..................................................................
-cBH080920              if (nharm(krf).eq.0 .or. kiong(k).eq.1)  then
               if (nharm(krf).eq.0 .or. kiongg(k).eq.k)  then
 c..................................................................
 
@@ -280,11 +261,9 @@ c     to the electron case, in that the resonant velocity is
 c     independent of perpendicular velocity.
 c..................................................................
 
-cBH080920                if (kiong(k).eq.1) then
                 if (kiongg(k).eq.k) then
                   omn=nharm(krf)*bcnst*sbtot(is,iray,krf)/omega(krf)
                   omomn=1.0-omn
-c990131                  signom=sign(1.,omomn)
                   signom=sign(one,omomn)
                 endif
 
@@ -328,25 +307,6 @@ c..................................................................
                 
                 !YuP[04-2016] adjusted the range in theta around resonance
                 !to have at least 3 points
-!                i2=ilim2(jmin)
-!                i1=ilim1(jmin)  ! i2<=i1
-!                if( i2-i1 .eq. 0) then
-!                   ! One point only i2=i1. Add two more points:
-!                   if(i2.ge.2 .and. i1.le.iy-1) then
-!                     i2=i2-1
-!                     i1=i1+1
-!                   endif
-!                   if(i2.eq.1) then
-!                     i2=i2
-!                     i1=i1+2
-!                   endif
-!                   if(i1.eq.iy) then
-!                     i2=i2-2
-!                     i1=i1
-!                   endif
-!                endif
-!                ilim2(jmin)=i2
-!                ilim1(jmin)=i1
                 !YuP[04-2016] done: adjusted
                 call urfedge(ilim1(jmin),ilim2(jmin),vl/sx(jmin),
      +            vu/sx(jmin),ll,lr_,jmin)
@@ -355,25 +315,6 @@ c..................................................................
                 ilim1(jx)=luf(vl/sx(jx),cosmz(1,ll,lr_),iyh)
                 !YuP[04-2016] adjusted the range in theta around resonance
                 !to have at least 3 points
-!                i2=ilim2(jx)
-!                i1=ilim1(jx)  ! i2<=i1
-!                if( i2-i1 .eq. 0) then
-!                   ! One point only i2=i1. Add two more points:
-!                   if(i2.ge.2 .and. i1.le.iy-1) then
-!                     i2=i2-1
-!                     i1=i1+1
-!                   endif
-!                   if(i2.eq.1) then
-!                     i2=i2
-!                     i1=i1+2
-!                   endif
-!                   if(i1.eq.iy) then
-!                     i2=i2-2
-!                     i1=i1
-!                   endif
-!                endif
-!                ilim2(jx)=i2
-!                ilim1(jx)=i1
                 !YuP[04-2016] done: adjusted
                 call urfedge(ilim1(jx),ilim2(jx),vl/sx(jx),vu/sx(jx),
      1            ll,lr_,jx)
@@ -387,25 +328,6 @@ c..................................................................
      1              ilim1(j-1))-1+ilim1(j-1)
                     !YuP[04-2016] adjusted the range in theta around resonance
                     !to have at least 3 points
-!                    i2=ilim2(j)
-!                    i1=ilim1(j)  ! i2<=i1
-!                    if( i2-i1 .eq. 0) then
-!                       ! One point only i2=i1. Add two more points:
-!                       if(i2.ge.2 .and. i1.le.iy-1) then
-!                         i2=i2-1
-!                         i1=i1+1
-!                       endif
-!                       if(i2.eq.1) then
-!                         i2=i2
-!                         i1=i1+2
-!                       endif
-!                       if(i1.eq.iy) then
-!                         i2=i2-2
-!                         i1=i1
-!                       endif
-!                    endif
-!                    ilim2(j)=i2
-!                    ilim1(j)=i1
                     !YuP[04-2016] done: adjusted
                   call urfedge(ilim1(j),ilim2(j),vl/sx(j),vu/sx(j),
      1              ll,lr_,j)
@@ -649,21 +571,12 @@ c     Pack results in 2 byte chunks (ilowp and iupp) and
 c     2 byte chunks (ifct1_ and ifct2_) to save space.
 c..................................................................
               
-              !if(urfb_version.eq.1)then ! 2 is the new version developed by YuP
-                ! if 1, it will use the original version
-                !call pack16(ilowp(locatn16,krf),8,ilim1,jjx)
                 call pack16(ilowp(locatn,iray,krf),8,ilim1,jjx) ![2026-01-24]
                 call pack16( iupp(locatn,iray,krf),8,ilim2,jjx) ![2026-01-24]
                 !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2)
                 call pack16(ifct1_(locatn,iray,krf),8,ifct1,jjx) ![2026-01-24]
                 call pack16(ifct2_(locatn,iray,krf),8,ifct2,jjx) ![2026-01-24]
-              !endif
               
-c     Temporary printout, checking elements fall on vel grid:
-c              write(*,*)'urfpack: is,iray,krf,jminray,jmaxray',
-c     1             is,iray,krf,jminray(is,iray,krf),jmaxray(is,iray,krf)
-
-
  20         continue ! is=1,nrayelt(iray,krf)
  10       continue ! iray=nray0,nray(krf)
 
@@ -679,23 +592,10 @@ c.......................................................................
  500  continue     !end of loop over modes krf=1,mrfn
 
      
-c$$$      do is=1,nrayelt(1,1)
-c$$$         jmin=jminray(is,1,1)
-c$$$         jmax=jmaxray(is,1,1)
-c$$$         write(*,1000) is,lloc(is,1,1),jmin,jmax
-c$$$      enddo
-c$$$ 1000 format(10i5)
-c$$$      write(*,*)'urfpack: STOP'
-c$$$      STOP
-
-
-      !if(urfb_version.eq.1)then ! 2 is the new version developed by YuP
-         ! if 1, it will use the original version
       if (ioutput(1).ge.1) then !YuP[2020] Useful diagnostic printout
           write(*,*)'URFpacked ifct1 to ifct1_; Sizes=',
      +               size(ifct1),size(ifct1_)
       endif
-      !endif
             
       write(*,*)'urfpack:  END'
       return

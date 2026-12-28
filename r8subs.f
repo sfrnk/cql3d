@@ -32,12 +32,9 @@ c
 c
 c     YuP added: check that parray(i) is increasing with i
       do i=2,kn
-      !write(*,*) i,parray(i)-parray(i-1)
         if(parray(i)-parray(i-1) .lt. 0.d-15) then
-          !write(*,*) 'Function LUF: parray(i)=',  parray(1:kn)
           write(*,*) 'Function LUF: array/table should be increasing.',i
           goto 5
-          !STOP
         endif
       enddo
 
@@ -72,12 +69,9 @@ c
 c     YuP added: check that parray(i) is increasing with i
       do i= 2,kn !max(2,iguess), kn
         if(parray(i)+1.d-8*abs(parray(i)) .lt. parray(i-1)) then
-          !write(*,*) 'Function LUG: parray(i)=',  parray(1:kn)       
           write(*,*) 'Func. LUG: array/table should be increasing.',
      &     '  i,kn,p(1),p(i)=', i,kn, parray(1),parray(i)
           goto 5
-          !pause
-          !STOP
         endif
       enddo
 
@@ -95,35 +89,6 @@ c
       end function lug
 
 
-
-c$$$      real*8 function D1MACH (item)
-c$$$c
-c$$$c --- return machine-dependent floating point constants ----------------
-c$$$c
-c$$$      implicit none
-c$$$c
-c$$$      integer  item
-c$$$      real*8   rmach(5)
-c$$$      save     rmach
-c$$$c
-c$$$c990131      data     rmach(1) / 200034000000000000000b /,
-c$$$c990131     .         rmach(2) / 577767777777777777776b /,
-c$$$c990131     .         rmach(3) / 377224000000000000000b /,
-c$$$c990131     .         rmach(4) / 377234000000000000000b /,
-c$$$c990131     .         rmach(5) / 377774642023241175720b /
-c$$$C     MACHINE CONSTANTS FOR THE CONVEX
-c$$$C     USING THE -p8 OR -pd8 COMPILER OPTION
-c$$$C
-c$$$      DATA RMACH(1) / Z'0010000000000000' /
-c$$$      DATA RMACH(2) / Z'7FFFFFFFFFFFFFFF' /
-c$$$      DATA RMACH(3) / Z'3CC0000000000000' /
-c$$$      DATA RMACH(4) / Z'3CD0000000000000' /
-c$$$      DATA RMACH(5) / Z'3FF34413509F79FF' /
-c$$$c
-c$$$      D1MACH= rmach(item)
-c$$$      return
-c$$$c
-c$$$      end
 
 !Updated D1MACH by BH, 080118: see web, 
 !   'd1mach revisited: no more uncommenting DATA statements' 1995.
@@ -195,22 +160,6 @@ c$$$      end
 !      
       X = 1.0D0
       B = RADIX(X)
-c$$$      SELECT CASE (I)
-c$$$        CASE (1)
-c$$$          D1MACH = B**(MINEXPONENT(X)-1) ! the smallest positive magnitude.
-c$$$        CASE (2)
-c$$$          D1MACH = HUGE(X)               ! the largest magnitude.
-c$$$        CASE (3)
-c$$$          D1MACH = B**(-DIGITS(X))       ! the smallest relative spacing.
-c$$$        CASE (4)
-c$$$          D1MACH = B**(1-DIGITS(X))      ! the largest relative spacing.
-c$$$        CASE (5)
-c$$$          D1MACH = LOG10(B)
-c$$$        CASE DEFAULT
-c$$$          WRITE (*, FMT = 9000)
-c$$$ 9000     FORMAT ('1ERROR    1 IN D1MACH - I OUT OF BOUNDS')
-c$$$          STOP
-c$$$      END SELECT
       if (ifirst.eq.1) then
           DMACH(1) = B**(MINEXPONENT(X)-1) ! the smallest positive magnitude.
           DMACH(2) = HUGE(X)               ! the largest magnitude.
@@ -243,7 +192,6 @@ c      on the DEC Alpha).
 c     For a 64-bit machine, one might consider appropriate
 c     adjustment of em33/ep33.
 c
-cBH090905      real*4 rbound
       real*8 r8,r8sign,r8abs
       real*8 em33,ep33,zero,one
       data em33/1.d-33/, ep33/1.d+33/, zero/0.d0/, one/1.d0/

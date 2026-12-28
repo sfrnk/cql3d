@@ -28,16 +28,7 @@ c..................................................................
 
       do 3 j=1,jx
         temp1(iy_(l_),j)=zero !YuP[] was 0.
-c        c(0,j)=0.    Changed 8/19/94
         temp1(0,j)=zero !YuP[] was 0.
-c$$$c***************************************TRY 090826
-c$$$c Object is to ensure no flux at theta=0 by
-c$$$c setting flux at both -dy/2 and +dy/2 =0, and similarly
-c$$$c around theta=pi.
-c$$$        temp1(iy_(l_)-1,j)=0.
-c$$$        temp1(1,j)=0.
-c$$$c ==> Unexpected result, of irregularity at theta=0,pi
-c$$$c***************************************TRY 090826
  3    continue
 
 c..................................................................

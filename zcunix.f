@@ -28,27 +28,6 @@ c     x1 and x2 are presumed .ge.0.
 
       return
       end
-c 
-c     subroutine aminmx(array,ifirst,ilast,istride,amin,amax,
-c     *indmin,indmax)
-c     real array(1)
-c     length = 1+(ilast+1-ifirst)/istride
-c     if(ilast.lt.ifirst+(length-1)*istride) length=length-1
-cc    k=istride
-c     m=ismin(length,array(ifirst),istride)
-c     m=ifirst+(m-1)*istride
-cc    m=ifirst
-cc    do 1 i=ifirst+k,ilast,k
-cc1   if(array(i).le.array(m)) m=i
-c     amin=array(m)
-c     m=ismax(length,array(ifirst),istride)
-c     m=ifirst+(m-1)*istride
-cc    m=ifirst
-cc    do 2 i=ifirst+k,ilast,k
-cc2   if(array(i).ge.array(m)) m=i
-c     amax=array(m)
-c     return
-c     end
 
 c*****************************************************************************
 c     SPLINE PACKAGE

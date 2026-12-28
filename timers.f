@@ -2,7 +2,6 @@ c
 c
 c     Wall-clock timers. [SF, 2026-12-27]
 c
-c     call tmr_start(kt_xxx) ... call tmr_stop(kt_xxx), with the IDs from
 c     timers.h.  Timers nest: time inside an inner timer is counted in
 c     the inclusive but not in the exclusive time of the outer one, so
 c     exclusive times add up to the time of kt_total.

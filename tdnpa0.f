@@ -111,7 +111,6 @@ CMPIINSERT_ENDIF_RANK
 c.......................................................................
 c     Allocate temporary storage, to be deallocated at end of subroutine
 c.......................................................................
-cBH121115      itempp=int(15*lrzmax*nv_npa/fds)
       itempp=int(100*lrzmax*nv_npa/fds)
       allocate(tempp4(itempp),STAT=istat4)
       allocate(tempp5(itempp),STAT=istat5)
@@ -137,7 +136,6 @@ c.......................................................................
 c     Obtain CX cross-section(s) versus energy
 c.......................................................................
       
-c     if (icall .eq. "first") 
       call tdsetnpa(sigmanpa)
               
         
@@ -570,7 +568,6 @@ c.......................................................................
                                                  ! in each radial bin.
           do 195 ien=1,nen_npa
 
-cBH          print*,'tdnpa0::Stepping thru energies for atten' 
 cVT check bin changes and increment attenuation factor depending on case
 cVT stoplamda stands for lamda and it's the mean-free path for a
 cVT flux surface as a function of neutral energy (n_en)   
@@ -578,27 +575,21 @@ cVT flux surface as a function of neutral energy (n_en)
           atten(ibin1,ibin2,ien)=ds/stoplamda(ibin1,ien)
      1     +atten(ibin1-1,ibin2-1,ien)  !going from into plasma to out...
 cVT                                     ibin1 flux sufrace now going up
-c          print*,'tdnpa0::ibin2 change from 1 to 2 or 3 to 4 in atten'
-c          print*,'tdnpa0::Previous class attenuation factor for 
 c     1     energy bin:',en_m(ien),atten(ibin1-1,ibin2-1,ien)
           elseif (iclass23.eq.1) then !changed ibin2, class from 2 to 3
           atten(ibin1,ibin2,ien)=ds/stoplamda(ibin1,ien)
      1      +atten(ibin1+1,ibin2-1,ien) !going from out of plasma to in
 cVT                         again...inbin flux sufraces now going down
 
-c          print*,'tdnpa0::ibin2 change from 2 to 3 in atten'
-c          print*,'tdnpa0::Previous class attenuation factor for energy 
 c     1     bin:',en_m(ien),atten(ibin+1,ibin2-1,ien)
 
           elseif (ichangebin13.eq.1) then !decreasing ibin1, in class 1 or 3
           atten(ibin1,ibin2,ien)=ds/stoplamda(ibin1,ien)
      1       +atten(ibin1+1,ibin2,ien) !get result from last flux surface
-c          print*,'tdnpa0::ibin1 has decreased by 1 in atten'
 
           elseif (ichangebin24.eq.1) then !increasing ibin1, in class 2 or 4
           atten(ibin1,ibin2,ien)=ds/stoplamda(ibin1,ien)
      1     +atten(ibin1-1,ibin2,ien) !get result from last flux sufrace
-c          print*,'tdnpa0::ibin1 has increased by 1 in atten'
 
           else !no change in bins or direction
           atten(ibin1,ibin2,ien)=ds/stoplamda(ibin1,ien)
@@ -700,13 +691,6 @@ c.......................................................................
 
  200    continue
 
-c        do ien=1,nen_npa
-c           do l=1,lrzmax
-c            write(*,*)'l,ien,atten(l,j=1:4,ien)=',l,ien,atten(l,1:4,ien)
-c           enddo
-c        enddo
-
-
 c.......................................................................
 c     Obtain weighted angle between viewing and toroidal directions,
 c     and poloidal angle, in each of the lrzmax radial bins.
@@ -720,17 +704,6 @@ c.......................................................................
             if (spol(i,j) .gt. pi) spol(i,j)=pi
  211      continue
  210    continue
-
-c        do l=1,lrzmax
-c           write(*,*)'l,sxry(l,j=1:4)=',l,sxry(l,1:4)
-c        enddo
-c        do l=1,lrzmax
-c           write(*,*)'l,sang(l,j=1:4)=',l,sang(l,1:4)
-c        enddo
-c        do l=1,lrzmax
-c           write(*,*)'l,spol(l,j=1:4)=',l,spol(l,1:4)
-c        enddo
-
 
 c.......................................................................
 c     Obtain energy flux for each energy and sightline
@@ -761,7 +734,6 @@ c     'radrecom', enn(1:lrzmax,5) is set to the electron density.
      +             sigmanpa,emitnpa)
               do kk=1,npaproc
               do 320 ien=1,nen_npa
-c              if (j.EQ.1 .AND. i.EQ.1) THEN  
 c     VT specifically prohibit double counting of l=1 surface
 c     VT.......... have to interpolate values for emitnpa since the grid 
 c     VT           for emitnpa is velocity and we want energy....
@@ -778,13 +750,6 @@ c     VT           for emitnpa is velocity and we want energy....
                  endif
                  endif  ! On npa_process(kk)
 c     VT................................................................
-c                 print*,"eflux_npa(ien,nn)=",eflux_npa(ien,nn)
-c                 print*,"enn(ibin(i,j),1)=",enn(ibin(i,j),1)
-c                 print*,"enn(ibin(i,j),2)=",enn(ibin(i,j),2)
-c                 print*,"sxry(i,j)=",sxry(i,j)
-c                 print*,"exp(-attend..)=",exp(-atten(i,j,ien))
-c                 if (ien.eq.1)print*,"emitnpa(,1)=",emitnpa(1:nen_npa,1)
-c                 print*,"----------------------------"
 
  320        continue !ien=1,nen_npa
             enddo  ! kk=1,npaproc
@@ -819,34 +784,24 @@ c.......................................................................
         inegsxr(nn)=nen_npa
         efluxt(nn)=0.0
         do 400  i=1,nen_npa
-c          write(*,*)'tdnpa0:i,nn,eflux_npa(i,nn),zero=',
-c     +          i,nn,eflux_npa(i,nn),zero
           if (eflux_npa(i,nn).le.zero) then
             inegsxr(nn)=i-1
             go to 402
           endif
-cBH100811         if (i.eq.nen) go to 402
 cBH100811  Added following line.
          if (i.eq.nen_npa) go to 402
-c         write(*,*)'tdnpa0: i=',i
 cBH100419:  Wonder why I have this (also in tdsxr0.f)??
 cBH100811:  An answer:  get out-of-bounds for i=nen_npa.
-cBH100419          if (i.eq.nen_npa) go to 402
 
 c         Avoid some overflows:
           if(eflux_npa(i+1,nn).lt.zero) go to 402
           if (eflux_npa(i,nn).lt.em100*em100) go to 400
-cBH160507     if(eflux_npa(i,nn).eq.eflux_npa(i+1,nn))  go to 401
 cBH160507 Allowing for possible increase in eflux_npa with en.
 cBH160507 Could modify to fork with eflux_npa(i:i+1) are too close 
           if(eflux_npa(i,nn).le.eflux_npa(i+1,nn))  go to 401
           if(eflux_npa(i+1,nn).eq.zero)  go to 401
 
           t=(en_(i+1)-en_(i))/log(eflux_npa(i,nn)/eflux_npa(i+1,nn))
-cBH160507     c=eflux_npa(i,nn)*exp(en_(i)/t)
-cBH160507          write(*,*)'tdnpa0.f: i,t,c,eflux_npa(i,nn)=',
-cBH160507     +                         i,t,c,eflux_npa(i,nn)
-cBH160507     efluxt(nn)=efluxt(nn)+c*t*(exp(-en_(i)/t)-exp(-en_(i+1)/t))
           efluxt(nn)=efluxt(nn)+t*(eflux_npa(i,nn)-eflux_npa(i+1,nn))
      +      *1.e3
           go to 400
@@ -854,50 +809,13 @@ cBH160507     efluxt(nn)=efluxt(nn)+c*t*(exp(-en_(i)/t)-exp(-en_(i+1)/t))
  400    continue
  402    continue
  
-c        write(*,*)
-c        write(*,*)'tdnpa0: emitnpa(1:30,1:npaproc)'
-c        do i=1,npaproc
-c           write(*,*)'tdnpa0: emitnpa(*,i)',(emitnpa(jj,i),jj=1,30)
-c        enddo
-c        write(*,*)
-        
-c        print*,'npa_mesh=[',en_(1:nen_npa),']'
-c        print*,'eflux_npa=[',eflux_npa,']'
-c        write(*,*)'tdnpa0: efluxt(1:nn)=',efluxt(1:nn)
-c     
         icall="notfirst"
 
 c.......................................................................
 c*********END loop over viewing angles      **************************
 c.......................................................................
-c        print*,'------------------------------'
-c        print*,'Done with sightline',nn
 
  420  continue
-
-c$$$      iistep=0
-c$$$      do nn=1,nv
-c$$$         print*,'tempp4 x=[',tempp4(iistep+1:iistep+lensxr(nn)),']'
-c$$$         print*,'tempp5 y=[',tempp5(iistep+1:iistep+lensxr(nn)),']'
-c$$$         print*,'tempp6 z=[',tempp6(iistep+1:iistep+lensxr(nn)),']'
-c$$$         iistep=iistep+lensxr(nn)
-c$$$      enddo
-c$$$          iiii=int(nen_npa)
-c$$$          print*, "tdnpa0::atten for Neutral energy:",en_(iiii)
-c$$$          print*,"atten_ibin21=[",atten(1:lrzmax,1,iiii)
-c$$$          print*,"atten_ibin22=[",atten(1:lrzmax,2,iiii)
-c$$$          print*,"atten_ibin23=[",atten(1:lrzmax,3,iiii)
-c$$$          print*,"atten_ibin24=[",atten(1:lrzmax,4,iiii)
-c$$$          iiii=int(nen_npa/2)
-c$$$          print*, "tdnpa0::atten for Neutral energy:",en_(iiii)
-c$$$          print*,"atten_ibin21=[",atten(1:lrzmax,1,iiii)
-c$$$          print*,"atten_ibin22=[",atten(1:lrzmax,2,iiii)
-c$$$          print*,"atten_ibin23=[",atten(1:lrzmax,3,iiii)
-c$$$          print*,"atten_ibin24=[",atten(1:lrzmax,4,iiii)
-
-
-
-
 
 c.......................................................................
 c     Plot eflux_npa........
@@ -906,21 +824,12 @@ c.......................................................................
       nenaa=nen_npa
 cBH100418:  copied following call here.  Probably should restore
 cBH100418:  icall logic for npa....
-cBH100418:      call tdsxrvw
 
 cBH100418: Follwing call to tdsxrplt was commented out by VT
 
 cBH100418: Normalize nps flux
-cBH100418:      do nn=1,nv_npa
-cBH100418:         do i=2,nen_npa
-cBH100418:            eflux_npa(i,nn)=eflux_npa(i,nn)/eflux_npa(1,nn)
-cBH100418:         enddo
-cBH100418:         eflux_npa(1,nn)=1.0
-cBH100418:      enddo
 
 c     iplt3d set in tdchief
-!YuP      if (iplt3d.ne.0 .or. n.eq.0 .or. n.eq.nstop 
-!YuP     +     .and. (iplotnbi.eq.'yes' .or. iplotsxr.eq.'yes')  ) then
 !YuP[2022-03-20] Removing iplotsxr.eq.'yes' 
 !YuP Looks like it got here by mistake. No handle to iplotsxr
       if (iplt3d.ne.0 .or. n.eq.0 .or. n.eq.nstop 

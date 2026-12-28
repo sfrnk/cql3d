@@ -24,7 +24,6 @@ c.................................................................
 
 CMPIINSERT_INCLUDE     
 
-cBH080303    real*4 etime,tm1,tm(2) !Dclrtns for lf95 ETIME(). See man etime.
 cBH080303    Using f95 intrinsic subroutine, cpu_time
       real*4 tm1,tm(2)    !Dclrtns for lf95 ETIME(). See man etime.
 
@@ -46,16 +45,7 @@ c     need inewjmax in common to use with pointer
 c.................................................................
       integer ipivot(iymax*jx) ! output of subr.dgbtrf(). No need to save.
       real*8,dimension(:,:),allocatable :: abd !(md1abd,inewjx) md1abd=3*(iymax+3)+1 
-!      pointer abd 
-!      integer ipivot(:) 
-!      pointer ipivot
-!      common/gauss_/ipivot
-!      common/gauss_abd/abd
-!      dimension ampfda(:,:),ampfdd(:,:)
-!      pointer ampfda,ampfdd
-!      common /ampf/ ampfda,ampfdd !BH: Saves this data
       real*8 ampfda(0:iymax,jx),ampfdd(0:iymax,jx)
-!      save abd !YuP[2019-09] cannot use save: memory alloc problems on NERSC
 
       integer icount_imp   !Counter for calls to impavnc0
       data icount_imp/0/
@@ -77,8 +67,6 @@ c Not used anymore      icount_imp=icount_imp+1
       ilast_lr=0
       if (l_.eq.1 .or. lrz.eq.1) ifirst_lr=1
       if (l_.eq.lrz) ilast_lr=1
-c      write(*,'(a,4i5)')'impavnc0: n,icount_imp,ifirst_lr,ilast_lr',
-c     +                     n,icount_imp,ifirst_lr,ilast_lr
 
 c.......................................................................
 c     nadjoint is set = 0, to remove effect of Olivier Sauter's adjoint
@@ -136,7 +124,6 @@ cBH071029:  in the code, so suggest bigger rya(1) or iy for time being.]
       if (symtrap.ne."enabled" .or. nadjoint.eq.1) ipassbnd=0
 
 c     On first call to impanvc0, set up some max dimensions
-ccc      if(icount_imp.eq.1) then 
         inewmax=inew
         if (meshy.eq."fixed_mu".or. manymat.eq."enabled") then
           do 15 ll=2,lrors
@@ -151,7 +138,6 @@ ccc      if(icount_imp.eq.1) then
         mlmax=inewmax+2 ! YuP: not used?
         mumax=inewmax+2 ! YuP: not used?
         inewjmax=inewmax*jx
-ccc      endif
 
       ml=inew+2
       mu=inew+2
@@ -169,7 +155,6 @@ c     itu+1 contributes to the equation for itl
       md1abd= 3*(iymax+3)+1 ! Should be at least 2*ml+mu+1 (see below)
       !Note that for meshy="fixed_mu", iy_(l_) can be less than iy,
       !but here md1abd is used for dimensioning of abd() array   
-      !write(*,*)'impavnc0: l_,inew,inew_(l_)=', l_,inew, inew_(l_) 
 
       !YuP[07-2017] Moved this part from micxinit and tdinitl, 
       ! as it may depend on k in a multi-species run
@@ -197,9 +182,6 @@ c.................................................................
 c     Set size of LAPACK and SPARSKIT2 matrices, and allocate space
 c     Probably should move these calcs to it3dalloc.f
 c.................................................................
-
-c      write(*,*)'impavnc0: iy,iyh,itl,itu,ml,mu,inew,jx,inewjx',
-c     +     iy,iyh,itl,itu,ml,mu,inew,jx,inewjx
 
          iwk_ilu=25000000  !sub ilut will give error if not suff lrg
 c                          !NEED bigger than single flux surface solve
@@ -257,13 +239,11 @@ c                          !values, for given iy,jx.
       endif
 
       iwk_ilu=max(icsrijc*5,50000000)
-      !iwk_ilu=25000000 !sub ilut will give error (-2,-3) if not suff lrg
                         !NEED bigger than single flux surface solve
                         !values, for given iy,jx.
 
 c     Allocate it3d related storage [No-op for soln_method='direct']
 
-c-YuP      if (ifirst_lr.eq.1 .and. n.eq.1 .and. nefiter.eq.1) call it3dalloc
       if(soln_method.ne.'direct') then 
         if(ASSOCIATED(rhs0)) then  !-YuP  New logic for allocation
           ! rhs0 and other arrays are already allocated => do nothing
@@ -272,23 +252,9 @@ c-YuP      if (ifirst_lr.eq.1 .and. n.eq.1 .and. nefiter.eq.1) call it3dalloc
         endif
       endif
 
-c     Just to check:
-c      write(*,*)'impavnc0:size(abd_lapack,1),size(abd_lapack,2)=',
-c     +     size(abd_lapack,1),size(abd_lapack,2)
-c      write(*,*)'impavnc0:size of a_csr,ja_csr,ia_csr,alu,jlu,ju',
-c     +     size(a_csr),size(ja_csr),size(ia_csr),size(alu),
-c     +     size(jlu),size(ju)
-c      write(*,*)'impavnc0:size of jw_ilu,w_ilu_rhs0,sol,vv',
-c     +     size(jw_ilu),size(w_ilu),size(rhs0),size(sol),size(vv)
-
- 
-
 c     So, no confusion:
       if (soln_method.eq.'itsol1') 
      +                 call bcast(abd_lapack(1,1),zero,icsrij)
-
-c      write(*,*)'impavnc0: size(ja_csr),icsrip=',size(ja_csr),icsrij
-c      write(*,*)'impavnc0: size(ia_csr),icsrip=',size(ia_csr),icsrip
 
       if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1') then
          call bcast(a_csr(1),zero,icsrij)
@@ -303,7 +269,6 @@ c      write(*,*)'impavnc0: size(ia_csr),icsrip=',size(ia_csr),icsrip
       elseif (soln_method.eq.'it3drv') then
          if (ifirst_lr.eq.1) then
 cBH080429   Problem:  ipofi only calculated once in code, in tdtranspn.
-cBH080429            call ibcast(ipofi(1,1),0,iy*lrz)
             call bcast(a_csr(1),zero,icsrij)
             call ibcast(ja_csr(1),0,icsrij)
             call ibcast(ia_csr(1),0,icsrip)
@@ -317,40 +282,22 @@ cBH080429            call ibcast(ipofi(1,1),0,iy*lrz)
       endif
 
 c     Copy current distribution into f_..   YuP: moved to tdchief:
-ccc      call dcopy(iyjx2*ngen,f(0,0,1,l_),1,f_(0,0,1,l_),1) 
 
-c      write(*,*) 'impavnc0, l_,elecfld:', l_ ,elecfld(l_)  
 c..................................................................
 c     Logic for allocation/deallocation
 c..................................................................
 
-c-YuP      alloc="disabled"
-c-YuP      dalloc="disabled"  !-YuP: not used
 c     allocate once for all time-step
-c-YuP      if ( soln_method.eq.'direct' .or. soln_method.eq.'itsol1') then
       
 c-YuP  C--MPIREPLACE_ALLOC  
 c-YuP: Now allocation is based on first call to impavnc0
-c-YuP      if (l_.eq.1  .and. n.eq.1 .and. nefiter.eq.1)  then 
-c-YuP         alloc="enabled"
-c-YuP         ialloc=1
-c-YuP      endif
 c     Special case for multiple calls at n=nstop
-c-YuP      if (n.eq.nstop.and.ialloc.eq.0) then
-c-YuP          alloc="enabled"
          !-YuP  Problem: called during first iteration of eflditer;
          ! Should be after last nefiter iteration (which is unknown).
          ! Not really necessary to allocate at last time step?         
-c-YuP      endif
 
 c     deallocate once at last time-step
 !-YuP C--MPIREPLACE_DEALLOC !-YuP: no deallocation anymore
-c-YuP      if (l_.eq.lrors .and. n.ge.nstop) then
-c-YuP         dalloc="enabled" !-YuP: not used
-c-YuP         ialloc=0 !-YuP: not used
-c-YuP      endif
-
-c-YuP      endif  ! On soln_method
 
 c..................................................................
 c     Allocate space for abd and ipivot. 
@@ -379,17 +326,11 @@ c..................................................................
         if(size(rhs).lt.inewjx)then
           STOP 'impavnc0/direct: size(rhs).lt.inewjx detected. stop'
         endif
-c-YuP      if (alloc.eq."enabled") then
-        !if(ASSOCIATED(abd)) then  
         if(ALLOCATED(abd))then
          ! abd and ipivot are already allocated => do nothing 
-          !deallocate(abd)
-          !allocate(abd(md1abd,inewjx),STAT=istat) ! With new value of inewjx
           abd=zero !YuP[2019-04-24] was absent
           ipivot=0 !YuP[2019-04-24] was absent
         else ! Not allocated yet
-          !write(*,*)'impavnc0 Before allocate; Size req. for abd:',lenabd
-          !YuP[2019-04-24] allocate(abd(md1abd,inewjmax),STAT=istat) !Big size ~3*jx*iy^2
           ![2019-04-24] abd() is used in subr.dgbtrf and dgbtrs with dims abd(md1abd,inewjx)
           !So changing allocation to
           allocate(abd(md1abd,inewjx),STAT=istat) !YuP[2019-04-24] !Big size ~3*jx*iy^2
@@ -402,7 +343,6 @@ c-YuP      if (alloc.eq."enabled") then
           !  i.e., inew=(iyh+itl-1) is reduced.
           ! Then, we can use the abd() storage defined during very 1st call,
           ! i.e., during ll=1 call, when inew*jx is largest.
-          !write(*,*)'impavnc0 abd: Allocate/istat=',istat
           abd=zero 
           ipivot=0 !call ibcast(ipivot,0,iyjx)
          ! will preset the values to zero in loop k=1,ngen
@@ -548,24 +488,7 @@ c.................................................................
               icoeff=0      !  CSR coefficient storage counter 
            endif
         endif
-!YuP        if (itl.lt.iyh) then
-!YuP           inew=iy/2 + itl - 1
-!YuP           ipassbnd=iyh-itl+1
-!YuP        else                    !i.e., itl=iyh
-!YuP           inew=iy
-!YuP           ipassbnd=0           !i.e., no trapped region for iyh=itl, 
-!YuP                                !      as in following case.
-!YuP        endif
-!        !YuP[2021-03-01] Why the above def. for inew and ipassbnd
-!        !repeated here? In any case, it should be followed by 
-!        if (symtrap .ne. "enabled") then !For CQLP, symtrap has to be "disabled"
-!         inew=iy_(l_)
-!         ipassbnd=0 ! for symtrap='disabled'
-!        endif !YuP[2021-03-01] added
  
-        
-        
-ccc        if(ieq. eq. ieq_(l_+1)-1)  ieq=ieq_(l_)-1     
 c.................................................................
 c     abd is the band matrix in a format expected by the sgbtrf routine.
 c     That is, if a(i,j) is the matrix to invert, we have:
@@ -585,7 +508,6 @@ c     See below for comments on unknowns numbering
 c.................................................................
 
         if (factor.eq."disabled") then   !Using prior factorization...
-                                         !endif on factor at line 1834
           if (.not.(ampfmod.eq."enabled". and. kopt.eq.3
      +         .and.cqlpmod.ne."enabled" .and. k.eq.kelec)) then  
 
@@ -644,36 +566,9 @@ c.......................................................................
 
           if (ampfmod.eq."enabled". and. kopt.eq.3 .and.icount_ampf.eq.2
      +         .and.cqlpmod.ne."enabled" .and. k.eq.kelec) then  
-c$$$                   cnst=-bnumb(k)/fmass(k)*charge/vnorm
-c$$$                   if (j.ne.1.or.j.ne.jx) then
-c$$$                      dfdvz=half*(f(i,j+1,k,l_)-f(i,j-1,k,l_))
-c$$$     +                         *coss(i,l_)*dxi(j)
-c$$$                      if (i.ne.1 .or. i.ne.iy) then
-c$$$                         dfdvz=dfdvz 
-c$$$     +                         -half*(f(i+1,j,k,l_)-f(i-1,j,k,l_))
-c$$$     +                         *sinn(i,l_)*xi(j)*dyi(i,l_)
-c$$$                      endif
-c$$$                   elseif (j.eq.1) then
-c$$$                      dfdvz=zero
-c$$$                   elseif (j.eq.jx) then
-c$$$                      dfdvz=(f(i,jx,k,l_)-f(i,jx-1,k,l_))
-c$$$     +                      *coss(i,l_)*dxi(jx)
-c$$$                      dfdvz=dfdvz 
-c$$$     +                      -half*(f(i+1,j,k,l_)-f(i-1,j,k,l_))
-c$$$     +                      *sinn(i,l_)*xi(j)*dyi(i,l_)
-c$$$                   endif
-c$$$                   rhs(ieq)=cnst*dfdvz
 c
 cBH140101: RHS from BA coeffs for tor E field
 c
-!             if(ASSOCIATED(ampfda)) then
-!                continue
-!             else               ! Not allocated yet
-!                allocate(ampfda(iy,0:jx),STAT=istat)
-!                if (istat.ne.0) WRITE(*,*)'impanvc0: ampfda alloc prblm'
-!                allocate(ampfdd(0:iy,jx),STAT=istat)
-!                if (istat.ne.0) WRITE(*,*)'impanvc0: ampfdd alloc prblm'
-!             endif
              call bcast(ampfda,zero,SIZE(ampfda))
              call bcast(ampfdd,zero,SIZE(ampfdd))
 
@@ -683,12 +578,6 @@ c   (Could dimension by 1:lrz also, and set up once for all l_.)
              do j=1,jx
                 do i=1,iy_(l_) !YuP[2021-03-04]
                    ![2021-03-04] for meshy="fixed_mu" iy_(l_) can be less than iy 
-cYuP170227                   ampfda(i,j)=bnumb(k)/fmass(k)*cex(i,j,l_)
-cYuP170227                   ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j,l_)
-cBH170228                   ampfda(i,j)=bnumb(k)/fmass(k)*cex(i,j,l_)*300.d0
-cBH170228                   ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j,l_)*300.d0
-cYuP170228                   ampfda(i,j)=bnumb(k)/fmass(k)*cex(i,j,l_)
-cYuP170228                   ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j,l_)
                    ampfda(i,j)=bnumb(k)/fmass(k)*cex(i,j,l_)*300.d0
                    ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j,l_)*300.d0
                    ! Note: cex and cet coeffs are 0 in the trapped cone.
@@ -707,13 +596,8 @@ cYuP170228                   ampfdd(i,j)=bnumb(k)/fmass(k)*cet(i,j,l_)
                 if (symtrap .ne. "enabled") icntsww=itl-iyh
                 do indexsww=1,inew
                    ieq=ieq+1
-cyup                   if (j .eq. 1 .and. (lbdry(k).ne."conserv" 
-cyup     +                  .and. lbdry(k).ne."consscal")) then
                    if(j.eq.1)then !YuP: for 'g' function, should be true for any lbdry
-cBH170228                      rhs(ieq)=f_(iyh,1,k,l_) ! YuP: Why iyh?  BH: all same
-                        !rhs_old=rhs(ieq)
                       rhs(ieq)=0.d0 !for 'g' function, it should be true for any lbdry
-                        !write(*,*)'l_,j,i,rhs=',l_,j,indexsww,rhs_old
                    else ! YuP: j>1, any lbdry
                       if(indexsww.le.ipassbnd) then
                          i=iyh+1-indexsww
@@ -731,26 +615,12 @@ cBH170228                      rhs(ieq)=f_(iyh,1,k,l_) ! YuP: Why iyh?  BH: all 
 
                       alambda= vptb(i,lr_) ! ZOW or Hybrid-FOW
                       
-                      !rhs_old=rhs(ieq)
-
                       fh0p=fh(i,j+1,1,l_)+fh(i,j,1,l_)
                       fh0m=fh(i,j,1,l_)+fh(i,j-1,1,l_)
                       fhp0=fh(i+1,j,1,l_)+fh(i,j,1,l_)
                       fhm0=fh(i,j,1,l_)+fh(i-1,j,1,l_)
 cBH170407  Following had very small effect on a test (see a_change.h),
 cBH170407  and have concern it could affect stability of the solution.
-cBH170407                      !BH170406
-cBH170407                      !Adding nonlinear (NL) term using previous iteration fg:
-cBH170407                      if (it_ampf.gt.1) then
-cBH170407                         fh0p=fh0p+delecfld0n(l_,n,it_ampf-1)*
-cBH170407    1                        (fg(i,j+1,1,l_)+fg(i,j,1,l_))
-cBH170407                         fh0m=fh0m+delecfld0n(l_,n,it_ampf-1)*
-cBH170407     1                        (fg(i,j,1,l_)+fg(i,j-1,1,l_))
-cBH170407                         fhp0=fhp0+delecfld0n(l_,n,it_ampf-1)*
-cBH170407     1                        (fg(i+1,j,1,l_)+fg(i,j,1,l_))
-cBH170407                         fhm0=fh0m+delecfld0n(l_,n,it_ampf-1)*
-cBH170407     1                        (fg(i,j,1,l_)+fg(i-1,j,1,l_))
-cBH170407                      endif
 
                       rhs(ieq)=half*(
      1                      (ampfda(i,j)*fh0p
@@ -758,12 +628,9 @@ cBH170407                      endif
      +                     /cint2(j)
      3                     +(ampfdd(i,j)*fhp0
      4                     -ampfdd(i-1,j)*fhm0)
-cYuP170227     +                     /(xsq(j)*sinn(i,l_)*dy(i,l_)))
      +                     /(xsq(j)*cynt2(i,l_)/twopi))
      
                       rhs(ieq)=rhs(ieq)*scal(neq,l_)
-c                      write(*,'(a,3i4,4e12.3)')'l_,j,i,rhs=',
-c     +                l_,j,i,rhs_old,rhs(ieq),ampfda(i,j),ampfdd(i,j)
 
                    endif        ! On if j.eq.1
                 enddo           ! On indexsww
@@ -776,7 +643,6 @@ c.......................................................................
 c
 c     reinitialize to zero matrix and rhs
 c
-c          write(*,*)'impavnc0:size(rhs) ',size(rhs)
           if (soln_method.eq.'direct' .or. soln_method.eq.'itsol1') then
               if (lsparse) then
                 ialu(1)=0
@@ -838,24 +704,11 @@ c     f_adj(itu)=0, and f(itl)=f(itu) as boundary cond.
 c     The first point is i=itu, then itl-1,itu+1,... =>inew=2*itl-1
 c..................................................................
 
-cBH071029           ipassbnd=iyh+1-itl
-cBH071029           if (symtrap.ne."enabled" .or. nadjoint.eq.1) ipassbnd=0
-cBH070527          ieq=0
-c          write(*,*)'impavnc0, before j and i loops: ieq,icoeff=',
-c     +                                               ieq,icoeff
-
-c%OS  
-c          zzzto=0.0
-c          zzz12=second()
-c%OS  
-
 c..................................................................
 c     do loop 12 is the major loop over j (momentum).
 c..................................................................
 
           zrhsj1=zero !YuP[2019-04-24] was 0.
-cBH040719          call bcast(zavarj1,zero,mu+1)
-cBH040719          call ibcast(ijaj1,0,mu+1)
           call bcast(zavarj1,zero,iymax+4)
           zmatcont=zero !YuP[2019-04-24] added
           janelt=0  !YuP[2019-07-12] added
@@ -1055,18 +908,6 @@ c..................................................................
                 ! should be nearly Maxwellian at v~0, so that df/dv=0 at v=0.
                 ! The overall magnitude of distribution will be set
                 ! by rescaling to a target density (see diagscal)
-                !-> First, find the mean value of f_(i) at j=2:
-                !f_max=0.d0
-                !f_min=1.d100
-                !f_mean=0.d0
-                !i_mean=0
-                !do im=1,iy_(l_)
-                !   f_max=  max(f_max,f_(im,2,k,l_))
-                !   f_min=  min(f_min,f_(im,2,k,l_))
-                !   f_mean= f_mean + f_(im,2,k,l_)
-                !   i_mean= i_mean+1
-                !enddo
-                !f_mean=f_mean/float(i_mean)
                 ! Add to the matrix: f(j=1)=rhs=f_mean(j=2) :
                 janelt(1)=ieq
                 nvar=1
@@ -1080,13 +921,6 @@ c..................................................................
 
                 ! Another version: impose df/dv =0 (for each i).
                 ! Differencing corresponds to f(j=1,i)-f(j=2,i) =0.
-!                rhs(ieq)=0.d0
-!                janelt(1)=ieq      !corresponding to f(j=1) (for given i)
-!                janelt(2)=ieq+inew !corresponding to f(j=2) (and same i)
-!                nvar=2
-!                zmatcont(1)=+0.5
-!                zmatcont(2)=-0.5
-!                call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
                 ! Tests: not stable in runs with lossmode+bootstrap.
                 ! In runs with only lossmode (no bootstrap) - ok.
                 
@@ -1111,8 +945,6 @@ c
                 zmatcont(4)=xpp(i,j)
 
                 call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
-c                if (ieq.le.840) write(*,*)'ieq,rhs(ieq)',ieq,rhs(ieq)
-c                write(*,*)'HERE0.1: i,j,icntsww,xnorm',i,j,icntsww,xnorm
                 go to 5000
 
 c.................................................................
@@ -1135,8 +967,6 @@ c
                 zmatcont(4)=x0p(i,j)
 
                 call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
-c                if (ieq.le.840) write(*,*)'ieq,rhs(ieq)',ieq,rhs(ieq)
-c                write(*,*)'HERE0.2:i,j,icntsww,xnorm',i,j,icntsww,xnorm
                 go to 5000
 
 c.................................................................
@@ -1173,8 +1003,6 @@ c
                 zmatcont(8)=tup(j)
 
                 call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
-c                if (ieq.le.840) write(*,*)'ieq,rhs(ieq)',ieq,rhs(ieq)
-c                write(*,*)'HERE0.3: i,j,icntsww,xnorm',i,j,icntsww,xnorm
                 go to 5000
 
 c.................................................................
@@ -1196,8 +1024,6 @@ c
                 zmatcont(4)=x0p(i,j)+xpp(i,j)
 
                 call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
-c                if (ieq.le.840) write(*,*)'ieq,rhs(ieq)',ieq,rhs(ieq)
-c                write(*,*)'HERE0.4: i,j,icntsww,xnorm',i,j,icntsww,xnorm
                 go to 5000
 
 c.................................................................
@@ -1222,8 +1048,6 @@ c
                 zmatcont(5)=x0p(i,j)
                 zmatcont(6)=xpp(i,j)
                 call impnorm(xnorm,zmatcont,rhs(ieq),nvar)
-c                if (ieq.le.840) write(*,*)'ieq,rhs(ieq)',ieq,rhs(ieq)
-c                write(*,*)'HERE0.5: i,j,icntsww,xnorm',i,j,icntsww,xnorm
                 go to 5000
               endif
 
@@ -1588,14 +1412,6 @@ cBH050804 bugfix, adding following if clause:
                   call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
                 else
                 do jcont=1,nvar
-!              if(l_.eq.8)then
-              !if(j.le.2)then
-!               write(*,*)'1. j,i,jcont,janelt(jcont)=',
-!     &                       j,i,jcont,janelt(jcont)
-              !elseif(j.eq.3)then
-              ! stop
-              !endif
-!              endif
                   abd(ibandpieq-janelt(jcont),janelt(jcont))=
      +              zmatcont(jcont)
                 end do
@@ -1610,15 +1426,10 @@ cBH050804 bugfix, adding following if clause:
                   call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
                 else
                 do jcont=1,nvar
-                  !write(*,*)'2.  janelt(jcont)=',janelt(jcont)
                   abd(ibandpieq-janelt(jcont),janelt(jcont))=
      +              zmatcont(jcont)
                 end do
                 endif
-
-cBH050804 bugfix:              else
-cBH070419:             elseif (lbdry(k).eq."conserv") then
-cBH070419: Wonder what I was thinking?
 
               else  !i.e., j=1
 
@@ -1655,7 +1466,6 @@ c     i<iy,j=1: f(i)-f(iy)=0.
                   call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
                 else
                   do jcont=1,nvar
-                  !write(*,*)'3.  janelt(jcont)=',janelt(jcont)
                     abd(ibandpieq-janelt(jcont),janelt(jcont))=
      +                zmatcont(jcont)
                   end do
@@ -1676,7 +1486,6 @@ c   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
                   call luspadd(ieq,nvar,ijaj1,zavarj1,ialu,jalu,aalu)
                 else
                   do jcont=1,nvar
-                  !write(*,*)'4.  ijaj1(jcont)=',ijaj1(jcont)
                  abd(ibandpieq-ijaj1(jcont),ijaj1(jcont))=zavarj1(jcont) !here direct
                   end do
                 endif
@@ -1719,10 +1528,6 @@ cBH050804 bugfix, adding following if clause:
                    a_csr(icoeff)=zmatcont(jcont)
                    ja_csr(icoeff)=janelt(jcont)
                 end do
-
-cBH050804 bugfix:              else
-cBH070419:             elseif (lbdry(k).eq."conserv") then
-cBH070419: Wonder what I was thinking?
 
               else   !  i.e., j=1
 c.......................................................................
@@ -1814,10 +1619,6 @@ cBH050804 bugfix, adding following if clause:
                    ja_csr(icoeff)=janelt(jcont)
                 end do
 
-cBH050804 bugfix:              else
-cBH070419:             elseif (lbdry(k).eq."conserv") then
-cBH070419: Wonder what I was thinking?
-
               else   !  i.e., j=1
 c.......................................................................
 c     for j=1 impose f(i)=cst condition
@@ -1891,16 +1692,10 @@ c.......................................................................
                  kku=ieq-(ieq_(l_)-1)+(k-1)*iyjx 
               endif
               scal(kku,l_)=one/xnorm !!YuP[2019-04-24] was 1./xnorm
-c              if(kku.le.0 .or. kku.gt.iyjx*ngen) then
-c                write(*,*)'impavnc0: k,l_,ieq,ieq_(l_),kku,ieq_tot=',
-c     ~                          k,l_,ieq,ieq_(l_),kku,ieq_tot
-c                pause
-c              endif
 
 c..................................................................
 c     End of major j and I loops..
 c..................................................................
-c              write(*,*)'ij-loop-end: ieq,rhs(ieq) ',ieq,rhs(ieq)
  11         continue
  12       continue
           
@@ -1914,9 +1709,6 @@ c..................................................................
 
 c         Estimating number of coeffs per flux surface
 c         to compare with actual number:
-c          write(*,*)'impanvc0: Number of CSR coeffs: icoeff=',icoeff
-c         icoeff_est=(iy+2)*3+(jx-1)*9*((iyh-itl)+2*itl)  Calc'd above
-c          write(*,*)'impavnc0: Estimate of of icoeff=', icoeff_est
 c         Check coeff storage:
           if (icoeff.gt.size(a_csr)) then
              WRITE(*,*)'impavnc0:icoeff.gt.size(a_csr)'
@@ -1924,29 +1716,10 @@ c         Check coeff storage:
           endif
           endif  ! on soln_method.ne.'direct'
 
-c     Check number of equations:
-c        if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1') then
-c           write(*,*)'impavnc0: ieq should equal inewjx: ',ieq,inewjx
-c        elseif(soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv') then
-c           write(*,*)'impavnc0: ieq should equal ieq_tot: ',ieq,ieq_tot
-c           pause
-c        endif
-
-        
       if (soln_method.eq.'itsol') then
       iunit=39
       i1=1
       i2=icoeff
-cyup      if (n.eq.1 .and. ifirst_lr.eq.1) open(iunit)
-cyup      write(iunit,*)'a_csr(i1:i2), l_,i1,i2 ',l_,i1,i2
-cyup      write(iunit,110) a_csr(i1:i2)
-cyup      write(iunit,*)'ja_csr(i1:i2), l_,i1,i2 ',l_,i1,i2
-cyup      write(iunit,111) ja_csr(i1:i2)
-cyup      write(iunit,*)'ia_csr(1:ieq), l_,ieq ',l_,ieq
-cyup      write(iunit,111) ia_csr(1:ieq)
-cyup      write(iunit,*)'rhs(1:ieq), l_,ieq ',l_,ieq 
-cyup      write(iunit,110) rhs(1:ieq)
-cyup      if (n.eq.1. and. ilast_lr.eq.1) close(iunit)
       endif  ! on solution_meth=itsol
 
 c..................................................................
@@ -1956,10 +1729,6 @@ c..................................................................
 
         endif     ! on factor
       call tmr_stop(kt_assemble)
-
-c        write(*,*)'impavnc0:  factor =',factor
-
-
 
         if (soln_method.eq.'itsol' .or. soln_method.eq.'itsol1') then
            n_rows_A=inewjx
@@ -1979,8 +1748,6 @@ c..................................................................
         call tdtranspn
 
 c Use SPARSKIT (in BLASSM/blassm.f) CSR addition routine aplb,
-c      subroutine aplb (nrow,ncol,job,a,ja,ia,b,jb,ib,
-c     *     c,jc,ic,nzmax,iw,ierr)
 c Computes matrix sum:    C = A+B, in CSR format
 c nzmax	= integer. The  length of the arrays c and jc.
 c         aplb will stop if the result matrix C  has a number 
@@ -2105,15 +1872,10 @@ c      subroutine ilut(n,a,ja,ia,lfil,droptol,alu,jlu,ju,iwk,w,jw,ierr)
         ierr=0
         lfil0=min(lfil,n_rows_A)
 
-c-YuP        write (*,*) ' ++ ILUT Preconditioner ++++ '
-c-YuP        write (*,*) ' ++ droptol =, lfil.le.n_rows_A  ++ ',droptol,lfil0
-
         call cpu_time(tm1)
       call tmr_start(kt_ilut)
 cBH070523:  Change array input to be first element,
 cBH070523:  per compiler results for lf95 by Ershov:       
-c        call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0,droptol,
-c     1       alu,jlu,ju,iwk_ilu,w_ilu,jw_ilu,ierr)
 c On return:
 c alu,jlu = matrix stored in Modified Sparse Row (MSR) format containing
 c           the L and U factors together.
@@ -2147,12 +1909,7 @@ c  of coeff setup over ll=1,lrz flux surfaces.
               call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0,
      +             droptol,alu,jlu,ju,iwk_ilu,w_ilu,
      +             jw_ilu,ierr)
-c              call ilutp(n_rows_A,a_csr(1),ja_csr(1),ia_csr(1),
-c     +             lfil0,droptol,permtol,mbloc,
-c     +             alu(1),jlu(1),ju(1),iwk_ilu,w_ilu(1),jw_ilu(1),
-c     +             iperm_ilu(1),ierr)
 CMPIINSERT_IF_RANK_EQ_0
-c       WRITE(*,*)'impavnc0 aft.ilut:  l_,ierr',l_,ierr,soln_method
 CMPIINSERT_ENDIF_RANK
               do i=1,n_rows_A
                  rhs0(i)=rhs(i) !Copy rhs, for input to pgmres since
@@ -2165,12 +1922,7 @@ CMPIINSERT_ENDIF_RANK
               call ilut (n_rows_A,ac_csr,jac_csr,iac_csr,lfil0,
      +             droptol,alu,jlu,ju,iwk_ilu,w_ilu,
      +             jw_ilu,ierr)
-c              call ilutp(n_rows_A,ac_csr(1),jac_csr(1),iac_csr(1),
-c     +             lfil0,droptol,permtol,mbloc,
-c     +             alu(1),jlu(1),ju(1),iwk_ilu,w_ilu(1),jw_ilu(1),
-c     +             iperm_ilu(1),ierr)
 CMPIINSERT_IF_RANK_EQ_0
-c       WRITE(*,*)'impavnc0 aft.ilut:  l_,ierr',l_,ierr,soln_method
 CMPIINSERT_ENDIF_RANK
               do i=1,n_rows_A
                  rhs0(i)=rhs(i) !Copy rhs, for input to pgmres since
@@ -2182,8 +1934,6 @@ CMPIINSERT_ENDIF_RANK
       call tmr_stop(kt_ilut)
         call cpu_time(tm(1))
         tm1= tm(1) - tm1
-c        write(*,*)'impavnc0: icount_imp, time for ilut tm1=',
-c     +                        icount_imp,tm1
         if (ierr.ne.0) then
              WRITE(*,*)'impavnc0 after ilut: ierr=',ierr
              STOP 'if ierr=-2 or -3, reduce lfil or increase iwk_ilu'
@@ -2303,7 +2053,6 @@ c     Set prmres error tolerance and max iterations internally:
       call tmr_start(kt_gmres)
 
 c--------------------------------------------------------------
-c     call PGMRES
 c--------------------------------------------------------------
 c     Put sol into rhs vector (i.e., as in soln from direct solve)
        if ( soln_method.eq."itsol" .or. soln_method.eq."itsol1" ) then
@@ -2316,13 +2065,11 @@ c     Put sol into rhs vector (i.e., as in soln from direct solve)
                                 ! only at last flux surface (l_=lrz).
           if ( ilast_lr.eq.1 ) then
 CMPIINSERT_IF_RANK_EQ_0
-c       WRITE(*,*)'impavnc0 before pgmres:  ierr',ierr,soln_method
 CMPIINSERT_ENDIF_RANK
              call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon,
      +            maxits,iout,a_csr,ja_csr,ia_csr,alu,
      +            jlu,ju,ierr)
 CMPIINSERT_IF_RANK_EQ_0
-c       WRITE(*,*)'impavnc0  after pgmres:  ierr',ierr
 CMPIINSERT_ENDIF_RANK
              do inr = 1,n_rows_A
                rhs(inr)=sol(inr) 
@@ -2335,13 +2082,11 @@ CMPIINSERT_ENDIF_RANK
           if ( ilast_lr.eq.1 ) then
           
 CMPIINSERT_IF_RANK_EQ_0
-c       WRITE(*,*)'impavnc0 before pgmres:  ierr',ierr,soln_method
 CMPIINSERT_ENDIF_RANK
              call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon,
      +            maxits,iout,ac_csr,jac_csr,iac_csr,alu,
      +            jlu,ju,ierr)
 CMPIINSERT_IF_RANK_EQ_0
-c       WRITE(*,*)'impavnc0  after pgmres:  ierr',ierr
 CMPIINSERT_ENDIF_RANK
      
              do inr = 1,n_rows_A
@@ -2354,7 +2099,6 @@ CMPIINSERT_ENDIF_RANK
       call tmr_stop(kt_gmres)
        call cpu_time(tm(1))
        tm1= tm(1) - tm1
-c       write(*,*)'impavnc0: time for pgmres tm1=',tm1
        if (ierr.ne.0) then
 CMPIINSERT_IF_RANK_EQ_0
           WRITE(*,*)'impavnc0 after pgmres, ierr=',ierr
@@ -2379,24 +2123,7 @@ c     factorize matrix
 c_cray  64-bit-compiler uses sgbtrf (from lapack library).
 c_pc    32-bit-compiler uses dgbtrf (from lapack library).
         if (factor .ne. "disabled") then
-c          call sgbtrf(inewjx,inewjx,ml,mu,abd,md1abd,ipivot,info)
 
-!          if(n_(l_).eq.1 .or. n_(l_).eq.14)then
-!            val_min=ep90
-!            val_max=-ep90
-!            val_sum=0.d0
-!            do i=1,iy
-!            do j=1,jx
-!              val= di(i,j,k,l_)
-!              val_sum=val_sum+val
-!              val_min=MIN(val_min,val)
-!              val_max=MAX(val_max,val)
-!            enddo
-!            enddo
-!            write(*,*)'impavnc/consscal: MIN,MAX,SUM val',
-!     &                             val_min,val_max,val_sum
-!          endif
-          !write(*,*)'before dgbtrf: ml,mu,sum(abd)',ml,mu,sum(abd)
       call tmr_start(kt_dgbtrf)
           if (lsparse) then
             call luspfac(l_,lrors,inewjx,ialu,jalu,aalu,flop,info)
@@ -2408,11 +2135,6 @@ c          call sgbtrf(inewjx,inewjx,ml,mu,abd,md1abd,ipivot,info)
       call tmr_stop(kt_dgbtrf)
       call tmr_flops_gbtrf(kt_dgbtrf,inewjx,ml,mu,ipivot)
           endif ! lsparse
-!          if(sum(ipivot).lt.0)then
-!           WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd,
-!     &     sum(abd),sum(ipivot), size(abd),size(ipivot) 
-!            pause  
-!          endif 
           if (info .ne. 0) then
            if (.not.lsparse) 
      &     WRITE(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd,
@@ -2423,19 +2145,15 @@ c          call sgbtrf(inewjx,inewjx,ml,mu,abd,md1abd,ipivot,info)
             stop 'impavnc0 1'
           endif
         endif ! factor .ne. "disabled"
-c       tm1 = etime(tm) - tm1
-c       write(*,*)'impavnc0: time for dgbtrf tm1=',tm1
 
 c     solve system
 c_cray  64-bit-compiler uses sgbtrs (from lapack library).
 c_pc    32-bit-compiler uses dgbtrs (from lapack library).
   
-cBH080303        tm1 = etime(tm)
        call cpu_time(tm1)
        
         inbrhs = 1
         transpose = 'n'
-c        call sgbtrs(transpose,inewjx,ml,mu,inbrhs,abd,md1abd,ipivot
       call tmr_start(kt_dgbtrs)
         if (lsparse) then
           call luspsol(inewjx,ialu,jalu,aalu,rhs,flop,info)
@@ -2453,20 +2171,15 @@ c        call sgbtrs(transpose,inewjx,ml,mu,inbrhs,abd,md1abd,ipivot
           PRINT *,' warning after sgbtrs in impavnc0: info = ',info
           stop 'impavnc0 2'
         endif
-c       tm1 = etime(tm) - tm1
-c       write(*,*)'impavnc0: time for dgbtrs tm1=',tm1
 
        endif  !on soln_method.eq.'direct'
       call tmr_start(kt_unpack)
      
 
 c     Deallocate it3d related storage
-c-YuP       if (n.eq.nstop .and. ilast_lr.eq.1) then
-c-YuP           call it3ddalloc 
          !-YuP  Problem: called during first iteration of eflditer;
          ! Should be after last nefiter iteration (which is unknown).
          ! Not really necessary to deallocate?
-c-YuP       endif
 
 c.................................................................
 c     The next small block expands the compressed solution in rhs()
@@ -2481,7 +2194,6 @@ c..................................................................
           
        elseif(soln_method.eq.'it3dv' .or. soln_method.eq.'it3drv') then
                              ! soln performed only at last flux surface
-c          write(*,*)'impavnc0: n,ilast_lr or rhs=>f',n,ilast_lr
           if ( ilast_lr.eq.1 ) then
              l1=1
              l2=lrz
@@ -2607,9 +2319,6 @@ cBH-YuP:         endif ! "scale"
        enddo  !  On ll ; finished with updating f
       call tmr_stop(kt_unpack)
        
-!       WRITE(*,'(a,4i6,a)')
-!     +  'impavnc:sol.found,f updtd. Mpirank,l_,kopt,icount_ampf,factor',
-!     +                              mpirank,l_,kopt,icount_ampf,factor
        ! Note, with MPI, and soln_method.eq.'direct',
        ! parallelization is done over ll (l_) index.
        ! mpirank=0 is not doing calculations, only receiving data.
@@ -2625,8 +2334,6 @@ c.......................................................................
            if (icount_ampf.eq.1) then
               
                    !             Store new f into fh
-c              call dcopy(iyjx2,f(0:iy+1,0:jx+1,kelec,l_),1, 
-c     +                        fh(0:iy+1,0:jx+1,1,l_),1)
               fh(0:iymax+1,0:jx+1,1,l_)=f(0:iymax+1,0:jx+1,kelec,l_)
               !YuP[05-2017] corrected dcopy in the above line:
               !was iyjx2*ngen, but we only copy one species (kelec)
@@ -2637,16 +2344,10 @@ c     +                        fh(0:iy+1,0:jx+1,1,l_),1)
            elseif (icount_ampf.eq.2) then
 
            !             g function is in f, store into fg
-c           call dcopy(iyjx2,f(0:iy+1,0:jx+1,kelec,l_),1, 
-c     +                     fg(0:iy+1,0:jx+1,1,l_),1)
               fg(0:iymax+1,0:jx+1,1,l_)=f(0:iymax+1,0:jx+1,kelec,l_)
               !YuP[05-2017] corrected dcopy in the above line:
               !was iyjx2*ngen, but we only copy one species (kelec)
-cBH170312:  Checking effect of zeroing correction part of distn:
-cBH170312:              call bcast(fg(0,0,1,l_),zero,iyjx2*ngen)
 c             Restore f with f_, and return.
-c              call dcopy(iyjx2,f_(0:iy+1,0:jx+1,kelec,l_),1,
-c     +                          f(0:iy+1,0:jx+1,kelec,l_),1)
               f(0:iymax+1,0:jx+1,kelec,l_)=f_(0:iymax+1,0:jx+1,kelec,l_)
               !YuP[05-2017] corrected dcopy in the above line:
               !was iyjx2*ngen, but we only copy one species (kelec)
@@ -2668,8 +2369,6 @@ c.......................................................................
         if (adimeth.eq."enabled" .and. transp.eq."enabled"
      +    .and. n.ge.nonadi) call tdtrvsou(k)
 
-c YuP:        call diagimpd(k) !---> moved to tdchief.f
-        
 c..................................................................
 c     End of "k" (species) loop.
 c..................................................................
@@ -2677,13 +2376,9 @@ c..................................................................
 
 
 
-c-YuP      if(dalloc.eq."enabled") then
-         !-YuP  deallocate(abd,STAT=istat)
-         !-YuP  deallocate(ipivot,STAT=istat)
          !-YuP  Problem: called during first iteration of eflditer;
          ! Should be after last nefiter iteration (which is unknown).
          ! Not really necessary to deallocate?
-c-YuP      endif
       irstart=0
  999  continue
 
@@ -2731,7 +2426,6 @@ C=======================================================================
 C=======================================================================      
          real*8 function z00(i,j,k)
          implicit integer (i-n), real*8 (a-h,o-z)
-ccc         save  ! YuP: Not really needed
          include 'param.h'
          include 'comm.h'
          include 'advnce.h'

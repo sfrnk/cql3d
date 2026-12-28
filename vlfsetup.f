@@ -33,9 +33,6 @@ c...................................................................
          nharm1(k)=vlfharm1(k)+deps
       enddo
 
-cBH060314      one=1.
-cBH060314      nharms=max(one,vlfharms)
-
 c     mrfn is the number of wave "modes", that is, the sum over
 c     wave types of the number of harmonics for each wave type
       mrfn=0
@@ -51,19 +48,6 @@ c     wave types of the number of harmonics for each wave type
          write(*,*)'vlfsetup: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
          STOP 'Increase nmodsa.'
       endif
-
-cBH020913, added following line.
-cBH060314      nharm1=vlfharm1(1)
-
-cBH060314      mrfn=max0(mrf,nharms)
-
-cBH060314c     Test for non-implemented options:
-cBH060314      if (vlfmodes.gt.1.and.vlfharms.gt.1) then 
-cBH060314        print 102
-cBH060314 102    format(' vlfmodes.gt.1.and.vlfharms.gt.1') 
-cBH060314        stop ' in vlfsetup'
-cBH060314      endif
-cBH060314      if (nharms.gt.nmodsa)  stop 'nharms.gt.nmodsa'
 
 c.......................................................................
 c
@@ -197,8 +181,6 @@ c..................................................................
 c     Find maximum k-perp, accounting for aspect ratio
 c..................................................................
 
-cBH000416        xkp=vlfnperp(k)*freqcy(k)*twopi/clight*solr(1,lr_)/
-cBH000416     +        solr(lorbit(lr_),lr_)
         xkp=vlfnperp(k)*freqcy(k)*twopi/clight*solrz(1,lr_)/
      +        solrz(lz,lr_)
 
@@ -209,7 +191,6 @@ c..................................................................
 
         bvalmin=fpsi(lrindx(lrors))/solr(lorbit(lr_),lr_)
         !YuP[03-2016] But in a mirror machine, Btor=0 (fpsi=0).
-        !write(*,*)'vlfsetup: krf,bvalmin=',k,bvalmin
         bvalmin=bmidplne(lr_) !YuP[03-2016]
         
         wcemin=abs(bnumb(1))*charge*bvalmin/(fmass(1)*clight)

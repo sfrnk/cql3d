@@ -13,7 +13,6 @@ cmnt  gaussian current profile of specified width.
 
       data idata/0/
 cBH151202 Attempting to get code working with machine.eq.'mirror'
-cBH151202      if (machine.ne."toroidal")call diagwrng(3)
       if (machine.ne."toroidal".and.machine.ne."mirror")call diagwrng(3)
       if (idata.eq.1) go to 10
       currwth=.5

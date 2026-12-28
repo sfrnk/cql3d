@@ -97,8 +97,6 @@ c          tam5=2*pi*x*cnorm2*gamma*int_i{sinn*dy*vptb*f_code}/zmaxpsi.
 c-----------------------------
 c  Save pitch angle averaged fsa distribution 
 c  (for seperate print and output). (SC Sept./96)
-cbh970403        itstp=n_(l_)/nplot
-cbh971027         itstp=n_(l_)/nplot+1
         if (iplot.gt.0 .and. iplot.le.5) then
            do 35 j=1,jx
               f_aveth(j,k,l_,iplot)=tam5(j)
@@ -125,7 +123,6 @@ c-----------------------------
            if (fmax .gt. emax) emax=fmax
  60     continue
         emax=emax*1.03
-!        emin=emax/1.e+12
         emin=emax*contrmin
 
 
@@ -207,10 +204,6 @@ c-----------------------------
      &       "Parallel position s=",1pe14.6,"cm")
         CALL PGMTXT('B',R412,R40,R40,t_)
        endif
-
-c        CALL PGEND
-c        STOP
-c        CALL PGPAGE
 
        endif
 

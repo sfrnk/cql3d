@@ -174,20 +174,9 @@ c...
       imsh(5)=iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
       !Note that for meshy="fixed_mu" iy_(l_) can be less than iy
 
-c        if (tandem.eq."enabled" .and. fmass(k).gt.1.e-27) then
-c          jxq=jlwr
-c          xmaxq=xlwr
-c          iyjxq=iy*jlwr
-c        else
-c          jxq=jx
-c          xmaxq=xmax
-c          iyjxq=iyjx
-c        endif
-
         if (pltlim.eq."disabled") then
            jxq=jx
            xmaxq=x(jxq)
-           !iyjxq=iyjx !YuP: Not used?
            tx_='u/vnorm'        
            do j=1,jxq
               tam1(j)=x(j)
@@ -197,7 +186,6 @@ c        endif
         if (tandem.eq."enabled" .and. fmass(k).gt.1.e-27) then
            jxq=jlwr
            xmaxq=xlwr
-           !iyjxq=iy*jlwr !YuP: note used?
            pltlim='x' ! YuP: reset?
            pltlimm=xmaxq
            tx_='u/vnorm'        
@@ -209,7 +197,6 @@ c       'x', 'u/c', or 'energy', up to maximum pltlimm.
         elseif (pltlim.eq.'x') then
            jxq=min(luf(pltlimm,x,jx),jx)
            xmaxq=x(jxq)
-           !iyjxq=iy*jxq !YuP: not used?
            tx_='u/vnorm'        
            do j=1,jxq
               tam1(j)=x(j)
@@ -217,7 +204,6 @@ c       'x', 'u/c', or 'energy', up to maximum pltlimm.
         elseif (pltlim.eq.'u/c') then
            jxq=min(luf(pltlimm,uoc,jx),jx)
            xmaxq=uoc(jxq)
-           !iyjxq=iy*jxq !YuP: not used?
            tx_='u/c'        
            do j=1,jxq
               tam1(j)=uoc(j)
@@ -227,7 +213,6 @@ c       'x', 'u/c', or 'energy', up to maximum pltlimm.
            wkd(1:jx)=enerkev(1:jx,k)
            jxq=min(luf(pltlimmm,wkd,jx),jx)
            xmaxq=enerkev(jxq,k) !YuP[2018-01-08] added 2nd index (k)
-           !iyjxq=iy*jxq !YuP: not used?
            tx_='Energy (keV)'        
            do j=1,jxq
               tam1(j)=enerkev(j,k) !YuP[2018-01-08] added 2nd index (k)
@@ -259,8 +244,6 @@ c       'x', 'u/c', or 'energy', up to maximum pltlimm.
         CALL PGSVP(R4P2,R4P8,R4P3,R4P9) !(.2,.8,.3,.9)
         CALL PGSCH(R41) ! set character size; default is 1.
         call GSWD2D("linlog$",tam1(1),tam1(jxq),emin,emax)
-        !-YuP:   call GSCVLB(1)
-        !-YuP:   call GSCVFT(0.)
         do 310 iu=1,6
           if (iu .eq. 6) then
             do 270 j=1,jxq
@@ -278,15 +261,12 @@ c       'x', 'u/c', or 'energy', up to maximum pltlimm.
           if (iu .eq. 4) text(1)="perp"
           if (iu .eq. 5) text(1)="pll-pi"
  290       continue
-          !-YuP:   call GSCVTX(loc(text))
           do 300 j=1,jxq
             if(tam2(j).le.emin) tam2(j)=emin
  300      continue
           call GPCV2D(tam1,tam2,jxq)
           xu=float(iu)
-          !-YuP:   call GSCVFT(xu/6.)
  310    continue
-        !-YuP:   call GSCVLB(0)
 
        CALL PGLAB(tx_,' ',' ') ! YuP/added: horizontal axis label
         

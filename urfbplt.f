@@ -22,7 +22,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
  ! make plots on mpirank.eq.0 only
 
       if (noplots.eq."enabled1") return
-cBH081105      iiplt3d=0
       iiplt3d=-1
       do i=1,nplota
          if (n+1.eq.nplt3d(i)) iiplt3d=n !YuP[2020-10-02] was (n.eq.nplt3d(i))
@@ -35,8 +34,6 @@ cBH081105      iiplt3d=0
       !Changed (n.eq.nplt3d(i)) to (n+1.eq.nplt3d(i)).
       !YuP[2020-10-02]
          
-c      if (n/nplt3d*nplt3d.ne.n .and. n.ne.1) return
-cBH081105      if (iiplt3d.eq.0 .and. n.ne.1) return
       if (iiplt3d.eq.-1) return
       if (mplot(l_).eq."disabled") return
       if (urfmod.eq."disabled") return
@@ -56,11 +53,9 @@ c       This do 560 loop was overlapping the modes on one plot.
                !sum-up modes for a given species only
                do j=1,jx
                do i=1,iy
-                 !temp1(i,j)=urfb(i,j,indxlr_,krf) ! YuP: original
                  temp1(i,j)= temp1(i,j)+urfb(i,j,indxlr_,krf) ! YuP: new version: sum-up
                enddo
                enddo
-               !call pltcont(1,1,'Contours of UrfB vs. v_parallel,v_perp')  !YuP:original
              endif
  560       continue ! krf mode (usually = harmonic number)
            if( MAXVAL(temp1)-MINVAL(temp1) .gt. 0.d0 ) then

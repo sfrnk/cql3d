@@ -42,9 +42,5 @@ c..................................................................
  31     continue
  30   continue
       
-!      if(k.eq.2 .and. sum(gon).ne.zero)then
-!      write(*,*)'coefload: k,lr_,sum(gon)',k,lr_,sum(gon)
-!      endif 
-      
       return
       end

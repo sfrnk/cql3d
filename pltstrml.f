@@ -55,7 +55,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
 
       if (noplots.eq."enabled1") return
 
-      !mcont=ncont ! ncont is set in cqlinput (default is 25)
       mcont=32 !60 !YuP: looks like, from setup below, 
                !     it should be at least 32
                ! If too many, there will be a mess on the plot
@@ -72,17 +71,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
       
 c     Streamlines are plotted in x (=u/vnorm)-space.
 c     pltlim and pltlimm are used to limit region of plot to x.lt.1.
-c      xmaxq=pltlimm !default is pltlim=disabled; then xmaxq is set here.
-c      if (pltlim.ne."disabled") then
-c         if (pltlim.eq.'x') then
-c            pltlimmm=pltlimm
-c         elseif (pltlim.eq.'u/c') then
-c            pltlimmm=pltlimm*cnorm
-c         elseif (pltlim.eq.'energy') then
-c            pltlimmm=sqrt((1.+pltlimm/restmkev)**2-1.)*cnorm
-c         endif
-c	 xmaxq=pltlimmm
-c      endif
 
       write(t_,5000)
  5000 format("Stream Function of Steady State Phase Flow")
@@ -105,7 +93,6 @@ cyup                   BUT, for 2d plots, use u/c units, not keV
          if (pltlim.eq."disabled") then ! whole range in x(j)
             jxq=jx
             xmaxq=x(jxq)
-            !iyjxq=iy*jxq ! what for? commented [2021-03]
             tx_='v_parallel (u/vnorm)'
             ty_='v_perp (u/vnorm)'
          elseif (pltlim.eq.'u/c' .or. pltlim.eq.'energy') then
@@ -116,20 +103,17 @@ cyup                   BUT, for 2d plots, use u/c units, not keV
             endif
             jxq=min(luf(pltlimmm,uoc,jx),jx)
             xmaxq=uoc(jxq)
-            !iyjxq=iy*jxq ! what for? commented [2021-03]
             tx_='v_parallel (u/c)'
             ty_='v_perp (u/c)'
          elseif (tandem.eq."enabled" .and. fmass(k).gt.1.e-27) then
             jxq=jlwr
             xmaxq=xlwr
-            !iyjxq=iy*jlwr !what for? commented [2021-03]
             tx_='v_parallel (u/vnorm)'
             ty_='v_perp (u/vnorm)'
          else ! 'x'
             pltlimmm=pltlimm
             jxq=min(luf(pltlimmm,x,jx),jx)
             xmaxq=x(jxq)
-            !iyjxq=iy*jxq ! what for? commented [2021-03]
             tx_='v_parallel (u/vnorm)'
             ty_='v_perp (u/vnorm)'
          endif
@@ -216,8 +200,6 @@ c
           temp4(itl,j)=temp4(itl-1,j)
  40     temp4(itu,j)=temp4(itu+1,j)
 c
-c     j=jx
-c
         do 250 i=1,iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
           temp4(i,jx)=temp4(i,jx-1)
  250    continue
@@ -246,8 +228,6 @@ c
         
         do 70 j=2,jx
           call aminmx(temp4(1,j),1,itl,1,swwmin,swwmax,kmin,kmax)
-c990131          cn1=amin1(cn1,swwmin)
-c990131          cx1=amax1(cx1,swwmax)
           cn1=min(cn1,swwmin)
           cx1=max(cx1,swwmax)
 c-sww do 60 i=1,itl
@@ -261,8 +241,6 @@ c-sww60continue
           call aminmx(temp4(itu+1,j),1,iy_(l_)-itu,1,
      &                 swwmin,swwmax,kmin,kmax)
           !YuP[2021-03-11] iy-->iy_(l_)
-c990131          cn3=amin1(cn3,swwmin)
-c990131          cx3=amax1(cx3,swwmax)
           cn3=min(cn3,swwmin)
           cx3=max(cx3,swwmax)
 c-sww do 62 i=itu+1,iy
@@ -288,16 +266,6 @@ c
 c
 c     determine x-parallel and x-perp mesh
 c
-c        do 110 j=1,jx
-c          do 111 i=1,iy
-c            cf(i,j)=x(j)*sinn(i,l_) !-> wx now
-c            cd(i,j)=x(j)*coss(i,l_) !-> wy now
-c            ! NOT NEEDED?
-c 111      continue
-c 110    continue
- 
-        !call pack21(cf,1,iy,1,jx,tem3,iy,jx) ! NOT NEEDED?
-        !call pack21(cd,1,iy,1,jx,tem6,iy,jx) ! NOT NEEDED?
 cBobH990608:Is there a problem here with getting desired data into tem5?
 c           I.E., is temp4(0,*) temp4(*,0) wanted?
         call pack21(temp4,0,iyp1,0,jxp1,tem5,iymax,jx) !
@@ -306,8 +274,6 @@ c
 c
 c     determine the contour step size
 
-c990131        dmaxr=alog(.15)
-c990131        dminr=alog(constr)
         p15=.15
         dmaxr=log(p15)
         dminr=log(constr)
@@ -317,8 +283,6 @@ c990131        dminr=alog(constr)
  800    cont(m)=cont(m-1)-dcontr
         do 801 m=1,30
  801    cont(m)=1.-exp(cont(m))
-c990131        smaxr=alog(.845)
-c990131        sminr=alog(constr)
         p845=.845
         smaxr=log(p845)
         sminr=log(constr)
@@ -370,7 +334,6 @@ c990131        sminr=alog(constr)
         ENDDO
         DO JS=1,mcont
          RCONT(JS)=CONT(JS)
-         !write(*,*)'pltcont: lr_,JS,CONT(JS)=',lr_,JS,CONT(JS)
         ENDDO
         IIY=iy_(l_) !YuP[2021-03-11] iy-->iy_(l_)
         RXMAXQ=XMAXQ

@@ -49,11 +49,7 @@ c     Doesn't work with pathscale compiler.
       WRITE(*,*)'ainplt:    then code will bomb with compilers not'
       WRITE(*,*)'ainplt:    implementing SYSTEM call'
       WRITE(*,*)
-cBH111102      if (special_calls.eq.'enabled') then
          call GET_DATE_TIME (text24)
-cBH111102      else
-cBH111102         text24='special_calls.ne.enabled'
-cBH111102      endif
 
       CALL PGPAGE
       write(t_,2001)
@@ -84,21 +80,17 @@ c     using a script which then invokes this code (Ed D'Azevedo).
 
       if (special_calls.eq.'enabled') then
          call system('uname -a > uname_output')
-c_cray      call ishell('uname -a > uname_output')
          open(unit=13,file='uname_output',delim='apostrophe',
      +        status='old')
          read(13,100) line
          close(unit=13)
          call system('rm uname_output')
-c_cray      call ishell('rm uname_output')
          
          call system('pwd > pwd_output')
-c_cray      call ishell('pwd > pwd_output')
          open(unit=13,file='pwd_output',delim='apostrophe',status='old')
          read(13,101) text256
          close(unit=13)
          call system('rm pwd_output')
-c_cray      call ishell('rm pwd_output')
 
       elseif (special_calls.eq.'external') then
          open(unit=13,file='uname_output',delim='apostrophe',
@@ -121,18 +113,15 @@ c_cray      call ishell('rm pwd_output')
 c     write MACHINE:
       WRITE(*,2007)
       lenmac=len_trim(line)
-!      WRITE(*,100) line
       do i=1,(lenmac/60+1)
          WRITE(*,102)line(1+(i-1)*60:i*60)
       enddo
 c     write PWD:
       WRITE(*,2008)
       lenpwd=len_trim(text256)
-c      write(*,*)'lenpwd=',lenpwd
       do i=1,(lenpwd/60+1)
          WRITE(*,102)text256(1+(i-1)*60:i*60)
       enddo
-!      WRITE(*,101) text256
 
       WRITE(*,2009) version
       WRITE(*,*) ' '
@@ -145,9 +134,6 @@ c      write(*,*)'lenpwd=',lenpwd
       write(t_,2007)
       RILIN=RILIN+2.
       CALL PGMTXT('T',-RILIN,r40,r40,t_)
-!      write(line_,1002) line
-!      RILIN=RILIN+1.
-!      CALL PGMTXT('T',-RILIN,0.,0.,line_)
       do i=1,(lenmac/60+1)
          write(line_,1004) line(1+(i-1)*60:i*60)
          RILIN=RILIN+1.
@@ -209,8 +195,6 @@ c......................................................................
       ! Also count extra lines (beyond i=1) to be added  
       ! during "wrapping" of a long text:
       n_count=n_count+(iend-1) 
-      !write(*,*) lenmac,iend,n_count, '  line=',trim(line)
-      !pause
       ! Start new page when the number of lines is above ilnperpag
       if (n_count.ge.ilnperpag) then
         ! This textline (possibly wrapped into iend lines)
@@ -231,10 +215,6 @@ c......................................................................
          RILIN=RILIN+1. !shift the text position down by one character height
          CALL PGMTXT('T',-RILIN,r40,r40,line_)
       enddo
-      !YuP: old version, without wrapping:     
-      !write(line_,1002) line
-      !RILIN=RILIN+1.
-      !CALL PGMTXT('T',-RILIN,0.,0.,line_)
       go to 1 ! back to next line
  3    close(unit=iunit)
 
@@ -251,11 +231,6 @@ c......................................................................
 c     get current date and time as a 24-character ASCII string
 
       implicit none
-
-cBH111102      integer TIME
-cBH111102      character*24 CTIME*24, result*24
-
-cBH111102      result=CTIME (TIME () )
 
 cBH111102:  Replacing with f90 intrinsic subroutine
 

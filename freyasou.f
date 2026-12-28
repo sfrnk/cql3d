@@ -107,9 +107,6 @@ c     Call random number generator - scale to obtain desired
 c     standard deviation
 c..................................................................
 
-c     iseed=123457        ***old**bh
-c     call rnset(iseed)   ***old**bh
-c     call rnnoa(mrans,ranvc)   ***old**bh
         call frnnoa(mrans,ranvc) !here: for multiply.ne."disabled"
         bmra=bmsprd*radmin
         call dscal(mrans,bmra,ranvc,1)
@@ -134,12 +131,6 @@ c..................................................................
  45     continue
       endif  !on multiply
       write(*,*)'freyasou: After allocate'
-
-c      write(*,*)
-c      write(*,*)'freyasou:i,qx(i),qy(i),qz(i),qr(i),vx(i),vy(i),vz(i):'
-c      do i=1,5    
-c         write(*,*) i,qx(i),qy(i),qz(i),qr(i),vx(i),vy(i),vz(i)
-c      enddo
 
 c..................................................................
 c     Mark birth particles according to their birth flux surface bin.
@@ -170,7 +161,6 @@ c..................................................................
            dpsidz=terp2(rbrth,pz(ipar),nnr,er,nnz,ez,epsi,epsirr,epsizz,
      1       epsirz,nnra,0,1)
            call eqfpsi(psibrth,fpsi_,fppsi_)
-!           Bpol_factor=0d0   !Test: zero Bpol effect, leaving only btor.
            Bpol_factor=1.d0
            
            if(rbrth.gt.1.d-8)then !YuP[2018-01-24] Added,similar to do_100 below
@@ -226,15 +216,6 @@ c..................................................................
  60   continue !ipar=1,ipts
 
       
-c      do ipar=1,10
-c         write(*,*)'freyasou: ipar,psipt(ipar),lbrth(ipar)'//
-c     +        'vx(ipar),vy(ipar),vz(ipar)=,',
-c     +        ipar,psipt(ipar),lbrth(ipar),vx(ipar),vy(ipar),vz(ipar)
-c      enddo
-
-
-
-
 c..................................................................
 c     Subtract rotation velocity vphipl from the toroidal 
 c     velocity of the particles, if n.ge.nonvphi .and. n.lt.noffvphi.
@@ -268,15 +249,9 @@ c..................................................................
               vrp=cosp*vx(ipar)+sinp*vy(ipar)
               vx(ipar)=vrp*cosp-vphip*sinp
               vy(ipar)=vrp*sinp+vphip*cosp
-              !vz(ipar)=vz(ipar)
             else
               goto 70 ! skip, for now
             endif
-c          if (ipar.lt.10) then
-c             write(*,*)'freyasou: ipar,psibrth,vphiplas,'//
-c     +            'vx(ipar),vy(ipar),vz(ipar)=,',
-c     +            ipar,psibrth,vphiplas,vx(ipar),vy(ipar),vz(ipar)
-c          endif
  70       continue ! ipar=1,ipts
         endif !(sum_vphipl.gt.0.d0) YuP[2022-11-17]skip if no rotation
       endif ! ((n+1).ge.nonvphi .and. (n+1).lt.noffvphi)
@@ -307,8 +282,6 @@ c.......................................................................
       do 200 ll=1,lrz
         call tdnflxs(ll) !-> get l_,lr_, etc.
         llbrth(ll)=0
-cBH171014        call bcast(source(0,0,kfrsou,ll),zero,iyjx2)
-c       k=kfrsou(ibstart) ! already done at very beginning
         call bcast(source(0,0,k,ll),zero,iyjx2)
 
 c..................................................................
@@ -324,8 +297,6 @@ c..................................................................
           rbrth=pr(ipar)
           rbrth2= rbrth*rbrth
           psibrth=psipt(ipar)
-!          write(*,*)'freyasou, do 100, ll,ipar,ipts=',ll,ipar,ipts
-!          write(*,*)'freyasou, do 100, rbrth,psibrth=',rbrth,psibrth
 
 c..................................................................
 c     Determine the pitch angle (cos(theta)) at birth. Compute
@@ -377,8 +348,6 @@ c.......................................................................
 cBHandYuP110715: cospitch measured with vpar pos in pos vphi
 cBHandYuP110715: (CCW dirn viewed from top).
           cospitch=bsign*dotprd/bmag/vmag ! local cos(pitch)
-c          write(*,*)'freyasou: ll,ipar,vmag,bmag,cospitch=',
-c     +                         ll,ipar,vmag,bmag,cospitch
 
 c..................................................................
 c     Translate to midplane coordinates. This requires knowledge
@@ -437,8 +406,6 @@ c..................................................................
 c     Determine B0, i.e., B at midplane
 c..................................................................
 
-cBH990429            dpsidr=terp2(rcon,rbrth,0.,nnr,er,
-cBH990429                         nnz,ez,epsi,epsirr,epsizz,
             dpsidr=terp2(rcon,zero,nnr,er,nnz,ez,epsi,epsirr,epsizz,
      1        epsirz,nnra,1,0)
             bzero=sqrt(fpsi_**2+dpsidr**2)/rcon
@@ -460,7 +427,6 @@ c         Allowing for some tolerance, these cases are adjusted.
             bratio=1.0
             if (bratio.lt.0.99)
      &      write(*,*)'freyasou: bratio=[should be=1, else stop]',bratio
-cBH041215            if (bratio.le.0.9) stop 'freyasou: bratio.le.0.9'
           endif
           tmdplne=asin(sqrt((1.-cospitch**2)/bratio))
           if (cospitch.lt.0.) then
@@ -532,19 +498,7 @@ c..................................................................
         call tdtoaray
  200  continue !ll=1,lrz
 
-c_cray    call hpdeallc(pxptr,ier,0)
-c_cray    call hpdeallc(pyptr,ier,0)
-c_cray    call hpdeallc(pzptr,ier,0)
-c_cray    call hpdeallc(prptr,ier,0)
-c_cray    call hpdeallc(lbrthptr,ier,0)
-c_cray    call hpdeallc(psiptptr,ier,0)
 c_pc      Using unix library libU77.a.  
-c_pc      call free(pxptr)
-c_pc      call free(pyptr)
-c_pc      call free(pzptr)
-c_pc      call free(prptr)
-c_pc      call free(lbrthptr)
-c_pc      call free(psiptptr)
       deallocate(px,STAT=istat)
       deallocate(py,STAT=istat)
       deallocate(pz,STAT=istat)
@@ -590,7 +544,6 @@ c..................................................................
         call tdnflxs(ll)
         curbrth(ll)=dfloat(llbrth(ll))/dvol(lr_)*scalfact
         scal_s=scalfact*tr3(ll)
-        !call dscal(iyjx2,scal_s,source(0:iy+1,0:jx+1,k,ll),1) !issues in certain debug mode
         do jj=0,jx+1      
         do ii=0,iy+1
           source(ii,jj,k,ll)=source(ii,jj,k,ll)*scal_s
@@ -633,17 +586,10 @@ c     y=((sum of x(i),i=1,k)-k/2.)/sqrt(k/12.),
 c     where x(i) are uniformally distributed on 0,1.
 c     Method is borrowed through ibm.  They use k=12.
 c
-c     parameter (k=12,rtkd12=1.00)
-c
       dimension ranvc(mrans)
 
-cYuP110316      integer iflag
-
-cYuP110316      iflag=0
       seed=0.d0  ! I.E., continue RN sequence in RANDOM_my
 
-c990131      iseed=123457
-c990131      call  ranset(iseed)
 c     drand() is a unix library function (see Absoft f77 manual).
 c     drand(0) returns next real*8 random number of the
 c     sequence.  The input parameter must be integer. 
@@ -653,10 +599,6 @@ c     used to start a different sequence.
 
 cBH060821:
 c     random_number(harvest) is [0.,1.] r.n., an f90 intrinsic sub
-c     call random_seed(size,put,get) see f90 intrinsics
-c     call random_seed() initializes the rn generator.
-
-c      call random_seed()
 
 cBH060821:  BUT, instead of random_number will use RANDOM_my,
 c           which is from the GA portlib.f (see function in zfreya.f)
@@ -665,14 +607,8 @@ c           which is from the GA portlib.f (see function in zfreya.f)
       do 100 i=1,mrans
         a=0.0
         do 10 j=1,12
-c990131          a=a+ranf()
-cBH060821          a=a+drand(iflag)
-cBH060821           call random_number(harvest)
-cBH060821           a=a+harvest
 
-cYuP110316           a=a+RANDOM_my(iflag)
            a=a+RANDOM_my(seed)  !input should be real*8
-c-YuP           a=a+drand(iflag) ! YuP: unresolved drand
  10     continue
         ranvc(i)=(a-0.5*k)/rtkd12
  100  continue

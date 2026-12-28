@@ -276,7 +276,6 @@ CMPIINSERT_IF_RANK_EQ_0
       WRITE(*,'(a,i5,f10.3)') 
      +' a_cqlp: rank, Exec.time tarray(2)-tarray(1)',
      +      mpirank,            tarray(2)-tarray(1)
-c      WRITE(*,'(a)') ' a_cqlp: END of CQL3D, just before MPI_FINISH'
 CMPIINSERT_ENDIF_RANK
 
       call it3ddalloc ! Deallocate it3d related storage

@@ -4,8 +4,6 @@ C**********************************************
 C    Initializations for atomic data sets
 C**********************************************
 C
-      !IMPLICIT REAL*8 (A-H,O-Z)
-      !IMPLICIT INTEGER (I-N)
       implicit none
       integer i,j,k ! local
 C
@@ -100,9 +98,6 @@ C
 100   CONTINUE
 C
       DO 101 J=1,10
-      !NVALNC(I)=0 !YuP[2020-11-16] BUG, Moved to I=1,100 , few lines above
-      !FNN(I)=0.0  !YuP[2020-11-16] BUG, Moved to I=1,100 , few lines above
-      !ENN(I)=0.0  !YuP[2020-11-16] BUG, Moved to I=1,100 , few lines above
       DO 102 I=1,100
         APN(I,J)=0.0
         AQN(I,J)=0.0

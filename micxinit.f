@@ -32,7 +32,6 @@ c..................................................................
 c     IOTA and REALIOTA are only dimensioned (0:750)xxx   (0:6400)
 c..................................................................
 
-cBH111124      if(iotalim.ge.750) then
       if(iotalim.ge.6400) then
         WRITE(*,*)'micxinit: Check iotalim' 
         call exit(1)
@@ -71,7 +70,6 @@ c..................................................................
 
 
       if (eqsym.eq."none") then  !Only if eqmod.eq."enabled",
-                                 !        eqsource="eqdsk"
          ilzhfs=lz_bmax(lr_)
       else
          ilzhfs=lz
@@ -202,7 +200,6 @@ c     tbnd set to offset from thb
         !default: tbnd(1)=.002, tbnd(2:lrorsa)=0.
 
       endif  !On meshy.ne."free",etc
-      !write(*,*)'micxinit: l_,itl,itu=',l_,itl,itu
 
       if (meshy.eq."free") then !YuP[2021-03-04] Added if().
        ! For meshy="fixed_mu" or "fixed_y",
@@ -407,36 +404,14 @@ c.......................................................................
 c.......................................................................
 cl    3.2 Define speed integration meshes dx** and their inverses ex**
 c.......................................................................
-c$$$      do 320 j=1,jxm1
-c$$$         dxp5(j)=x(j+1)-x(j) 
-c$$$c     BH080425:   Have made storage of dxp5,dxm5 and exp5,exm5 separate.
-c$$$         dxm5(j+1)=dxp5(j)
-c$$$         xmidpt(j)=x(j)+dxp5(j)*.5
-c$$$ 320  continue
-c$$$c      xmidpt(1)=x(1)
-c$$$      xmidpt(jx)=x(jx)
-c$$$      dxp5(jx)=0.
-c$$$      dxm5(1)=0.
-c$$$      dxm5(jx+1)=dxp5(jx)
-c$$$      dxp5(0)=dxm5(1)
-c$$$      do 321 j=1,jxm1
-c$$$        exp5(j)=1./dxp5(j)
-c$$$        exm5(j+1)=exp5(j)
-c$$$ 321  continue
-c$$$      exp5(jx)=0.
-c$$$      exm5(1)=0.
-c$$$      exm5(jx+1)=exp5(jx)
-c$$$      exp5(0)=exm5(1)
 cBH081018:  Using new coding from cql3d_bipointered_ngena2_multiUR, 
 cBH081018:  since it is a bit cleaner.
       do 320 j=1,jxm1
         dxp5(j)=x(j+1)-x(j)
         xmidpt(j)=x(j)+dxp5(j)*.5
  320  continue
-c      xmidpt(1)=x(1)
       xmidpt(jx)=x(jx)
       dxp5(jx)=0.
-c      dxm5(1)=0.
 cBH080910:  Have removed equivalence of dxp5/dxm5
       dxp5(0)=0.
       do j=1,jx+1
@@ -448,7 +423,6 @@ cBH080910:  Have removed equivalence of exp5/exm5
         exp5(j)=1./dxp5(j)
  321  continue
       exp5(jx)=0.
-c      exm5(1)=0.
       exp5(0)=0.
       do j=1,jx+1
          exm5(j)=exp5(j-1)
@@ -473,7 +447,6 @@ c     out later. Why skip j=1 case?  (BobH: 970720)
         endif
  322  continue
 c%OS  dx(jx) should be equal to 0.5*dxm5(jx) ? => next line commented
-c%OS  dx(jx)=dxm5(jx)
 
 c..................................................................
 c     determine additional arrays used for integration over velocity.
@@ -532,7 +505,6 @@ c..................................................................
       do 334 i=1,iy_(l_)-1
         ymid(i,l_)=y(i,l_)+dyp5(i,l_)*.5
  334  continue
-cYuP      ymid(1,l_)=y(1,l_)    ! YuP 120627 commented out
 c ymid is used in luf (or luf_bin) searches only.
 c The value of ymid(1,#) should be  0 + dyp5(1,#)*.5,
 c similar to internal points.

@@ -133,7 +133,6 @@ c     Densities of Charge states of impurity !YuP[2021-01-22]
             do ll=1,lrz
               dbb2(ll)=tr(ll) !(dB/B)^2 is updated, at given time step
               l_autocorr=pi*qsafety(ll)*rmag !"Lc" or "L_A" in the above REFS
-              !write(*,*)'ll,pi,qsafety(ll),rmag',ll,pi,qsafety(ll),rmag
               !Note: qsafety is found from eqdsk data [qar() array]
               !--For test only, find Drr at v=Vthermal :
                 drr_max=0.d0 !for print only
@@ -227,7 +226,6 @@ c     Temperatures
               expt= exp(-(timet-temp_expt_tstart(ll))/temp_expt_tau1)
               temp(k,ll)= temp_expt_Tend +
      &                   (temp_expt_T1(k,ll)-temp_expt_Tend)*expt
-              !scatfrac=0.d0 !YuP[2020-05-01] Just to try: 
               !disable pitch-angle scattering when T starts dropping
             elseif(imp_depos_method.eq.'pellet' 
      &       .and. timet.gt.pellet_tstart ) then
@@ -239,7 +237,6 @@ c     Temperatures
               temp(k,ll)= temp_expt_Tend +
      &                   (temp_expt_T0(k,ll)-temp_expt_Tend)*expt
             endif
-            !write(*,*)'profiles:temp(k,ll)=',n,temp(k,ll)
           enddo ! ll 
          endif ! k.eq.kelecg .or. k.eq.kelecm
          enddo ! k
@@ -276,7 +273,6 @@ c     Temperatures
               expt= exp(-(timet-temp_expt_tstart(ll))/temp_expt_tau1)
               temp(k,ll)= temp_expt_Tend +
      &                   (temp_expt_T1(k,ll)-temp_expt_Tend)*expt
-              !scatfrac=0.d0 !YuP[2020-05-01] Just to try: 
               !disable pitch-angle scattering when T starts dropping
             elseif(imp_depos_method.eq.'pellet'
      &        .and. timet.gt.pellet_tstart ) then
@@ -390,20 +386,8 @@ c        Ion temperatures
          !YuP[2019-09-18] Moved this check (of T<0) from profiles.
          ! to ainsetva.
          !Need to check just once, before start of simulation
-!      do it=1,nbctime      
-!      if (tempc(it,kelec).le.zero .and. tein_t(1,it).le.zero) then
-!         WRITE(*,*) "Time-dependent Te profile input problem at it=",it
-!         STOP
-!      endif
-!      enddo
 !
 !c     Assume any time dep in tempc is in first ion species.    
-!      do it=1,nbctime
-!      if (tempc(it,kionn).le.zero .and. tiin_t(1,it).le.zero) then
-!         WRITE(*,*) "Time-dependent Ti profile input problem at it=",it
-!         STOP
-!      endif
-!      enddo
 
 c     Renormalize temperatures using tescal/tiscal
       !Note: in case of 'prb-expt' .or. 'spl-expt' - No need to rescale.
@@ -465,7 +449,6 @@ CMPIINSERT_ENDIF_RANK
       do l=1,lrzmax
          j_thermal=1 ! to initialize
          do j=jx,1,-1 ! scan backward
-           !write(*,*) j, vth(k,l)/vnorm, x(j)
            if(vth(k,l) .le. x(j)*vnorm)then
             j_thermal=j !it is such j that v(j_thermal) is just below vth()
            endif
@@ -482,7 +465,6 @@ CMPIINSERT_IF_RANK_EQ_0
            WRITE(*,'(a,i5,a)')"    j=", j_thermal," points."
            WRITE(*,'(a)')" The solution may become unstable."
            WRITE(*,'(a)')" Consider increasing jx or setting xfac<1."
-           !pause !-------
          endif
 CMPIINSERT_ENDIF_RANK  
       enddo ! l=1,lrzmax 
@@ -567,7 +549,6 @@ c     Densities and Zeff  (cf. subroutine tdxinitl)
                   reden(k,0)=redenc(nbctime,k)
                   reden(k,1)=redenb(nbctime,k)
                endif
-               !write(*,*)'profiles-2: k,reden(k,0)=',k,reden(k,0)
 
             elseif (tmdmeth.eq."method2") then
 
@@ -679,12 +660,9 @@ c     Finish up with zeff and ions if iprozeff.ne."disabled"
                   zeffin(1)=tdprof(timet,zeffb(1),bctime)
                endif  !On tmdmeth
             endif  !On zeffc(1)
-            !YuP dratio=zeffin(1)/zeffin(0)
             e0=zeffin(0) !YuP[2019-12-29]
             e1=zeffin(1) !YuP[2019-12-29]
             do ll=1,lrzmax
-               !YuP call profaxis(rn,npwrzeff,mpwrzeff,dratio,rya(ll))
-               !YuP zeff(ll)=zeffin(0)*rn
                call profaxis1(e_out,npwrzeff,mpwrzeff,e0,e1,rya(ll)) !YuP[2019-12-29]
                zeff(ll)=e_out !YuP[2019-12-29]      
             enddo
@@ -693,9 +671,6 @@ c     Finish up with zeff and ions if iprozeff.ne."disabled"
            !If nbctime.gt.0, and this is a restart case, then for
            !iprozeff.eq."curr_fit, need to restore the zeff(ll)
            !from end of the previous run (from distrfunc.nc).
-           !if(n.eq.0.and.nlrestrt.eq."ncdfdist")then
-           !   call tdreadf(3)  !kopt=3 restores zeff profile
-           !endif  !On n.eq.0.and.nlrestrt.eq."ncdfdist"
            !YuP[2020-02-11] Moved this part to tdinitl
            
            ! For any n step:
@@ -814,11 +789,6 @@ c     Finish up with zeff and ions if iprozeff.ne."disabled"
               !renorm=1, so that zeff() would NOT be rescaled again.
               enddo
 !CMPIINSERT_IF_RANK_EQ_0
-!            do ll=1,lrzmax
-!            write(*,'(a,3i4,3e11.3)')
-!     &          'profiles: n,itme,ll,currxjtot,zeff,currxj',
-!     &           n,itme,ll,currxjtot,zeff(ll),currxj(ll)
-!            enddo
 !CMPIINSERT_ENDIF_RANK  
             endif ! currxjtot.ne.zero
            endif ! totcrt(1).ne.zero
@@ -854,12 +824,9 @@ c     Finish up with zeff and ions if iprozeff.ne."disabled"
                   zeffin(1)=tdprof(timet,zeffb(1),bctime)
                endif  !On tmdmeth
             endif  !On zeffc(1)
-            !YuP dratio=zeffin(1)/zeffin(0)
             e0=zeffin(0) !YuP[2019-12-29]
             e1=zeffin(1) !YuP[2019-12-29]
             do ll=1,lrzmax
-               !YuP call profaxis(rn,npwrzeff,mpwrzeff,dratio,rya(ll))
-               !YuP zeff(ll)=zeffin(0)*rn
                call profaxis1(e_out,npwrzeff,mpwrzeff,e0,e1,rya(ll)) !YuP[2019-12-29]
                zeff(ll)=e_out !YuP[2019-12-29]      
             enddo
@@ -907,7 +874,6 @@ CMPIINSERT_IF_RANK_EQ_0
                WRITE(*,*)'profiles.f: ',
      +        'Adjust bnumb(kion) for compatibility with zeff=',zeff(ll)
 CMPIINSERT_ENDIF_RANK  
-               !stop !YuP[2020-10-30]
                zeff(ll)=min(zeff(ll),fmaxx) !YuP[2020-10-30] reset to max value
             endif
  121     continue
@@ -924,10 +890,7 @@ c     (Need at least two in order to fit zeff. Check ainsetva.f.)
 
 cBH120627:  This appears to be already done above:
 cBH120627:c    Interpolate input ion densities onto rya grid
-cBH120627:     call tdxin13d(reden,rya,lrzmax,ntotala,k,npwr(0),mpwr(0))
 
-
-         
 c     Save ratios of densities for Maxwl ions with same charge in reden
 c     to be used in following ion density calc from zeff.
 c     (First ndif_bnumb ions have same change.  These are ion species
@@ -962,7 +925,6 @@ c     Set rest of ion densities to 1.
 c     NOTE: reden(k, ) on rhs of following reden(,) formulas is
 c     density ratio, .le.1. for diff species with same bnumb.
       do 14 k=kionm(1),kionm(nionm)
-c     write(*,*)'tdxinitl, do 14 loop, k= ',k
 c        For k pointing to equal-bnumb species (1 or more)
          if (k.le.(kionm(1)+nsame_bnumb-1)) then
             k1=k
@@ -984,9 +946,6 @@ c        For k beyond equal-bnumb species
             !because of a rounding error. Add lower limit =0.d0
             reden(k,ll)=max(reden(k,ll),zero) !YuP[2018-09-18] added
  142     continue
-         !write(*,*)'profiles:k1,k2=',k1,k2
-         !write(*,*)'zeff=',zeff
-         !write(*,*)'profiles:k,max(reden)=',k,MAXVAL(reden(k,:))
  14   continue
       
 
@@ -1010,15 +969,6 @@ c     Renormalize densities using enescal
 ![2022-03-10] moved this rescaling to tdxinitl, 
 ! to be applied to redenc(nbctimea,ntotala),redenb(nbctimea,ntotala)
 ! enein_t(njenea,ntotala,nbctimea)
-!      do k=1,ntotal
-!         do l=0,lrzmax
-!            reden(k,l)=enescal*reden(k,l) !ions are needed for next section
-!            !For case of imp_depos_method.ne.'disabled',
-!            ! the impurities (dens_imp(kstate,l))
-!            ! are in cm-3 already, so the reden(kion,*) 
-!            ! should also be in cm-3
-!         enddo
-!      enddo
 ![2022-03-10]
       
       if((imp_depos_method.ne.'disabled').and.(kelec.ne.0))then
@@ -1129,7 +1079,6 @@ c     Electric field or target current
 c     Skip, if ampfmod.eq.enabled .and. n+1.ge.nonampf
       
       if (ampfmod.eq.'enabled' .and. n+1.ge.nonampf) then
-cBH191002      if (ampfmod.eq.'enabled' .and. n.ge.nonampf) then
         continue ! Meaning: skip elecfld(0)=elecc(1),etc, setting.
          ! Here, profiles is called from tdchief when
          ! n is not updated yet. Here n=0,1,2,...,nstop-1.
@@ -1176,12 +1125,9 @@ cBH191002      if (ampfmod.eq.'enabled' .and. n.ge.nonampf) then
                
             endif
 
-            !YuP dratio=elecfld(1)/elecfld(0)
             e0=elecfld(0) !YuP[2019-12-29]
             e1=elecfld(1) !YuP[2019-12-29]
             do ll=1,lrzmax
-               !YuP call profaxis(rn,npwrelec,mpwrelec,dratio,rya(ll))
-               !YuP elecfld(ll)=elecfld(0)*rn
                call profaxis1(e_out,npwrelec,mpwrelec,e0,e1,rya(ll)) !YuP[2019-12-29]
                elecfld(ll)=e_out !YuP[2019-12-29]  
             enddo
@@ -1238,8 +1184,6 @@ c              needed, e.g., for ampfsoln
                ! Either fr1*(curra(1,ll)/sig_starnue0(ll))
                ! or 90-95% of E (to leave 10-5%, otherwise E can become 0),
                !whichever is smaller by magnitude. 
-!               dee= min( fr1*(curra(1,ll)/sig_starnue0(ll))*300.,
-!     &                   elecfld(ll)*0.95 )
                !----------------------------------------------------------
                !See subr. read_data_files() --
                ![2022-01-06]Better use collisional limit (as in NIMROD):
@@ -1302,12 +1246,9 @@ c100126  Scale elecfld
                currxj(0)=tdprof(timet,xjc(1),bctime) !for iprocur.eq."prbola-t"
                currxj(1)=tdprof(timet,xjb(1),bctime) !for iprocur.eq."prbola-t"
             endif
-            !YuP dratio=currxj(1)/currxj(0)
             e0=currxj(0) !YuP[2019-12-29]
             e1=currxj(1) !YuP[2019-12-29]
             do ll=1,lrzmax
-               !YuP call profaxis(rn,npwrxj,mpwrxj,dratio,rya(ll))
-               !YuP currxj(ll)=currxj(0)*rn
                call profaxis1(e_out,npwrxj,mpwrxj,e0,e1,rya(ll)) !YuP[2019-12-29]
                currxj(ll)=e_out !YuP[2019-12-29]      
             enddo
@@ -1399,13 +1340,6 @@ c     Renormalize currxj
  81        continue
          endif !currxjtot.ne.0.d0
          
-!           do ll=1,lrzmax
-!            write(*,'(a,3i4,3e12.3)')
-!     &          'profiles: n,itme,ll,elecfld,totcurtt,currxj',
-!     &           n,itme,ll,elecfld(ll),totcurtt,currxj(ll)
-!           enddo
-!           pause
-         
       endif ! totcrt(1).ne.zero
          
 c     Toroidal rotation velocity
@@ -1430,12 +1364,9 @@ c     Toroidal rotation velocity
             vphiplin(0)=tdprof(timet,vphic(1),bctime)
             vphiplin(1)=tdprof(timet,vphib(1),bctime)
          endif
-         !YuP dratio=vphiplin(1)/vphiplin(0)
          e0=vphiplin(0) !YuP[2019-12-29]
          e1=vphiplin(1) !YuP[2019-12-29]
          do ll=1,lrzmax
-            !YuP call profaxis(rn,npwrvphi,mpwrvphi,dratio,rya(ll))
-            !YuP vphipl(ll)=vphiscal*vphiplin(0)*rn
             call profaxis1(e_out,npwrvphi,mpwrvphi,e0,e1,rya(ll)) !YuP[2019-12-29]
             vphipl(ll)=e_out !YuP[2019-12-29]      
          enddo

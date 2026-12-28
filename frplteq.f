@@ -4,7 +4,6 @@ c
      1     nfrplt,frplt,k)
       !YuP[2018-01-24] added species identification k
       implicit integer (i-n), real*8 (a-h,o-z)
-      !save
       include 'param.h'
       include 'comm.h'
 CMPIINSERT_INCLUDE
@@ -13,7 +12,6 @@ CMPIINSERT_INCLUDE
       character*8 textt,frplt
 !not used      common /plttextt/ textt(200)
 
-      !real*8 xpts(*),ypts(*),zpts(*),rpts(*),vx(*),vy(*),vz(*)
       real*8 xpts(ipts),ypts(ipts),zpts(ipts),rpts(ipts)
       real*8 vx(ipts),vy(ipts),vz(ipts)
       integer ipts,nfrplt,k !IN
@@ -56,7 +54,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
         do i=1,nplota
           if(n.eq.nplt3d(i)) then
              iplt3d=i
-             !tplt3d(i)=timet
           endif
         enddo
         if (iplt3d.eq.0)then 
@@ -73,8 +70,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
      &  ';  Time step n=',n,
      &  ';  t(sec)=',timet
       !YuP[2018-01-24] added species identification k, for plots
-      
-      !call micfrplt ! YuP: what for? commented
       
 c---- PLOTS in (R,Z) ---------------------------------------------------   
       rmincon1=rmincon
@@ -326,6 +321,5 @@ c--------------------------------------------------------------------
       endif  ! On frplt
       
       
-c      STOP  ! TEMP
       return
       end

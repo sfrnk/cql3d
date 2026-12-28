@@ -48,9 +48,6 @@ c     The procedure differs depending on the state of variable
 c     partner.
 c..................................................................
 
-      !ncontr=0    !-YuP: commented out. Why needed here? defined in equilib
-      !nlimiter=0  !-YuP: commented out. Why needed here?
-
       if (partner.eq."selene") then
 
 c..................................................................
@@ -92,7 +89,6 @@ c..................................................................
 c     Procedure for computing f**2 is iterative. We presume f is
 c     known at the magnetic axis (boundary condition) from the
 c     previous call to the equilibrium code and integrate out.
-c     equilpsp=-equilpsi
 c..................................................................
 
         factr=-8.*pi/clight
@@ -101,7 +97,6 @@ c..................................................................
           tr1(ll)=bmdplne(ilr)**2*psidz(ilr)/zmaxpsi(ilr)
  101    continue
         if (mode.ne.0) then
-cBH070116          fpsiz2(0)=fpsiar(nnv)**2
           fpsiz2(0)=fpsiar(nfp)**2
           do 100 nit=1,niterate
             do 120 ll=1,lrz
@@ -175,18 +170,14 @@ c     psiar defined in equilib - rescale so that min is at mag axis;
 c     max (=0 is at magnetic axis).
 c..................................................................
 
-cBH070116        call dcopy(nnv,psiar,1,dummyar,1)
         call dcopy(nfp,psiar,1,dummyar,1)
-cBH070116        do 60 ne=1,nnv
         do 60 ne=1,nfp
-cBH070116          psiar(ne)=-dummyar(nnv+1-ne)
           psiar(ne)=-dummyar(nfp+1-ne)
  60     continue
         do 65 i=2,nconteqn
           eqpsi_(i)=-eqpsi(i)
  65     continue
         call coeff1(nconteqn-1,eqpsi_(2),q_(2),d2q_(2),i1p,1,workk)
-cBH070116        do 50 ne=1,nnv
         do 50 ne=1,nfp
           call terp1(lrzmax,equilpsp(1),prest,d2prest,psiar(ne),1,tab,
      +      itab)
@@ -203,16 +194,10 @@ cBH070116        do 50 ne=1,nnv
           q(ne)=tab(1)
  50     continue
         ffpar(1)=ffpsiz(1)
-cBH070116        call firstdrv(psiar(1),prar(1),ppar(1),nnv)
         call firstdrv(psiar(1),prar(1),ppar(1),nfp)
 
       else if (eqsource.eq."eqdsk" .or. eqsource.eq."topeol" ) then
 
-cBH070116        nnv_=nnv
-cBH070116        do 201 j=1,nnv
-cBH070116          fpsiareq(j)=fpsiar(nnv+1-j)
-cBH070116          prareq(j)=prar(nnv+1-j)
-cBH070116          ppareq(j)=ppar(nnv+1-j)
        nfp_=nfp
         do 201 j=1,nfp
           fpsiareq(j)=fpsiar(nfp+1-j)
@@ -226,7 +211,6 @@ c..................................................................
 c     Convert as appropriate to MKS
 c..................................................................
 
-cBH070116      do 200 i=1,nnv
       do 200 i=1,nfp
         fpsiareq(i)=fpsiareq(i)/1.e+6
         ffpareq(i)=ffpar(i)*1.e+2   !Previously 1e-4, so check if
@@ -241,7 +225,6 @@ c     Now for the case partner="bramb"
 c..................................................................
 
       if (eqsource.eq."tsc") then
-cBH070116        nnv_=nnr
         nfp_=nnr
         dpsi_=(psilimo-psimago)/(nnr-1)
         do 300 i=1,nnr
@@ -364,7 +347,6 @@ c..................................................................
         goto 800 ! skip writing data
       endif
 cBH:000906  Maybe problem with format of the following write(17,210)
-cBH070116      write(17,210) mnemonic,ipestg,nnr,nnz,nnv_
 cBH070116:  Swe ymideqd=0.  BE CAREFUL in future something else needed.
       ymideqd=0.
       write(17,210) mnemonic,ipestg,nnr,nnz,nfp_
@@ -372,17 +354,12 @@ cBH070116:  Swe ymideqd=0.  BE CAREFUL in future something else needed.
       write(17,220) raxis,zaxis,psimag,psilim,btor
       write(17,220) toteqd,(tem1(i),i=1,4)
       write(17,220) (tem1(i),i=1,5)
-cBH070116      write(17,220) (fpsiareq(i),i=1,nnv_)
-cBH070116      write(17,220) (prareq(i),i=1,nnv_)
-cBH070116      write(17,220) (ffpareq(i),i=1,nnv_)
-cBH070116      write(17,220) (ppareq(i),i=1,nnv_)
       write(17,220) (fpsiareq(i),i=1,nfp_)
       write(17,220) (prareq(i),i=1,nfp_)
       write(17,220) (ffpareq(i),i=1,nfp_)
       write(17,220) (ppareq(i),i=1,nfp_)
       write(17,220) ((epsi(i,j),i=1,nnr),j=1,nnz)
       if (partner.ne."selene" .or. partner.eq."bram") then
-cBH070116        write(17,220) (q(i),i=1,nnv_)
         write(17,220) (q(i),i=1,nfp_)
       endif
       if (partner.eq."selene") then
@@ -396,11 +373,6 @@ cBH070116        write(17,220) (q(i),i=1,nnv_)
       if (partner.ne."selene") then
          write(*,*) 
      +  'tdeqdsk: work reqd to write xcontr,ycontr,xlimiter,ylimiter'
-c        write(17,221) ncontr,nlimiter
-c        if (ncontr.ne.0) then
-c          write(17,220)(xcontr(i),ycontr(i),i=1,ncontr)
-c          write(17,220)(xlimiter(i),ylimiter(i),i=1,nlimiter)
-c        endif
 
 c..................................................................
 c     The following output is not part of the "official" eqdsk. It is

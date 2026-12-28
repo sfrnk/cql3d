@@ -39,7 +39,6 @@ c     Pointers for dynamic memory allocation, local usage:
 
       do 100 k=1,ngen  !Loops down to end of the subroutine
 
-         !call bcast(gone(0,0,k,indxlr_),zero,iyjx2) ! YuP commented-out
          !YuP[09-10-2014] do not initialize gone array here.
          ! it was already done in ainalloc.
          xmul=1.
@@ -50,7 +49,6 @@ c     Pointers for dynamic memory allocation, local usage:
             if (lossmode(k) .eq. "snk0accl") xmul=xsinkm
             if (esink.gt.em90) then
                xsink=sqrt(esink/fions(k))
-c            else
 c               xsink as specified in namelist
             endif
             
@@ -107,17 +105,6 @@ c.......................................................................
          elseif (     lossmode(k).eq."simplban" 
      +           .or. lossmode(k).eq."simplbn1"
      +	         .or. lossmode(k).eq."simplbn2") then
-c$$$            if (ionce.eq.0) then
-c$$$                 ionce=1
-c$$$                 write(*,*)'losscone:bthr(ll),ll=1,lrzmax',
-c$$$     +                               (bthr(ll),ll=1,lrzmax)
-c$$$                 write(*,*)'losscone:bthr0(ll),ll=1,lrzmax',
-c$$$     +                               (bthr0(ll),ll=1,lrzmax)
-c$$$                 write(*,*)'Losscone:ll,eqbpol(1:lorbit,ll=1,lrzmax)'
-c$$$                 do ll=1,lrzmax
-c$$$                    write(*,*) ll,(eqbpol(lll,ll),lll=1,lorbit(lr_))
-c$$$                 enddo
-c$$$            endif
 
 c         Project to (Last Closed Flux Surface)*simpbfac from flux 
 c         surface radii tabulated on the rya() mesh  
@@ -135,10 +122,6 @@ c         surface radii tabulated on the rya() mesh
      +           *(rpconz_max-rpconz(lr_))/(fmass(k)*vnorm*clight)
             r_loss=rpconz_max-rpconz(lr_)
             omcnst=abs(bnumb(k)*charge)/(fmass(k)*vnorm*clight)
-c$$$            write(*,*)'Losscone: lr_,rpconz_max,x_loss',
-c$$$     +                           lr_,rpconz_max,x_loss
-c$$$            write(*,*)'losscone: bthr0avg,bmod0edge',
-c$$$     +                           bthr0avg,bmod0edge
 
 cBH160403: Rethinking gyro-orbit loss.  Should evaluate bmag0 at outside
 cBH160403: of banana orbit.  Banana is centered on lr_ flux surface.
@@ -158,50 +141,6 @@ cBH160403: Linearly interpolate for bmod0 at outside of the the banana.
                   !Other than that, the effect from skipping j=1:2
                   !is very small - difference in ~6th digit.
                   if (i.gt.itl .and. i.lt.itu) then  !ZOW trapped particles
-cBH160529
-cBH160529
-cBH160529
-cBH160529
-cBH160529
-cBH160529
-                  ! BH: We take the abs() for delb1, since the orbit
-                  !     shift is from BA radial flux surface, and outside
-                  !     scrapeoff will occur on first or second part of
-                  !     the bounce.
-c YuP[01-2017] Commented with ! by YuP: does not work properly.
-c YuP  One of problems: Failure in ngen=2 multiURF tests
-c YuP  because subr. deltar is setup/called for one general species only,
-c YuP  and so all deltar* arrays are saved for k=1 gen.species only.
-!                     delb1=x(j)*abs(coss(i,indxlr_))/(omcnst*bthr0(lr_))
-!                     call lookup(rpconz(lr_)+delb1,rpconz,lrzmax,
-!     +                           wtu,wtl,linterp)
-!                     rpconz1=wtl*rpconz(linterp-1)+wtu*rpconz(linterp)
-!                     bmod01=wtl*bmod0(linterp-1)+wtu*bmod0(linterp)
-!                     gyrorad1=x(j)*abs(sinn(i,indxlr_))/(omcnst*bmod01)
-!                     gone1=0.
-!                     if (delb1+gyrorad1 .gt. r_loss) gone1=-1.
-
-!                     if (lossmode(k).eq.'simplbn1')then !YuP[2017-11-21]corr.lossmode(1)
-!                        if (delb1+gyrorad1 .gt. r_loss) then
-!                           gone(i,j,k,indxlr_)=-1.
-!                        else
-!                           gone(i,j,k,indxlr_)=0.
-!                        endif   ! on delb1
-!                     endif  ! on lossmode(k).eq.'simplbn1'
-
-!                     gyrorad2=x(j)*abs(sinn(i,indxlr_))/bmod0edge/omcnst
-!                     delb2=x(j)*abs(coss(i,indxlr_))/bthr0avg/omcnst
-!                     gone2=0.
-!                     if ((gyrorad2 + delb2).gt. x_loss/omcnst) gone2=-1.
-
-!                     if (lossmode(k).eq.'simplbn2') then !YuP[2017-11-21]corr.lossmode(1)
-!                        if ((gyrorad2 + delb2)
-!     +                       .gt. x_loss/omcnst) then
-!                           gone(i,j,k,indxlr_)=-1.
-!                        else
-!                           gone(i,j,k,indxlr_)=0.
-!                        endif
-!                     endif  ! on lossmode(k).eq.'simplbn2'
 
 cBH160529 There are problems with application of NB for these models.
 cBH160529 Need to first have NB birth points shifted inwards to their
@@ -213,35 +152,10 @@ cBH160529 of NB birth points (with ndeltarho='freya')
 cBH160529 Note: cql3d-FOW convention for deltarho shift.
 cBH170708 Note: deltarho calc in subroutine deltar enabled for ngen=1 at this time.
 cBH170708       See email YuP: 2017-01-04 12:27
-cYuP: rho1 is not used, commenting out 
-cYuP: (can give a problem in case of lossmode(1)=disabled; lossmode(2)=simplban)
-cYuP                     rho1=rya(lr_)+x(j)*vnorm*abs(deltarho(i,1,lr_))
                   ! BH: We take the abs() for deltarho, since the orbit
                   !     shift is from BA radial flux surface, and outside
                   !     scrapeoff will occur on first or second part of
                   !     the bounce. deltarho is anti-symmetric about pi/2.
-cYuP                     if (rho1.lt.zero) rho1=zero
-cYuP                     if (rho1.gt.1.1d0) rho1=1.1d0
-cYuP                     call lookup(rho1,rya(1),lrzmax,wtu,wtl,linterp)
-cYuP                    !Interpolate, or extrapolate a bit.
-cYuP                     if (linterp.eq. lrzmax .and. wtu.eq.1d0) then
-cYuP                        R1=rpconz(linterp)+(rho1-rya(linterp))*drpconz1
-cYuP                        b1=bmod0(linterp)+(rho1-rya(linterp))*dbmod01
-cYuP                     elseif(linterp.eq.2 .and. wtl.eq.1d0) then
-cYuP                        R1=rpconz(linterp)+(rho1-rya(linterp))*drpconz1
-cYuP                        b1=bmod0(1)+(rho1-rya(1))*dbmod00
-cYuP                        if (R1.lt.rmag) then
-cYuP                           R1=rmag
-cYuP                           b1=bmag
-cYuP                        endif
-cYuP                     else
-cYuP                        R1=wtl*rpconz(linterp-1)+wtu*rpconz(linterp)
-cYuP                        b1=wtl*bmod0(linterp-1)+wtu*bmod0(linterp)
-cYuP                     endif
-cYuP                     gyrorad=x(j)*abs(sinn(i,indxlr_))/(omcnst*bmod01)
-cYuP                     delb_deltarho=R1-rpconz(lr_)
-cYuP                     gone0=0.
-cYuP                     if (delb_deltarho+gyrorad.gt.r_loss) gone0=-1.
 cBH170708  For backward compatibility, reset  gyrorad and delb_deltarho
                     gyrorad=x(j)*abs(sinn(i,indxlr_))/(omcnst*bmod0edge)
                      delb_deltarho=x(j)*abs(coss(i,indxlr_))/(omcnst*
@@ -253,16 +167,6 @@ cBH170708  For backward compatibility, reset  gyrorad and delb_deltarho
                            gone(i,j,k,indxlr_)=0.
                         endif
                      endif
-cBH160529
-cBH160529
-cBH160529      if (i.eq.(itl+1) .and. j.eq.3) then
-cBH160529      write(*,*)'rpconz_max,r_loss',rpconz_max,r_loss
-cBH160529      write(*,*)'i,j,lr_,rya,rho1,R,R1,delb_deltarho,'//
-cBH160529     +  'delb1,delb2,gyrorad,gyrorad1,gyrorad2,gone0,gone1,gone2'
-cBH160529      endif
-cBH160529      write(*,*) i,j,lr_,rya(lr_),rho1,rpconz(lr_),R1,delb_deltarho,
-cBH160529     +     delb1,delb2,gyrorad,gyrorad1,gyrorad2,gone0,gone1,gone2
-cBH160529
 cBH160529  Conclusion from comparison of above results, particularly gone0
 cBH160529  (simplban, new), gone1(simplbn1, 1st adj), gone2(simplbn2, old):
 cBH160529  All about the same, although simplbn2 least severe, simplbn1 is
@@ -349,7 +253,6 @@ c uprp,upar grid at each radial flux surface.
  309        format(10i10)
 c BH remove 1p descriptor for gfortran 4..5.1 (20101208) 
 c[Nonsense for i decriptor].          
-c 310        format(1p6i2)                                                              
  310        format(6i2)                                                                 
 
 
@@ -513,7 +416,6 @@ c    this at constant pitch angle to the jx edge of the mesh.
 
  100  continue ! k  species
  
-cBH160529      if (lr_.eq.1) STOP  !This is for stop after extended o/p
       return
       end
       

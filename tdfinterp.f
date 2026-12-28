@@ -80,8 +80,6 @@ c     interpolate for B/B0, and obtain equatorial plane pitch angle.
       bdb02=pweightl2*bbpsi(lt2,lr)+pweightu2*bbpsi(lt2,lr)
       bdb0=rweightl*bdb01+rweightu*bdb02
 
-cBH110817      sin_pitch02=sin(pitch)**2/bdb0
-cBH110817      pitch0=asin(sqrt(sin_pitch02))  ! Corresponding midplane pitch
 cBH110817: Fix for pitch.gt.pio2.  Since tdfinterp only used so far
 cBH110817: for perp viewing NPA in C-Mod, this hasn't caused a problem.
       sin_pitch0=sin(pitch)/sqrt(bdb0)
@@ -103,30 +101,6 @@ c     Use lookup to find weights for distribution at neighboring
 c       tabulated points.  Use closest pitch angle mesh to
 c       determine whether trapped.
                
-c$$$      if (rweightl.ge.rweightu) llp=lr-1
-c$$$      lpitch=luf(pitch,y(1,llp),iy_(llp))
-c$$$      if (lpitch.gt.(iy_(llp)/2)) lpitch=lpitch-1 ! Gives symmetry.
-c$$$      itrap=0                                   ! Trapping flag.
-c$$$      if (lpitch.gt.itl_(llp) .and. lpitch.lt.itu_(llp)) itrap=1
-c$$$
-c$$$c     Shift radial location of trapped particles by a half banana width
-c$$$c     This will be an outward/inward shift for pos/neg bthr*bnumb
-c$$$c     (bnumb is charge number, including sign).
-c$$$c     Transiting particles are unshifted.
-c$$$
-c$$$      rr=rho
-c$$$      charge=4.8032d-10
-c$$$      if (itrap.eq.1) then
-c$$$         qb_mc=bnumb(k)*charge*bthr(lr)/(fmass(k)*clight)
-c$$$         rban=xvel*cos(pitch)*vnorm/qb_mc
-c$$$c     Shift radial location of trapped particles by a half banana width
-c$$$c     This will be an outward/inward shift for pos/neg bthr*bnumb
-c$$$c     (bnumb is charge number, including sign).
-c$$$         rrr=rho+rban/radmin
-c$$$         if (rr.lt. 0.d0) rr=0.d0
-c$$$         if (rr.gt. 1.d0)  rr=1.d0
-c$$$      endif
-
 c..................................................................
 c     Use lookup to find weights for distribution at neighboring
 c     tabulated points.  Interpolate to velocity and pitch angle
@@ -140,16 +114,6 @@ c     lookup pitch0 on y-grid corresponding to neighboring f()
       call lookup(xvel,x,jx,xweightu,xweightl,jxx)
 
 c     Tri-linear interpolate (Eliminate f<0 values).
-
-c$$$      fdist=
-c$$$     +     rweightl_*(pweightlm*xweightl*max(0d0,f(iyym-1,jxx-1,k,ll-1))
-c$$$     +               +pweightum*xweightl*max(0d0,f(iyym,jxx-1,k,ll-1))
-c$$$     +               +pweightlm*xweightu*max(0d0,f(iyym-1,jxx,k,ll-1))
-c$$$     +               +pweightum*xweightu*max(0d0,f(iyym,jxx,k,ll-1)))
-c$$$     +     +rweightu_*(pweightl*xweightl*max(0d0,f(iyy-1,jxx-1,k,ll))
-c$$$     +               +pweightu*xweightl*max(0d0,f(iyy,jxx-1,k,ll))
-c$$$     +               +pweightl*xweightu*max(0d0,f(iyy-1,jxx,k,ll))
-c$$$     +               +pweightu*xweightu*max(0d0,f(iyy,jxx,k,ll)))
 
 c     Tri-linear interpolate log(f) (and eliminate log(f)<-200 values).
 c     (The log of constant temperature distributions are linear vs vel,

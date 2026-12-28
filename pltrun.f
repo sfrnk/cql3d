@@ -28,7 +28,6 @@ CMPIINSERT_IF_RANK_NE_0_RETURN
       iounit=35
       open(unit=iounit,file='runaway.out',status='unknown')
 
-cBH070405      if (nch(l_).gt.noncha .or. nch(l_).gt.500)
       if (nch(1).gt.nonch) stop 'check dimensions in pltrun'
 
       write (iounit,20001)
@@ -38,38 +37,32 @@ cBH070405      if (nch(l_).gt.noncha .or. nch(l_).gt.500)
 20010   format(//2x,'flux surface ',i3)
         write(iounit,20015)
 20015   format(//19x,'denra:'/)
-cBH070405        do ntm=1,nch(l_)
         do ntm=1,nch(l_)
           write(iounit,20020) ptime(ntm,ll),pdenra(ntm,ll)
 20020     format(2x,1pe12.4,2x,1pe18.10)
         enddo
         write(iounit,20016)
 20016   format(//19x,'curra:'/)
-cBH070405        do ntm=1,nch(l_)
         do ntm=1,nch(ll)
           write(iounit,20020) ptime(ntm,ll),pcurra(ntm,ll)
         enddo
         write(iounit,20017)
 20017   format(//19x,'frac. ra-dens.:'/)
-cBH070405        do ntm=1,nch(l_)
         do ntm=1,nch(ll)
           write(iounit,20020) ptime(ntm,ll),pfdenra(ntm,ll)
         enddo
         write(iounit,20018)
 20018   format(//19x,'frac. ra-cur.:'/)
-cBH070405        do ntm=1,nch(l_)
         do ntm=1,nch(ll)
           write(iounit,20020) ptime(ntm,ll),pfcurra(ntm,ll)
         enddo
         write(iounit,20013)
 20013   format(//19x,'ucrit/c.:'/)
-cBH070405        do ntm=1,nch(l_)
         do ntm=1,nch(ll)
           write(iounit,20020) ptime(ntm,ll),pucrit(ntm,ll)/cnorm
         enddo
         write(iounit,20014)
 20014   format(//19x,'e/ecrit0.:'/)
-cBH070405        do ntm=1,nch(l_)
         do ntm=1,nch(ll)
           write(iounit,20020) ptime(ntm,ll),peoe0(ntm,ll)
         enddo
@@ -107,7 +100,6 @@ c-----------------------------------------------------------------------
       
         call tdnflxs(ll)
         rr=rpcon(lr_) !rovera(lr_)*radmin  ! YuP[03-2016] changed to rpcon
-cBH070405        do nt=1,nch(l_)
         do nt=1,nch(ll)
           xg(nt)=ptime(nt,1)
           yg(nt)=abs(pdenra(nt,ll))
@@ -144,7 +136,6 @@ c      Following plot is with pdenra,... with 1st dimension up to nch(l_).
         ENDIF
         endif ! iskip
 
-cBH070405       do nt=1,nch(l_)
         do nt=1,nch(ll)
           xg(nt)=ptime(nt,1)
           yg(nt)=abs(pcurra(nt,ll))
@@ -183,7 +174,6 @@ cBH070405       do nt=1,nch(l_)
         CALL PGMTXT('B',R47,R4MP1,R40,t_)
 
 c-----------------------------------------------------------------------
-cBH070405       do nt=1,nch(l_)
         do nt=1,nch(ll)
           xg(nt)=ptime(nt,1)
           yg(nt)=abs(pfdenra(nt,ll))
@@ -195,8 +185,6 @@ cBH070405       do nt=1,nch(l_)
           RNONCHA2(nt)=-100. !which means log10(1d-100), a very small value
           endif
         enddo
-c        write(*,*) 'ptime(ijk,1),pfdenra(ijk,ll),ijk=1,5',
-c     +              (ptime(ijk,1),pfdenra(ijk,ll),ijk=1,5)
         call aminmx(yg,1,nch(l_),1,ymin,ymax,kmin,kmax)
         iskip=0 ! to be changed to iskip=1 if fdenra=0
         if(YMAX.lt.1d-100) iskip=1 ! case of fdenra~0
@@ -261,7 +249,6 @@ c     +              (ptime(ijk,1),pfdenra(ijk,ll),ijk=1,5)
 c-----------------------------------------------------------------------
 c     Plots of ucrit and e/e_dreicer, versus time:
 
-cBH070405       do nt=1,nch(l_)
         do nt=1,nch(ll)
            xg(nt)=ptime(nt,1)
            yg(nt)=abs(pucrit(nt,ll))
@@ -276,7 +263,6 @@ cBH070405       do nt=1,nch(l_)
       
         if (pltlim.eq.'u/c') then
          do nt=1,nch(l_)
-cYuP            yg(nt)=yg(nt)*cnormi !cnormi=0 when relativ.eq."disabled"
           yg(nt)=yg(nt)/cnorm ! YuP[07-2016]
           RNONCHA2(nt)=RBOUND(YG(nt))
           if(RNONCHA2(nt).gt.0.)then
@@ -286,7 +272,6 @@ cYuP            yg(nt)=yg(nt)*cnormi !cnormi=0 when relativ.eq."disabled"
           endif
          enddo
         elseif (pltlim.eq.'energy') then
-cBH070405         do nt=1,nch(l_)
          do nt=1,nch(ll)
             yg2=yg(nt)*yg(nt)
             if(yg2*cnorm2i.lt.1.e-8 .or. relativ.eq."disabled") then
@@ -308,8 +293,6 @@ cBH070405         do nt=1,nch(l_)
         if(YMAX.lt.1d-100) iskip=1 ! case of ucrit~0
         ymax=10.*ymax !1.03*ymax
         ymin=ymax/1.e4
-        !ymin=0.97*ymin
-        !ymax=1.e3*ymin
 
         RPG1=RBOUND(Ymin)
         RPG2=RBOUND(Ymax)
@@ -341,7 +324,6 @@ cBH070405         do nt=1,nch(l_)
         ENDIF
         endif ! iskip
 
-cBH070405      do nt=1,nch(l_)
         do nt=1,nch(ll)
           xg(nt)=ptime(nt,1)
           yg(nt)=abs(peoed(nt,ll))
@@ -389,7 +371,6 @@ c-----------------------------------------------------------------------
 
 c     Plots of e/e0 and KO source, versus time:
 
-cBH070405      do nt=1,nch(l_)
         do nt=1,nch(ll)
           xg(nt)=ptime(nt,1)
           yg(nt)=abs(peoe0(nt,ll))
@@ -425,7 +406,6 @@ cBH070405      do nt=1,nch(l_)
         ENDIF
         endif ! iskip
 
-cBH070405      do nt=1,nch(l_)
         do nt=1,nch(ll)
           xg(nt)=ptime(nt,1)
           yg(nt)=abs(psrc(nt,ll))
@@ -441,7 +421,6 @@ cBH070405      do nt=1,nch(l_)
         iskip=0 ! to be changed to iskip=1 if src=0
         if(YMAX.lt.1d-100) iskip=1 ! case of src~0
         ymax=10.*ymax !1.03*ymax
-cBH180714      ymin=ymax/1.e3
         ymin=ymax/1.e8
 
         RPG1=RBOUND(Ymin)

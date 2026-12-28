@@ -84,18 +84,7 @@ c      or to multiple species.)
          enddo
       endif
 
-c$$$c     Reducing target density by error on previous step
-c$$$      do l=1,lrz
-c$$$         dentarget(l)=dentarget(l)-
-c$$$     +        relaxden*(reden(ktransp,l)-dentarget(l))
-c$$$      enddo
-         
-      
       k=ktransp
-
-c      write(*,*)'tdtravct:dtr,dtrtr,dtr_eff',dtr,dtrtr,dtreff
-c      write(*,*)'tdtravctt:kp,k,dentarget(1),reden(k,1)',
-c     +                    kp,k,dentarget(1),reden(k,1)
 
 c-----------------------------------------------------------------------
 c    Smoothing of density and distn in radius introduced, to avoid a
@@ -114,7 +103,6 @@ c-----------------------------------------------------------------------
          tr1(1)=f1(i,j,k,1)
          tr1(lrz)=f1(i,j,k,lrz)
          do l=1,lrz
-c-YuP            f1(i,j,k,l)=tr1(l) !-YuP: f1 now has a smooth radial profile
 c-YuP-100326: In some cases, smoothening is not good: MST tests.
          enddo
       enddo
@@ -126,7 +114,6 @@ c-YuP-100326: In some cases, smoothening is not good: MST tests.
       tr1(1)=reden(k,1)
       tr1(lrz)=reden(k,lrz)
       do l=1,lrz
-c-YuP         reden(k,l)=tr1(l) !-YuP: reden now is the smooth density profile
 c-YuP-100326: In some cases, smoothening is not good: MST tests.
       enddo
 
@@ -169,11 +156,6 @@ c       Check diff coeff is independent of vel.
      1           0.5*(reden(k,l)+reden(k,l+1))
             tr2(l)=h_r(l)*drrt(k)*d_rr(1,1,k,l)*
      +             (reden(k,l+1)-reden(k,l))/drp5(l)*advectr !-YuP: *advectr
-c           Other version (cancelling-out some terms. But:~same result): 
-c           tr3(l)=(dentarget(l)-reden(k,l))*relaxden*drp5(l)*advectr !-YuP: *advectr
-c           tr1(l)=d_rr(1,1,k,l)*0.5*(reden(k,l)+reden(k,l+1))
-c           tr2(l)=d_rr(1,1,k,l)*
-c     +            (reden(k,l+1)-reden(k,l))/drp5(l)*advectr !-YuP: *advectr
          enddo
          
 c..............................................................
@@ -185,17 +167,12 @@ c..............................................................
            adv(k,l)=(-tr3(l)+tr2(l)+adv(k,l-1)*tr1(l-1)-tr2(l-1))/tr1(l)
            !!! adv(k,l)=(-tr3(l)+tr2(l))/tr1(l) ! ~same result
          enddo
-c         write(*,'(a,8x,a,7x,a,5x,a,5x,a,7x,a,7x,a)')
-c     +   'tdtravct: tr1','tr2','tr3','dentarget','reden','h_r','d_r'
          do l=1,lrz-1
             do i=1,iy_(l)
                do j=1,jx
                   d_r(i,j,k,l)=adv(k,l)*drrt(k)*d_rr(i,j,k,l)
                enddo ! j
             enddo ! i
-c          write(*,'(i4,7e11.3)')
-c     +    l, tr1(l),tr2(l),tr3(l), dentarget(l),reden(k,l),
-c     +    h_r(l), d_r(iy/4,jx/2,k,l)
          enddo ! l
          
 c=======================================================================            
@@ -203,7 +180,6 @@ c=======================================================================
 c=======================================================================            
 
 c***NEED TO FIX THIS CASE TO TAKE D_RR OUT OF ADV.***
-c        if (pinch.eq."case2n") stop 'tdtravct: Dont forget more work'
          do l=1,lrz-1
             lp=l+1
             tr1(l)=0.
@@ -254,17 +230,12 @@ c..............................................................
           adv(k,l)=(-tr3(l)+h_r(l)*tr2(l)-h_r(l-1)*(tr2(l-1)
      1      -adv(k,l-1)*tr1(l-1)))/(h_r(l)*tr1(l))
          enddo
-c         write(*,'(a,8x,a,7x,a,5x,a,5x,a,7x,a,7x,a)')
-c     +   'tdtravct: tr1','tr2','tr3','dentarget','reden','h_r','d_r'
          do l=1,lrz-1
             do i=1,iy_(l)
                do j=1,jx
                   d_r(i,j,k,l)=adv(k,l)
                enddo ! j
             enddo ! i
-c          write(*,'(i4,7e11.3)')
-c     +    l, tr1(l),tr2(l),tr3(l), dentarget(l),reden(k,l),
-c     +    h_r(l), d_r(iy/4,jx/2,k,l)
          enddo ! l
 
 c=======================================================================            
@@ -306,11 +277,8 @@ c..............................................................
         do 50 l=1,lrz-1
 cBH010423  Didn't like relaxden coeff being a divisor.
 cBH010423  (Not a big problem as most runs now using relaxden=1.)
-cBH010423          tr3(l)=(reden(kp,l)-reden(k,l))/relaxden*dvol(l)/
           tr3(l)=(dentarget(l)-reden(k,l))*relaxden*dvol(l)/
      1      (4.*pi**2*radmaj)/dtreff*dtfactor*advectr  !-YuP: *advectr
-c        write(*,*)'tdtravct: l,dentarget(l),reden(k,l),tr3(l)',
-c     +                       l,dentarget(l),reden(k,l),tr3(l)
  50     continue
  
 c..............................................................
@@ -369,8 +337,6 @@ c..............................................................
 
        do l=1,lrz-1
           tr3(l)=(dentarget(l)-reden(k,l))*relaxden/dtreff
-c          write(*,*)'tdtravct: l,dentarget(l),reden(k,l),tr3(l)',
-c     +         l,dentarget(l),reden(k,l),tr3(l)
        enddo
        
 c..............................................................
@@ -386,8 +352,6 @@ c..............................................................
           adv(k,l)=(tr3(l)-tr2(l) +(tr2(l-1)+adv(k,l-1)*tr1(l-1))
      1         *dvol(l-1)/dvol(l))/tr1(l)
        enddo
-c         write(*,'(a,8x,a,7x,a,5x,a,5x,a,7x,a,7x,a)')
-c     +   'tdtravct: tr1','tr2','tr3','dentarget','reden','h_r','d_r'
        do l=1,lrz-1
           do i=1,iy_(l)
              do j=1,jx
@@ -407,9 +371,6 @@ c=======================================================================
 
       
       do l=1,lrz-1
-c        write(*,*)'tdtravct: l,dentarget(l),reden(k,l),tr1(l),tr2(l)'//
-c     +    ',tr3(l),adv(k,l)',   
-c     +    l,dentarget(l),reden(k,l),tr1(l),tr2(l),tr3(l),adv(k,l)
       enddo
       
       do l=1,lrz
@@ -542,9 +503,6 @@ c     pass species index to here.
 
       enddo
 
-c      write(*,*)'funcv: xx,l=1,nn:',(xx(l),l=1,nn)
-c      write(*,*)'funcv: d_r(1,4,1,l),l=1,nn:',(d_r(1,4,1,l),l=1,nn)
-
       call tdtransp1              ! Gets new distn in frn on vel mesh
 
 c     Compute density from frn, and form fvec:
@@ -567,10 +525,6 @@ c     Compute density from frn, and form fvec:
          reden(k,lr)=hn/zmaxpsi(lr)
          
          fvec(l)=(dentarget(l)-reden(k,lr))/reden_norm(lr)
-
-c      write(*,*)'funcv: lr,dentarget(l),reden(k,lr),xx(lr),fvec(lr)',
-c     +                 lr,dentarget(l),reden(k,lr),xx(lr),fvec(lr)
-
 
       enddo
 
@@ -596,7 +550,6 @@ c..............................................................
       character*8 nobind
       common/nob/ nobind
       include 'trans.h'
-c      data nobind /"disabled"/    !Need BLOCK DATA or following stmt
       nobind="disabled"
 
 c.......................................................................
@@ -613,29 +566,22 @@ c     that that does not include these mesh points, and this is
 c     accomplished in a density conserving manner.
 c..............................................................
 
-C%OS  
-c      write(*,*) 'f(i,3,1,1),i=1,iy',(f(i,3,1,1),i=1,iy)
       if (nonadi .eq. 6) then
         call tdtrvtor2(fvn(0,0,1,1),frn(0,0,1,1),vpint,vpint_,1)
       else
         call tdtrvtor(fvn,frn)
       endif
-C%OS  
-c      write(*,*) 'frn(i,3,1,1),i=1,iy',(frn(i,3,1,1),i=1,iy)
 
 c..............................................................
 c     Generate advection coefficients - then determine the
 c     Chang-Cooper weights (radial direction).
 c..............................................................
 
-cBH010426      call tdtravct(frn,kelecm,kelecg)
       call tdtrwtl
 
 c..............................................................
 c     Keep a copy for accuracy check later...
 c..............................................................
-
-cBH010426      call dcopy(iyjx2*ngen*(lrors+1),frn,1,frn_2,1)
 
 c..............................................................
 c     Loop over species index.
@@ -774,8 +720,6 @@ c..................................................................
  200    continue
  100  continue
 
-cBH010426      call tdtrchk
-
       if (nobind.eq."enabled") then
         call tdtrsym
       endif
@@ -784,7 +728,6 @@ c.................................................................
 c     Redefine frn at v=0 so it is unique.
 c.................................................................
 
-C%OS  
       if (nonadi .ne. 3) then
 
         do 400 k=1,ngen
@@ -843,7 +786,6 @@ c
       REAL*8 x(n),fvec,TOLF,TOLMIN,TOLX,STPMX
 c     Choose following TOLX to match value in lnsrch.
 c     Choose following NP to match value in fffmin.
-cBH091214      PARAMETER (NP=100,MAXITS=25,TOLF=1.e-2,TOLMIN=1.e-5,TOLX=1.e-3,
       PARAMETER (NP=300,MAXITS=100,TOLF=1.e-6,TOLMIN=1.e-6,TOLX=1.e-10,
      +           STPMX=100.)
       COMMON /newtv/fvec(NP),nn
@@ -863,12 +805,10 @@ C     USES fdjac,fffmin,lnsrch,lubksb,ludcmp
 
       nn=n
       f=fffmin(x)            ! Calls funcv
-c      write(*,*)'newt: fffmin',f
       test=0.
       do   i=1,n
          if(abs(fvec(i)).gt.test)test=abs(fvec(i))
       enddo
-c      write(*,*)'newt: fvec',(fvec(i),i=1,n)
       if(test.lt..01*TOLF)return
       sum=0.
       do   i=1,n
@@ -895,9 +835,7 @@ c      write(*,*)'newt: fvec',(fvec(i),i=1,n)
          enddo
          call ludcmp(fjac,n,NP,indx,d)
          call lubksb(fjac,n,NP,indx,p)
-c         write(*,*)'newt, Before lnsrch: f,x',f,(x(i),i=1,n)
          call lnsrch(n,xold,fold,g,p,x,f,stpmax,check,fffmin)
-c         write(*,*)'newt, After lnsrch: f,x',f,(x(i),i=1,n)
          test=0.
          do   i=1,n
             if(abs(fvec(i)).gt.test)test=abs(fvec(i))
@@ -960,7 +898,6 @@ c=======================================================================
       INTEGER n
       LOGICAL check
       REAL*8 f,fold,stpmax,g(n),p(n),x(n),xold(n),func,ALF,TOLX
-cBH091214      PARAMETER (ALF=1.e-4,TOLX=1.e-3)
       PARAMETER (ALF=1.e-5,TOLX=1.e-10)
       EXTERNAL func
 C     USES func
@@ -1101,7 +1038,6 @@ c=======================================================================
          if (aamax.eq.zero) then
             icall_count=icall_count+1 !-YuP Counting calls
             write(*,*) 'singular matrix in ludcmp',icall_count
-            !pause
             aamax=TINY ! YuP-2011: added
          endif
          vv(i)=1./aamax

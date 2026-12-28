@@ -95,9 +95,6 @@ c..................................................................
  10   continue
 
 
-c      write(*,*) 'DENSZ(1,1,1:3,LR_),LR_', 
-c     +                 (DENSZ(1,1,NY,LR_),NY=1,NEGYRG),LR_
-
 c..................................................................
 c     Now determine local electron density for locquas="enabled"
 c     calculations

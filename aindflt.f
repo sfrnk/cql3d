@@ -19,7 +19,6 @@ c     Set a few local constants, same as in subroutine ainsetpa.
       ep100=1.d+100
       zero=0.d0
       one=1.d0
-c      pi=3.141592653589793d0
       pi=atan2(zero,-one)
 
       iy=200 ! default value; will be over-written by cqlinput value
@@ -263,13 +262,6 @@ c      pi=3.141592653589793d0
       ! See H.M.Smith and E.Verwichte, PoP vol.15, p.072502, (2008),
       ! Eqn.(7).
 !      dens_expt_nend=2.d14  ![cm^-3] final(ending) ne_end after cooling.
-!      dens_expt_tau0=3.0d-3 ![sec]slow decay time of ne(t) 
-!      dens_expt_tau1=0.1d-3 ![sec]fast decay time of ne(t)(for Thermal Quench)
-!      do ll=1,lrza
-!         dens_expt_tstart(ll)=0.d0  ![sec] tstart in the above Eqn.
-!      ! In case of pellet='enabled', it will be calculated during run
-!      ! to match the pellet position. 
-!      enddo
 
       dens0_imp(0:lrza)=0.d0 !YuP[2019-12-05], for imp_depos_method="instant"
       ! dens0_imp = Density profile of deposited impurity [1/cm^3];
@@ -393,7 +385,6 @@ c     max. nlagran allowed: 15
       nofftran=10000
       nonelpr=10000
       noffelpr=0
-cBH080305      do k=1,nmodsa
       do k=1,ngena
          nonrf(k)=0
          noffrf(k)=10000
@@ -624,7 +615,6 @@ c.......................................................................
 c     lrorsa arrays
 c.......................................................................
       do 105 ll=1,lrorsa
-cBH080122         irzplt(ll)=ll
          irzplt(ll)=0
  105  continue
 
@@ -913,10 +903,6 @@ c     Some specific settings from cqlinput_help
 
 cBH080125  DON'T reset this, as it conflicts with past
 cBH080125  usage of asor.
-cBH080125      do ll=1,lrza
-cBH080125         asor(1,1,ll)=.25e+13
-cBH080125         asor(1,2,ll)=3.25e+13
-cBH080125      enddo
 
       scm2(1,1)=.001
       scm2(1,2)=10000.
@@ -973,7 +959,6 @@ c.......................................................................
         nlotp4(i)=.false.
  400  continue
       nlotp1(4)=.true.
-cBH070414      nlotp1(4)=.true.
 
 c.......................................................................
 c     5. Others, sometimes initialized later, but better do it before
@@ -986,22 +971,5 @@ c$$$c     6. Default values for finite orbit width (FOW) calculations
 c$$$c.......................................................................
       fow="disabled" ! "disabled" is to use ZOW model 
                      ! as the main model in CQL3D
-c$$$      outorb="Not-detailed" ! outorb='detailed' or 'Not-detailed'
-c$$$                ! (saving/not-saving data to a file for plotting)  
-c$$$      nmu =100  ! grid sizes for ad.ivariant mu 
-c$$$      npfi=100  ! and canonical momentum Pfi; 
-c$$$                ! to setup COM->R lookup table.
-c$$$      nsteps_orb=50000 ! Max.number of time steps for orbit integration.
-c$$$                ! Also used to trace Pfi=const levels for COM->R table
-c$$$                ! in order to find intersections with mu=const levels.
-c$$$      nptsorb=1 ! Number of points on a complete orbit 
-c$$$                ! (ityp=0 "main" orbit)
-c$$$                ! from which ityp=1 "secondary" orbits are launched.
-c$$$                ! ityp=1 orbit is stopped when it reaches the midplane.
-c$$$                ! (Note: secondary orbits are not traced usually, 
-c$$$                ! see below, iorb2=0)
-c$$$      i_orb_width=1 ! 1 -> Normal finite-orbit-width calculations. 
-c$$$                    ! 0 -> V_drift_perp is set to 0 
-c$$$                    ! (to mimic ZOW approximation)
       return
       end

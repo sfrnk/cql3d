@@ -18,8 +18,6 @@
 !     given exponents expn1 and expm1 of the parabola, and
 !     the input values e1 at plasma edge and e0 at plasma center.
 !---------------------------------------------------------------------
-      !include 'param.h' !no need
-      !include 'comm.h'  !no need
       real*8 expn1,expm1,e0,e1,rova ! input
       real*8 e_out ! output
       e_out= e1 + (e0-e1)*(1.d0-rova**expn1)**expm1
