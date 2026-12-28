@@ -106,4 +106,5 @@ module equil_m
 
   !     psimag, psilim before they are changed in tdtscinp
   real(dp) :: psimago, psilimo
+  !$omp threadprivate(zstar)
 end module equil_m

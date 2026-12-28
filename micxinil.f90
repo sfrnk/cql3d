@@ -5,11 +5,11 @@ module micxinil_mod
   use wpwrng_mod, only: wpwrng
   implicit none
   private
-  public :: micxinil
+  public :: micxinil, micxtab
 
 contains
 
-subroutine micxinil
+subroutine micxtab
   use const_m
   use input_m
   use mesh_m
@@ -21,10 +21,8 @@ subroutine micxinil
   use work_m
   use mpi_m
   use param_m, only: dp
-  integer :: i, ii, iif, iii, iitl, iitu, iiy, iiyh, ilcqlp, ill, ilundsc, ilzhfs, iq, &
-    iupdown, j, k, l, lll, lss, m
-  real(dp) :: fac, one6, su, zt
-  save
+  integer :: i, iq, j, k, l, m
+  real(dp) :: fac, one6
 !..................................................................
 !     This routine computes various constants and constant arrays.
 !     These include arrays employed for integration in velocity
@@ -141,6 +139,57 @@ subroutine micxinil
     end do
   end do
 
+  do k=1,ntotal
+    do i=1,ntotal
+      satioz2(i,k)=(bnumb(i)/bnumb(k))**2
+      satiom(i,k)=fmass(i)/fmass(k)
+    end do
+  end do
+  do j=1,jx-1
+    ifp(j)=j+1
+  end do
+  ifp(jx)=jx
+  do i=1,iymax
+    iota(i)=i
+    ident(i)=1 ! integer
+  end do
+
+!......................................................................
+!     Number of points for the bounce times: tem1,tem2 have iy*jx
+!......................................................................
+  l=iy*jx
+  if (taunew == "enabled") l=(l-1)/min(25,iy)
+  if (nstps > l) then
+    nstps=l
+    if (lroot) write(*,*) 'WARNING: nstps reduced to',nstps
+  endif
+end subroutine micxtab
+
+subroutine micxinil
+  use const_m
+  use input_m
+  use mesh_m
+  use species_m
+  use surf_m
+  use equil_m
+  use fpcoef_m
+  use solver_m
+  use work_m
+  use mpi_m
+  use param_m, only: dp
+  use threads_m
+  integer :: i, ii, iif, iii, iitl, iitu, iiy, iiyh, ilcqlp, ill, ilundsc, ilzhfs, &
+    iupdown, l, lll, lss, m
+  real(dp) :: su, zt
+  real(dp) :: tom1(0:mmxp1), tom2(0:mmxp1), tom3(0:mmxp1)
+  real(dp), allocatable :: tanz(:,:), dpcosz(:,:,:)
+!..................................................................
+!     Arrays for the integration in velocity space at the midplane and
+!     at points along the particle orbits, for surface l_. Tables which
+!     do not depend on the surface are in micxtab. Several threads can
+!     call this for different surfaces.
+!..................................................................
+
 !......................................................................
 !     compute cosines and related quantities off the midplane
 !     recall iyh index of the theta mesh point closest to pi/2 and
@@ -160,9 +209,12 @@ subroutine micxinil
   if (cqlpmod == "enabled" .and. l_ /= lrors) go to 999
 
 !     ss, ssy, ssyy, tot are kept for the surfaces of this MPI rank. For
-!     the others lss is scratch space.
-  lss=lbound(ss,4)
+!     the others lss is scratch space of this thread.
+  lss=lbound(ss,4)+ithread()-1
   if (lown_) lss=lr_
+  allocate(tanz(iy,lz),dpcosz(iy,lz,0:mmx))
+  tanz=zero
+  dpcosz=zero
 
 !.......................................................................
 !     loop over lz
@@ -299,7 +351,6 @@ subroutine micxinil
   call bcast(ss(1,1,0,lss),zero,iymax*lz*(mmxp1+1))
   call bcast(ssy(1,1,0,lss),zero,iymax*lz*mxp1)
   call bcast(ssyy(1,1,0,lss),zero,iymax*lz*mxp1)
-  call bcast(dpcosz(1,1,0),zero,iymax*lz*mmxp1)
   !YuP[2021-03-11] iy->iymax in the above few lines
 
   do l=1,lz
@@ -456,17 +507,16 @@ subroutine micxinil
     if (ilcqlp == 1) then
       ilundsc=indxls(l)
       call tdinlegw(l,lrindx(ilundsc),indxlr(lrindx(ilundsc)), &
-        ilundsc)
+        ilundsc,dpcosz)
     else if (cqlpmod /= "enabled") then
-      call tdinlegw(l,lr_,indxlr_,l_)
+      call tdinlegw(l,lr_,indxlr_,l_,dpcosz)
     else
       ilundsc=indxls(l)
-      call tdinlegw(l,lrindx(ilundsc),indxlr(lrindx(ilundsc)),1)
+      call tdinlegw(l,lrindx(ilundsc),indxlr(lrindx(ilundsc)),1,dpcosz)
     endif
 
   end do
 
-  call dscal(iymax*lz*mmxp1,-one,dpcosz(1,1,0),1) !YuP[2021-03] iy->iymax
 !BH110330:  Doesn't look like waa and wbb are used for anything?
   call dscal(lz*mxp1,-one,waa(1,0,lr_),1)
   call dscal(lz*mxp1,-one,wbb(1,0,lr_),1)
@@ -591,13 +641,6 @@ subroutine micxinil
       thtab(l,lr_)=acos(sqrt(1.-1./bbpsi(l,lr_)))
     endif
   end do
-
-  do k=1,ntotal
-    do i=1,ntotal
-      satioz2(i,k)=(bnumb(i)/bnumb(k))**2
-      satiom(i,k)=fmass(i)/fmass(k)
-    end do
-  end do
 !......................................................................
 !     zmaxpsi(lr_) is a normalization coefficient used to determine
 !     the average density/cc from the orbit integrated density (/cm**2).
@@ -617,15 +660,6 @@ subroutine micxinil
     r0drdz(lr_)=r0drdz(lr_)+dz(l,lr_)*rmag/solrz(l,lr_)
   end do
   zmaxpsii(lr_)=1.0/zmaxpsi(lr_)
-  do j=1,jx-1
-    ifp(j)=j+1
-  end do
-  ifp(jx)=jx
-  do i=1,iymax
-    iota(i)=i
-    ident(i)=1 ! integer
-  end do
-
 999 continue
 
   return

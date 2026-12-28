@@ -16,7 +16,6 @@ subroutine micgnbnd
   use param_m, only: dp
   integer :: i, ilzhfs, m
   real(dp) :: ak0, bk0, dbnd, dm, s, sm, xlbmd2, xlbnd1, xu, ybnd
-  save
 
 !..................................................................
 

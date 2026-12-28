@@ -193,10 +193,10 @@ subroutine ainalloc
     allocate(velsou(1,1,1,1),STAT=istat)
   endif
   istat_tot=istat_tot+istat
-  velsou=zero
+  call bcast(velsou,zero,size(velsou))
   allocate(spasou(0:iy+1,0:jx+1,ngen,nspas),STAT=istat)
   istat_tot=istat_tot+istat
-  spasou=zero
+  call bcast(spasou,zero,size(spasou))
 
 !     Loss regions, with lossmode
   ngone=1
@@ -892,8 +892,6 @@ subroutine ainalloc
 
   allocate(ix1(0:mx),ix2(0:mx),ix3(0:mx),ix4(0:mx),STAT=istat)
   allocate(ix5(0:mx),ix6(0:mx),ix7(0:mx),ix8(0:mx),STAT=istat)
-  allocate(tom1(0:mmxp1),tom2(0:mmxp1),STAT=istat)
-  allocate(tom3(0:mmxp1),STAT=istat)
   allocate(fctrl(0:2*mx+2),STAT=istat)
   allocate(choose(0:2*mx+2,0:mx+2),STAT=istat)
   allocate(cog(0:mx,15),STAT=istat)
@@ -907,9 +905,6 @@ subroutine ainalloc
   call ibcast(ix6,0,SIZE(ix6))
   call ibcast(ix7,0,SIZE(ix7))
   call ibcast(ix8,0,SIZE(ix8))
-  call bcast(tom1,zero,SIZE(tom1))
-  call bcast(tom2,zero,SIZE(tom2))
-  call bcast(tom3,zero,SIZE(tom3))
   call bcast(fctrl,zero,SIZE(fctrl))
   call bcast(choose,zero,SIZE(choose))
   call bcast(cog,zero,SIZE(cog))

@@ -37,7 +37,6 @@ module mesh_m
   integer, allocatable :: ix1(:), ix2(:), ix3(:), ix4(:)  !!!(0:mx)
   integer, allocatable :: ix5(:), ix6(:), ix7(:), ix8(:)  !!!(0:mx)
 
-  real(dp), allocatable :: tom1(:), tom2(:), tom3(:)  !!!(0:mxp1)
 
   !BH_YP090809  WAS: choose(0:mx+2,0:mx+2),fctrl(0:mx+2)
   !BH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
@@ -51,9 +50,7 @@ module mesh_m
     tau(:,:), vptb(:,:), zboun(:,:), dz(:,:), pol(:,:), z(:,:), zmid(:,:), &
     cosz(:,:,:), dtau(:,:,:), sinz(:,:,:)
   integer, allocatable :: lmax(:,:), idx(:,:), imax(:,:)
-  real(dp), allocatable :: tanz(:,:)  !(iy,lz)
   real(dp), allocatable :: sincosba(:,:,:), dcofleg(:,:,:,:)
-  real(dp), allocatable :: dpcosz(:,:,:)  !(iy,lz,0:mmx)
   real(dp), allocatable :: cint2(:), dx(:), dxi(:), x(:), xmidpt(:), xi(:), xsq(:), &
     x3i(:), x2i(:), xcu(:), xcenter(:), xcensq(:), xcent3(:), uoc(:)
   integer, allocatable :: ifp(:)

@@ -939,6 +939,12 @@ subroutine ainsetva(kopt)
 398 format(' WARNING: Resetting rovera(1) to minumum 1.e-8')
     rovera(1)=1.e-8
   endif
+  !SF[2026-12-28] (Was: subroutine gauss in tdinlegw changed it to 2)
+  if (ngauss > 6 .and. ngauss /= 9 .and. ngauss /= 20) then
+    if (lroot) write(*,*) 'WARNING: there is no formula for ngauss=',ngauss, &
+      ' It is set to 2.'
+    ngauss=2
+  endif
   if (ngauss <= 0) then
     analegco="enabled"
   else

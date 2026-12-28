@@ -103,6 +103,16 @@ c[406] Faster power diagnostics (diagimpd, diagentr): the velocity flux
   changes dd, de, df. ITER test, 10 threads: 0.2 s instead of 0.75 s
   for the diagnostics. Results of the serial version are bitwise the 
   same. [SF, 2026-12-28]
+c[407] Faster initialization: the surfaces are divided over the threads 
+  in the loop over micxinil and baviorbt/baviorbto in tdinitl. Tables 
+  which do not depend on the surface are now in micxtab (micxinil.f90).
+  Large arrays are cleared by all threads (bcast). ain_transcribe 
+  reads the namelist file in one piece. ITER test, 10 threads: 0.2 s 
+  instead of 0.6 s for these parts, 4.7-5.0 s for the whole run.
+  Results of the serial version are bitwise the same.
+  ngauss: a value without a formula (7, 8, 10...) was changed to 2 in
+  the middle of the calculation; now in ainsetva, with a warning.
+  [SF, 2026-12-28]
 
 ------------------------------
 version="git_cql3d_261227.9"

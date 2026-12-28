@@ -18,7 +18,7 @@ module tdinitl_mod
   use frinitl_mod, only: frinitl
   use frnfreya_mod, only: frnfreya
   use frset_mod, only: frset
-  use micxinil_mod, only: micxinil
+  use micxinil_mod, only: micxinil, micxtab
   use micxinit_mod, only: micxinit
   use micxiniz_mod, only: micxiniz
   use ownsurf_mod, only: ownalloc
@@ -67,6 +67,7 @@ subroutine tdinitl ! called only at n=0
   use mesh_m
   use species_m
   use surf_m
+  use threads_m
   use equil_m
   use freya_m
   use impur_m
@@ -75,7 +76,7 @@ subroutine tdinitl ! called only at n=0
   use solver_m
   use timers_m
   use trans_m
-  integer :: ieq_tot, ipresent, ir, jtm, jtmm, k, kopt, ll
+  integer :: ieq_tot, ipresent, ir, jtm, jtmm, k, kopt, ll, nthr
   real(dp) :: dens_nd0, dens_ne, dmpellet_sum, dtdelay, raxis, t_data, tau_r, temp_te, &
     z1av, z2av
   save
@@ -418,6 +419,12 @@ subroutine tdinitl ! called only at n=0
   if (lserial) write(*,*)'iymax=',iymax
   ! YuP[Sept-2014] moved this part outside of ainitial:
   ! needed for proper work of FOW-logic.
+  !SF[2026-12-28] Tables that do not depend on the surface, once; then the
+  !surfaces are divided over the threads (CQLP: one call depends on the other)
+  call micxtab
+  nthr=nthreads
+  if (cqlpmod == "enabled") nthr=1
+  !$omp parallel do num_threads(nthr) private(ll) schedule(dynamic)
   do ll=lrors,1,-1
     call tdnflxs(ll)
     call micxinil ! integration coefficients, mostly for cfpcoefn:
@@ -440,6 +447,8 @@ subroutine tdinitl ! called only at n=0
       endif
     endif
   enddo
+  !$omp end parallel do
+  call tdnflxs(1)
 
 !....................................................................
 !     Set some more radial mesh quantities.

@@ -25,7 +25,6 @@ subroutine micgmbnd(xlbmd2)
 !     It is called from subroutine micgnbnd.
 !......................................................................
 
-  save
 
   uupls=((y(itl-1,l_)+y(itl,l_))*.5)
   uumns=((y(itl,l_)+y(itl+1,l_))*.5)

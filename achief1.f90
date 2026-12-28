@@ -24,7 +24,7 @@ module achief1_mod
   use frinitl_mod, only: frinitl
   use frset_mod, only: frset
   use it3dlu_mod, only: it3dslv
-  use micxinil_mod, only: micxinil
+  use micxinil_mod, only: micxinil, micxtab
   use micxinit_mod, only: micxinit
   use micxiniz_mod, only: micxiniz
   use netcdfrw2_mod, only: netcdfrw2
@@ -181,6 +181,7 @@ subroutine achief1
 !     were missing: runs with lrzmax=1 stopped with zero density.
 !     !SF[2026-12-27]
   call tdnflxs(1)
+  call micxtab
   call micxinil
   if (taunew == "enabled") then
     call baviorbt

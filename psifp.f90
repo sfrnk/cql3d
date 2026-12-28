@@ -12,11 +12,11 @@ real(dp) function psifp(xz)
   use mesh_m
   use surf_m
   use equil_m
-  use work_m
   use param_m, only: dp
   real(dp) :: xz
   real(dp) :: gsexm, gsexp, gszxm, gszxp
-  save
+  real(dp) :: tab(3)
+  integer :: itab(3)
 !-------------------------------------------------------------------
 
 !mnt  function psifp(arclength)
@@ -78,7 +78,6 @@ real(dp) function psifpy(yval)
   real(dp) :: yval
   integer :: iupdown
   real(dp) :: xt, xz
-  save
 
 !------------------------------------------------------------
 !
@@ -126,7 +125,6 @@ real(dp) function psiinv(yval,iupdown)
   real(dp) :: yval
   integer :: i, isign, nhalve, niter
   real(dp) :: relerr, sl, snew, sold, sr, toll, yo
-  save
 !---------------------------------------------------------------------
 
 !mnt  function psiinv(psi)
@@ -146,7 +144,8 @@ real(dp) function psiinv(yval,iupdown)
 !
 !---------------------------------------------------------------------
 
-  data toll/1.e-8/,nhalve/10/
+  toll=1.e-8
+  nhalve=10
   niter=0
 
   isign=+1

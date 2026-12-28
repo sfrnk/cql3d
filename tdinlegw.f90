@@ -1,12 +1,11 @@
 module tdinlegw_mod
-  use bcast_mod, only: bcast, ibcast
   implicit none
   private
   public :: tdinlegw
 
 contains
 
-subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
+subroutine tdinlegw(klpar,klrad,klindxr,klmesh,dpcosz)
   use const_m
   use input_m
   use mesh_m
@@ -19,6 +18,7 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
   integer :: i, iend, ifirst, ig, ig0, ii, iig, iigstrt, iimax, iint, iint0, iistart, &
     ilagran, ilast, inode, inxgau, iparts, ipoints, iside, istat, m, mdxgau
   real(dp) :: zfact
+  real(dp) :: dpcosz(iy,lz,0:mmx)  ! from micxinil
 !
 !     Prepares weights for computing the Legendre coefficients:
 !     V_m=int[f*P_m(cos(th))*sin(th)*dth]
@@ -56,20 +56,12 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
 
   mdxgau=iy*20
 
-  if (.NOT. ALLOCATED(zxg)) then
-    allocate( zxg(mdxgau) ,STAT=istat)
-    call bcast(zxg,zero,mdxgau)
-    allocate( zxgh(mdxgau,0:mmx) ,STAT=istat)
-    call bcast(zxgh,zero,mdxgau*(mmx+1))
-    allocate( zli(mdxgau,20) ,STAT=istat)
-    call bcast(zli,zero,mdxgau*20)
-    allocate( ilaglim(mdxgau,2) ,STAT=istat)
-    call ibcast(ilaglim,0,mdxgau*2)
-  endif
-
 !.......................................................................
 
   if (analegco == "enabled") go to 200
+
+  allocate(zxg(mdxgau),zxgh(mdxgau,0:max(mmx,3)),zli(iy,20),ilaglim(iy,2),STAT=istat)
+  if (istat /= 0) stop 'tdinlegw: not enough memory'
 
 !     CQL3D: imax points in two intervals [1,imax] and [iy+1-imax,iy]
   ipoints=imax(klpar,klrad)
@@ -197,7 +189,7 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
     iint0=(iside-1)*(iistart-1)
     do iint=iint0+1,iint0+ipoints-1
       call lagrng(y(1,klmesh),iint0+ipoints,ngauss,zxg,iint, &
-        ilaglim(iint,1),ilaglim(iint,2),zli,mdxgau)
+        ilaglim(iint,1),ilaglim(iint,2),zli,iy)
       do ig=1,ngauss
         iig=(iint-1)*ngauss
         do m=0,mmx
@@ -266,10 +258,6 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh)
       dpcosz(iimax,klpar,m)
   end do
 !MG added 11/13/2017
-  if(allocated(zxg)) deallocate(zxg)
-  if(allocated(zxgh)) deallocate(zxgh)
-  if(allocated(zli)) deallocate(zli)
-  if(allocated(ilaglim)) deallocate(ilaglim)
 !MG end added 11/13/2017
 
   return
@@ -372,7 +360,6 @@ subroutine gauss(kpts,pgausx,pgaush)
   real(dp) :: pgausx(kpts+1),pgaush(kpts+1)
 !
   if (kpts == 9) go to 900
-  if (kpts == 12) go to 1200
   if (kpts == 20) go to 2000
   go to (100,200,300,400,500,600)  kpts
 !
@@ -461,17 +448,6 @@ subroutine gauss(kpts,pgausx,pgaush)
   return
 !
 !     2-points "rectangle" formula
-1200 pgausx(1) = -0.5
-  pgausx(2) = +0.5
-!
-  pgaush(1) =  1.0
-  pgaush(2) =  1.0
-!
-  kpts = 2
-!
-  return
-!
-!     20-points formula
 2000 pgausx(1) = -0.993128599185094
   pgausx(2) = -0.963971927277913
   pgausx(3) = -0.912234428251325

@@ -12,13 +12,16 @@ subroutine bcast(a,val,n)
   integer :: i
 
 !..................................................................
-!     Temporary bcast routine until I can find UNICOS equivalent
+!     a(1:n)=val. Large arrays are divided over the threads: at the
+!     first use most of the time is for getting the memory.
 !..................................................................
 
   real(dp) :: a(n)
+  !$omp parallel do private(i) if(n > 500000)
   do i=1,n
     a(i)=val
   end do
+  !$omp end parallel do
   return
 end subroutine bcast
 

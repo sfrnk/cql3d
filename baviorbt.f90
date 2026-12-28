@@ -1,5 +1,5 @@
 module baviorbt_mod
-  use bcast_mod, only: bcast, ibcast
+  use bcast_mod, only: bcast
   use lookup_mod, only: lookup
   use micgnbnd_mod, only: micgnbnd
   use psif_mod, only: psif
@@ -21,7 +21,7 @@ subroutine baviorbt !for taunew.eq."enabled"
   integer :: i, iguess, ii, il, ilzhfs, l, ll, lug, nii, nsteps
   real(dp) :: costh, duu, duum, pt, sinyy2, step2, uu, uum, uup, wp, xs, yym, yyp, z2, &
     z3
-  save
+  integer :: icut(25)
 
 !  *** NOTE: Bunch of write(*,*) statements related to checking
 !            out effect of taunew.  For now, might use taunew="disabled".
@@ -62,23 +62,11 @@ subroutine baviorbt !for taunew.eq."enabled"
 !...................................................................
 
 !...................................................................
-!     ERROR CONTROL - change nstps if bigger than iy*jx, because
-!       of use of tem1,tem2
-!...................................................................
-
 !     nii is number of pitch angle subintervals used in the
 !       calculation of dtau and tau.  nstps is the number of poloidal
-!       mesh subintervals (in namelist setup. default=100).
-  nii=25 ! nii=1 gives bad profile of j_bs(lr) in bootcalc test
-  if (nii*nstps > iyjx-1) then
-    nstps=iyjx/nii
-    write(*,*) 'WARNING: nstps in baviorbt reduced to',nstps
-  endif
-
-  if (nii > iy) then
-    nii=iy
-    write(*,*) 'WARNING: nii in baviorbt reduced to iy',nii
-  endif
+!       mesh subintervals (in namelist setup. default=100), limited in
+!       micxtab because of the use of tem1,tem2.
+  nii=min(25,iy) ! nii=1 gives bad profile of j_bs(lr) in bootcalc test
 
 !...................................................................
 !     Limit the range of integration at the pass/trapped boundary
@@ -87,7 +75,6 @@ subroutine baviorbt !for taunew.eq."enabled"
   call bcast(tau(1,lr_),zero,iymax)
   call bcast(dtau(1,1,lr_),zero,iymax*lz)
   call bcast(tem2,zero,iymax*jx)
-  call ibcast(itemc1,0,iymax)
   !YuP[2021-03-11] Changed iy-->iymax
   !(just in case if iy is changed by iy=iy_(l_) somewhere)
 
@@ -179,12 +166,12 @@ subroutine baviorbt !for taunew.eq."enabled"
 !            step back to the first nonzero tem2).
       do ii=1,nii
         iguess=1  ! YuP: ??? what for? doesn't work in lug()
-        itemc1(ii)=lug(zero,tem2(1+(ii-1)*nsteps),nsteps,iguess)-1
-        if (itemc1(ii) >= 1) then
-          if (tem2(itemc1(ii)+(ii-1)*nsteps) == zero) then
-59          itemc1(ii)=itemc1(ii)-1
-            if (tem2(itemc1(ii)+(ii-1)*nsteps) == zero &
-                 .and. itemc1(ii) > 0)  goto 59
+        icut(ii)=lug(zero,tem2(1+(ii-1)*nsteps),nsteps,iguess)-1
+        if (icut(ii) >= 1) then
+          if (tem2(icut(ii)+(ii-1)*nsteps) == zero) then
+59          icut(ii)=icut(ii)-1
+            if (tem2(icut(ii)+(ii-1)*nsteps) == zero &
+                 .and. icut(ii) > 0)  goto 59
           endif
         endif
       enddo
@@ -192,7 +179,7 @@ subroutine baviorbt !for taunew.eq."enabled"
       uu=uum-0.5*duu
       do ii=1,nii
         uu=uu+duu
-        do il=1,itemc1(ii)
+        do il=1,icut(ii)
           costh=sqrt(-tem2(il+(ii-1)*nsteps))
           dtau(i,l,lr_)=dtau(i,l,lr_)+uu/costh
         enddo
@@ -322,12 +309,12 @@ subroutine baviorbt !for taunew.eq."enabled"
 !            step back to the first nonzero tem2).
         do ii=1,nii
           iguess=1
-          itemc1(ii)=lug(zero,tem2(1+(ii-1)*nsteps),nsteps,iguess)-1
-          if (itemc1(ii) >= 1) then
-            if (tem2(itemc1(ii)+(ii-1)*nsteps) == zero) then
-58            itemc1(ii)=itemc1(ii)-1
-              if (tem2(itemc1(ii)+(ii-1)*nsteps) == zero &
-                   .and. itemc1(ii) > 0)  goto 58
+          icut(ii)=lug(zero,tem2(1+(ii-1)*nsteps),nsteps,iguess)-1
+          if (icut(ii) >= 1) then
+            if (tem2(icut(ii)+(ii-1)*nsteps) == zero) then
+58            icut(ii)=icut(ii)-1
+              if (tem2(icut(ii)+(ii-1)*nsteps) == zero &
+                   .and. icut(ii) > 0)  goto 58
             endif
           endif
         enddo
@@ -335,7 +322,7 @@ subroutine baviorbt !for taunew.eq."enabled"
         uu=uum-0.5*duu
         do ii=1,nii
           uu=uu+duu
-          do il=1,itemc1(ii)
+          do il=1,icut(ii)
             costh=sqrt(-tem2(il+(ii-1)*nsteps))
             dtau(i+iyh,l,lr_)=dtau(i+iyh,l,lr_)+uu/costh
           enddo
@@ -451,7 +438,6 @@ subroutine baviorbto ! for taunew='disabled'
   use param_m, only: dp
   integer :: i, il, ilzhfs, l, l1, ll
   real(dp) :: pt, step2, step2sww, swwtemp2, swwtemp3, wm, wp, x2, x3, xs, z2, z3
-  save
 !...................................................................
 !     This routine computes the quantity equal to the product of the
 !     bounce time with the particle velocity. This depends only on the
@@ -477,11 +463,6 @@ subroutine baviorbto ! for taunew='disabled'
 
   if(eqsym == "none") STOP 'baviorbto not revised for eqsym.eq.none'
 
-!...................................................................
-!     ERROR CONTROL - change nstps if bigger than iyjx
-!...................................................................
-
-  if (nstps > iyjx) nstps=iyjx
 
 !...................................................................
 !     Limit the range of integration at the pass/trapped boundary

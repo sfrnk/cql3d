@@ -67,16 +67,16 @@ end subroutine aindfpa
 
 subroutine ain_transcribe(filename)
   use mpi_m
-  integer :: inumber, kiostat, len_line1, max_length
-
-!..................................................................
-!     Transcibe filename contents to the standard output unit.
-!..................................................................
-
   character(*), intent(in) :: filename
-  integer, parameter :: long_enough = 1000000
-  character(long_enough) :: line1          !Automatic array
+  integer :: i, inumber, kiostat, len_line1, m, max_length, nsize
   logical :: logic1
+  character(:), allocatable :: text
+
+!..................................................................
+!     Transcribe filename contents to the standard output unit.
+!     !SF[2026-12-28] The file is read in one piece. (Was: by lines,
+!     each into a string of 1.e6 characters, 0.1 s)
+!..................................................................
 
   if (.not.lroot) return
 
@@ -87,25 +87,32 @@ subroutine ain_transcribe(filename)
 
   max_length=0
   write(*,*)'ain_transcribe: filename =',filename
-  inquire(file=filename,iostat=kiostat,opened=logic1,number=inumber)
+  inquire(file=filename,iostat=kiostat,opened=logic1,number=inumber,size=nsize)
   write(*,*)'ain_transcribe: inquire on ',filename, &
      ' opened=',logic1,'iostat=',kiostat,'unit=',inumber
-  open(unit=20,file=filename,delim='apostrophe',status="old", &
+  open(unit=20,file=filename,access='stream',form='unformatted',status='old', &
        iostat=kiostat)
   if (kiostat /= 0) write(*,*)'ain_transcribe: kiostat=',kiostat
   if (kiostat /= 0) STOP 'ain_transcribe: prblm with filename'
-3 read(unit=20,fmt='(a)',end=4) line1
-  len_line1=len_trim(line1)
-  if (len_line1 > max_length) max_length=len_line1
-  write(*,*) trim(line1)
-  if (len_line1 >= (long_enough-1)) then
-    write(*,*)'ain_transcribe,long_enough',len_line1,long_enough
-    STOP 'Adjust long_enough'
-  endif
-  go to 3
-4 continue
-  write(*,*)'ain_transcribe:  max line length =',max_length
+  allocate(character(nsize) :: text)
+  read(20,iostat=kiostat) text
+  if (kiostat /= 0) STOP 'ain_transcribe: cannot read filename'
   close(20)
+
+  i=1     ! first character of a line, m: number of characters in it
+  do while (i <= nsize)
+    m=index(text(i:nsize),new_line('a'))-1
+    if (m < 0) m=nsize-i+1
+    len_line1=m
+    if (m > 0) then
+      if (text(i+m-1:i+m-1) == achar(13)) len_line1=m-1
+    endif
+    len_line1=len_trim(text(i:i+len_line1-1))
+    if (len_line1 > max_length) max_length=len_line1
+    write(*,*) text(i:i+len_line1-1)
+    i=i+m+1
+  enddo
+  write(*,*)'ain_transcribe:  max line length =',max_length
   write(*,*)
 
   return

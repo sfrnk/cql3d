@@ -4823,7 +4823,8 @@ c ----------------------------------------------------------------------       @
 **                 ngauss.ne.0: integrates using a ngauss-point formula on each
 **                              sub-interval and interpolates the value of f at
 **                              the Gauss-point using a nlagran-point Lagrange
-**                              interpolation.
+**                              interpolation. ngauss can be 1 to 6, 20, or, only
+**                              with cqlpmod="enabled", 9.
 **    oldiag:   ="enabled" (default) uses old way of computing moments of f in
 **              diaggnde subroutine (for reden, curr,..)
 **              ="disabled" decompose f with Legendre polynomial as is done for

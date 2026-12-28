@@ -42,6 +42,8 @@ ACCEPT = {
     ('lossegy', 'gam1'): 'constant', ('lossegy', 'gam2'): 'constant', ('psif', 'itabl'): 'constant',
     ('soup', 'ifirst'): 'for each surface', ('soup', 'lrza'): 'parameter',
     ('it3dmat', 'q'): EACH, ('it3dpre', 'p'): EACH, ('it3dpre', 'q'): EACH, ('it3ddot', 'p'): 'each thread has another block',
+    ('micxinil', 'fpcoef_m%*'): 'lss is the surface or scratch space of the thread',
+    ('tdinlegw', 'dcofleg'): EACH,
     ('tdtrsweep', 'frn'): 'idx(i,l) is another pitch angle for each i',
     ('sigsetup', 'csv'): 'jsum depends on jv1, the index of the loop', ('tmr_report', 'buf'): 'index it is the thread',
     ('urfb0', 'jminray'): RAY,
