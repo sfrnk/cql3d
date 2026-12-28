@@ -27,3 +27,5 @@ xcql3d*
 00_Cql3d_Regression_Tests/test_results_201026.zip
 00_Cql3d_Regression_Tests/test_results_201026.zip.orig
 
+#Python
+__pycache__/

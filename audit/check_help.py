@@ -20,7 +20,10 @@ def statements(path):
         if not l.strip() or l[0] in 'cC*!':
             continue
         q, s = None, ''
-        for ch in l:
+        for i, ch in enumerate(l):
+            if i == 5 and not s.strip():   # column 6: a continuation mark, even '!'
+                s += ch
+                continue
             if q:
                 q = None if ch == q else q
             elif ch in '\'"':

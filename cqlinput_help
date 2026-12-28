@@ -41,24 +41,16 @@
 **
 **   NAMELIST &setup0  SECTION
 **
-**   The namelist group "setup" occurs in the cqlinput file twice.
-**   [Now deprecated: works, but use &setup0.  See below BH070414.]
-**   The first instance of the "setup" [now setup0] section of the
-**   cqlinput namelist file contains the following variables (which
-**   should not be repeated in the second instance of "setup"):
+**   The &setup0 section of the cqlinput namelist file contains the
+**   following variables (which should not be repeated in &setup):
 **
 **   mnemonic, ioutput, iuser, ibox, noplots,lnwidth,nmlstout,
 **   special_calls,cqlpmod,lrz,lrzdiff,lrzmax,lrindx,
 **   ls,lsmax,lsdiff,lsindx,nlwritf,nlrestrt,
 **
-**   BH070414:  Above use of "setup" as a "first setup namelist"
-**              is depracated.   PLACE above variables in 
-**              separated namelist &setup0.
-**              [Modification for SWIM Integrated Plasma Simulator.]
-**              Nov/2017: First setup namelist can now also be
-**              be referred to as "fsetup" in the cqlinput namelist
-**              file.  [An accomodation for a pathscale compiler limitation,
-**              and for users who modified cql3d to accept fsetup.]
+**   SF261227:  Old input files with two &setup sections, or with
+**              &fsetup, are no longer converted. Rename the first
+**              &setup (or &fsetup) to &setup0.
 **
 **   Descriptions follow immediately below.
 **
@@ -157,30 +149,25 @@
 **                e.g., second(), with some compilers.
 **               default="enabled"
 **
-**  nlwritf="enabled"  saves the distribution function at the end of 
-**               the run (in file distrfunc).   default="disabled"
-**         ="ncdfdist", don't write distn function into text file
-**               distrfunc, since can use mnemonic.nc save of f.
-**               This file also contains much additional data, some
-**               of which is needed with some restart options.
-**               Text distrfunc will contain only namelist and profiles
-**               at the end of the run.
-**               Don't use netcdfshort.ne."disabled", if going to 
+**  nlwritf="ncdfdist" makes sure that the distribution function is in
+**               the mnemonic.nc file, for a restart: netcdfshort=
+**               "longer_f" or "lngshrtf" is reset to "disabled".
+**               Don't use netcdfshort="enabled", if going to 
 **               use nlrestrt.
-**  nlrestrt="enabled" reads the initial distribution function in 
-**               text file 'distrfunc'.           default="disabled"
+**         ="disabled", default
+**         ="enabled", acts as "ncdfdist", with a warning. The text
+**               file distrfunc is no longer written (SF261227).
+**  nlrestrt="disabled", default. Restart options are below.
+**               Not available for cqlpmod="enabled" (the run stops).
+**               "enabled", the restart from the text file distrfunc,
+**               was removed (SF261227), and the run stops.
 **               The general restart idea is that only data from end
 **               of the previous run which is not specified in the
 **               continuing namelist file, needs to be restored.
 **          ="ncdfdist" reads the distribution function from a
 **               netcdf file, 'distrfunc.nc'.  This file can be
 **               the mnemonic.nc file from a previous run.
-**               The text file 'distrfunc' is still needed  (NOT as of 110201), 
-**               but only for reading namelist from &setup and others (except %setup0),
-**               ensuring compatibility of grids, etc.  (Can change
-**               mnemonic in &setup0.)
-**               Reading of text distrfunc for nlrestrt='ncdfdist' or
-**               'ncregrid' discontinued (BH110201).
+**               (Can change mnemonic in &setup0.)
 **               BH181023: If ampfmod="enabled" then also read in prior 
 **               ending value of elecfld().
 **               BH+YuP191029: If iprozeff='curr_fit', then also restore 
@@ -198,8 +185,6 @@
 **               restart distribution function in the .nc file.
 **               enorm/vnorm can be either increased or decreased from
 **               the value in the distrfunc.nc file.
-**               Reading of distrfunc text file for nlrestrt='ncdfdist' or
-**               'ncregrid' discontinued (BH110201).
 **               BH181023: If ampfmod="enabled" then also read in prior 
 **               ending value of elecfld().
 **           NB: The nlrestrt option is presently (181023) setup only
@@ -4762,10 +4747,8 @@ c ----------------------------------------------------------------------       @
 **    ls:       number of s-mesh points for which the FP eq. is solved
 **    lsdiff:   "enabled" allows for ls.ne.lsmax
 **    lsindx(0:ls): list of the ls indices at which the FP eq. is solved
-**    nlwritf:  ="enabled"  saves the distribution function at the end of 
-**               the run (in file distrfunc).   default="disabled"
-**    nlrestrt: ="enabled" reads the initial distribution function in 
-**               file distrfunc.                default="disabled"
+**    nlrestrt: must be "disabled" (default). There is no restart with
+**               cqlpmod="enabled".
 **    BH070414:  Variables nlwritf and nlrestrt have been changed from
 **               logical to character*8.  Might need to adjust old NL.
 **    
@@ -4852,13 +4835,9 @@ c ----------------------------------------------------------------------       @
 **              ="zeroslop" same as bounded, but impose zero df/ds at edges
 **              ="periodic" assumes s is periodic (ex: on flux surface)
 **
-**    eseswtch: ="enabled", calculate nonlocal electrostatic electric
-**               field to obtain constant electron flux with
-**               sbdry="periodic", 
-**               using Kupfer et al (PoP, 1995) method.
-**               efswtch re-set "disabled", for now (until further
-**               work/investigation of this functionality).
-**              ="disabled" (default).
+**    eseswtch: ="disabled" (default). "enabled" (electrostatic field
+**               for constant electron flux) was removed (SF261227), and
+**               the run stops. cql3d-m has this option.
 **
 **    elpar0: coefficient of E_parallel(electrostatic)
 **            default=0.

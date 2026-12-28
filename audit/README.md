@@ -2,14 +2,14 @@
 
 Branch `audit`, local. The audit itself changed only the timers (c[365]), which leave results unchanged.
 
-**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Nothing was deleted. The findings below describe the code before these changes.
+**Update 2026-12-27:** the confirmed bugs are fixed (c[366]-c[377], see the status column in [formulation.md](formulation.md)), `colmodl=3` adds missing Maxwellian species itself, and the regression tests have new references with an automatic check (`00_Cql3d_Regression_Tests/check_results.py`). The first round of optimization (c[378]-c[381]) took the ITER case from 224 s to 30 s on 3 ranks, or 58 s without the UMFPACK library; see [performance.md](performance.md). Dead code, old makefiles and commented-out code are removed (c[382]-c[385]), about 72,000 lines, with unchanged results; see [dead_code.md](dead_code.md). The findings below describe the code before these changes, so their line numbers fit commit f4868a9.
 
 | Report | Content |
 |---|---|
 | [performance.md](performance.md) | where time goes, floors, ranked optimization list |
 | [formulation.md](formulation.md) | differences from the manual, papers and help; suspected bugs |
 | [coverage.md](coverage.md) | what the tests do not run, smoke runs, proposed tests |
-| [dead_code.md](dead_code.md) | what can be deleted, what needs your decision |
+| [dead_code.md](dead_code.md) | what was deleted, what is still open |
 
 ## Main findings
 
@@ -19,13 +19,13 @@ Branch `audit`, local. The audit itself changed only the timers (c[365]), which 
 4. **Results affected today.** The outermost radial bin is 4-10% too small, three mesh arrays in the .nc file are scrambled, FREYA looks up the wrong zone, and Zeff counts some species twice. The Ampere-Faraday area is about 30% too small in shaped plasmas.
 5. **The archived ITER run left out part of the He3 and T collisions.** With matching Maxwellian species, net He3 power is 5.73 MW instead of 6.42 MW.
 6. **Tests run 44% of the code.** Knock-on electrons, the fully relativistic operator, and all four modes you want kept are in no regression test. In smoke runs most work; `vlfmod` for electron cyclotron waves and `soln_method="itsol1"` stop.
-7. **Dead code.** 118 routines (about 8,140 lines), about 5,800 commented-out lines and 24,928 lines of backup copies can go.
+7. **Dead code.** 118 routines (about 8,140 lines), about 5,800 commented-out lines and 24,928 lines of backup copies can go. Done.
 
 ## Order I recommend for the next phase
 
 1. Fix the confirmed bugs D2, D3, D5 and D6 first, one commit each, so that new reference results are right.
 2. Add tests 1, 2, 8 and 12 from `coverage.md`, with an automatic comparison.
-3. Delete the "safe" group. Serial output must stay bitwise identical.
+3. Delete the "safe" group. Serial output must stay bitwise identical. Done.
 4. Collision sums as matrix products.
 5. Sparse LU.
 6. Rank 0 solves, diagnostics by surface, then threads or distributed arrays.
@@ -39,7 +39,7 @@ Branch `audit`, local. The audit itself changed only the timers (c[365]), which 
 | 3 | Was leaving out the He3-T like-species collisions in the ITER run intended? | Decided: no. The code now adds the missing species |
 | 4 | Is the doubled first half-cell in the bounce time (`taunew`, D7) wanted? | |
 | 5 | Which meaning of `fbcur` is right (D8)? | Follow cql3d-m |
-| 6 | The "your decision" list in `dead_code.md` | |
+| 6 | The "your decision" list in `dead_code.md` | Decided for most; the rest is under "Still open" there |
 
 ## Files that would help
 To be asked from B. Harvey and Yu. Petrov; also noted in the source (`freya.f`, `vlf.f`, `sourceko.f`, `ampfar.f`) and in `README_cql3d_tests`.

@@ -20,7 +20,10 @@ src = [s for s in sorted(set(re.findall(r'\b([\w.]+\.f)\b', mk[mk.index('SOURCES
 
 def strip(l):
     q, s = None, ''
-    for ch in l:
+    for i, ch in enumerate(l):
+        if i == 5 and not s.strip():       # column 6: a continuation mark, even '!'
+            s += ch
+            continue
         if q:
             q = None if ch == q else q
         elif ch in '\'"':

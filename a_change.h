@@ -10,6 +10,38 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.3"
+------------------------------
+c[385] Commented-out code removed (about 7,000 lines, 221 files), and
+  about 130 names in comm.h, frcomm.h, name_decl.h and frname_decl.h
+  that nothing used. Explanations, notes marked BUG and all CMPI
+  lines stay. No change in results. [SF, 2026-12-27]
+
+c[384] Text restart removed (tdwritef.f, and the text file distrfunc
+  in tdreadf.f). nlrestrt="enabled" stops; use "ncdfdist" or
+  "ncregrid", which read the .nc file. nlwritf="enabled" gives a
+  warning and acts as "ncdfdist". A restart with cqlpmod="enabled"
+  stops: the .nc restart reads only one point along the field line,
+  so CQLP has no restart now. The fixes for old namelists (ainadjnl,
+  ainadjnl_fsetup_setup0) are removed: cqlinput must have &setup0,
+  not two &setup sections or &fsetup. [SF, 2026-12-27]
+
+c[383] eseswtch="enabled" (electrostatic field in CQLP, esefld.f)
+  removed. The input checks made it unreachable; cql3d-m has a
+  better version. The variable stays in the namelist, and "enabled"
+  stops. Also removed: ialpha branches in cfpcoefn and cfpcoefr that
+  never ran. [SF, 2026-12-27]
+
+c[382] Unused files and routines removed: 117 routines that nothing
+  called (among them the HEXNB beam stopping in zfreya.f and
+  frsubs.f), dskin*.f, impavnc.f, and dated or backup copies. One
+  shared makefile_common with the source list, used by the Ubuntu,
+  WSL and Perlmutter makefiles; new options DEBUG=1 and BLAS=system.
+  Makefiles for other machines are removed. The last commit with all
+  of this is 599bf14. See audit/dead_code.md. No change in results.
+  [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.2"
 ------------------------------
 c[381] Speed, no change in results except roundoff: (a) cfplegm (in
