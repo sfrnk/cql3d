@@ -46,7 +46,7 @@ c.......................................................................
       common /params/
      1  iyjx,iyjxp1,iyp1jx, iyjx2, iyp1,jxp1,
      1  lrors,
-     1  mxp1,mbet,
+     1  mxp1,mbet,mmx,mmxp1,
      1  nonch,niong,nionm,ntotal
 
 
@@ -309,7 +309,7 @@ c..................................................................
       pointer :: ix1(:),ix2(:),ix3(:),ix4(:),     !!!(0:mx)
      1           ix5(:),ix6(:),ix7(:),ix8(:)      !!!(0:mx)
      
-      pointer :: tom1(:),tom2(:),tom3(:),tom4(:)  !!!(0:mxp1)
+      pointer :: tom1(:),tom2(:),tom3(:)  !!!(0:mxp1)
 
 cBH_YP090809  WAS: choose(0:mx+2,0:mx+2),fctrl(0:mx+2)
 cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
@@ -319,7 +319,7 @@ cBH_YP090809  First dimension of choose should be larger of 2*mx,mx+2
       pointer :: pm(:,:)      !!!(0:mxp1,lrors)
       
       common /dptr95/ ix1,ix2,ix3,ix4,ix5,ix6,ix7,ix8,
-     1                tom1,tom2,tom3,tom4, 
+     1                tom1,tom2,tom3, 
      1                fctrl,choose,cog,pm
 
       pointer f
@@ -618,11 +618,8 @@ c                     (R,Z) point on flux surface, (R,Z)==(solrz,solzz)
       dimension sinz(:,:,:)
       common /dptr95/ sinz
       pointer tanz
-      dimension tanz(:,:,:)
+      dimension tanz(:,:) !(iy,lz)
       common /dptr95/ tanz
-      pointer yz
-      dimension yz(:,:,:)
-      common /dptr95/ yz
       pointer tot
       dimension tot(:,:,:)
       common /dptr95/ tot
@@ -645,7 +642,7 @@ c                     (R,Z) point on flux surface, (R,Z)==(solrz,solzz)
       dimension dcofleg(:,:,:,:)
       common /dptr95/ dcofleg
       pointer dpcosz
-      dimension dpcosz(:,:,:,:)
+      dimension dpcosz(:,:,:) !(iy,lz,0:mmx)
       common /dptr95/ dpcosz
       pointer ssy
       dimension ssy(:,:,:,:)
@@ -653,12 +650,6 @@ c                     (R,Z) point on flux surface, (R,Z)==(solrz,solzz)
       pointer ssyy
       dimension ssyy(:,:,:,:)
       common /dptr95/ ssyy
-      pointer ssyi
-      dimension ssyi(:,:,:,:)
-      common /dptr95/ ssyi
-      pointer ssyyy
-      dimension ssyyy(:,:,:,:)
-      common /dptr95/ ssyyy
       pointer pcurr, pcurrm
       dimension pcurr(:,:,:), pcurrm(:,:,:)
       common /dptr95/ pcurr, pcurrm

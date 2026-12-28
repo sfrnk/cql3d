@@ -21,7 +21,7 @@ c     klagran=3 or 4, not respectively)
 c
 c     Compute for the theta mesh y(i,klmesh), and introduce weights into
 c     array dcofleg(i,klpar,m,klindxr), for i=1,iy_(klmesh) and m=0,mmx,
-c       mmx=mx, or if softxry.ne."disabled" mmx=max(mx,msxr).
+c       mmx=max(mx,msxr,mmsv), see ainalloc.
 c
 c     CQL3D case: cos(th) -> sqrt(1-bbpsi*sin(th0)**2)=cosz(i,klpar,klrad)
 c     sin(th)dth -> bbpsi(s)*sin(th0)*cos(th0)/cos(th)*dth0
@@ -38,12 +38,6 @@ c
              
       mdxgau=iy*20 
 
-      if (softxry.ne.'disabled') then
-         mmx=max(mx,msxr)
-      else
-         mmx=mx
-      endif
-      
       if (.NOT. ALLOCATED(zxg)) then
         allocate( zxg(mdxgau) ,STAT=istat)
         call bcast(zxg,zero,mdxgau)
@@ -210,10 +204,10 @@ c.......................................................................
       do 140 m=0,mmx
         dcofleg(imax(klpar,klrad),klpar,m,klindxr)=
      =    dcofleg(imax(klpar,klrad),klpar,m,klindxr) + 
-     +    dpcosz(imax(klpar,klrad),klpar,m,klrad)
+     +    dpcosz(imax(klpar,klrad),klpar,m)
         dcofleg(iimax,klpar,m,klindxr)=
      +    dcofleg(iimax,klpar,m,klindxr)
-     +    +dpcosz(iimax,klpar,m,klrad)
+     +    +dpcosz(iimax,klpar,m)
  140  continue
 
       return
@@ -237,21 +231,21 @@ c.......................................................................
       do 201 m=0,mmx
         do 202 i=2,iend
           ii=iy_(klmesh)+1-i
-          dcofleg(i,klpar,m,klindxr)=-0.5*(dpcosz(i-1,klpar,m,klrad)
-     +      + dpcosz(i,klpar,m,klrad))
-          dcofleg(ii,klpar,m,klindxr)=-0.5*(dpcosz(ii,klpar,m,klrad)
-     +      +dpcosz(ii+1,klpar,m,klrad))
+          dcofleg(i,klpar,m,klindxr)=-0.5*(dpcosz(i-1,klpar,m)
+     +      + dpcosz(i,klpar,m))
+          dcofleg(ii,klpar,m,klindxr)=-0.5*(dpcosz(ii,klpar,m)
+     +      +dpcosz(ii+1,klpar,m))
  202    continue
-        dcofleg(1,klpar,m,klindxr)=-0.5*dpcosz(1,klpar,m,klrad)
+        dcofleg(1,klpar,m,klindxr)=-0.5*dpcosz(1,klpar,m)
         dcofleg(iy_(klmesh),klpar,m,klindxr)=-0.5*
-     *    dpcosz(iy_(klmesh),klpar,m,klrad)
+     *    dpcosz(iy_(klmesh),klpar,m)
         dcofleg(imax(klpar,klrad),klpar,m,klindxr)=
-     =    -0.5*dpcosz(imax(klpar,klrad)-1,klpar,m,klrad) - 
-     -    dpcosz(imax(klpar,klrad),klpar,m,klrad)
+     =    -0.5*dpcosz(imax(klpar,klrad)-1,klpar,m) - 
+     -    dpcosz(imax(klpar,klrad),klpar,m)
         iimax=iy_(klmesh)+1-imax(klpar,klrad)
         dcofleg(iimax,klpar,m,klindxr)=
-     =    -0.5*dpcosz(iimax+1,klpar,m,klrad) - 
-     -    dpcosz(iimax,klpar,m,klrad)
+     =    -0.5*dpcosz(iimax+1,klpar,m) - 
+     -    dpcosz(iimax,klpar,m)
  201  continue
 CMG added 11/13/2017
       if(allocated(zxg)) deallocate(zxg)

@@ -105,6 +105,24 @@ c     No particle source with nso=0
       endif
       if (istat.ne.0) goto 90
       source=zero
+c     Legendre polynomials along the orbits, index lr_. The surface
+c     before the first one is scratch space in micxinil.
+      lr1=1
+      lr2=0
+      if (l2.ge.l1) then
+        lr1=lrindx(l1)
+        lr2=lrindx(l2)
+      endif
+      allocate(ss(iy,lz,0:mmxp1,lr1-1:lr2),ssy(iy,lz,0:mx,lr1-1:lr2),
+     +  ssyy(iy,lz,0:mx,lr1-1:lr2),tot(iy,lz,lr1-1:lr2),
+     +  tanz(iy,lz),dpcosz(iy,lz,0:mmx),STAT=istat)
+      if (istat.ne.0) goto 90
+      ss=zero
+      ssy=zero
+      ssyy=zero
+      tot=zero
+      tanz=zero
+      dpcosz=zero
 c     The next ones are for one surface at a time
       allocate(egylosa(0:iy+1,0:jx+1),taulos(iy,jx),cet(iy,jx),
      +  cex(iy,jx),synca(iy,jx),syncd(iy,jx),STAT=istat)

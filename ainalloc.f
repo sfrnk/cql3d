@@ -555,15 +555,6 @@ cBH120315: Prevent out of bounds reference:
       allocate(sinz(iy,lz,lrzmax),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(sinz,zero,SIZE(sinz))
-      allocate(tanz(iy,lz,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(tanz,zero,SIZE(tanz))
-      allocate(yz(iy,lz,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(yz,zero,SIZE(yz))
-      allocate(tot(iy,lz,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(tot,zero,SIZE(tot))
       allocate(vflux(jx,ngen,lrors),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(vflux,zero,SIZE(vflux))
@@ -590,30 +581,14 @@ cBH120315: Prevent out of bounds reference:
       mmx=mx
       if (softxry.ne.'disabled') mmx= max(msxr, mmx)
       if (sigmamod.ne.'disabled') mmx= max(mmsv, mmx)
-cBH Problem if msxr.lt.mx, or mmsv.lt.mx
+c     !SF[2026-12-27] mmx is in common, for ownalloc, micxinil and 
+c     tdinlegw. They had other rules, so that orders above mx could be 
+c     missing in the fusion rates.
       mmxp1=mmx+1
       
-      allocate(ss(iy,lz,0:mmxp1,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ss,zero,SIZE(ss))
       allocate(dcofleg(iy,lz,0:mmx,lrz),STAT=istat)
       istat_tot=istat_tot+istat
       call bcast(dcofleg,zero,SIZE(dcofleg))
-      allocate(dpcosz(iy,lz,0:mmx,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(dpcosz,zero,SIZE(dpcosz))
-      allocate(ssy(iy,lz,0:mx,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ssy,zero,SIZE(ssy))
-      allocate(ssyy(iy,lz,0:mx,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ssyy,zero,SIZE(ssyy))
-      allocate(ssyi(iy,lz,0:mx,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ssyi,zero,SIZE(ssyi))
-      allocate(ssyyy(iy,lz,0:mx,lrzmax),STAT=istat)
-      istat_tot=istat_tot+istat
-      call bcast(ssyyy,zero,SIZE(ssyyy))
       
       allocate(pcurr(nonch,ngen,lrors),STAT=istat)
       istat_tot=istat_tot+istat
@@ -1030,7 +1005,7 @@ cBH Problem if msxr.lt.mx, or mmsv.lt.mx
       allocate(ix1(0:mx),ix2(0:mx),ix3(0:mx),ix4(0:mx),STAT=istat)
       allocate(ix5(0:mx),ix6(0:mx),ix7(0:mx),ix8(0:mx),STAT=istat)
       allocate(tom1(0:mmxp1),tom2(0:mmxp1),STAT=istat) 
-      allocate(tom3(0:mmxp1),tom4(0:mmxp1),STAT=istat)
+      allocate(tom3(0:mmxp1),STAT=istat)
       allocate(fctrl(0:2*mx+2),STAT=istat)
       allocate(choose(0:2*mx+2,0:mx+2),STAT=istat)
       allocate(cog(0:mx,15),STAT=istat)  
@@ -1047,7 +1022,6 @@ cBH Problem if msxr.lt.mx, or mmsv.lt.mx
       call bcast(tom1,zero,SIZE(tom1))
       call bcast(tom2,zero,SIZE(tom2))
       call bcast(tom3,zero,SIZE(tom3))
-      call bcast(tom4,zero,SIZE(tom4))
       call bcast(fctrl,zero,SIZE(fctrl))
       call bcast(choose,zero,SIZE(choose))
       call bcast(cog,zero,SIZE(cog))

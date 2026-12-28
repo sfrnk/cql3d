@@ -140,6 +140,11 @@ c......................................................................
 c     (assumes lrz=1 when cqlpmod=enabled)
       if (cqlpmod.eq."enabled" .and. l_.ne.lrors) go to 999
 
+c     ss, ssy, ssyy, tot are kept for the surfaces of this MPI rank. For
+c     the others lss is scratch space.
+      lss=lbound(ss,4)
+      if (lown_) lss=lr_
+
 c.......................................................................
 c     loop over lz
 c.......................................................................
@@ -223,14 +228,12 @@ c..................................................................
             else
               sinz(i,l,lr_)=one
             endif
-            tanz(i,l,lr_)=sinz(i,l,lr_)/cosz(i,l,lr_)
-            yz(i,l,lr_)=acos(cosz(i,l,lr_))
+            tanz(i,l)=sinz(i,l,lr_)/cosz(i,l,lr_)
  190      continue
         else
           do 191 i=1,iiy
             sinz(i,l,lr_)=sinn(i,indxls(l))
-            tanz(i,l,lr_)=sinz(i,l,lr_)/cosz(i,l,lr_)
-            yz(i,l,lr_)=acos(cosz(i,l,lr_))
+            tanz(i,l)=sinz(i,l,lr_)/cosz(i,l,lr_)
  191      continue
         endif
 c..................................................................
@@ -246,20 +249,18 @@ c..................................................................
               if ((l.eq.1).or.(i.eq.1).or.(i.eq.iiy)) iif=1
            endif
            if (iif.eq.1) then
-              tot(i,l,lr_)=su
+              tot(i,l,lss)=su
            else
-              tot(i,l,lr_)=tann(i,lmdpln_)/tanz(i,l,lr_)
+              tot(i,l,lss)=tann(i,lmdpln_)/tanz(i,l)
            endif
  600    continue
         sinz(1,l,lr_)=0.
-        tanz(1,l,lr_)=0.
-        yz(1,l,lr_)=0.
+        tanz(1,l)=0.
         do 200 i=1,iiyh
           iii=iiy+1-i
           sinz(iii,l,lr_)=sinz(i,l,lr_)
-          tanz(iii,l,lr_)=-tanz(i,l,lr_)
-          yz(iii,l,lr_)=pi-yz(i,l,lr_)
-          tot(iii,l,lr_)=tot(i,l,lr_)
+          tanz(iii,l)=-tanz(i,l)
+          tot(iii,l,lss)=tot(i,l,lss)
  200    continue
 
       lll=l  !break point for gdb
@@ -275,22 +276,11 @@ c     orbits which pierce the midplane at y(i,lmdpln_).
 c..................................................................
 
 c     Need ss and pm for dpcosz, which is needed by dcofleg for
-c     soft xray and fusion rate modules.
-      if (softxry.ne.'disabled') then
-         mmx= max(msxr, mmx)
-      elseif (sigmamod.ne.'disabled') then
-         mmx= max(mmsv, mmx)
-      else
-         mmx=mx
-      endif
-      mmxp1=mmx+1
-
-      call bcast(ss(1,1,0,lr_),zero,iymax*lz*(mmxp1+1))
-      call bcast(ssy(1,1,0,lr_),zero,iymax*lz*mxp1)
-      call bcast(ssyi(1,1,0,lr_),zero,iymax*lz*mxp1)
-      call bcast(ssyy(1,1,0,lr_),zero,iymax*lz*mxp1)
-      call bcast(ssyyy(1,1,0,lr_),zero,iymax*lz*mxp1)   !Not used?
-      call bcast(dpcosz(1,1,0,lr_),zero,iymax*lz*mmxp1)
+c     soft xray and fusion rate modules, up to order mmx (ainalloc).
+      call bcast(ss(1,1,0,lss),zero,iymax*lz*(mmxp1+1))
+      call bcast(ssy(1,1,0,lss),zero,iymax*lz*mxp1)
+      call bcast(ssyy(1,1,0,lss),zero,iymax*lz*mxp1)
+      call bcast(dpcosz(1,1,0),zero,iymax*lz*mmxp1)
       !YuP[2021-03-11] iy->iymax in the above few lines
 
       do 270 l=1,lz
@@ -330,8 +320,6 @@ c     test if l in lsindx(i) => ilcqlp=1
             tom1(0)=1.
             tom2(0)=0.
             tom3(0)=0.
-            tom4(0)=0.
-            tom4(1)=0.
             pm(0,l_)=1.
             tom1(1)=cosz(i,l,lr_)  !Evidently P_1(cos_theta)
             tom2(1)=1.
@@ -343,7 +331,6 @@ c     test if l in lsindx(i) => ilcqlp=1
      +          /m  ! P_m(cos_theta), using recursion formula
               tom2(m)=(2*m-1)*tom1(m-1)+tom2(m-2)
               tom3(m)=(2*m-1)*tom2(m-1)+tom3(m-2)
-              tom4(m)=(2*m-1)*tom3(m-1)+tom4(m-2)
               pm(m,l_)=-(m-1)*pm(m-2,l_)/m
  220        continue
  230        continue
@@ -353,16 +340,12 @@ c     at z(l,lr_) for a particle with pitch angle y(i,l_) at the midplane.
 c     ssy, etc are derivatives of the above.
 c..................................................................
             do 240 m=0,mmxp1
-              ss(i,l,m,lr_)=tom1(m)
+              ss(i,l,m,lss)=tom1(m)
  240        continue
             do 2401 m=0,mx
-              ssy(i,l,m,lr_)=-tom2(m)*sinz(i,l,lr_)
-              ssyi(i,l,m,lr_)=-tom2(m)
-              ssyy(i,l,m,lr_)=-tom2(m)*cosz(i,l,lr_)+sinz(i,l,lr_)**2
+              ssy(i,l,m,lss)=-tom2(m)*sinz(i,l,lr_)
+              ssyy(i,l,m,lss)=-tom2(m)*cosz(i,l,lr_)+sinz(i,l,lr_)**2
      +          *tom3(m)
-              ssyyy(i,l,m,lr_)=sinz(i,l,lr_)*(tom2(m)+3.*cosz(i,l,lr_)
-     +          *tom3(m)
-     1          -sinz(i,l,lr_)**2*tom4(m))
  2401       continue
  250      continue
  260    continue
@@ -406,7 +389,7 @@ c     test if l in lsindx(i) => ilcqlp=1
         endif
 
 c..................................................................
-c     dpcosz(i,l,m,lr_) is a theta integration coefficient for summing
+c     dpcosz(i,l,m) is a theta integration coefficient for summing
 c     Legendre integrals at z(l,lr_). It contains the contribution
 c     between i and i+1. For i=imax, it integrates between imax and 
 c     the turning-point (at theta_pol=pi/2).
@@ -415,22 +398,22 @@ c     and i+1/2. Thus dcofleg(imax) includes [imax-1/2,turning-point]
 c..................................................................
 c
         do 290 i=1,imax(l,lr_)
-          dpcosz(i,l,0,lr_)=cosz(i+1,l,lr_)-cosz(i,l,lr_)
+          dpcosz(i,l,0)=cosz(i+1,l,lr_)-cosz(i,l,lr_)
           if (mmx .eq. 0) go to 290
           do 280 m=1,mmx
-            dpcosz(i,l,m,lr_)=ss(i+1,l,m+1,lr_)-ss(i,l,m+1,lr_)
-     1        +ss(i,l,m-1,lr_)-ss(i+1,l,m-1,lr_)
-            dpcosz(i,l,m,lr_)=dpcosz(i,l,m,lr_)/(2.*m+1)
+            dpcosz(i,l,m)=ss(i+1,l,m+1,lss)-ss(i,l,m+1,lss)
+     1        +ss(i,l,m-1,lss)-ss(i+1,l,m-1,lss)
+            dpcosz(i,l,m)=dpcosz(i,l,m)/(2.*m+1)
  280      continue
  290    continue
 
 c     imax:
-        dpcosz(imax(l,lr_),l,0,lr_)=-cosz(imax(l,lr_),l,lr_)
+        dpcosz(imax(l,lr_),l,0)=-cosz(imax(l,lr_),l,lr_)
         if (mmx .eq. 0) go to 291
         do 281 m=1,mmx
-          dpcosz(imax(l,lr_),l,m,lr_)=
-     1      ( pm(m+1,l_)-ss(imax(l,lr_),l,m+1,lr_)+
-     +      ss(imax(l,lr_),l,m-1,lr_)-pm(m-1,l_) ) / (2.*m+1)
+          dpcosz(imax(l,lr_),l,m)=
+     1      ( pm(m+1,l_)-ss(imax(l,lr_),l,m+1,lss)+
+     +      ss(imax(l,lr_),l,m-1,lss)-pm(m-1,l_) ) / (2.*m+1)
  281    continue
  291    continue
 
@@ -442,7 +425,7 @@ c     !!! changed to ii=iiy-i+1 instead to iiy-i, thus dpcosz(ii), ii>iyh
 c     has the contribution between ii-1 and ii. In this way, dpcosz(iyh+1)
 c     is also correctly defined.
             ii=iiy-i+1
- 340      dpcosz(ii,l,m,lr_)=zt*dpcosz(i,l,m,lr_)
+ 340      dpcosz(ii,l,m)=zt*dpcosz(i,l,m)
  350    continue
 
 c.......................................................................
@@ -463,7 +446,7 @@ c.......................................................................
 
  360  continue
 
-      call dscal(iymax*lz*mmxp1,-one,dpcosz(1,1,0,lr_),1) !YuP[2021-03] iy->iymax
+      call dscal(iymax*lz*mmxp1,-one,dpcosz(1,1,0),1) !YuP[2021-03] iy->iymax
 cBH110330:  Doesn't look like waa and wbb are used for anything?
       call dscal(lz*mxp1,-one,waa(1,0,lr_),1)
       call dscal(lz*mxp1,-one,wbb(1,0,lr_),1)

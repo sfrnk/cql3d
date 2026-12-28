@@ -10,6 +10,21 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261227.7"
+------------------------------
+c[394] Legendre tables along the orbits (micxinil.f): ss, ssy, ssyy and
+  tot only for the surfaces of the MPI rank (allocated in ownalloc),
+  dpcosz and tanz for one surface, and yz, ssyi, ssyyy, tom4, which
+  were not used, removed. Setup of the fusion reaction rates
+  (sigsetup.f) is 10 times faster, with the same results. ITER test:
+  1.4 GB per rank and 15.6 s on 6 ranks, 1.2 GB and 14.0 s on 10.
+  Bug fix: the maximum Legendre order mmx had other rules in 
+  micxinil.f and tdinlegw.f than in ainalloc.f. With mmsv above mx
+  and no soft X-rays, the fusion rates missed the orders above mx
+  (2.e-5 of fuspwrv in regression test 5). mmx is in common now.
+  [SF, 2026-12-27]
+
+------------------------------
 version="git_cql3d_261227.6"
 ------------------------------
 c[393] RF coefficients from files (rdc_multi.f, rdcmod): each MPI rank
