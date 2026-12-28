@@ -44,6 +44,9 @@ All trial runs with the serial version run 26,806 of 41,314 executable lines (65
 | `cqlpmod="enabled"` as described in `cqlinput_help` | Stops: `lrzmax>1` needs more than 3 surfaces, and `taunew="disabled"` is not mentioned. With `lrz=lrzmax=1`, `taunew="disabled"`, `rya(1)=0.4` test 2 runs |
 | `implct="disabled"` | Runs, but in test 2 the current differs from the implicit solver by about its own size after 2 steps. Expected to some degree from operator splitting; not studied |
 | `jhirsh=0` with a surface on the axis | NaN there, and with plots the run never ends (S10 in `formulation.md`) |
+| `frmod="enabled"`: `hibrz` (hot ion birth rate) | Missing in the netCDF output, without a message: `hibr_dims(1)` is never set in `netcdfrw2`, so the definition fails. Not changed, since it would add a variable to the output |
+| `npskip>1` with `iexcit=0` | `inject_old` uses `isol`, `tenter` and `texit` without a value for particles that follow the orbit of the one before. With `npskip=1`, the default, this is not reached |
+| `ngauss=9` without `cqlpmod="enabled"` | NaN. Use 1 to 6 or 20 |
 
 These run, but nothing says whether they are right: `ampfmod` (the field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps of test 2), `relativ="fully"` (current differs by 11% and runaway rate by 39% from `"disabled"` in test 1.0), knock-on electrons (too few steps for an avalanche), `vlhmod`, `bootcalc="method1"`, `npa_diag`, `efiter`, `pinch`.
 

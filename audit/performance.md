@@ -1,46 +1,49 @@
 # Performance: present state
 
-Measured on 2026-12-27 and 28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), gfortran 11.4 at `-O3`. Case: ITER, 300 x 600 x 60 surfaces, 2 general species, 1 step, `noplots`. History of the changes: c[378]-c[402] in `a_change.h`.
+Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), gfortran 11.4 at `-O3`. Case: ITER, 300 x 600 x 60 surfaces, 2 general species, 1 step, `noplots`, `lu_method="grid"`, binary RF coefficient files. History of the changes: c[378]-c[409] in `a_change.h`.
 
 | Ranks x threads | Time | Memory, all ranks |
 |---|---|---|
-| **1 x 10** | **8.5-9.0 s** | **4.9 GB** |
-| 2 x 5 | 9.3-9.6 s | 5.4 GB |
-| 3 x 3 (9 cores) | 9.1-9.7 s | 5.7 GB |
-| 10 x 1 | 10.9-11.5 s | 9.7 GB |
+| **1 x 10** | **4.0-4.4 s** | **3.9 GB** |
+| 1 x 10, RF coefficients from text files | 4.3-4.5 s | 3.9 GB |
+| 2 x 5 | 4.2 s | 4.4 GB |
+| 3 x 3 (9 cores) | 4.5-4.7 s | 4.6 GB |
+| 10 x 1 | 5.8-5.9 s | 8.6 GB |
+| for comparison: on the morning of 2026-12-28, 1 x 10 | 8.0-8.3 s | 4.9 GB |
 | for comparison: at the start of the audit, 3 ranks | 224 s | 20 GB |
 
-All four give the same output. Use threads within a machine, and MPI ranks to go beyond it.
+1 x 10 and 10 x 1 give the same output. Use threads within a machine, and MPI ranks to go beyond it. The first run after other work can take 1 s longer.
 
-## Where the time goes (1 x 10, 8.3 s)
+## Where the time goes (1 x 10, 4.1 s)
 
-"Floor" is operations / 68 GF/s, the DGEMM rate of one fast core (`bench/peak.c`). With 10 threads some run on slow cores, so the floor is out of reach.
+"Before" is the state of the morning of 2026-12-28.
 
-| Part | Mean per thread | All threads | Floor | Now / floor |
-|---|---|---|---|---|
-| LU factorization | 2.76 s | 27.6 core-s | 3.8 | 7 |
-| Waiting for parts that use one thread | 1.50 | | | |
-| Ordering of the LU, first step only | 0.84 | | not determined | |
-| Power diagnostics, `diagimpd` and `diagcoef` | 0.97 | | not determined | |
-| Fusion rates | 0.46 | | not determined | |
-| Matrix assembly | 0.37 | | not determined | |
-| Legendre moments of f | 0.26 | 2.6 | 1.0 | 2.5 |
-| Triangular solves | 0.23 | | limited by memory | |
-| Collision sums | 0.17 | 1.7 | 0.8 | 2.1 |
-| Waiting for the slowest thread | 0.10 | | | |
+| Part | Mean per thread | Before | Change |
+|---|---|---|---|
+| LU factorization | 1.57 s | 2.76 s | `lu_grid.f90`, c[405] |
+| Waiting for parts that use one thread | 0.79 | 1.50 | c[404], c[407] |
+| Ordering of the LU, first step only | 0.23 | 0.84 | c[405] |
+| Power diagnostics, `diagimpd` and `diagcoef` | 0.34 | 0.97 | c[406] |
+| Triangular solves | 0.19 | 0.23 | |
+| Collision sums | 0.18 | 0.17 | |
+| Matrix assembly | 0.15 | 0.37 | c[408] |
+| Maxwellian background | 0.13 | 0.16 | c[408] |
+| Legendre moments of f | 0.10 | 0.26 | c[409] |
+| Waiting for the slowest thread | 0.08 | 0.10 | |
+| Fusion rates | 0.06 | 0.46 | c[409] |
 
-- **One thread only:** reading and plots, setup of the meshes (`micxinit`, `micxinil`, 0.3 s), clearing of arrays (0.25 s), netCDF (0.15 s), field-line tracing, NBI Monte Carlo, `diaggnde`. Threads there gain little each.
+- **One thread only:** netCDF output (0.16 s, 184 MB written once), clearing of arrays that is not divided, field-line tracing, NBI Monte Carlo, `diaggnde`. Reading the RF coefficients (0.26 s) and `sigsetup` (0.11 s) use all threads.
 - **One thread for the whole time step:** CQLP, `adimeth="enabled"`, `precond="ilut"`.
 - **More threads than surfaces** in a rank are of no use.
 - **Memory:** coefficients are stored for one surface per thread, unless an option needs them later (`ownalloc`). About 0.35 GB per rank are `f` and `f_`, which every rank needs complete.
 
 ## Sparse solvers
 
-`bench/lu_solvers.c`, four matrices of test 3 at 300 x 600 (154,800 unknowns). All reach the same error against CQL3D's own solution. `lu_method` selects between PARDISO, UMFPACK and LAPACK.
+`bench/lu_solvers.c`, four matrices of test 3 at 300 x 600 (154,800 unknowns). All reach the same error against CQL3D's own solution. `lu_method` selects between the LU of this code (`grid`, the default of the MPI build), PARDISO, UMFPACK and LAPACK. `grid` is not in this table, which is older: on the ITER matrices, with ordering and solution, it takes 1.8 s where PARDISO takes 3.9 s (1 x 10).
 
 | Solver | Analysis, 1 core | Factor, 1 core | Systems/s, 10 processes | Systems/s, 10 threads |
 |---|---|---|---|---|
-| **PARDISO, minimum degree (used)** | 0.07 s | **0.147 s** | 39.7 | **39.8** |
+| **PARDISO, minimum degree** | 0.07 s | **0.147 s** | 39.7 | **39.8** |
 | PARDISO, METIS | 0.28 s | 0.177 s | | |
 | UMFPACK, OpenBLAS 0.3.20 | 0.09 s | 0.235 s | 22.2 | 15.6 |
 | UMFPACK, MKL | 0.08 s | 0.225 s | 22.6 | 22.7 |
@@ -49,6 +52,9 @@ All four give the same output. Use threads within a machine, and MPI ranks to go
 | MUMPS, METIS | 2.50 s | 0.222 s | | |
 | SuperLU | 0.02 s | 0.423 s | | |
 
+- **No single precision in the LU**, also not with refinement (decision of the user, 2026-12-28): the distribution spans too many decades.
+- **Judge a solver by `f` point by point** (`bench/lu_accuracy.f90`). In test 5, below 1e-20 of the maximum, `f` from PARDISO had errors of up to 100% and more; `grid` agrees with LAPACK to 2e-6. A largest-element norm does not show this.
+- **The CQLP trial run is ill-conditioned:** PARDISO and LAPACK already differ by 0.7% in `f` and 8% in currents.
 - **OpenBLAS takes a global lock in every call.** With 10 threads an 8 x 8 `dgemm` runs at 0.25 GF/s, against 7.3 with 10 processes. From 64 x 64 on there is no difference.
 - **PARDISO keeps about 110 MB of analysis per surface.** So there is one solver per thread, and only the ordering is stored for each surface.
 - PETSc was not tested, since it calls these same solvers. For PARDISO on AMD see the next section.
@@ -92,15 +98,16 @@ The iterations do not depend on the number of ranks. `lu` keeps the factors of e
 
 ## What is left
 
+Nothing large that is simple. The LU is 38% of the time.
+
 | # | Change | Gain in ITER | Remarks |
 |---|---|---|---|
-| 1 | Multifrontal LU written for this grid (two passing arms and a trapped one, times speed), with most work in DGEMM | I guess a factor of 2 on the LU, about 1.4 s | Postponed by the user. `bench/sparse_lu.py` counts operations for different orderings |
-| 2 | Several threads for one surface | none on 10 cores | For machines with more cores than surfaces. PARDISO takes 0.147 s on 1 thread, 0.060 on 4, 0.052 on 10 |
-| 3 | LU of an earlier step as preconditioner, also for `itsol` | none with 1 step | Saves most factorizations in runs with many steps, but needs memory for all factors |
-| 4 | Power diagnostics | up to about 0.8 s | Loop order and vectorization, not studied |
-| 5 | Parts that use one thread | up to about 1.3 s | Many small ones |
+| 1 | LU of an earlier step as preconditioner, also for `itsol` | none with 1 step | Saves most factorizations in runs with many steps, but needs memory for all factors |
+| 2 | Several threads for one surface | none on 10 cores | For machines with more cores than surfaces |
+| 3 | Plots | none with `noplots` | Not studied. Up to 7.8 s in the log of the 2023 ITER run |
+| 4 | Assembled coefficients straight into the fronts of `lu_grid` | not measured, at most a part of the 0.15 s | Saves the sparse format in between |
 
-Single precision with refinement for the LU has not been tried.
+Tried and dropped: keeping the coefficients of the solve for the power diagnostics (at most 0.11 s, for 25 MB per species and thread), and faster netCDF output (it is written once, without extra copies).
 
 ## Limits of these measurements
-One laptop, and for the AMD section one desktop with up to 8 of its 16 cores. No hardware counters. Two runs for each time in the first table and in the AMD table, there one for 1 and 2 threads. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).
+One laptop, and for the AMD section one desktop with up to 8 of its 16 cores. No hardware counters. Two or more runs for each time in the first table and in the AMD table, there one for 1 and 2 threads. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).

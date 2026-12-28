@@ -1,6 +1,6 @@
 # CQL3D audit
 
-State of 2026-12-28, branch `f90-openmp`. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[403]. The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
+State of 2026-12-28, branch `f90-openmp`. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[409]. The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
 
 | Report | Content |
 |---|---|
@@ -15,7 +15,8 @@ State of 2026-12-28, branch `f90-openmp`. These reports list only what is still 
 2. **Decide** D7, D8, D29, D34 and D35 in `formulation.md`.
 3. **Try the Intel and Perlmutter makefiles**, on Perlmutter for the latter. They have not been used since the conversion to modules and threads.
 4. **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13 in `coverage.md`). The first is ready to run.
-5. **Speed:** an LU written for this grid, if the present speed is not enough. Postponed.
+5. **Binary RF files:** change TORIC and AORSA as described in `doc/rdc_binary_format.md`.
+6. **Decide** about `hibrz`, which is missing in the netCDF output (`coverage.md`).
 
 ## Needed from B. Harvey and Yu. Petrov
 Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
