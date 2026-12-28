@@ -457,6 +457,7 @@ c.......................................................................
       include 'param.h'
       include 'comm.h'
       include 'netcdf.inc'
+CMPIINSERT_INCLUDE
 
 c --- some stuff for netCDF file ---
       integer ncid,vid,istatus
@@ -472,6 +473,11 @@ c --- some stuff for netCDF file ---
 
       data start1/1,1,1/
       data startg/1,1,1,1/
+
+c     Only rank 0 writes. With it3drv it is the only one with d_r.
+      if (kopt.le.2) then
+CMPIINSERT_IF_RANK_NE_0_RETURN
+      endif
 
       WRITE(*,*) 'In diffus_io, kopt=',kopt
 
@@ -826,6 +832,9 @@ c  n_d_rr is the number of diffused general species
          
       endif                     ! on n_d_rr
 
+      istatus = NF_CLOSE(ncid)
+      call check_err(istatus)
+
       endif  !On kopt.eq.1 .or. kopt.eq.2
 
 c.......................................................................
@@ -925,7 +934,7 @@ c     Read d_rr and (kopt.eq.4) d_r
             call unpack21(temp1,0,iyp1,0,jxp1,wkpack,iy,jx)
             do j=1,jx
                do i=1,iy
-                  d_rr(i,j,1,lrindx(ll))=temp1(i,j)
+                  d_rr(i,j,k,lrindx(ll))=temp1(i,j)
                enddo
             enddo
          enddo
@@ -941,7 +950,7 @@ c     Read d_rr and (kopt.eq.4) d_r
             call unpack21(temp1,0,iyp1,0,jxp1,wkpack,iy,jx)
             do j=1,jx
                do i=1,iy
-                  d_r(i,j,1,lrindx(ll))=temp1(i,j)
+                  d_r(i,j,k,lrindx(ll))=temp1(i,j)
                enddo
             enddo
          enddo
