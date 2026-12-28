@@ -5,7 +5,7 @@ module tdtrsweep_mod
 
 contains
 
-subroutine tdtrsweep
+subroutine tdtrsweep(k1,k2)
   use const_m
   use input_m
   use mesh_m
@@ -16,11 +16,12 @@ subroutine tdtrsweep
   use trans_m
   use work_m
   use param_m, only: dp
+  integer, intent(in) :: k1, k2
   integer :: i, i_, ic, ii, ij, j, k, l, lu, lv
   real(dp) :: zal(jx), zbe(jx), zde(jx), zga(jx)
 !..............................................................
 !     Implicit radial transport step: solves the tridiagonal equations
-!     for frn, for each species, momentum and pitch angle. For tdtransp,
+!     for frn, for species k1 to k2, each momentum and pitch angle. For tdtransp,
 !     and for the iteration for the pinch velocity in tdtravct.
 !     The threads take different pitch angles.
 !..............................................................
@@ -28,7 +29,7 @@ subroutine tdtrsweep
 !..............................................................
 !     Loop over species index.
 !..............................................................
-  do k=1,ngen
+  do k=k1,k2
 !..............................................................
 !     Loop over momentum
 !..............................................................

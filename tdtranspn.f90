@@ -24,7 +24,7 @@ subroutine tdtranspn(k)
   use param_m, only: dp
   integer, intent(in) :: k  ! general species
   integer :: i, icntsww, icoeff, ieq, ifirst, ihalf, ii, indexsww, inew, ipassbnd, &
-    iyy, j, kku, kprofile, l, npair, nrow
+    iyy, j, kku, l, npair, nrow
   integer :: icsr(lrz+1)    ! first coefficient of each surface
   real(dp) :: cc0, ccm, ccmm, ccp, sum10, sum1m, sum1p, wj1
   logical :: lcons,lsum,lpair
@@ -98,18 +98,13 @@ subroutine tdtranspn(k)
   if (k == 1) call tdtrvtor(fvn,frn)
 
 !..............................................................
-!     Generate advection coefficients - then determine the
-!     Chang-Cooper weights (radial direction).
-!     Presently only set up for 1 general species,
-!       except for pinch.eq."disabled" (adv()=0.).
+!     Chang-Cooper weights (radial direction), and pinch velocity,
+!     for all general species
 !..............................................................
   if (k == 1) then
-    kprofile=kelecm
-    if (niong /= 0) kprofile=kionm(1)
-    if (colmodl == 0) kprofile=1
-    call tdtravct(frn,kprofile,1)  !Obtain d_r advection coeffs
-                                   !No-op if pinch="disabled"
     call tdtrwtl              !  Sets all dl(,,,)=0.5
+    call tdtravct             !  Obtain d_r advection coeffs
+                              !  No-op if pinch="disabled"
   endif
 !.......................................................................
 !.......................................................................

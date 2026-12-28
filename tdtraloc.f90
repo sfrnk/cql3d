@@ -87,7 +87,7 @@ subroutine tdtraloc
   call bcast(bovcos,zero,SIZE(bovcos))
   allocate(adv(ngen,lrzmax),STAT=istat)
   call bcast(adv,zero,SIZE(adv))
-  allocate(dentarget(lrz),STAT=istat)
+  allocate(dentarget(ngen,lrz),STAT=istat)
   call bcast(dentarget,zero,SIZE(dentarget))
   !$omp parallel
   allocate(eg_(jx,2,lrz),fg_(jx,2,lrz),source=zero)

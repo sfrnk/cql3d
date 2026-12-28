@@ -1456,14 +1456,20 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-  if (lroot) then
-    if (transp == "enabled" .and. &
-       (pinch /= "simple"  .or. pinch /= "simplen" .or. &
-       pinch /= "case1"  .or. pinch /= "case1n" .or. &
-       pinch /= "case2"  .or. pinch /= "case2n" .or. &
-       pinch /= "case3"  .or. pinch /= "case3n" )) write(*,218)
+  if (transp == "enabled" .and. pinch /= "disabled" .and. &
+      pinch /= "simple" .and. pinch /= "simplen" .and. &
+      pinch /= "case1" .and. pinch /= "case1n" .and. &
+      pinch /= "case2" .and. pinch /= "case2n" .and. &
+      pinch /= "case3" .and. pinch /= "case3n" .and. pinch /= "case3nn") then
+    if (lroot) write(*,*)'ainsetva: unknown option, pinch=',pinch
+    STOP 'ainsetva: pinch'
   endif
-218 format('WARNING: transp=enabled, Check settings of pinch')
+  if (transp == "enabled" .and. pinch /= "disabled" .and. &
+      f_bc_out >= zero .and. f_bc_out < one) then
+    if (lroot) write(*,*)'WARNING: pinch with f_bc_out between 0 and 1: '// &
+      'what is lost at the edge all comes from the last surface, '// &
+      'which can become empty'
+  endif
 
   if (transp == "enabled" .and. radcoord /= "sqtorflx") then
     if (lroot) write(*,*)'WARNING: transp=enabled not setup for '// &
@@ -1501,11 +1507,6 @@ subroutine ainsetva(kopt)
       STOP 'ainsetva: it3dv or it3drv, precond=ilut, ngen>1'
     endif
     if (soln_method == 'it3drv' .and. transp == "enabled") then
-      if (pinch /= "disabled") then
-        if (lroot) write(*,*)'ainsetva: pinch is for ngen=1. With more'// &
-                  ' species, set pinch=disabled'
-        STOP 'ainsetva: pinch with ngen>1'
-      endif
       if (colmodl == 4) then
         if (lroot) write(*,*)'ainsetva: colmodl=4 does not advance the last'// &
                   ' general species: not with it3drv'

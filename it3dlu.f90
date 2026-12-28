@@ -154,7 +154,7 @@ subroutine it3dslv(k,la,lb,lall)
     endif
     call tmr_start(kt_tdtranspn)
     call tdtranspn(k)
-    if (k == 1) call tdtrsweep  !frn: for the coarse equations
+    if (k == 1) call tdtrsweep(1,ngen)  !frn: for the coarse equations
 !       Diagonal terms go to the blocks
     !$omp parallel do private(ll,ie0,i,kr,kk) schedule(dynamic)
     do ll=la,lb

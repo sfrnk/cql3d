@@ -100,6 +100,36 @@ c[420] it3drv with precond="lu": half the iterations for D of about
   gmres_tol=1.d-3 is enough for most runs, see cqlinput_help.
   [SF, 2026-12-28]
 
+c[421] Radial pinch (pinch.ne."disabled"): new tdtravct, for all general
+  species, also with soln_method="it3drv". RESULTS WITH A PINCH CHANGE.
+  Only test 7 (colmodl=0, lbdry="scale", pinch="case2") does not.
+  (a) Each species is held at its own density at the start of the run,
+    or at that given in the input for the present time. Before, the
+    target was the density of the first Maxwellian species, and for
+    colmodl=0 the present density, so nothing pulled the profile back.
+  (b) The fluxes are those of the f after the implicit step, not before.
+    Before, the correction was too small, and the density drifted.
+  (c) "n" options (Newton iteration): f was transported twice in each
+    step. Now a simple iteration, about 3 steps of transport.
+  (d) pinch="simple": gradient of the target, at the outer face of the
+    bin, where the velocity applies. It was the gradient of the present
+    density at the bin center.
+  (e) The density to correct is that of the f which is transported. It 
+    was reden, from before the velocity step. So with lbdry="scale" a 
+    deviation was corrected twice; "case1" drifted by 6% in 10 steps.
+  Test 3, difusr=1.e4, lbdry="conserv", 10 steps of 5 ms, largest change
+  of the density inside, before and now:
+    splitting: simple 1.2e-1, 7.1e-3;  case1 to case3 6.1e-2, 7.5e-3;
+      with "n" 2.e-3, 2.e-7
+    it3drv: simple 1.3e-1, 1.6e-2;  case2, case3 7.e-6, 1.e-10
+  ITER, 300 x 600 x 60, 2 species, 3 steps: densities within 2.e-8
+  (splitting, case3n) and 1.e-5 (it3drv, case3), without pinch 8.e-2.
+  The whole run takes 4 s longer with splitting, and no longer with it3drv.
+  adimeth="enabled" gains as well. Test 3i has a new reference.
+  A pinch with f_bc_out from 0 to below 1 gives a warning: it can empty 
+  the last surface. An unknown value of pinch stops the run.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

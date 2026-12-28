@@ -2,7 +2,7 @@
 
 State of 2026-12-28. Two sets of runs exist:
 - **Regression tests** 1.0 to 7, with 7i, 3i and 5i for the iterative solvers. `check_results.py` compares them with reference results. They run 51% of the lines.
-- **Trial runs**, `trial_runs.py`: 39 runs, the regression tests and 28 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
+- **Trial runs**, `trial_runs.py`: 41 runs, the regression tests and 30 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
 
 A line that ran is not a line that was checked.
 
@@ -49,10 +49,10 @@ All trial runs with the serial version run 27,612 of 41,864 executable lines (66
 | `npskip>1` with `iexcit=0` | `inject_old` uses `isol`, `tenter` and `texit` without a value for particles that follow the orbit of the one before. With `npskip=1`, the default, this is not reached |
 | `ngauss=9` without `cqlpmod="enabled"` | NaN. Use 1 to 6 or 20 |
 
-These run, but nothing says whether they are right: `ampfmod` (the field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps of test 2), `relativ="fully"` (current differs by 11% and runaway rate by 39% from `"disabled"` in test 1.0), knock-on electrons (too few steps for an avalanche), `vlhmod`, `bootcalc="method1"`, `npa_diag`, `efiter`, `pinch`.
+These run, but nothing says whether they are right: `ampfmod` (the field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps of test 2), `relativ="fully"` (current differs by 11% and runaway rate by 39% from `"disabled"` in test 1.0), knock-on electrons (too few steps for an avalanche), `vlhmod`, `bootcalc="method1"`, `npa_diag`, `efiter`.
 
 ## Radial transport against a 1D diffusion equation
-`audit/diffusion_test.py`, since c[416]. With D independent of velocity, the density must follow the 1D equation. Particles left after 200 ms, D=1 m2/s, edge density held: 0.539 (1D), 0.541 (both solvers); before c[414] 0.605 (split) and 0.854 (`it3drv`). The profile agrees within 2.4, 0.6 and 0.05% with `iy`=80, 160, 320. `f_bc_out`=0, 0.8 and 1 agree as well, and so do H and D as two general species (test 5): 0.453 and 0.452. Not covered by it: the pinch, D that depends on velocity, `meshy="fixed_mu"`.
+`audit/diffusion_test.py`, since c[416]. With D independent of velocity, the density must follow the 1D equation. Particles left after 200 ms, D=1 m2/s, edge density held: 0.539 (1D), 0.541 (both solvers); before c[414] 0.605 (split) and 0.854 (`it3drv`). The profile agrees within 2.4, 0.6 and 0.05% with `iy`=80, 160, 320. `f_bc_out`=0, 0.8 and 1 agree as well, and so do H and D as two general species (test 5): 0.453 and 0.452. Since c[421] it also checks that a pinch holds the initial density of each species. Not covered by it: D that depends on velocity, `meshy="fixed_mu"`.
 
 Two general species with `it3drv` (c[418]) were also checked by hand, with test 5 without RF and beam, `gmres_tol=1e-12`:
 - Two identical species, or H and D in the other order (`kenorm=2`): the same `f` within 5e-13, in the far tail too.

@@ -587,7 +587,7 @@
 **               difusr=1.e4, error of f after 40 ms: 0.7% with steps of
 **               20 ms, and with splitting 6%, or 2% with 2.5 ms.
 **             "it3dv" and "it3drv" with ngen.gt.1 need precond="lu", and
-**               "it3drv" then also pinch="disabled" and colmodl.ne.4.
+**               "it3drv" then also colmodl.ne.4.
 **               
 **  precond="auto"[default], preconditioner for the iterative solvers,
 **               soln_method="itsol", "itsol1", "it3dv", "it3drv":
@@ -4336,59 +4336,61 @@
 **     pinch velocity.  Various cases correspond to whether
 **     the radial diffusion term d_rr and/or the pinch
 **     velocity d_r are velocity dependent.
-**     A Newton-Raphson iteration for d_r is available (soln_method
-**     .ne.'it3drv') increasing the ability to maintain the density
-**      profile for splitting method soln or radial transport eqns,
-**     and is generally recommended (see "n" appended variables below).
-**  pinch is only set up for ngen=1, at the present.  The target
-**     density profile is the 1st Maxwellian species of electrons
-**     or ions, depending on which species is being transported.
-**     It is not difficult to extend it to multiple species.
-**     Modifications in tdtravct.f90 are required.
+**     [SF, 2026-12-28: new, for any number of general species.]
+**     The target is the density profile of each general species at the
+**     start of the run. If the input gives the density of that species as
+**     a function of time (redenc or enein_t, nbctime.gt.0), it is the
+**     profile given for the present time. Before, it was the density
+**     of the first Maxwellian species, or for colmodl=0 the present one.
+**     The pinch works against all changes of density, also those by
+**     sources and losses. It does not hold the last surface, see f_bc_out.
+**     A species without diffusion has no pinch.
 **     The specifics on pinch are:
 **     
-**  pinch="simple", velocity independent d_rr and d_r.
-**        i.e., they depend only on plasma radius.
-**        Non-cirular geometry effects are ignored.  
-**        The pinch  velocity is computed to preserve the
-**        initial density of the electron Maxwellian species
-**        (but modified by advectr, as below).  
-**        Relaxation or Newton-Raphson is not used.
+**  pinch="simple", d_r=adv(l)*d_rr, both independent of velocity, from the
+**        gradient of the target profile alone. There is no correction
+**        if the density differs from the target: in a test with
+**        difusr=1.e4 the difference grew to 2.5% and stayed there.
 **       ="case1", the advective coeff and the 
 **        radial diffusion coeff are velocity independent.
-**        Includes geometry+relaxation, not included in "simple".
+**        The fluxes which bring the density to the target within this
+**        time step (see relaxden) are computed from the density.
 **       ="case2", the advective coeff is indep of
 **        velocity but the radial diffusion coeff can be
 **        velocity dependent (as specified by difus_vshape).
+**        The fluxes are computed from the distribution function.
 **       ="case3",  we assume that the advective coeff has the same
 **        velocity dependence as the radial diffusion coeff, i.e.,
 **        d_r=adv(l)*d_rr. (d_rr vel shape specified by difus_vshape.)
-**  "n" appended to the above options above (i.e., pinch=
-**     "simplen", "case1n", or "case2n"), or, "case3n"
-**     then,
-**     the density is further maintained  by adjusting the radial
-**     velocity at each time step using a Newton-Raphson interation
-**     to obtain the velocity which keeps the density at the target,
-**     i.e., at the initial density profile.
-**     In general, the Newton techniques seems best, and adds
-**     little computer time to the runs.
+**  "n" appended to the options above ("simplen", "case1n", "case2n",
+**     "case3n"): with splitting, the pinch velocity is iterated in each
+**     time step until the density is at the target within 1.e-6. It takes
+**     about 3 steps of radial transport for usual parameters. ("simplen"
+**     and "case1n" are the same, and are "case3n" for a d_rr
+**     that does not depend on velocity.)
+**     Without "n" the density stays within about 1% of the target, for 
+**     difusr=1.e4 and steps of 5 ms.
+**     With soln_method="it3drv" there is no iteration, "n" has no effect. 
+**     "case2" and "case3" then hold the density to 1.e-5 or better after
+**     a few steps.
+**     Recommended: "case3n" or "case2n" with splitting, "case3" or "case2"
+**     with "it3drv".
 **    Default: pinch="disabled":  Radial advection term is 0.
 **      (unless difus_io(1)="drrdrin").
-**      (May also work with multiple species, but  
-**       hasn't been tried: BH020304).
 **       pinch="disabled" is also appropriate setting if difus_io(1)=
 **       "drrdrin", but if not, it will be reset to "disabled".
 **  
 **
-**  relaxden=relaxation coefficient for pinch term towards initial
-**           electron density profile. 
+**  relaxden=relaxation coefficient for pinch term towards the target 
+**           density profile, see pinch (not for pinch="simple").
 **          =1., gives relaxation in one time step; smaller values
 **              under-relax the density.  (default: 1.)
 **           Prior to 091209, values of .le.1/dtreff were required.
 **           Adding the 1/dtreff factor into the eqn==> use
 **           relaxden as described above, i.e., .lt. but ~1. 
 **
-**  advectr=1., (default) is multiplier of the radial pinch velocity.
+**  advectr=1., (default) is multiplier of the radial pinch velocity
+**           (not for the options with "n" appended, with splitting).
 **         =0., gives zero radial pinch term. 
 **
 **
@@ -4407,7 +4409,9 @@
 **         =0.  f is zero at the point outside: largest loss
 **         =1.-dr/L gives the gradient length L of the density at the edge.
 **         The pinch does not act on the outer face. With pinch, density is 
-**         kept on all surfaces but the last.
+**         kept on all surfaces but the last. So with f_bc_out.lt.1 all that 
+**         is lost comes from the last surface. It can become empty within
+**         a few steps, and the run stops. Use -1. or 1. with a pinch.
 **    lbdry(k)="scale" or "consscal" brings the density of each surface back
 **    after each velocity step, so use "conserv" to follow the density.
 **    With soln_method="it3drv" the density then does not change at all;

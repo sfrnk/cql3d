@@ -42,6 +42,7 @@ module tdchief_mod
   use tdtloop_mod, only: tdtloop
   use tdtoaray_mod, only: tdtoaray
   use tdtransp_mod, only: tdtransp
+  use tdtravct_mod, only: tdtrtarg
   use tdtrcon_mod, only: tdtrcon
   use tdtrdfus_mod, only: diffus_io, difus_io_scale
   use tdtrfcop_mod, only: tdtrfcop
@@ -230,6 +231,8 @@ subroutine tdchief
     (soln_method /= "direct" .and. precond == "ilut")) nthr=1
   if (nthr < nthreads .and. lroot) write(*,*) &
     'tdchief: the velocity-space equations are solved by one thread'
+
+  if (n == 0) call tdtrtarg  !initial densities, for the radial pinch
 
 10 continue  !Loop back point, from end of subroutine
   call tmr_start(kt_step)
@@ -677,6 +680,7 @@ subroutine tdchief
   call tmr_start(kt_profil)
   if(nefiter == 1) then
     call profiles
+    call tdtrtarg  !densities for the radial pinch
     if(cqlpmod /= "enabled")  call impurity_update
   endif ! (nefiter.eq.1)
   call tmr_stop(kt_profil)

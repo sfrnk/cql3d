@@ -42,7 +42,7 @@ subroutine tdtrrsou
 !     compute advective term
 !.......................................................................
 
-  call tdtravct(frn,kelecm,kelecg)  !No-op if pinch="disabled"
+  call tdtravct  !No-op if pinch="disabled"
 
 !.......................................................................
 !     compute the source term

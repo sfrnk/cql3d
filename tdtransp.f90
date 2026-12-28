@@ -27,7 +27,7 @@ subroutine tdtransp
   use trans_m
   use work_m
   use param_m, only: dp
-  integer :: i, k, kprofile, l
+  integer :: i, k, l
   real(dp) :: zs, zt
 !..............................................................
 !     Time advancement splitting step for radial transport.
@@ -50,16 +50,10 @@ subroutine tdtransp
     call tdtrvtor(fvn,frn)
   endif
 !..............................................................
-!     Generate advection coefficients - then determine the
-!     Chang-Cooper weights (radial direction).
-!     Presently only set up for 1 general species,
-!       except for pinch.eq."disabled" (adv()=0.).
+!     Chang-Cooper weights (radial direction), and pinch velocity
 !..............................................................
-  kprofile=kelecm
-  if (niong /= 0) kprofile=kionm(1)
-  if (colmodl == 0) kprofile=1
-  call tdtravct(frn,kprofile,1)  !No-op if pinch="disabled"
   call tdtrwtl
+  call tdtravct  !No-op if pinch="disabled"
 !..............................................................
 !     Keep a copy for accuracy check later...
 !..............................................................
@@ -67,7 +61,7 @@ subroutine tdtransp
 !..............................................................
 !     Solve for frn after the time step.
 !..............................................................
-  call tdtrsweep
+  call tdtrsweep(1,ngen)
 
   call tdtrchk
 
