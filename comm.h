@@ -1293,9 +1293,7 @@ c..................................................................
      1  fom,fomp,fompla,fomtot,flxout,
      1  eden,edenlavg,etemp,ethtemp,edntmp,pden,pdntmp,psynct,
      1  li,
-cBH110314cBH070408(Not used except in fr routines):    1  smooth,
-cBH110314:  Restored, as needed in subroutine frsmooth, but needed
-cBH110314:  to change name, as conflict arises in tdreadf/tdwritef
+c     smooth_ is used in subroutine frsmooth
      1  smooth_,
      1  toteqd,cursign,totcurza,total,total0,totcurtt,curxjtot,
      1  ncount,iplt3d,ipacktp,n_d_rr

@@ -29,6 +29,34 @@ c..................................................................
 CMPIINSERT_INCLUDE
 
 c.......................................................................
+cl    0. Restart options
+c.......................................................................
+
+      if (nlwritf.eq."enabled") then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'WARNING: nlwritf="enabled" is reset to "ncdfdist".'
+         WRITE(*,*)'         The text file distrfunc is not written any'
+         WRITE(*,*)'         more. Use the .nc file for a restart.'
+CMPIINSERT_ENDIF_RANK
+         nlwritf="ncdfdist"
+      endif
+      if (nlrestrt.ne."disabled" .and. nlrestrt.ne."ncdfdist" .and.
+     +    nlrestrt.ne."ncregrid") then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'STOP: nlrestrt must be "disabled", "ncdfdist" or'
+         WRITE(*,*)'      "ncregrid". "enabled", the restart from the'
+         WRITE(*,*)'      text file distrfunc, has been removed.'
+CMPIINSERT_ENDIF_RANK
+         stop 'ainsetpa: check nlrestrt'
+      endif
+      if (nlrestrt.ne."disabled" .and. cqlpmod.eq."enabled") then
+CMPIINSERT_IF_RANK_EQ_0
+         WRITE(*,*)'STOP: no restart with cqlpmod="enabled".'
+CMPIINSERT_ENDIF_RANK
+         stop 'ainsetpa: nlrestrt is not available for cqlpmod'
+      endif
+
+c.......................................................................
 cl    1. General specification
 c.......................................................................
 

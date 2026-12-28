@@ -5,8 +5,8 @@ c
 
 c..................................................................
 c     Set namelist input defaults for all namelist sections
-c     except setup0/fsetup and frsetup.
-c     Warning: should not set variables read in setup0/fsetup namelist
+c     except setup0 and frsetup.
+c     Warning: should not set variables read in setup0 namelist
 c     as aindflt is called AFTER the first read(2,setup0).
 c     BH070305:  Some other constants derived from namelist
 c                variables have been moved to new subroutine aindlft1.

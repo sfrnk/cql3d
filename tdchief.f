@@ -20,19 +20,6 @@ CMPIINSERT_INCLUDE
       data iflag1/0/
 
 c.......................................................................
-c     Open cqlinput NL file and adjust to new setup0/setup structure,
-c     if old two setup namelist sections are present [maintaining
-c     backwards compatibility].  BH070414.
-c.......................................................................
-      call ainadjnl(0) ! at mpirank=0 only (but it can change cqlinput)
-CMPIINSERT_BARRIER
-
-      !Look for the presence of &FSETUP namelist,
-      !adjust cqlinput: rename &FSETUP to &SETUP0 (later, restore cqlinput)
-      call ainadjnl_fsetup_setup0(0) !at mpirank=0 (but it can change cqlinput)
-      !pause
-CMPIINSERT_BARRIER
-c.......................................................................
 c     Set default values for setup0 namelist 
 c.......................................................................
       call aindfpa
@@ -41,7 +28,16 @@ c..................................................................
 c     Read in first namelist, setup0: determines type of run, etc.
 c..................................................................
       open(unit=2,file='cqlinput',status='old')
-      read(2,setup0)
+      read(2,setup0,end=5)
+      go to 6
+ 5    continue
+CMPIINSERT_IF_RANK_EQ_0
+      WRITE(*,*)'STOP: cqlinput has no &setup0 namelist. If it is an'
+      WRITE(*,*)'      old file with two &setup namelists, or with'
+      WRITE(*,*)'      &fsetup, rename the first one to &setup0.'
+CMPIINSERT_ENDIF_RANK
+      stop 'tdchief: no &setup0 namelist in cqlinput'
+ 6    continue
 CMPIINSERT_BARRIER
 
 c..................................................................

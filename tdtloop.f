@@ -47,17 +47,8 @@ c        i=dropfile(ichkpnt)
       endif
 
 c.......................................................................
-c     save distribution fnctn, restore original cqlinput, cputime, STOP
+c     cputime, STOP
 c.......................................................................
-
-      if (nlwritf.ne."disabled") call tdwritef
-
-CMPIINSERT_IF_RANK_EQ_0
-         call ainadjnl(1)
-         !restore cqlinput if &FSETUP was renamed to &SETUP0 (earlier)
-         call ainadjnl_fsetup_setup0(1) 
-         !pause
-CMPIINSERT_ENDIF_RANK
 
 CMPIINSERT_BARRIER
 

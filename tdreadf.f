@@ -5,24 +5,15 @@ c
       save
 
 c.......................................................................
-c     Read namelist, distribution function and spatial source from 
-c       a previous run.
-c     kopt = 1: Read namelists from text file distrfunc (should be first
-c               call, to place file pointer at beginning of f). 
-c               Only called if nlrestrt="enabled", otherwise distrfunc
-c               not needed.
-c          = 2: Read f (and elecfld if ampfmod=enabled, or efswtch.eq."method6")
+c     Read distribution function from the .nc file of a previous run.
+c     Not for cqlpmod="enabled": only lrz surfaces are read.
+c     kopt = 2: Read f (and elecfld if ampfmod=enabled, or efswtch.eq."method6")
 c          = 3: Read zeff, if nlrestrt=ncdfdist and iprozeff=curr_fit
 c.......................................................................
 
       include 'param.h'
       include 'comm.h'
 
-      character*1 blank
-      character*8 ilrestrt 
-      include 'name.h'
-      include 'frname_decl.h'
-      include 'frname.h'
 c
 c --- include file for netCDF declarations 
 c --- (obtained from NetCDF distribution)
@@ -56,108 +47,15 @@ c      save foverf,renorm_f,k,iy_rstrt,jx_rstrt,lrz_rstrt
 
 c.......................................................................
 
-      iunwrif=19
-
-      if (kopt.eq.2 .or. kopt.eq.3) go to 200  !line 109
-
-
-!     kopt=1 case
-      open(unit=iunwrif,file='distrfunc')
-      rewind(iunwrif)
-
-c.......................................................................
-cl    1. Read number of lines to skip and skip them
-c.......................................................................
-
-      read(iunwrif,*) inbline
-CMPIINSERT_IF_RANK_EQ_0
-      WRITE(*,*)'tdreadf:  inbline= ',inbline
-CMPIINSERT_ENDIF_RANK
-      do 102 l=1,inbline
-        read(iunwrif,'(a)') blank
- 102  continue
-
-c.......................................................................
-cl    1.2 Read namelists   [Originally: No read frsetup?]
-c         It is possible that namelist entries are to be changed
-c         from cqlinput namelist file, for example, modified
-c         plasma profiles.
-c.......................................................................
-
-cBH080204:  Will work towards putting all necessary restart data
-cBH080204:  into the netcdf file, for netcdf restart case.
-      if (nlrestrt.ne."ncdfdist" .and. nlrestrt.ne."ncregrid") then !BH080204
-
-      ilrestrt=nlrestrt
-c      read(iunwrif,setup0)  !Commented out, so mnemonic set by cqlinput
-      read(iunwrif,setup)
-      read(iunwrif,trsetup)
-      read(iunwrif,sousetup)
-      read(iunwrif,eqsetup)
-      read(iunwrif,rfsetup)
-      read(iunwrif,frsetup)
-      nlrestrt=ilrestrt
-
-      if ((lrors.ne.lrz .and. cqlpmod.ne."enabled") .or. 
-     +  (lrors.ne.ls  .and. cqlpmod.eq."enabled")) then
-CMPIINSERT_IF_RANK_EQ_0
-        PRINT *,' current lrors=',lrors,' does not correspond to old ',
-     +    'lrz=',lrz,' or ls=',ls
-CMPIINSERT_ENDIF_RANK
-        stop 'tdreadf'
-      endif
-
-      endif ! on nlrestrt
-
-      close(unit=iunwrif)
-      return
-
-c.......................................................................
-cl    2. Read f(i,j,k,l) from text distfunc file.
-c     l_.eq.lrors clause detects first of l_=lrors,1,-1 calls
-c.......................................................................
-
- 200  continue ! kopt.eq.2 .or. kopt.eq.3  handle
       ! Note: tdreadf(2) is called for each l_;  l_ is in comm.h
-
-      if (nlrestrt.eq."enabled" .and. l_.eq.lrors) then  !elseif, ln 159
-         
-CMPIINSERT_IF_RANK_EQ_0
-         WRITE(*,*)'tdreadf:  Reading distfunc (text f)'
-CMPIINSERT_ENDIF_RANK
-         do 210 k=1,ngen
-            do 211 il=1,lrors
-               do 212 j=1,jx
-                  read(iunwrif,9210) (f(i,j,k,il),i=1,iy_(il))
- 212           continue
- 211        continue
- 210     continue  !On k
-         
-c.......................................................................
-cl    2.2 Read spasou(i,j,k,l);  only works for nlrestrt.eq.'enabled'
-c.......................................................................
-
-         if (cqlpmod.eq."enabled") then
-            do 220 k=1,ngen
-               do 221 il=1,lrors
-                  do 222 j=1,jx
-                     read(iunwrif,9210) (spasou(i,j,k,il),i=1,iy_(il))
- 222              continue
- 221           continue
- 220        continue
-         endif
-         
-         close(unit=iunwrif)
-         
-
-
 
 c.......................................................................
 c     Read distribution function from NetCDF file, v-mesh UNchanged
+c     l_.eq.lrors clause detects first of l_=lrors,1,-1 calls
 c.......................................................................
 
-      elseif (nlrestrt.eq."ncdfdist" .and. 
-     1        (l_.eq.lrors .or. kopt.eq.3)) then   !elseif, line 449
+      if (nlrestrt.eq."ncdfdist" .and. 
+     1        (l_.eq.lrors .or. kopt.eq.3)) then
 
 c$$$BH180517:
 c$$$         if (ngen.gt.1) then
@@ -913,10 +811,5 @@ C     MPIINSERT_ENDIF_RANK
       endif  !On nlrestrt
 
       return
-
-c.......................................................................
-cH080201 9210 format(1p10e13.6)
- 9210 format(1p10e14.6)
-c.......................................................................
 
       end

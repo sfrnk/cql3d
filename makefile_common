@@ -135,7 +135,7 @@ SOURCES  = adcbrm.f  adcdo.f  adcdrc.f  adce.f  adcei.f  \
 	tdtrrtov2.f  tdtrsavf.f  tdtrsym.f  tdtrvint.f  \
 	tdtrvsou.f  tdtrvtor.f  tdtrvtor2.f   \
 	tdtrvtor3.f  tdtrwtl.f  tdtry.f  tdtscinp.f  tdtscout.f  \
-	tdwrng.f  tdwritef.f  tdxin13d.f   \
+	tdwrng.f  tdxin13d.f   \
 	tdxin23d.f  tdxin33d.f  tdxinitl.f  urfalloc.f  \
 	urfavg.f  urfb0.f  urfbes.f   \
 	urfbplt.f  urfchief.f  urfdamp0.f  urfdamp1.f  \
