@@ -156,7 +156,7 @@ subroutine eqtopeol
 
 !..................................................................
 !     Force max of psi to be at mag axis (in accord with the convention
-!     enforced in equilib.f after reading in the equilibrium data).
+!     enforced in equilib.f90 after reading in the equilibrium data).
 !..................................................................
 
   na=nnza*nnra

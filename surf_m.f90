@@ -14,11 +14,11 @@ module surf_m
 
   integer, allocatable :: nefiter_(:)  !(lrors)! counts iterations of el.field for each flux surface
   integer :: iyh, itl, itu, l_, lr_, indxlr_, indxls_, lmdpln_, ls_, n
-  real(dp) :: rovsf, rovscf, rbgn, tei, timet
+  real(dp) :: rovsf, rovscf, rbgn, timet
   integer :: nefiter  ! counts iterations for el.field (efswtch="method5")
   integer :: it_ampf  !iteraction counter for ampfmod case
 
-  !     Surfaces owned by this MPI rank, see ownsurf.f
+  !     Surfaces owned by this MPI rank, see ownsurf.f90
   logical :: lown_
   integer :: iowner(lrorsa), l1own, l2own
 
@@ -40,5 +40,5 @@ module surf_m
   ! Each thread can work on another surface. At the start of a parallel region
   ! these are undefined, except on the master thread: call tdnflxs.
   !$omp threadprivate(iyjx, iyh, itl, itu, l_, lr_, indxlr_, indxls_, lmdpln_, ls_, n, &
-  !$omp&  rovsf, rovscf, rbgn, tei, timet, lown_, lcetx, lsync, lspas_, lcof_, ldj_, lfxsp_)
+  !$omp&  rovsf, rovscf, rbgn, timet, lown_, lcetx, lsync, lspas_, lcof_, ldj_, lfxsp_)
 end module surf_m

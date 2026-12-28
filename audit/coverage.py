@@ -36,7 +36,7 @@ def read(test):
                 fn = ln.get('function_name')
                 if not fn:
                     continue
-                key = (os.path.basename(json.loads(doc)['data_file']).replace('.gcda', '.f'), fn.rstrip('_'))
+                key = (os.path.basename(fl['file']), fn.split('_MOD_')[-1].rstrip('_'))
                 n = (fl['file'], ln['line_number'])
                 res[key][n] = max(res[key].get(n, 0), ln['count'])
     return test, res

@@ -621,7 +621,7 @@ subroutine frnnoa(mrans,ranvc)
 !     random_number(harvest) is [0.,1.] r.n., an f90 intrinsic sub
 
 !BH060821:  BUT, instead of random_number will use RANDOM_my,
-!           which is from the GA portlib.f (see function in zfreya.f)
+!           which is from the GA portlib.f (see function in zfreya.f90)
   k=12
   rtkd12=1.0
   do i=1,mrans

@@ -14,7 +14,6 @@ module diag_m
     denfl(lrza), denfl1(lrza), denfl2(lrza)
 
   !YuP[2021-03-17] Collected tauee,taueeh,starnue  here,
-  !and made as pointers.
   !It seems the only reason why we need them
   !over full grid (lrzmax or lsmax) is because of printout in tdoutput.
   !Anyway, they are set over full grid in the CQL3D or CQLP,
@@ -27,7 +26,6 @@ module diag_m
   !YuP[2021-03] Rearranged, to collect lrorsa arrays together
   !(those are used in both CQL3D and CQLP,
   !but with different meaning of l_ index),
-  !and made them into pointers.
   !For future CQL4D development: need to "split" l_ index into two.
 
   integer, allocatable :: jchang(:,:)  !(ngen,lrors)
@@ -37,7 +35,7 @@ module diag_m
     xlndnr(ntotala,lrza), energyr(ntotala,lrza), currr(ngena,lrza), &
     xlndnv(ntotala,lrza), energyv(ntotala,lrza), currv_(ngena,lrza), eoe0(ngena,lrza)
 
-  !YuP[2021-04-09] collected RE-related arrays, made them into pointers
+  !YuP[2021-04-09] collected RE-related arrays
   integer, allocatable :: jxcrit(:,:)  !(ngen,lrors)
   real(dp), allocatable :: ucrit(:,:), denra(:,:), curra(:,:), fdenra(:,:), &
     fcurra(:,:)  !(ngen,lrors)
@@ -68,7 +66,7 @@ module diag_m
   real(dp) :: li, currtza, currtpza, conserv, fom, fomp, fompla, fomtot, flxout
   !     smooth_ is used in subroutine frsmooth
   real(dp) :: eden, edenlavg, etemp, ethtemp, edntmp, pden, pdntmp, psynct
-  real(dp) :: smooth_, totcurza, total, total0, totcurtt
+  real(dp) :: smooth_, totcurza, total0, totcurtt
 
   !..................................................................
   !     all arrays used only in CQL3D
@@ -79,7 +77,6 @@ module diag_m
   !YuP[2021-03] Rearranged, to collect lrorsa arrays together
   !(those are used in both CQL3D and CQLP,
   !but with different meaning of l_ index)
-  !and converted to pointers.
   !For future CQL4D development: need to "split" l_ index into two.
   integer, allocatable :: iytr(:)  !(lrors)
   real(dp), allocatable :: currmtz(:), currmtpz(:), vfluxz(:)  !(lrors)

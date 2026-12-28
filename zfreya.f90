@@ -2898,7 +2898,7 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
           write(*,*)
           write(*,*) 'Error finding adas_dir: It is neither in'
           write(*,*) 'the execution directory, or in /usr/local .'
-          write(*,*) 'Refer to zfreya.f for more information'
+          write(*,*) 'Refer to zfreya.f90 for more information'
           stop
         endif
       endif
@@ -3637,7 +3637,7 @@ integer function izone_psi(pzone_,psiax_,drutpi_,mfm1_)
 !     SF[2026-12-27] Index of FREYA zone at pol.flux pzone.
 !     The profiles and cross sections used by FREYA are set in frstup at
 !     eqpsi(1:mfm1), so the zones must be those of the eqpsi grid
-!     (see eqrhopsi.f):
+!     (see eqrhopsi.f90):
 !     nconteq.ne."psigrid": uniform in pol.flux. This was always looked
 !        up as uniform in sqrt(pol.flux), i.e. in a wrong zone.
 !     nconteq.eq."psigrid": flux at the R-grid points, which is

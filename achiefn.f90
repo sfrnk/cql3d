@@ -51,7 +51,7 @@ subroutine achief_time
   if(ampfmod /= "enabled") call efield
      !YuP[2019-10-29]With ampfmod='enabled', we could skip calling efield.
      !Presently it is called, but has no effect on value of elecfld()
-     !because of eoved=0.0 setting (see efield.f, Line~22 and 180).
+     !because of eoved=0.0 setting (see efield.f90, Line~22 and 180).
      !But: Need to be sure to set eoved=0.0 (with efswtch="method1")
      !in cqlinput. For safety, added if(ampfmod.ne."enabled") condition.
 

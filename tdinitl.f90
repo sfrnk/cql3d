@@ -195,7 +195,7 @@ subroutine tdinitl ! called only at n=0
   call frinitl
   open(unit=2,file='cqlinput',delim='apostrophe',status='old')
   call frset(lrz,noplots,nmlstout,ngen,kfrsou(1:kb))   ! Uses unit 2
-  !It reads &frsetup, saves frmod,etc., into frname_decl.h
+  !It reads &frsetup, saves frmod,etc., into fr_input_m.f90
   close(2)
   call mpi_sync
 
@@ -627,9 +627,9 @@ subroutine tdinitl ! called only at n=0
   call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp,beampoffp, &
                 nbeamsp,hibrzp,mfm1p,noplots,kfrsou,src_nbi_ep)
   !YuP[2024-02-27] Now frmodp is set,
-  !(passed from frcomm.h to comm.h, as frmodp=frmod, etc).
+  !(passed from freya_m.f90 to the data modules, as frmodp=frmod, etc).
   !nbeamsp is one of outputs: got value from nbeams (cqlinput variable)
-  !Now nbeamsp is saved into comm.h
+  !Now nbeamsp is saved into the data modules
 
   call ainsetva(2) ![2024-02-27] To verify FREYA-related vars.
   if (frmodp == "enabled") then !YuP[2025-12-12] added if
@@ -729,7 +729,7 @@ subroutine tdinitl ! called only at n=0
       ! To calculate particle density, use  convert= Avogadro/atw
       ! where atw is the atomic weight (40 g/mol for Argon), or simply
       ! (Avogadro*proton)/(atw*proton) = 1.0/fmass_imp
-      ! where fmass_imp=atw*proton (in comm.h)
+      ! where fmass_imp=atw*proton (in the data modules)
       if (lroot) then
         write(*,*)'--- just after set_get_pellet(kopt=0...) ---'
         write(*,*)'timet=',timet, ' Raxis,rmag=',Raxis,rmag
@@ -750,7 +750,7 @@ subroutine tdinitl ! called only at n=0
           temp_expt_tstart(ll)= pellet_tstart +dtdelay+ &
                      (pellet_Rstart-rpcon(ll))/pellet_V
           temp_expt_T1(:,ll)=temp(:,ll) ! save the initial T
-          !for the start of fast drop. It will be reset in profiles.f
+          !for the start of fast drop. It will be reset in profiles.f90
           if (lroot) write(*,*)'ll,temp_expt_tstart(ll)', &
             ll,temp_expt_tstart(ll)
         endif

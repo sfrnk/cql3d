@@ -39,7 +39,7 @@ subroutine tdtrvtor(f1,f2)
         ilr=lrindx(l)
         itl=itl_(l)
         itu=itu_(l)
-        iyy=iy_(l) !-YuP-101215: Don't use iy=; it's in common /params/
+        iyy=iy_(l) !-YuP-101215: Don't use iy=; it is shared (input_m)
                    ! Don't let overwrite the cqlinput value!
         do j=1,jx
           do i=itl-1,itl+1

@@ -73,7 +73,7 @@ subroutine urfb0
 
 !       k is general species to which this krf mode is to be applied:
     k=nrfspecies(krfn(krf))
-    qmc= charge*bnumb(k)/(fmass(k)*clight) !store in common/orb0/
+    qmc= charge*bnumb(k)/(fmass(k)*clight)
     qmca= abs(qmc)
 
     alf=0.5*pi*qmca**2/symm
@@ -130,9 +130,9 @@ subroutine urfb0
         zray=wz(is,iray,krf)  !
         bray=sbtot(is,iray,krf) ! B-field at the ray element
         !-> For FOW (some values at the ray-element coord):
-        R_loc= rray   !-> store in common/orb_loc/
-        Z_loc= zray   !-> store in common/orb_loc/
-        B_loc=bray    !-> store in common/orb_loc/
+        R_loc= rray
+        Z_loc= zray
+        B_loc=bray
      !->
         ll=llray(is,iray,krf)
         ! jmin and jmax are only needed for ZOW (and 1st-order)

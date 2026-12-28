@@ -108,7 +108,7 @@ subroutine micxinit
 !     meshy=free and cqlpmod="disabled".
 !     Pack in theta mesh points if yreset="enabled".
 !**    [Not working at present, and if "enabled" will be reset to
-!**     "disabled" in ainsetva.f, for lrz>1.]
+!**     "disabled" in ainsetva.f90, for lrz>1.]
 !..................................................................
 
     iyh1=iyh

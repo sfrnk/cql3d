@@ -49,7 +49,7 @@ subroutine pltstrml
 !     included and when the problem is at steady state.
 !
 !     Modified from Graflib to pgplot calls by Yuri Petrov, 090727,
-!     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
+!     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f90).
 !     YuP[2018-01-04] Adjusted, to make plots of streamlines.
 !
   include 'advnce.h'
@@ -411,7 +411,7 @@ subroutine pltstrml
 !..................................................................
 !     Note: the do loop below uses vth(),
 !     vth is the thermal velocity =sqrt(T/m) (at t=0 defined in ainpla).
-!     But, T==temp(k,lr) can be changed in profiles.f,
+!     But, T==temp(k,lr) can be changed in profiles.f90,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t"
 !..................................................................
     if (pltlim == 'u/c' .or. pltlim == 'energy') then

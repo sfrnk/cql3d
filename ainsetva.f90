@@ -53,7 +53,7 @@ subroutine ainsetva(kopt)
 
 !.......................................................................
 !     0. Check for consistency of some parameter settings
-!        (in param.h).
+!        (in param_m.f90).
 !......................................................................
   if (lroot) then
     write(*,*)''
@@ -63,7 +63,7 @@ subroutine ainsetva(kopt)
   if(kopt == 2) goto 222 ![2024-02-27] added kopt=1/2 logic
 
   if (lrorsa /= max(lrza,lsa)) &
-       stop 'check consistency of lrorsa in param.h'
+       stop 'check consistency of lrorsa in param_m.f90'
 
 !BH081106:Found following condition leads to overwrite.
 !BH081106:For cqlpmod.ne.enabled, could check code to see how
@@ -372,7 +372,7 @@ subroutine ainsetva(kopt)
 !.......................................................................
   if (nbctime /= 0) then
 
-     !YuP[2019-09-18] Moved this check (of T<0) from profiles.f.
+     !YuP[2019-09-18] Moved this check (of T<0) from profiles.f90.
      !Need to check just once, before start of simulation
     if(iprote == 'prbola-t' .or. iprote == 'spline-t')then
       do it=1,nbctime
@@ -502,7 +502,7 @@ subroutine ainsetva(kopt)
     ! Max number of files is 1000, for now.
     ! For coupling with NIMROD, each file contains data at one time slice.
     ! Therefore, it is recommended to match the max number of files
-    ! with value of nbctimea [set in param.h]
+    ! with value of nbctimea [set in param_m.f90]
     kopt=0 !Below: Only check the presence of files
     !and read the size of radial grid [top line in data files];
     n_files=0 ! Counter of files that are found, see below.
@@ -558,7 +558,7 @@ subroutine ainsetva(kopt)
         write(*,*)'read_data=',read_data,'  N. of data files=',n_files
         write(*,*)'STOP: n_files > nbctimea. '
       endif
-      STOP 'Increase nbctimea in param.h'
+      STOP 'Increase nbctimea in param_m.f90'
     endif
     if(njene <= 1)then ! either no data found, or found data
       !with only one radial point (should have at least two?)
@@ -575,7 +575,7 @@ subroutine ainsetva(kopt)
           ' Found size of radial grid from data: njene=',njene
         write(*,*)'STOP: njene > njenea. '
       endif
-      STOP 'Increase njenea in param.h'
+      STOP 'Increase njenea in param_m.f90'
     endif
     !Check that electrons is the general species
     if (kelecg == 0) then
@@ -737,7 +737,7 @@ subroutine ainsetva(kopt)
       if ((lz/2)*2 /= lz) call wpwrng(10)
       !YuP: it seems that when numclas.eq.0, we still need ls to be even;
       !     the code crashes otherwise.
-      !YuP[2021-03-12] commented if (jx.lt.iy) stop 'check rhspar/bndmats storage in comm.h'
+      !YuP[2021-03-12] commented if (jx.lt.iy) stop 'check rhspar/bndmats storage in the data modules'
       ! See wpalloc:
       !rhspar(0:2*ls+nbanda+1,jx,2)
       !bndmats(jx,0:ls+1,nbanda,2)
@@ -1101,7 +1101,7 @@ subroutine ainsetva(kopt)
   endif
   !YuP[2020-12-22] Moved adjustment of jfl to odd value here:
   if (mod(jfl,2) == 0) jfl=jfl-1
-  ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f
+  ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f90
   if (lroot) write(*,*)'ainsetva: jfl=', jfl
 
   if (pltra /= "disabled" .and. knockon /= "enabled") then
@@ -1592,7 +1592,7 @@ subroutine ainsetva(kopt)
 
 !     Make sure nrdc is not too large.
   if (nrdc > nrdca) then
-    if (lroot) write(*,*) "STOP: Need to increase nrdca in param.h"
+    if (lroot) write(*,*) "STOP: Need to increase nrdca in param_m.f90"
     stop
   endif
 

@@ -3,13 +3,6 @@ module input_m
   use param_m
   implicit none
 
-  !     name_decl.h
-
-  !.......................................................................
-  !     This file will hold all declarations of the namelist variables
-  !     (given in name.h), type and dimensions.
-  !.......................................................................
-
   !.......................................................................
   !     nml variables that take on the values assigned to parameters.
   !.......................................................................
@@ -56,7 +49,7 @@ module input_m
     enescal, zeffscal, vphiscal, tescal, tiscal, bctimescal, bctshift
 
   !..................................................................
-  !     VECTOR DIMENSIONED NAMELIST SETUP COMMON BLOCK.....
+  !     VECTOR DIMENSIONED NAMELIST SETUP.....
   !..................................................................
 
   character(8) :: ibox(3), kpress(ntotala), kfield(ntotala), lbdry(ngena), &
@@ -74,7 +67,7 @@ module input_m
     kfrsou(kb)
 
   !..................................................................
-  !     TWO DIMENSIONAL NAMELIST SETUP COMMON BLOCK.....
+  !     TWO DIMENSIONAL NAMELIST SETUP.....
   !..................................................................
 
   character(8) :: kspeci(2,ntotala)
@@ -83,7 +76,7 @@ module input_m
     redenb(nbctimea,ntotala), tempc(nbctimea,ntotala), tempb(nbctimea,ntotala)
 
   !**********************************************************************
-  !     Variables in common block diskx have as their last dimension lrza.
+  !     The following variables have as their last dimension lrza.
   !     Thus they are dimensioned with respect to the radial coordinate.
   !     If lrza=1  ==> single flux surface CQL run.
   !     Note that input variable lrz can be less than lrza. For some of
@@ -272,7 +265,7 @@ module input_m
   !YuP[2021-02] Changed lza-->lsa for temppar and denpar
   !it is better for proper understanding/meaning
   !as grid size related to CQLP.
-  ! (Compare to arrays in common /wpvec/ )
+  ! (Compare to the arrays in cqlp_m)
 
   !---> For ADPAK data on impurity ionization states: YuP[2019-07-31]--[2019-09]
   integer :: imp_bounde_collscat, imp_bounde_collslow, imp_type, model_dens_nd0
@@ -314,7 +307,7 @@ module input_m
   ! Max number of files is 1000, for now.
   ! For coupling with NIMROD, each file contains data at one time slice.
   ! Therefore, it is recommended to match the max number of files
-  ! with value of nbctimea [set in param.h]
+  ! with value of nbctimea [set in param_m.f90]
   real(dp) :: temp_min_data  ![keV] Lower limit, to adjust Te and Ti data
 
   ! In NIMROD data, Te and Ti may go down to ~0.3eV; not physical.
@@ -334,7 +327,6 @@ module input_m
   real(dp) :: epar, eper, pltview, b00_mirror
   integer :: ioutime
 
-  !     name.h
   !..................................................................
   !     NAMELIST (SETUP0) DECLARATION FOR INPUT
   !..................................................................
@@ -439,8 +431,6 @@ module input_m
 
     cfp_integrals
 
-  !YuP[2020-07-02] Added, for usage in ainalloc,tdchief,cfpcoefn
-  !character*8 cfp_integrals ! "enabled" or "disabled"(by default)
   ! Not ready yet:
   !     & ,dens_expt_Tend, dens_expt_tau0, dens_expt_tau1,
   !     & dens_expt_tstart
@@ -456,7 +446,6 @@ module input_m
     pinch, &
     relaxden,relaxtsp, &
     transp,pltdrr,adimeth,nonadi, &
-   !!!already in /setup/     1  nonavgf,nofavgf, !YuP[2021-03] added this to /trsetup/
     nontran,nofftran,nonelpr,noffelpr,ndifus_io_t
 
   !..................................................................

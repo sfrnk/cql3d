@@ -87,7 +87,7 @@ subroutine efield
 
 !..................................................................
 !     vth is the thermal velocity = sqrt(T/m) (at t=0 defined in ainpla)
-!     But, T==temp(k,lr) can be changed in profiles.f,
+!     But, T==temp(k,lr) can be changed in profiles.f90,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t"
 !..................................................................
 
@@ -198,7 +198,7 @@ subroutine efield
     currpar(lr_)=(curra(kelec,l_)+ &
          elecfld(lr_)/300./(zressau1*sptzr(l_)))/3.e9
     !This currpar() is further used for efswtch=method2,3,4
-    !(also for method5, but it is set separately in eflditer.f)
+    !(also for method5, but it is set separately in eflditer.f90)
   else ! efswtchn.eq."disabled" (default value) Use total Ip (Ohmic+RE)
     currpar(lr_)=currtp(lr_)/3.e9
   endif
@@ -209,7 +209,7 @@ subroutine efield
 !        then compute the value of elecfld(lr_)
 !        (For lbdry(kelec).eq."fixed", only do it for n=0).
 
-    if (kelecg /= 0) then !=> kelec=kelecg (see ainspec.f)
+    if (kelecg /= 0) then !=> kelec=kelecg (see ainspec.f90)
       if (lbdry(kelecg) == "fixed" .and. n > 0)  go to 31
     endif
     if (elecset == "eoved") elecfld(lr_)=eoved*elecr(lr_)
@@ -221,7 +221,7 @@ subroutine efield
 !          field. Then relaxation towards specified current.
     if (n < noncntrl) then
 
-      if (kelecg /= 0) then !=> kelec=kelecg (see ainspec.f)
+      if (kelecg /= 0) then !=> kelec=kelecg (see ainspec.f90)
         if (lbdry(kelecg) == "fixed" .and. n > 0) go to 32
       endif
       if (elecset == "eoved") elecfld(lr_)=eoved*elecr(lr_)
@@ -249,7 +249,7 @@ subroutine efield
     if (n < noncntrl) then
 
       currxj0(lr_)=currtp(lr_)/3.e9
-      if (kelecg /= 0) then !=> kelec=kelecg (see ainspec.f)
+      if (kelecg /= 0) then !=> kelec=kelecg (see ainspec.f90)
         if (lbdry(kelecg) == "fixed" .and. n > 0) go to 33
       endif
       if (elecset == "eoved") elecfld(lr_)=eoved*elecr(lr_)
@@ -294,7 +294,7 @@ subroutine efield
 !           This quantity is depracated, and should be replaced
 !           in the future.  Here, for method5(YuP:4?), we adjust currpar
 !           back to parallel current at the minimum B position.
-!           See comments in eflditer.f, on psifct.
+!           See comments in eflditer.f90, on psifct.
 
       psifct1=1. ! Here: efswtch.eq."method4"
 
@@ -341,7 +341,7 @@ subroutine efield
   elseif (efswtch == "method5"  .and.  n == 0) then
       ! calculate 'seed' electric field before starting iterations
 
-!-YuP: For method5, n>0, elecfld and currxj are calculated in eflditer.f;
+!-YuP: For method5, n>0, elecfld and currxj are calculated in eflditer.f90;
 !-YuP: currxj0 is set in tdrmshst (at n=0).
 !          If initial time step, use spitzer+neoclassical to get
 !          electric field near what is required for specifed

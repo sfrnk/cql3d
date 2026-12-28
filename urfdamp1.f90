@@ -56,7 +56,7 @@ subroutine urfdamp1(krf)
 !     fill out increasing psi array of bin boundaries, as in urffflx.
 !..................................................................
   do l=1,lrzmax
-    tr2(l)=psimag-psivalm(l) ! store in comm.h
+    tr2(l)=psimag-psivalm(l) ! store in the data modules
   enddo
 !.......................................................................
 !     Up-down symmetry factor symm= is defined in aingeom
@@ -76,7 +76,7 @@ subroutine urfdamp1(krf)
 
 !     k is general species to which this krf mode is to be applied:
   k=nrfspecies(krfn(krf))
-  qmc= charge*bnumb(k)/(fmass(k)*clight) !store in common/orb0/
+  qmc= charge*bnumb(k)/(fmass(k)*clight)
   qmca= abs(qmc)
   alf=0.5*pi*qmca**2/symm
 
@@ -129,9 +129,9 @@ subroutine urfdamp1(krf)
       zz=wz(is,iray,krf)
       bray=sbtot(is,iray,krf) ! B-field at the ray element
       !-> For FOW (some values at the ray-element coord):
-      R_loc= rr   !-> store in common/orb_loc/
-      Z_loc= zz   !-> store in common/orb_loc/
-      B_loc=bray  !-> store in common/orb_loc/
+      R_loc= rr
+      Z_loc= zz
+      B_loc=bray
    !->
       ll=llray(is,iray,krf)
       lrloc=lloc(is,iray,krf) !local to ray element point.

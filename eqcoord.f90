@@ -50,7 +50,7 @@ subroutine eqcoord
 
 !..................................................................
 !     Determine the psi value (epsicon(lr_)) corresponding to
-!     erhocon(lr_) (erhocon(lr_) is passed in a common block).
+!     erhocon(lr_) (erhocon(lr_) is passed in a module).
 !..................................................................
 
   call eqfndpsi(psides,areades,volum)

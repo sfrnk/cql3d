@@ -107,7 +107,7 @@ subroutine sourceko ! must be called for k=kelecg only
     ifirst="notfirst"
 
     if (.NOT.ALLOCATED(i0tran)) then !
-       !YuP[2021-04] moved from comm.h to here [used locally only]
+       !YuP[2021-04] moved from the data modules to here [used locally only]
       allocate(i0tran(i0param+1,lz,lrz),STAT=istat)
     endif
 
@@ -257,7 +257,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !..................................................................
 !     Note: the tauee and elecr definition below uses vth(),
 !     vth is the thermal velocity =sqrt(T/m) (at t=0 defined in ainpla).
-!     But, T==temp(k,lr) can be changed in profiles.f,
+!     But, T==temp(k,lr) can be changed in profiles.f90,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t"
 !..................................................................
   xvte3=0.
@@ -326,7 +326,7 @@ subroutine sourceko ! must be called for k=kelecg only
     ! dens_imp(kstate,lr)= density of impurity ions (from pellet, etc.)
     ! for each charge state. The free electrons from those
     ! partially ionized ions are already included into reden()
-    ! and the distribution function (see diagscal.f),
+    ! and the distribution function (see diagscal.f90),
     ! and here we find the density of bound electrons.
     z_imp=bnumb_imp(nstates) !Atomic number (as in fully ionized state)
     do kstate=0,nstates ! ions from impur.source, each Z state

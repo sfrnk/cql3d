@@ -29,7 +29,7 @@ subroutine eqonovrp(epsicon_,onovrp1,onovrp2)
     ! (in this case value of epsicon_ is not needed).
     ! For the original design, use kopt=1,
     ! which means: find the starting point from knowledge of epsicon_
-    ! and zmag coordinate (stored in comm.h).
+    ! and zmag coordinate (stored in the data modules).
   endif
   do ipower=1,2
     do l=1,lorbit_

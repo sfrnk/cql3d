@@ -83,8 +83,8 @@ subroutine urfwrite_(krf,i_)
   call urfwr0(salphal(1,1,krf),nrayelt(1,krf),nray(krf),nrayelts)
 
 !.....................................................................
-!     Adjust data to standard external format specified in urfread_.f.
-!     (See urfread_.f. Perform inverse transformation)
+!     Adjust data to standard external format specified in urfread_.f90.
+!     (See urfread_.f90. Perform inverse transformation)
 !.....................................................................
 !
   do iray=1,nray(krf)
@@ -158,7 +158,7 @@ subroutine urfwrite_(krf,i_)
 !..................................................................
 !     Re-Adjust data to internal format,
 !     in case this is not last step.
-!     (See urfread_.f)
+!     (See urfread_.f90)
 !..................................................................
 !
   do iray=1,nray(krf)

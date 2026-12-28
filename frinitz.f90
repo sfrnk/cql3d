@@ -28,16 +28,16 @@ subroutine frinitz( &
 !..................................................................
 !     This routine is called by frinitl which includes frcomm,
 !     after reading the frsetup namelist.
-!     It communicates between common blocks of CQL3D and the
-!     segregated CRAY32 (NFREYA ONETWO version) frcomm.h common blocks,
+!     It communicates between the data modules of CQL3D and the
+!     segregated CRAY32 (NFREYA ONETWO version) freya_m.f90 common blocks,
 !     by passing values through the subroutine arguments.
 !
-!     smooth_ in comm.h is set from smooth in frcomm.h, passed
+!     smooth_ in the data modules is set from smooth in freya_m.f90, passed
 !       through argument smth.
 !     fd specified in frinitl passed here to give a beam dt mixture ratio.
-!     nprim,nimp,nion,ibion,namep,namei,atw are in frcomm.h, not comm.h.
-!     These variables are determined from comm.h data, and passed to
-!     frcomm.h through the arguments of frinitz.
+!     nprim,nimp,nion,ibion,namep,namei,atw are in freya_m.f90, not the data modules.
+!     These variables are determined from the data modules data, and passed to
+!     freya_m.f90 through the arguments of frinitz.
 !
 !..................................................................
 
@@ -53,7 +53,7 @@ subroutine frinitz( &
 !     species. There must be at least one electron species and at least
 !     one ionic species because the code forces quasineutrality.
 !
-!     NOTE: Check for overlap with ainspec.f  (BobH, 990704).
+!     NOTE: Check for overlap with ainspec.f90  (BobH, 990704).
 !.....................................................................
 
   kelecg=0

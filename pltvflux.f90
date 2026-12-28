@@ -24,7 +24,7 @@ subroutine pltvflux
 !     up in velocity vs. v.  Mark the v=vth(k,lr_) position.
 !..................................................................
 !     vth is the thermal velocity =sqrt(T/m) (at t=0 defined in ainpla).
-!     But, T==temp(k,lr) can be changed in profiles.f,
+!     But, T==temp(k,lr) can be changed in profiles.f90,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t"
 !..................................................................
 

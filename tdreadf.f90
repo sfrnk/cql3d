@@ -67,7 +67,7 @@ subroutine tdreadf(kopt)
 
 !.......................................................................
 
-  ! Note: tdreadf(2) is called for each l_;  l_ is in comm.h
+  ! Note: tdreadf(2) is called for each l_;  l_ is in the data modules
 
 !.......................................................................
 !     Read distribution function from NetCDF file, v-mesh UNchanged
@@ -638,7 +638,7 @@ subroutine tdreadf(kopt)
 !     Calculate FSA density/energy in rstrt distribution and in code
 !     distribution after interpolation and extrapolation.
 !     Renormalize code distribution to rstrt FSA density.
-!     Follow coding in diaggnde.f.
+!     Follow coding in diaggnde.f90.
 !     The y(i,l_) mesh is same for rstrt and code grids; thus
 !     can use code cynt2, coss, tau, for density calc from f_rstrt.
 !.......................................................................

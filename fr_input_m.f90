@@ -3,13 +3,6 @@ module fr_input_m
   use param_m
   implicit none
 
-  !     frname_decl.h
-
-  !.......................................................................
-  !     This file will hold all declarations of the namelist variables
-  !     for the FREYA module given in frname.h, type and dimensions.
-  !.......................................................................
-
   integer :: nprim, nimp
 
   character(8) :: ashape(nap,kb), bshape(kb)
@@ -18,9 +11,9 @@ module fr_input_m
     bheigh(kb), bwidth(kb), bhfoc(kb), bvfoc(kb), bhdiv(kb), bvdiv(kb), beamon, btime, &
     ebkev(kb), fbcur(ke,kb), ds_tk, fe_tk, ranseed, relnub, sfrac1(kb), rpivot(kb), &
     zpivot(kb), timbplt(5)
-  integer :: naptr, ialign20, mf, nbeams, npart, npskip, ne_tk, nsourc
-  real(dp) :: fionx, hdepsmth  !     Remove NBI source at psi outside of psicutoff:
-  real(dp) :: psicutoff
+  integer :: naptr, mf, nbeams, npart, npskip, ne_tk, nsourc
+  real(dp) :: fionx, hdepsmth
+  real(dp) :: psicutoff  ! Remove NBI source at psi outside of psicutoff
 
   !................................................................
 
@@ -63,18 +56,13 @@ module fr_input_m
   real(dp) :: a1rf, a2rf, wrfe, wrfi, rfzone, betalm
   integer :: nbinject, nrfzon, ichmod, iyoka, ishot, itime
 
-  !     frname.h
   !***********************************************************************
   !     Namelist variables for the NFREYA fr.... routines
   !***********************************************************************
   !................................................................
   !     Freya namelist variables.   It is not safe to put these
-  !     into main cql3d namelist files name.h, as there could
-  !     be duplication of variable names.  If you want to combine
-  !     with namelist in name.h, then check all the following variables.
-  !     Might have to change a couple of variable names.
-  !     frname.h is used included into frcomm.h, which is used by
-  !     freya.f,frhexdrv.f,frinitl.f,frnfreya.f
+  !     into the main cql3d namelists in input_m.f90, as there could
+  !     be duplication of variable names.
   !................................................................
   namelist/frsetup/ timbplt,beamon,btime,nameb,relnub &
     ,anglev,angleh,ashape,aheigh,awidth,bcur,bptor,blenp,bshape &

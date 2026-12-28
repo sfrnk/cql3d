@@ -107,7 +107,7 @@ subroutine vlfbplt
 
 !..................................................................
 !     Compute vpar21/vte and vpar11/vte normalized velocities
-!     following vlf.f (or urfpack).
+!     following vlf.f90 (or urfpack).
 !..................................................................
       rr=solrz(1,lr_)
       if (vlfnpvar == "constant") then
@@ -243,7 +243,7 @@ subroutine vlfbplt
 
 !..................................................................
 !     Compute vpar21/vte and vpar11/vte normalized velocities
-!     following vlf.f (or urfpack).
+!     following vlf.f90 (or urfpack).
 !..................................................................
         rr=solrz(1,lr_)
         if (vlfnpvar == "constant") then

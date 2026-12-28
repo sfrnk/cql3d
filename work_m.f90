@@ -3,13 +3,9 @@ module work_m
   use param_m
   implicit none
 
-  !YuP[2021-04-14] Remaining arrays related to lz are pointers now:
   real(dp), allocatable :: den_of_s(:), den_of_s1(:), den_of_s2(:)
   real(dp), allocatable :: tz1(:), tz2(:)  !(lz)
 
-  !YuP[2023-01-03] Made it a pointer.
-  !Previously - static array, it was causing floating-point exception
-  !and other issues.
 
   !..................................................................
   !     Next follow variables and arrays not dimensioned by lrza.
@@ -22,9 +18,7 @@ module work_m
   character(512) :: t_
   integer :: impadi
 
-  !YuP[2022-05-31]
-
-  integer :: ipad1, nccoef, ncentr, navnc, ipad2
+  integer :: nccoef, ncentr, navnc
 
   !..................................................................
   !     VECTORS.....
@@ -32,8 +26,8 @@ module work_m
 
   character(8) :: text(4)
 
-  integer :: ipad3, i1p(2), itab(3), ipad4, imsh(20)
-  real(dp) :: tab(3), frbuf(1024), ws2d(2500)
+  integer :: i1p(2), itab(3), imsh(20)
+  real(dp) :: tab(3)
   real(dp), allocatable :: sg(:), sgx(:), sgxx(:), sh(:), shx(:), shxx(:), shxxx(:), &
     tam1(:), tam2(:), tam3(:), tam4(:), tam5(:), tam6(:), tam7(:), tam8(:), tam9(:), &
     tam10(:), tam11(:), tam12(:), tam13(:), tam14(:), tam15(:), tam16(:), tam17(:), &

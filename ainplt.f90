@@ -35,7 +35,7 @@ subroutine ainplt
   character(24) :: text24
   character(300) :: text256,text256_
   integer :: stime
-!     text(1:4) is character*8, from comm.h
+!     text(1:4) is character*8, from the data modules
 
   if (.not.lroot) return
 ! make plots on mpirank.eq.0 only

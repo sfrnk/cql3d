@@ -64,7 +64,7 @@ subroutine urfdamp2(krf)
 
 !     k is general species which this krf mode damps on:
   k=nrfspecies(krfn(krf))
-  qmc= charge*bnumb(k)/(fmass(k)*clight) !store in common/orb0/
+  qmc= charge*bnumb(k)/(fmass(k)*clight)
   qmca= abs(qmc)
   o65535= 1.d0/65535.d0
   vnorm4i= 1.d0/vnorm4

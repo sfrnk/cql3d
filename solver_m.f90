@@ -22,7 +22,7 @@ module solver_m
     amass(nint1a), achrg(nint1a), elecf(nrada), rho_(nrada), psiar_(nrada), &
     fpsiar_(nrada), pary(nrada), ppary(nrada), gpary(nrada), ztop_, zbot_, rleft, &
     rright
-  integer :: names(10), nspc, ialign9, nx, nz, npsitm
+  integer :: names(10), nspc, nx, nz, npsitm
 
   !-----------------------------------------------------------------------
   !     BEGIN variables for WP... modules for CQLP case
@@ -32,9 +32,6 @@ module solver_m
 
   integer :: iymax, numclas, numindx
 
-  !YuP[2021-02-26] I think lsbptopr,...,sz,...,elparol,elparnw
-  !could be dimensioned over 0:ls+1 grid (FPE grid).
-  !See below, now in /wp_ls/
-  !The other arrays in /wpvec/ are over full lsmax grid (can be larger than ls)
+  !Over the full lsmax grid (can be larger than ls)
   real(dp) :: enrgypa(ntotala,0:lsa1), vthpar(ntotala,0:lsa1)
 end module solver_m

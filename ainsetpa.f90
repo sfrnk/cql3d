@@ -72,7 +72,7 @@ subroutine ainsetpa
   if (lrza < lrz) stop 'ainsetpa: lrz.lt.lrza'
   if (lrzmax > lrza) stop 'ainsetpa: lrzmax.gt.lrza'
   if (ls == 0) ls=lsa
-  if(lsa < ls)stop 'ainsetpa: ls>lsa; Increase lsa in param.h'
+  if(lsa < ls)stop 'ainsetpa: ls>lsa; Increase lsa in param_m.f90'
   if(lsmax > lsa) stop 'ainsetpa: lsmax>lsa; Increase lsa'
 
   if (lrzdiff /= "enabled") lrzmax=lrz
@@ -157,7 +157,7 @@ subroutine ainsetpa
   endif
 
   !YuP[2021-03-18] Added more pointers over lrors FPE grid.
-  !(Previously, these were statically dimensioned in comm.h).
+  !(Previously, these were statically dimensioned in the data modules).
   !Note: aclear,aindflt1 are called before ainalloc, so -
   !need to do some allocation here.
   !(just after lrors is defined, see above)

@@ -37,7 +37,7 @@ subroutine tdxinitl
 !..................................................................
 
   real(dp) :: titmp(250),detmp(250)
-  real(dp) :: tmpt(njene)  !Temporary array, as in profiles.f
+  real(dp) :: tmpt(njene)  !Temporary array, as in profiles.f90
 
 !.......................................................................
 
@@ -330,7 +330,7 @@ subroutine tdxinitl
             write(*,*) &
               'tdxinitl, max/min of bnumb(kionm(k)), fmaxx,fminn=', &
               fmaxx,fminn
-            write(*,*)'tdxinitl.f: ', &
+            write(*,*)'tdxinitl.f90: ', &
                  'Adjust bnumb(kion) for compatibility with zeff'
           endif
           stop
@@ -339,7 +339,7 @@ subroutine tdxinitl
     endif  !On iprozeff
 
 !     Check number of ion Maxwl species with different bnumb
-!     (Need at least two in order to fit zeff. Check ainsetva.f.)
+!     (Need at least two in order to fit zeff. Check ainsetva.f90.)
     if (nionm < 2) stop 'tdxinitl: ion species problem'
     ndif_bnumb=1
     do k=2,nionm
@@ -491,7 +491,7 @@ subroutine tdxinitl
     enddo
   elseif(iprone == "spline-t" .or. iprone == "prbola-t")then
     !Time-dependent
-    ![2022-03-10] moved this rescaling from profiles.f to tdxinitl
+    ![2022-03-10] moved this rescaling from profiles.f90 to tdxinitl
     redenc(1:nbctimea,1:ntotala)= enescal*redenc(:,:)
     redenb(1:nbctimea,1:ntotala)= enescal*redenb(:,:)
     enein_t(1:njenea,1:ntotala,1:nbctimea)=enescal*enein_t(:,:,:)

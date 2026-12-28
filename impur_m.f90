@@ -16,7 +16,7 @@ module impur_m
   ! They are only needed when gamafac.eq."hesslow" .and. kelecg.eq.1.
   ! At present, it is set for one ion type (imp_type),
   ! but it could be generalized in future.
-  integer :: nstates  ! save into comm.h
+  integer :: nstates
   real(dp), allocatable :: a_imp(:)  ! (0:nstates)
   real(dp), allocatable :: bnumb_imp(:)  ! (0:nstates) !Could be set as integer?
   real(dp), allocatable :: excit_enrgy(:)  ! (0:nstates)

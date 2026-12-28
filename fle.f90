@@ -1,24 +1,6 @@
-!YuP[2019-09-29] In the three fle_*** subroutines below,
-! changed f() to f_().
-! The reason is related to how these subroutines
-! (particularly fle()) are called in MPI runs.
-! Subr. fle() can be called by srckotot, which is called
-! through subr. sourcee(). The sourcee is called from achiefn()
-! inside the ll-loop (radial index), which is parallelized
-! for finding a new solution f() at each ll (l_) in parallel.
-! However, the call to sourcee is not in MPI,
-! it is made at every mpirank, including mpirank=0.
-! So, mpirank=0 calls subr.sourcee for every l_
-! (while subr.impavnc0() that finds the new f() is called
-! at mpiranks>0, each mpirank working on certain range of l_).
-! It would not affect anything if the sources were independent
-! from distr.func f(). But subr.fle does depend on f(),
-! so it may happen that mpirank=0 receives a new f(...,l_)
-! from some other core BEFORE it starts calculation
-! of sources at surface l_. So it will use the new f(l_)
-! instead of old f(l_) as it does in a serial run.
-! To prevent this, I replaced f() by f_(), which is
-! the distr.func. at previous time step (i.e., the old f()).
+!YuP[2019-09-29] The three fle_*** subroutines use f_, the distribution at
+! the previous time step, and not f: the sources of a surface must not
+! depend on which other surfaces are already solved.
 module fle_mod
   use bcast_mod, only: bcast
   use diagwrng_mod, only: diagwrng

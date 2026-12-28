@@ -84,11 +84,11 @@ subroutine ampfarl(distn,ll, ampf_curr,ampf_energy,ampf_reden)
     ! [note that dlpsii is at llp==l' index now, not ll]
 
   ksp=1 !=kelecg ! Only need electrons
-  !YuP[2019-12] These values are needed for tdboothi.f :
+  !YuP[2019-12] These values are needed for tdboothi.f90 :
   ! before calling, replace energy(ksp,ll) with ampf_energy,
   ! and reden(ksp,ll) with ampf_reden
   ampf_energy=(sn/hn)*fions(ksp) !YuP[] FSA energy [keV] ! energy(ksp,ll)
-  !Note: fions(k)=.5*fmass(k)*vnorm**2/ergtkev, in comm.h
+  !Note: fions(k)=.5*fmass(k)*vnorm**2/ergtkev, in the data modules
   ampf_reden= hn/zmaxpsi(ll) !YuP[2019-12] FSA density ! reden(ksp,ll)
 
   return
@@ -458,7 +458,7 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
       !So now we got jbs[n+1,it]-jbs[n] :
       dbscurm(1:lrz)=bscurm(1:lrz,1,2)-bscurm_n(1:lrz) != jbs[n+1,it]-jbs[n]
       !Note: bscurm_n was saved before starting it=1,nampfmax iterations,
-      !in tddiag.f.
+      !in tddiag.f90.
       !Note: to have same units as ampfln(ll) "current", we need to divide
       !bscurm (which is in A/cm^2) by factor1 (see below).
       !So, when we form ampfb()~ampflh()-ampfln() coeff, we need to add

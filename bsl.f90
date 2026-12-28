@@ -26,7 +26,7 @@ real(dp) function bsl(jj,kk,ll)
   integer :: jj, kk, ll
   integer :: irrr, jjj
   real(dp) :: bsl_, bsum, dfdr, f_irrr, p1, p2, p3, qb_mc, rban, rrr, weightl, weightu
-!      f_ is passed in common
+!      f_ is passed in a module
 
 !.........................................................................
 !     This routine is used to compute the skewing effect at the p/t bndry
@@ -37,7 +37,7 @@ real(dp) function bsl(jj,kk,ll)
 !.........................................................................
 ! YuP[2019-12-12] migrated corrections from CQL3D-FOW version
 !     YuP [2014-05-22] Corrected dfdr definition, and also rban.
-!     See comment in bsu.f.
+!     See comment in bsu.f90.
 
   bsl=0.
   if (bootcalc == "disabled") return

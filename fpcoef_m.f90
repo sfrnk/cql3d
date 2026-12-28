@@ -1,4 +1,5 @@
-! Coefficients of the Fokker-Planck equation. Only allocated for surfaces l1own:l2own (ownalloc).
+! Coefficients of the Fokker-Planck equation. Allocated by ownalloc, for the surfaces l1own:l2own of this rank or
+! only for one surface per thread, see lcof_ in surf_m.
 module fpcoef_m
   use param_m
   implicit none
@@ -7,8 +8,7 @@ module fpcoef_m
   real(dp), allocatable :: cal(:,:,:,:), cbl(:,:,:,:), ccl(:,:,:,:), cdl(:,:,:,:), &
     cel(:,:,:,:), cfl(:,:,:,:), eal(:,:,:,:,:), ebl(:,:,:,:,:)
 
-  !YuP[08-2017][2020-07-02] Added, for usage in tdchief, cfpcoefn
-  !character*8 cfp_integrals ! "enabled" or "disabled"(by default)
+  ! For cfp_integrals="enabled":
   real(dp), allocatable :: temp_min(:), temp_max(:)  ! (nmaxw_sp)
 
   ! min/max of temp() for each Maxw.species,

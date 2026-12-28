@@ -190,7 +190,7 @@ subroutine netcdfrw2(kopt)
 ! This subroutine is only called from MPI rank=0.
 
 !     Maximum of iy_() as function of radius:
-  iymx=0  !-YuP-101215: Don't use iy=; it's in common /params/
+  iymx=0  !-YuP-101215: Don't use iy=; it is shared (input_m)
          ! Don't let overwrite the cqlinput value!
   do l=1,lrors !YuP[2021-03-11] was lrz  (in CQLP runs: 1:ls, CQL3D 1:lrz)
     iymx=max(iymx,iy_(l))
@@ -4946,7 +4946,7 @@ subroutine netcdfvec(lefct,igrid)
 
     else  ! igrid.ne.0 case
 
-!     Maximum of iy_() as function of radius is iymax, set in ainsetpa.f:
+!     Maximum of iy_() as function of radius is iymax, set in ainsetpa.f90:
 
 !BH021028: This storage is set up for constant iy as function of radius.
 !BH021028: Needs generalizing. Should we store in reg array to max(iy_)?
@@ -5288,7 +5288,7 @@ subroutine netcdfvec(lefct,igrid)
 
       call dcopy(iyjx2,temp5(0,0),1,temp3(0,0),1)
       call prppr(target,"norm",xll,xlu,xpl,xpu)
-! sgbaek, following Line 258 in pltvec.f, I am commenting out the following and
+! sgbaek, following Line 258 in pltvec.f90, I am commenting out the following and
 ! replace with the two lines
       ipxjpx=jpxy*ipxy
       call dcopy(ipxjpx,fpn,1,xhead,1)
@@ -6337,7 +6337,7 @@ subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
   real(dp), dimension(:) :: f4dr(nr_f4d),f4dz(nz_f4d), &
                           f4dv(nv_f4d),f4dt(nt_f4d), &
                           f4ddv(nv_f4d),f4ddt(nt_f4d)
-  real(dp), dimension(nr_f4d,nz_f4d,nv_f4d,nt_f4d) :: f4d  !dims in comm.h
+  real(dp), dimension(nr_f4d,nz_f4d,nv_f4d,nt_f4d) :: f4d  !dims in the data modules
 
   integer :: ncid,vid,istatus
   integer :: chardim,char64dim

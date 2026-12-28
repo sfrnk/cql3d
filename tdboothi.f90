@@ -544,7 +544,7 @@ subroutine sptz(tempe,tempi, redene,redeni, fmassi, zeff, &
 ! and Sauter corrections pressau1,pressau2
 ! for a given Te, Ti, ne,ni, Zeff;  rbb,eps,trapfrac.
 !
-!INPUT (no comm.h here, only through argument list):
+!INPUT (no the data modules here, only through argument list):
 ! tempe = Te [keV]  electron temp.
 ! tempi = Ti [keV]  ion temp. (needed for Coulomb log definition)
 ! redene= electron density [cm^-3]

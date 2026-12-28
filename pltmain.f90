@@ -43,7 +43,7 @@ subroutine pltmain
 !
 !
 !     Modified some Graflib to pgplot calls by Yuri Petrov, 090727,
-!     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
+!     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f90).
 !
 
   real(sp) :: RILIN
@@ -149,7 +149,7 @@ subroutine pltmain
     vtdvnorm= vth_l/vnorm
     !YuP/note: For time-dependent profiles,
     ! temp() can evolve in time, and so vth(k,*) can evolve, too.
-    ! See profiles.f.
+    ! See profiles.f90.
     write(t_,'(a,i2,a,f15.7)') "k=",k, "  vth(k)/unorm =", vtdvnorm
     RILIN=RILIN+1.
     CALL PGMTXT('T',-RILIN,R40,R40,t_)

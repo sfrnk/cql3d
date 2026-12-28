@@ -85,7 +85,7 @@ subroutine tdsetnpa(sigmanpa)
     iop(1)=4
     iop(2)=4
     istride=1
-!        itab() and tab() are in comm.h
+!        itab() and tab() are in the data modules
     itab(1)=1
     itab(2)=0
     itab(3)=0

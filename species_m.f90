@@ -5,7 +5,6 @@ module species_m
 
   integer :: nonch, niong, nionm, ntotal
 
-  !YuP[2021-04-09] Now pointer
 
   real(dp) :: vthe(lrza), tauii(lrza), tau_neo(lrza), drr_gs(lrza), rhol(lrza), &
     rhol_pol(lrza), taubi(lrza), tau_neo_b(lrza), drr_gs_b(lrza), rhol_b(lrza), &
@@ -15,8 +14,8 @@ module species_m
 
   real(dp) :: energy(ntotala,lrza), vth(ntotala,lrza), reden_t0(ngena,lrza), &
     temp_t0(ngena,lrza), reden_wk(lrza), temp_wk(lrza), enn(lrza,npaproca)
-  integer :: kgnande, kelecg, kelecm, kelec, kionn, kiong(ngena), kiongg(ngena), &
-    kionm(nmaxa), ibeampon, ibeamponp
+  integer :: kelecg, kelecm, kelec, kionn, kiong(ngena), kiongg(ngena), kionm(nmaxa), &
+    ibeampon, ibeamponp
 
   !YuP[2022-05-31] Added, for handling species
   !km_same(kg)= Maxwellian species that is same as general species kg
@@ -27,11 +26,8 @@ module species_m
   !   ainsetva. Added kg_copy.
   integer :: km_same(ntotala), kg_same(ntotala), kg_copy(ntotala)
 
-  real(dp) :: ekev(ngena), engain(ngena,lrorsa), tnorm(ngena), fions(ntotala), &
-    gama0(ntotala)
+  real(dp) :: ekev(ngena), engain(ngena,lrorsa), tnorm(ngena), fions(ntotala)
 
-  real(dp) :: wkbc(3*nbctimea)
-  integer :: iopbc(2)
 
   !..................................................................
   !     TWO-DIMENSIONAL ARRAYS.....

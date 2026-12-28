@@ -6,58 +6,35 @@ routine uses outside of input handling, variables without a default, and
 documented defaults that differ from the ones set in the code. Text matching,
 so every line of the output needs a look at the source before acting on it.
 """
-import glob, os, re
+import os, re
+from shared_writes import STRING, statements
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 os.chdir(REPO)
 rd = lambda p: open(p, encoding='latin-1').read().replace('\r', '')
 
 
-def statements(path):
-    """Code lines with comments removed and continuation lines joined."""
-    out = []
-    for l in rd(path).split('\n'):
-        if not l.strip() or l[0] in 'cC*!':
-            continue
-        q, s = None, ''
-        for i, ch in enumerate(l):
-            if i == 5 and not s.strip():   # column 6: a continuation mark, even '!'
-                s += ch
-                continue
-            if q:
-                q = None if ch == q else q
-            elif ch in '\'"':
-                q = ch
-            elif ch == '!':
-                break
-            s += ch
-        if len(s) > 5 and s[:5].strip() == '' and s[5] not in ' 0' and out:
-            out[-1] += s[6:]
-        elif s.strip():
-            out.append(s)
-    return out
-
-
 groups = {}
-for f in ('name.h', 'frname.h'):
-    for s in statements(f):
+for f in ('input_m.f90', 'fr_input_m.f90'):
+    for _, s in statements(f):
         m = re.match(r'\s*namelist\s*/\s*(\w+)\s*/(.*)', s, re.I)
         if m:
             groups[m.group(1).lower()] = [v.strip().lower() for v in m.group(2).split(',') if v.strip()]
 names = sorted({v for g in groups.values() for v in g})
 
 mk = rd('makefile_common')
-src = sorted(set(re.findall(r'\b(\w+\.f)\b', mk[mk.index('SOURCES'):])))
+src = sorted(set(re.findall(r'\b(\w+\.f90)\b', mk[mk.index('SOURCES'):])))
 src = [s for s in src if os.path.exists(s)]
-code = {f: statements(f) for f in src}
-INPUT = {'aindflt.f', 'aindflt1.f', 'eqindflt.f', 'urfindfl.f', 'frinitl.f', 'ainsetva.f', 'aindfpa.f',
-         'ainsetpa.f', 'ainadjnl.f', 'ainplt.f', 'aclear.f', 'frset.f', 'frinitz.f'}
-words = {f: set(re.findall(r'[a-z_]\w*', '\n'.join(re.sub(r"'[^']*'|\"[^\"]*\"", '', s) for s in c).lower()))
+code = {f: [s for _, s in statements(f, strings=True)] for f in src if not f.endswith('_m.f90')}
+src = list(code)
+INPUT = {'aindflt.f90', 'aindflt1.f90', 'eqindflt.f90', 'urfindfl.f90', 'frinitl.f90', 'ainsetva.f90', 'aindfpa.f90',
+         'ainsetpa.f90', 'ainadjnl.f90', 'ainplt.f90', 'aclear.f90', 'frset.f90', 'frinitz.f90'}
+words = {f: set(re.findall(r'[a-z_]\w*', STRING.sub('', '\n'.join(c))))
          for f, c in code.items()}
 used = {v: [f for f in src if f not in INPUT and v in words[f]] for v in names}
 
 deflt = {}
-for f in ('aindflt.f', 'aindflt1.f', 'eqindflt.f', 'urfindfl.f', 'frinitl.f', 'frinitz.f'):
+for f in ('aindflt.f90', 'aindflt1.f90', 'eqindflt.f90', 'urfindfl.f90', 'frinitl.f90', 'frinitz.f90'):
     for s in code.get(f, []):
         m = re.match(r'\s*(?:\d+\s+)?(\w+)\s*(?:\([^=]*\))?\s*=\s*(.+?)\s*$', s)
         if m and m.group(1).lower() in names:

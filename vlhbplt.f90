@@ -61,7 +61,7 @@ subroutine vlhbplt
   do k=1,mrfn
 !..................................................................
 !     Compute vpar21/vte and vpar11/vte normalized velocities
-!     Following vlh.f
+!     Following vlh.f90
 !..................................................................
     if (vprprop == "enabled") then
       xvpr=1.

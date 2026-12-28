@@ -48,7 +48,7 @@ subroutine tdnflxs(ll)
   itl=itl_(l_)
   itu=itu_(l_)
   n=n_(l_)
-  iyy=iy_(l_) !-YuP-101215: Don't use iy=; it's in common /params/
+  iyy=iy_(l_) !-YuP-101215: Don't use iy=; it is shared (input_m)
               ! Don't let overwrite the cqlinput value!
   iyh=iyh_(l_)
   iyjx=iyjx_(l_)

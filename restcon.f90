@@ -26,7 +26,7 @@ subroutine restcon
 !     xconn (=I in Connor et al.),
 !     is not entirely clear to me, but for a multi-flux-surface
 !     test case, 1.-xconn agrees to almost
-!     3 significant figures with trapfrac(lr_) from eqfndpsi.f.
+!     3 significant figures with trapfrac(lr_) from eqfndpsi.f90.
 !     (BobH, 010803).
 !..................................................................
 

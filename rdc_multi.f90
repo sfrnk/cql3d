@@ -32,7 +32,7 @@ subroutine rdc_multi
 !     du0u0_grid and one file du0u0_r### for each radius.
 !
 !     Every MPI rank reads the data of the surfaces which it owns (see
-!     ownsurf.f) from the files. The data for one coefficient at one
+!     ownsurf.f90) from the files. The data for one coefficient at one
 !     radius (a plane, on a upar,uperp-grid) is read, clipped and
 !     interpolated at a time, so that no more than one plane per thread
 !     is in memory. !SF[2026-12-27] Was: rank 0 read the complete files, and

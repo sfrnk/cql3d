@@ -190,7 +190,7 @@ subroutine sigsetup
   endif
 
 !BH170609: Checked whether there were results changes for a T=genrl, DT case,
-!BH170609: ngen=1 using sigsetup.f.YuP.mainline, sigsetup.f_BH, sigsetup.f.orig
+!BH170609: ngen=1 using sigsetup.f90.YuP.mainline, sigsetup.f_BH, sigsetup.f90.orig
 !BH170609: ==> sigsetup.f_BH chose wrong distributions, and the other two
 !BH170609:     gave same results. [ Tests in Mirror_NBI.5/170609_rerun/]
 

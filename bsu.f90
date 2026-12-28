@@ -26,7 +26,7 @@ real(dp) function bsu(jj,kk,ll)
   integer :: jj, kk, ll
   integer :: irrr, jjj
   real(dp) :: bsu_, bsum, dfdr, f_irrr, p1, p2, p3, qb_mc, rban, rrr, weightl, weightu
-!      f_ is passed in common
+!      f_ is passed in a module
 
 !.........................................................................
 !     This routine is used to compute the skewing effect at the p/t bndry

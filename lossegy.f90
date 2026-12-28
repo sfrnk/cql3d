@@ -58,7 +58,7 @@ subroutine lossegy(k)
 !..................................................................
 !     Note: the do loop below uses vth(),
 !     vth is the thermal velocity =sqrt(T/m) (at t=0 defined in ainpla).
-!     But, T==temp(k,lr) can be changed in profiles.f,
+!     But, T==temp(k,lr) can be changed in profiles.f90,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t"
 !..................................................................
   do j=1,jx

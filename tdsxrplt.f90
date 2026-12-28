@@ -222,7 +222,7 @@ subroutine tdsxrvw(tempp4,tempp5,tempp6)
 
     else
 !     Full flux surface contours are plotted:
-      ioutput(1)=0 !not accessible from comm.h in this subr.
+      ioutput(1)=0 !not accessible from the data modules in this subr.
       if (ioutput(1) >= 2) then !YuP[2020] diagnostic printout
         if (lserial) write(*,*)
         if (lserial) write(*,*)'tdsxrplt: l,lorbit(l)=',l,lorbit(l)

@@ -42,6 +42,7 @@ RUNS = {
     'ncoef': ('1.0', ['--set', 'ncoef=3']),
     'split': ('2', ['--set', "implct='disabled'"]),
     'trans3': ('3', ['--set', "transp='enabled'"]),
+    'pinch': ('7', ['--set', "pinch='case2n'"]),
     'vlh': ('2', ['--add', 'rfsetup:vlhmod="enabled",nrf=1,vlhmodes=1,vparmin(1)=0.2,'
                   'vparmax(1)=0.4,vdalp=.03,dlndau(1)=1.']),
     'vlf': ('2', ['--add', 'rfsetup:vlfmod="enabled",nrf=1']),

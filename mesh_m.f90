@@ -6,7 +6,7 @@ module mesh_m
   integer :: iyjxp1, iyp1jx, iyjx2, iyp1, jxp1, lrors, mxp1, mbet, mmx, mmxp1
 
   !**********************************************************************
-  !     Variables in common block diskx have as their last dimension lrza.
+  !     The following variables have as their last dimension lrza.
   !     Thus they are dimensioned with respect to the radial coordinate.
   !     If lrza=1  ==> single flux surface CQL run.
   !     Note that input variable lrz can be less than lrza. For some of
@@ -21,14 +21,13 @@ module mesh_m
   !(those are used in both CQL3D and CQLP,
   !but with different meaning of l_ index)
   !For future CQL4D development: need to "split" l_ index into two.
-  !Made some of them into pointers (over lrors)
 
   integer, allocatable :: itl_(:), itu_(:), iy_(:), iyh_(:), iyjx_(:), inew_(:), &
     inewjx_(:)
   integer, allocatable :: ieq_(:)  !!!(lrors+1),
 
   integer :: indxlr(0:lrorsa), indxls(0:lrorsa), lmdpln(0:lrorsa), istate, jxm1, jlwr, &
-    jmdl, miyjx, niyjx
+    jmdl
   real(dp) :: xlbnd(lrza), xmax
 
   !..................................................................

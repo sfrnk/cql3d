@@ -64,7 +64,7 @@ program a_cql3d
 !
 !     01/01/2011
 !     Completed major dynamic dimensioning of cql3d variables.
-!     Adjustment of parameters settings in param.h to fit different
+!     Adjustment of parameters settings in param_m.f90 to fit different
 !     cql3d type problems will generally no longer be required (YuP)
 !
 !     07/20/2010
@@ -230,8 +230,8 @@ program a_cql3d
 !
 !     While this code uses dynamic dimensioning for most arrays,
 !     some statically allocated arrays persist in this version. Thus
-!     some parameters must be set. See include file 'param.h'. A few
-!     parameters could need setting in 'frcomm.h' if the neutral beam
+!     some parameters must be set. See include file 'param_m.f90'. A few
+!     parameters could need setting in 'freya_m.f90' if the neutral beam
 !     NFREYA code is being utilized.  Finally zfreya.F holds some
 !     routines used by the neutral beam deposition module
 !     (NFREYA - Oak Ridge).
@@ -260,7 +260,7 @@ program a_cql3d
 
   call cpu_time(tarray(1))    !This is an f95 intrinsic subroutine
   !------------!
-  call blasinit !SF[2026-12-27] in r8blas.f or blas_openblas.f
+  call blasinit !SF[2026-12-27] in r8blas.f or blas_openblas.f90
   !$omp parallel
   call tmr_init
   !$omp end parallel

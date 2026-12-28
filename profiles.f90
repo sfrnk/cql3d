@@ -435,14 +435,14 @@ subroutine profiles
   do k=1,ntotal
     do l=1,lrzmax
       if (temp(k,l) <= zero) then
-        write(*,*) "profiles.f: temp(k,l)<0 at k,l=",k,l
+        write(*,*) "profiles.f90: temp(k,l)<0 at k,l=",k,l
         STOP
       endif
     enddo ! l
   enddo ! k
 
 !..................................................................
-!     YuP[2018-01-05] Added resetting of vth() array in profiles.f.
+!     YuP[2018-01-05] Added resetting of vth() array in profiles.f90.
 !     vth is the thermal velocity =sqrt(T/m) (at t=0 defined in ainpla).
 !     But, T==temp(k,lr) was changed above,
 !     in case of iprote (or iproti) equal to "prbola-t" or "spline-t".
@@ -463,7 +463,7 @@ subroutine profiles
   if(n > 0)then ! skip it at n=0 (x(j) not defined yet)
     if (lroot) then
       write(*,'(a)')"==============================================="
-      write(*,*)'profiles.f: time step n, timet=',n,timet
+      write(*,*)'profiles.f90: time step n, timet=',n,timet
     endif
     do k=1,ngen
       do l=1,lrzmax
@@ -480,7 +480,7 @@ subroutine profiles
                   k, l, j_thermal, x(j_thermal), vth(k,l)/vnorm, temp(k,l)
           endif
           if(j_thermal < 3)then
-            write(*,'(a)')" WARNING(profiles.f): V-grid is too coarse."
+            write(*,'(a)')" WARNING(profiles.f90): V-grid is too coarse."
             write(*,'(a)')" Thermal part of distrib. is covered by only"
             write(*,'(a,i5,a)')"    j=", j_thermal," points."
             write(*,'(a)')" The solution may become unstable."
@@ -491,7 +491,7 @@ subroutine profiles
     enddo ! k=1,ngen
   endif ! n>0
 
-!     The energy() array, initially set as 1.5*temp() [see ainpla.f]
+!     The energy() array, initially set as 1.5*temp() [see ainpla.f90]
 !     is re-defined at each time step in subr. diaggnde
 !     as the m*v^2/2 average over distr.function in vel. space.
 !     BUT, it is done for k=1:ngen species only!
@@ -711,7 +711,7 @@ subroutine profiles
           currxj(ll)=currtp(ll)/3.e9 !A/cm2, <jpar>_FSA, calc in diaggnde
           !YuP[2019-12-27] Also add
           !  currpar_starnue_n(ll)-currpar_starnue0_n(ll)
-          !It is "missed" in solution of FPE. See tddiag.f
+          !It is "missed" in solution of FPE. See tddiag.f90
           curr_add= currpar_starnue_n(ll)-currpar_starnue0_n(ll) !A/cm^2
           !Also consider the bootstrap current:
           bscurr_tot= bscurr_tot+darea(ll)*bscurm_n(ll) !bootstrap [A]
@@ -728,7 +728,7 @@ subroutine profiles
           !the target current, it is "suppressed" at next time step
           !by a proportionally larger Zeff_new.
           currxjtot=currxjtot+darea(ll)*(currxj(ll)+curr_add) ! [Amps]
-         !Note: at n=0, at very 1st call to profiles.f,
+         !Note: at n=0, at very 1st call to profiles.f90,
          !darea is not defined yet [it is set in tdrmshst],
          ! and so currxjtot remains 0.
          !At n=0 sub.profiles is called from sub.tdinitl
@@ -879,14 +879,14 @@ subroutine profiles
     enddo
     do ll=1,lrzmax
       if(zeff(ll) > fmaxx .or. zeff(ll) < fminn) then
-        if (lroot) write(*,*)'profiles.f: ', &
+        if (lroot) write(*,*)'profiles.f90: ', &
           'Adjust bnumb(kion) for compatibility with zeff=',zeff(ll)
         zeff(ll)=min(zeff(ll),fmaxx) !YuP[2020-10-30] reset to max value
       endif
     end do
 
 !     Check number of ion Maxwl species with different bnumb.
-!     (Need at least two in order to fit zeff. Check ainsetva.f.)
+!     (Need at least two in order to fit zeff. Check ainsetva.f90.)
     if (nionm < 2) stop 'profiles: ion species problem'
     ndif_bnumb=1
     do k=2,nionm
@@ -1184,7 +1184,7 @@ subroutine profiles
           !See subr. read_data_files() --
           ![2022-01-06]Better use collisional limit (as in NIMROD):
           !e_sptzr= curr_data*(eta_sptzr*pressau2) ! V/m, A/m^2
-          !In this case - in profiles.f,
+          !In this case - in profiles.f90,
           ! change curra(1,ll)/sig_starnue0(ll)
           !     to curra(1,ll)/sig_starnue(ll)
             bscur= bscurm(ll,1,2)+bscurm(ll,2,1) !e_gen+i_maxw [A/cm^2]
@@ -1330,7 +1330,7 @@ subroutine profiles
 
     if(currxjtot /= 0.d0)then !YuP[2019-10-29] Added currxjtot condition
       !At n=0, at first call of profiles, when darea=0 and so currxjtot=0.d0,
-      ! do this renormalization in tdrmshst.f(239)
+      ! do this renormalization in tdrmshst.f90(239)
       do ll=1,lrzmax
         currxj(ll)=(totcurtt/currxjtot)*currxj(ll)
       end do
@@ -1399,7 +1399,7 @@ subroutine profiles
     write(*,*)'profiles: time step n, timet=',n,timet
   endif
 
-!     From tdoutput.f:
+!     From tdoutput.f90:
 !.......................................................................
 !l    0. initialize "radial" mesh for print out
 !.......................................................................

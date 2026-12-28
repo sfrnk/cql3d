@@ -100,7 +100,7 @@ subroutine eq_miller_set
 
 !     OUTPUT: er() and ez() arrays/grids,
 !     and epsi(ir,iz) array for pol.flux
-!     Store them in comm.h
+!     Store them in the data modules
 
   use param_m
   use const_m
@@ -125,7 +125,7 @@ subroutine eq_miller_set
   eq_miller_eqdskin='eqdskin_miller_saved'
 
   !--- Define commonly used values through eq_miller_*** namelist:
-  !......................... Stored in comm.h:
+  !......................... Stored in the data modules:
   rmag=   eq_miller_rmag ! Magnetic axis: major radius coord [cm]
   zmag=   eq_miller_zmag ! Magnetic axis: vertical coord [cm]
   cursign=eq_miller_cursign ! Sign of Plasma Current [+1. or -1.]
@@ -133,7 +133,7 @@ subroutine eq_miller_set
   psilim= eq_miller_psilim  ! Pol.flux at LCFS [cgs]
   psi_n=  eq_miller_psi_n ! n and m powers for PSI(r) profile as in
   psi_m=  eq_miller_psi_m ! for PSI(r)= psilim + (psimag-psilim)*(1-(r/a)^n)^m
-  !......................... Stored in name_decl.h:
+  !......................... Stored in input_m.f90:
   btor=   eq_miller_btor    ! Tor field at Geom. center of LCFS [Gauss]
   bsign=  sign(1.d0,btor)   ! Sign of btor
   radmin= eq_miller_radmin  ! Plasma minor radius [cm]
@@ -143,7 +143,7 @@ subroutine eq_miller_set
   drr0=   eq_miller_drr0   ! dR0/dr  we assume Shafr.shift=-drr0*r
 
   !--- Derive other values, based on model (Miller+our_assumptions):
-  !......................... Stored in name_decl.h:
+  !......................... Stored in input_m.f90:
   radmaj= rmag +drr0*radmin ! R at Geom. center of LCFS [cm]
                             ! Note: here, we assume Shafr.shift=-drr0*r
   !......................... local/input:
@@ -170,7 +170,7 @@ subroutine eq_miller_set
 !..................................................................
 !     Create the (R,Z) grids.
 !..................................................................
-  zst=zbox/(nnz-1)  ! nnr and nnz are in comm.h
+  zst=zbox/(nnz-1)  ! nnr and nnz are in the data modules
   rst=rbox/(nnr-1)
   zmag=zero
   er(1)=rboxdst   ! Innermost/lowest R for the box.
@@ -332,7 +332,7 @@ subroutine eq_miller_set
   call coeff1(nnv,psiar,prar,d2prar,i1p,1,workk)
   call coeff1(nnv,psiar,ppar,d2ppar,i1p,1,workk)
   call coeff1(nnv,psiar,qar,d2qar,i1p,1,workk)
-  nfp=nnv ! Save into comm.h, for usage in terp1()
+  nfp=nnv ! Save into the data modules, for usage in terp1()
   ibd(1)=4
   ibd(2)=4
   ibd(3)=4

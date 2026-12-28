@@ -215,7 +215,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !     zni(i,k)        density of ion species k in zone i (cm-3)
 !     zte(i)          electron temperature in zone i (kev)
 !     zzi(i,k)        charge number of ion species k in zone i
-!YuP: in zfreya.f:
+!YuP: in zfreya.f90:
 !          zni(mfm1,nion) - local density of nion-th ion species
 !                           (cm**-3)
 !          zzi(mfm1,nion) - local average charge state of nion-th ion
@@ -288,7 +288,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !     ONETWO DIVERGENCE
 
 !     Automatic arrays for local dynamic mem, for case where NUBEAM
-!     particle birth point list is used. nbirth_pts from frcomm.h
+!     particle birth point list is used. nbirth_pts from freya_m.f90
   real(dp), allocatable :: x_nub(:),y_nub(:),z_nub(:)
   real(dp), allocatable :: vx_nub(:),vy_nub(:),vz_nub(:)
   real(dp), allocatable :: v_nub(:),en_nub(:)

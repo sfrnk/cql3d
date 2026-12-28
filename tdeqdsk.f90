@@ -286,7 +286,7 @@ subroutine tdeqdsk
 !..................................................................
 
     nprim=nspc
-    if (lserial) write(6,'(/A/)') ' WARNING: nimp not defined in comm.h'
+    if (lserial) write(6,'(/A/)') ' WARNING: nimp not defined in the data modules'
     nion=nprim+nimp
   else if (eqsource == "eqdsk" .or. eqsource == "topeol") then
     ku=0

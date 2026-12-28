@@ -500,7 +500,7 @@ subroutine tdchief
        ! No effect if bctime=0 (time-indep. profiles).
 !BH191002 Added a call profiles immediately after calc of updated f, l 607.
 !BH191002 Tried removing following line, along with adjustment of n in
-!BH191002 profiles.f, but the resulting test runs were too different.
+!BH191002 profiles.f90, but the resulting test runs were too different.
 !BH191002 This could be investigated, to clarify why.  Seems like a repeat
 !BH191002 call to me.
     call tmr_start(kt_profil)
@@ -809,7 +809,7 @@ subroutine tdchief
         nefiter_in=nefiter_(l_) ! remember the input value of nefiter.
         ! re-adjust elecfld(l_) if target current is not achieved:
         call tmr_start(kt_efiter)
-        call eflditer ! nefiter_(l_) is both in and out; now in comm.h !
+        call eflditer ! nefiter_(l_) is both in and out; now in the data modules !
         call tmr_stop(kt_efiter)
                 ! If target current is achieved, nefiter_(l_)->0 for this flux surface.
         nefiter_out=nefiter_(l_)

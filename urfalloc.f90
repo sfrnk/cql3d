@@ -68,7 +68,7 @@ subroutine urfalloc
 !     If not zero, problem has occurred.
 !BH100830:  But, this didn't work with gfortran when nrayn parameter
 !BH100830:  is  made excessively large.  Code gets Segmentation fault
-!BH100830:  [presumably in urfalloc.f].  But this indicates that
+!BH100830:  [presumably in urfalloc.f90].  But this indicates that
 !BH100830:  checking on istat is not sufficient to catch a problem
 !BH100830:  of using too much memory.
 !-YuP 101121: Added if(istat.eq.0) in front of call bcast() or ibcast()
@@ -248,9 +248,9 @@ subroutine urfalloc
 !     Check that allocations were OK
   if (istat_tot /= 0) then
     if (lroot) then
-      write(*,*)'urfalloc.f:  Problem with allocation'
-      write(*,*)'urfalloc.f:  Reduce param.h paramaters?'
-      write(*,*)'urfalloc.f:  Stopping'
+      write(*,*)'urfalloc.f90:  Problem with allocation'
+      write(*,*)'urfalloc.f90:  Reduce param_m.f90 paramaters?'
+      write(*,*)'urfalloc.f90:  Stopping'
     endif
     STOP
   endif

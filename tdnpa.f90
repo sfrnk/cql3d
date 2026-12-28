@@ -24,7 +24,7 @@ subroutine tdnpa(vel,pitch,ibinn,thpol,sigmanpa,emitnpa)
 !vt....V. Tang, 9/29/05...................
 !vt....ouputs emitnpa, which is the neutral emittance as a function
 !vt....of energy before attenuation
-!vt....needs sigmanpa, which is calculated in tdsetnpa.f
+!vt....needs sigmanpa, which is calculated in tdsetnpa.f90
 !vt....Version 1.0, NPA Mod for CQL3D
 
 !BH100425: Adjusted.

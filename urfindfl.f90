@@ -21,10 +21,10 @@ subroutine urfindfl
 
   one=1.d0
 
-  nrayn=1 !-YuP 101122: added here, instead of nraya in param.h;
+  nrayn=1 !-YuP 101122: added here, instead of nraya in param_m.f90;
           ! will be re-defined in urfsetup.
           ! Will be used to allocate arrays, mostly in urfalloc
-  nrayelts=1 !-YuP: added here, instead of nrayelta in param.h;
+  nrayelts=1 !-YuP: added here, instead of nrayelta in param_m.f90;
           ! will be re-defined in urfsetup.
           ! will be used to allocate arrays, mostly in urfalloc.
 

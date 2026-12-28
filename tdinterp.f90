@@ -23,7 +23,7 @@ subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
 ! YuP[2018-09-19] Noticed that sometimes Te is getting to
 ! negative values at plasma edge.
 ! It is related to interpolation by subroutine tdinterp().
-! When tdinterp() is called by profiles.f,
+! When tdinterp() is called by profiles.f90,
 ! at the last (upper) point in ryain-coordinate,
 ! it uses iup="free" boundary condition, which means
 ! the first derivative is calculated by fitting a cubic to 4 last points

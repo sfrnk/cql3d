@@ -64,12 +64,11 @@ module equil_m
   real(dp) :: epsi(nnra,nnza), epsirr(nnra,nnza), epsizz(nnra,nnza), &
     epsirz(nnra,nnza), dummypsi(nnra,nnza), eqovrp(nconteqa,2)
 
-  integer :: lorbit_, ialign14, lbpsi_max_, lbpsi_min_
+  integer :: lorbit_, lbpsi_max_, lbpsi_min_
   real(dp) :: rmcon_, rpcon_, zmcon_, zpcon_, bthr_, btoru_, eqdells_, fpsi_, fppsi_, &
     zmax_, btor0_, bthr0_, es_bmax_, bpsi_max_, bpsi_min_, bmidplne_
 
-  !YuP[2021-04] collected arrays related to field line tracing,
-  !made them into pointers:
+  !YuP[2021-04] collected arrays related to field line tracing:
   real(dp), allocatable :: solr_(:), solz_(:), es_(:), eqbpol_(:), bpsi_(:)
   real(dp), allocatable :: thtpol_(:), eqdell_(:), tlorb1(:), tlorb2(:)  ! (lfield)
   real(dp), allocatable :: work(:)  !(was tlfld1a, now 3*lfield+1)  !used in micxiniz, eqorbit, as input in coeff1()

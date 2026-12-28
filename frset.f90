@@ -105,7 +105,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
       write(*,*)
       write(*,*)'Namelist nbeams.gt.kb:  increase parameter kb'
     endif
-    stop 'frset: increase kb in param.h'
+    stop 'frset: increase kb in param_m.f90'
   endif
 
   if (multiply /= "disabled".and.multiplyn == 0) then
@@ -152,7 +152,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   fd=.5d0   !No longer namelist input
 
 !..................................................................
-!     Call subroutine linked to CQL3D common blocks for more initializat
+!     Call subroutine linked to CQL3D modules for more initializat
 !..................................................................
 
   call frinitz(nprim,nimp,nion,ibion,namep,namei,atw,fd,smooth, &
@@ -161,7 +161,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 !..................................................................
 !     Initiate random number generator for NFREYA
 !..................................................................
-!     See comments in freyasou.f/subroutine frnnoa.
+!     See comments in freyasou.f90/subroutine frnnoa.
 
 !BH131015: ranseed is initialized in frinitl to 7**7
 !BH131015: This call to RANDOM_my initialized a RN sequence.

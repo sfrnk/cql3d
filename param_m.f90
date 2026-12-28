@@ -5,7 +5,6 @@ module param_m
   integer, parameter :: dp = kind(1.d0), sp = selected_real_kind(6), i8 = selected_int_kind(18), &
     byte1 = selected_int_kind(2), byte2 = selected_int_kind(4)
 
-  !     param.h
   !**********************************************************************
   !**********************************************************************
 
@@ -117,7 +116,7 @@ module param_m
   !     nbanda is the maximum bandwidth of the parallel transport equation
 
   !     msxr is the order of the highest polynomial used in the Legendre
-  !     expansion for computing SXR spectra (It is set to mx in aindflt.f).
+  !     expansion for computing SXR spectra (It is set to mx in aindflt.f90).
 
   !     nena is the maximum number of energies in the SXR spectra calc.
 
@@ -128,7 +127,6 @@ module param_m
   !     njenea is the number of nodes for spline profiles
   !     (ryain, tein, tiin, enein, elecin)
   !..................................................................
-  integer :: lza
   integer, parameter :: lrza = 128, lsa = 128, lsa1 = lsa+1
 
   !     Default lz=40;  If cqlpmod=enabled, lz is set equal to lsmax
@@ -150,7 +148,6 @@ module param_m
   !     lfielda is the maximum number of poloidal points allowed
   !     in the orbit calculation. (250 is a good number)
   !..................................................................
-  integer :: lfielda, nreqa, nzeqa
   integer, parameter :: nnra = 257, nnza = 257
 
   !All relevant arrays are dimensioned with lfield,
@@ -168,7 +165,7 @@ module param_m
 
   !..................................................................
   !     Parameters for the "fr" routines (NFREYA code) as it exists in
-  !     the transport code ONETWO. Parameters and common blocks
+  !     the transport code ONETWO. Parameters and variables
   !     appearing will be defined as in ONETWO.
   !     Where possible the coding has been lifted from ONETWO.
 
@@ -231,7 +228,7 @@ module param_m
   !     mtaba is a table length for passage of sigma values.
 
   !     mmsv is the order of the highest polynomial used in the Legendre
-  !     expansion for computing sigma-v (set to mx in aindflt.f)
+  !     expansion for computing sigma-v (set to mx in aindflt.f90)
 
   !..................................................................
 
@@ -253,7 +250,6 @@ module param_m
   integer, parameter :: negyrga = 4, mbeta = 10, ntotala = ngena+nmaxa, ift07a = 01, &
     ift21a = 01
 
-  integer :: incza, inczpa
 
   integer, parameter :: nnrab2 = (nnra+1)/2, nconteqa = nnrab2, &
     nrz3p1a = 3*(nnza+nnra)+1
@@ -280,7 +276,7 @@ module param_m
   !     as the number of R mesh points, cray30 and the rest of the
   !     ONETWO code uses kj as he number of radial mesh points.
   !     We will retain the meaning as in cray32. In some of the
-  !     common blocks below which are lifted from ONETWO kj
+  !     arrays which are lifted from ONETWO kj
   !     has been changed to k_. These arrays are not used in CQL3d,
   !     but are retained to maintain continuity with ONETWO.
   !..................................................................

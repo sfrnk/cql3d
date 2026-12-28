@@ -24,12 +24,11 @@ module urf_m
   character(8) :: irffile(nmodsa)
 
   real(dp) :: argmax
-  integer :: nurf  !     1  lenj0,
+  integer :: nurf
   integer :: mrf, mrfn
   integer :: nrayn, nrayelts  !-YuP 101122: added
   integer :: irftype
   real(dp) :: powray, vnorm2, vnorm3, vnorm4
-  real(dp) :: dveps  ! YuP[04-2016] for subr. urfb_add
 
   complex(dp), allocatable :: cosz1(:), sinz1(:), sinz2(:)
   real(dp) :: bsslstp(nmodsa), powrf(lrza,nmodsa), powrfc(lrza,nmodsa), &
@@ -70,8 +69,6 @@ module urf_m
   !..................................................................
   !     Allocatable arrays allocated in subroutine rdc_multi,
   !     used after subroutine execution.
-  !     Here, we introduce f90 pointers, as they are easier
-  !     to allocate.
 
   real(dp), allocatable :: rdcb(:,:,:,:), rdcc(:,:,:,:), rdce(:,:,:,:), rdcf(:,:,:,:)
 

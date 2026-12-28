@@ -10,7 +10,7 @@ subroutine lam(en_m,ene,stoplamda)
 !.............................................
 ! This subroutine determines the neutral mean free path as a function of
 ! its energy.
-! It uses beam-stopping cross sections from tdnpabscs.f and assumes that
+! It uses beam-stopping cross sections from tdnpabscs.f90 and assumes that
 ! the energtic neutral has energy greater than Ti and Te.
 ! The results are stored in array stoplamda(1:lrzmax,1:n_en_length) in cm
 ! Inputs: en_ is an array of energetic neutral energies with length nen

@@ -33,7 +33,7 @@ subroutine wpalloc
 !..................................................................
   if (lroot) write(*,*)'wpalloc:  Entering wpalloc'
 
-  ! YuP-101220: allocation of wcqlb-wcqlf is moved to vlf.f
+  ! YuP-101220: allocation of wcqlb-wcqlf is moved to vlf.f90
 
   lnyxgs2=(iyp1+1)*(jxp1+1)*ngen*(ls+2)
   lny2gx=iymax*jx*ngen*4                 !YuP[2021-03-12] iy-->iymax

@@ -36,7 +36,7 @@ subroutine eqfndpsi(psides,areades,volum)
 !     If 0 .le. rovera(lr_) .le. 1. then:
 !     This routine does a Newton's iteration to determine the
 !     value of the equilibrium psi, psides, associated with radial
-!     coordinate (passed in common) erhocon(lr_)=rovera(lr_)*rhomax:
+!     coordinate (passed in a module) erhocon(lr_)=rovera(lr_)*rhomax:
 !     rhomax=max[rya,1.e-8], rya() is namelist input.
 !     rhomax is determined in eqrhopsi for the radial coord
 !     choice specified by namelist variable radcoord.
@@ -171,7 +171,7 @@ subroutine eqfndpsi(psides,areades,volum)
       ! (in this case value of epsicon_ is not needed).
       ! For the original design, use kopt=1,
       ! which means: find the starting point from knowledge of epsicon_
-      ! and zmag coordinate (stored in comm.h).
+      ! and zmag coordinate (stored in the data modules).
       ! Iterate for rnew (rp1 and rp2 are adjusted after each iteration):
       rnew= rp1 + (rp2-rp1)* &
             ((rhodes-rho1)/(rho2-rho1))*((rhodes+rho1)/(rho2+rho1))
@@ -359,7 +359,7 @@ subroutine eqfndpsi(psides,areades,volum)
     ! (in this case value of epsicon_ is not needed).
     ! For the original design, use kopt=1,
     ! which means: find the starting point from knowledge of epsicon_
-    ! and zmag coordinate (stored in comm.h).
+    ! and zmag coordinate (stored in the data modules).
     do l1=1,lorbit_
       solr(l1,lr_)=solr_(l1)
       solz(l1,lr_)=solz_(l1)

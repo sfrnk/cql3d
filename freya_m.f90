@@ -13,5 +13,5 @@ module freya_m
 
   integer :: mfm1p, nbeamsp
   real(dp) :: beamponp, beampoffp
-  real(dp) :: hibrzp(kz,ke,kb)  !kz=nconteqa+2, from param.h
+  real(dp) :: hibrzp(kz,ke,kb)  !kz=nconteqa+2, from param_m.f90
 end module freya_m

@@ -151,8 +151,8 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
   !integer imp_type ! INPUT, from namelist
   integer :: istat ! local
   !OUTPUT:
-  !integer nstates ! save into comm.h, to be used by sub.cfpcoefn
-  !real*8 fmass_imp ! scalar; save into comm.h, to be used by sub.cfpcoefn
+  !integer nstates ! save into the data modules, to be used by sub.cfpcoefn
+  !real*8 fmass_imp ! scalar; save into the data modules, to be used by sub.cfpcoefn
   !Also these arrays are set in this subroutine:
   !real*8, dimension(:), pointer :: a_imp   !(0:nstates)
   !real*8, dimension(:), pointer :: bnumb_imp !(0:nstates) !Could be set as integer?
@@ -1134,7 +1134,7 @@ subroutine set_get_pellet(kopt, timet, &
 ! ne(1:lrz) and Te(1:lrz) profiles, as a func. of rho (rya array)
 !       Use ne(1:lrz)= reden(kelecg,1:lrz) ![cm^-3] ,
 !       Te(1:lrz)= temp(kelecg,1:lrz) ![keV]
-!       temp() and reden() are updated in profiles.f
+!       temp() and reden() are updated in profiles.f90
 !       (when using "spline-t" or "prbola-t" settings).
 ! rpcon(1:lrz)= [cm] array of major radii going from near-magn.axis to OUTboard.
 ! rmcon(1:lrz)= [cm] array of major radii going from near-magn.axis to INboard.
@@ -1146,8 +1146,8 @@ subroutine set_get_pellet(kopt, timet, &
 !       goes through rpcon(lr) and rmcon(lr) coordinates.
 !       Note: in CQL3D, dvol(lr) array is calculated for any shape surfaces.
 ! Raxis= rmag [cm] Major radius at magnetic axis
-!       (rmag is available through comm.h)
-! timet= [sec] Physical time (stored in comm.h)
+!       (rmag is available through the data modules)
+! timet= [sec] Physical time (stored in the data modules)
 !-----------------------------------------------------------------------
 
   if(kopt == 0)then !-----------------------------------------------
@@ -1866,14 +1866,14 @@ subroutine impurity_update
         ! From ppsi, find local rho, based on eqrho() array .
         ! Definition of eqrho is set by specification of radcoord.
         call terp1(nconteqn,-eqpsi,eqrho,d2eqrho,-ppsi,1,tab,itab)
-        rho_loc=tab(1)/rhomax  ! rhomax is in comm.h
+        rho_loc=tab(1)/rhomax  ! rhomax is in the data modules
         pellet_rho= rho_loc
         pellet_Mrem= pellet_M0-dMpellet_sum ! Remaining mass[gram]
         !Next: calculate particle density, use convert=Avogadro/atw
         ! where atw is the atomic weight (40g/mol for Argon),
         ! or simply (Avogadro*proton)/(atw*proton) = 1.0/fmass_imp
-        ! where fmass_imp=atw*proton (in comm.h)
-        ! THIS IS WHAT WE NEED FOR cfpcoefn.f (stored in comm.h):
+        ! where fmass_imp=atw*proton (in the data modules)
+        ! THIS IS WHAT WE NEED FOR cfpcoefn.f90 (stored in the data modules):
         dens_imp_allstates(1:lrz)=dMpellet_dvol_sum(1:lrz)/fmass_imp
          ! Note: At given instant t=timet, pellet is at
          ! Rpellet(t)= pellet_Rstart -pellet_V*(timet-pellet_tstart)

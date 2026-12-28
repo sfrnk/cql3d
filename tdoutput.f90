@@ -200,7 +200,7 @@ subroutine tdoutput(kopt)
 !.......................................................................
 
   write(6,8110)
-8110 format(//,'Species numbers, from ainspec.f:',/, &
+8110 format(//,'Species numbers, from ainspec.f90:',/, &
     'kelecg = the index of the general species electrons ',/, &
     'kelecm = the background Maxwlln species electrons (0,if none)',/, &
     'kionn =  1st ionic species (general or background species)',/, &
@@ -380,7 +380,7 @@ subroutine tdoutput(kopt)
     4x,"zeff",/,(i3,1p8e13.4))
 
 !.......................................................................
-!l    1.3.1 Neoclassical related output.  See tdrmshst.f.
+!l    1.3.1 Neoclassical related output.  See tdrmshst.f90.
 !.......................................................................
 
   if (cqlpmod /= "enabled") then
@@ -476,7 +476,7 @@ subroutine tdoutput(kopt)
 
 !.......................................................................
 !l    2.1  density and energy at each time-step
-!     Same structure as in tdpltmne.f
+!     Same structure as in tdpltmne.f90
 !.......................................................................
   if (cqlpmod /= "enabled")then !YuP[2021-02-24]
     if (kelecg /= 0) then
@@ -725,7 +725,7 @@ subroutine tdoutput(kopt)
   write(*,*)'rovsc*0.706/0.93=Connor asymptotic, as eps==>1.'
   write(*,*)'Zeff'
   write(*,*)'ONETWO low collisionality limit (H&H, 1976)/sptzr'
-  write(*,*)'Check tdoutput.f for references.'
+  write(*,*)'Check tdoutput.f90 for references.'
 
   write(6,9230)
 9230 format(//," Resistivity:",/,1x,12("="),/,"  l",3x, &
@@ -800,7 +800,7 @@ subroutine tdoutput(kopt)
     enddo
   endif
   write(*,99)
-  write(*,*)'For explanation of following table, see tdoutput.f'
+  write(*,*)'For explanation of following table, see tdoutput.f90'
   write(*,*)
   write(6,9238)
 

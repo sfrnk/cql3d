@@ -704,8 +704,8 @@ subroutine netcdfrf(kopt,krf)
       istatus = NF_OPEN(t_, NF_WRITE, ncid) !-YuP: NetCDF-f77
 
 !.....................................................................
-!     Adjust data to standard external format specified in urfread_.f.
-!     (See urfread_.f. Perform inverse transformation)
+!     Adjust data to standard external format specified in urfread_.f90.
+!     (See urfread_.f90. Perform inverse transformation)
 !.....................................................................
 !
       do iray=1,nray_krf
@@ -718,7 +718,7 @@ subroutine netcdfrf(kopt,krf)
         enddo
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see urfwrite_.f and cqlinput_help)
+!     (see urfwrite_.f90 and cqlinput_help)
         if (eqsource == "eqdsk" .or. eqsource == 'mirror1')then
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
@@ -955,7 +955,7 @@ subroutine netcdfrf(kopt,krf)
 !..................................................................
 !     Re-Adjust data to internal format,
 !     in case this is not last step.
-!     (See urfread_.f)
+!     (See urfread_.f90)
 !..................................................................
 !
       do iray=1,nray_krf
@@ -1020,7 +1020,7 @@ subroutine netcdfrf(kopt,krf)
 !-----------------------------------------------------------------------
 !
 !     READ NETCDF RAY DATA FILE.    kopt = 2,3,4
-!     (Parallels urfread_.f)
+!     (Parallels urfread_.f90)
 !
 !-----------------------------------------------------------------------
 ! --- begin if ---
@@ -1256,7 +1256,7 @@ subroutine netcdfrf(kopt,krf)
 
 !..................................................................
 !     Adjust data to internal cql3d format.
-!     (See urfread_.f)
+!     (See urfread_.f90)
 !..................................................................
 !
     do iray=1,nray(krf)
@@ -1270,7 +1270,7 @@ subroutine netcdfrf(kopt,krf)
       wdnpar_new_max=maxval(wdnpar(1:nrayelt(iray,krf),iray,krf))
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see cqlinput_help and further explanation in urfread_.f)
+!     (see cqlinput_help and further explanation in urfread_.f90)
       if (eqsource == "eqdsk" .or. eqsource == 'mirror1')then
         if (bsign < 0.d0) then
           sbsign=sign(one,bsign)

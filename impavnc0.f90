@@ -56,7 +56,7 @@ subroutine impavnc0(kopt)
 !     (IMPAVNC0 calls IMPCHK which differentiates the solution and
 !     compares it with the r.h.s of the advanced F.P. equation to
 !     check for accuracy)
-!     kopt=2: Coding still needed.  See achiefn.f comments.
+!     kopt=2: Coding still needed.  See achiefn.f90 comments.
 !     kopt=3:
 !     Calc h and g functions for iterative Amp-Far eqn solve
 !.................................................................
@@ -87,7 +87,7 @@ subroutine impavnc0(kopt)
 
 !.................................................................
 !     matrix declared as pointer
-!     need inewjmax in common to use with pointer
+!     need inewjmax in a module
 !.................................................................
   integer :: ipivot(iymax*jx) ! output of subr.dgbtrf(). No need to save.
   real(dp),dimension(:,:),allocatable :: abd !(md1abd,inewjx) md1abd=3*(iymax+3)+1
@@ -209,7 +209,7 @@ subroutine impavnc0(kopt)
 !BH070419:   ITSOL Add, down to ....
 !.................................................................
 !     Set size of LAPACK and SPARSKIT2 matrices, and allocate space
-!     Probably should move these calcs to it3dalloc.f
+!     Probably should move these calcs to it3dalloc.f90
 !.................................................................
 
   krylov=50  !Krylov subspace size, see below
@@ -2011,7 +2011,7 @@ subroutine impavnc0(kopt)
 !..................................................................
 
     if (lprlu) then
-!       Iterative, with LU as preconditioner (it3dlu.f)
+!       Iterative, with LU as preconditioner (it3dlu.f90)
       call it3dput(l_,inewjx,ialu,jalu,aalu,rhs, &
         factor /= "disabled")
       if (lall3d) cycle !tdchief calls it3dslv after all surfaces
@@ -2331,6 +2331,6 @@ real(dp) function z00(i,j,k)
 
 end function z00
 
-!      end of file impavnc0.f
+!      end of file impavnc0.f90
 
 end module impavnc0_mod

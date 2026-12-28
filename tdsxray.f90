@@ -38,7 +38,7 @@ subroutine tdsxray(icall,iplotsxr)
      !Typically lrza, lrzmax,lrz=  128, 20,20(whatever is set for lrz)
     call tdsxr0(rpmconz(0:lrzmax),tr1(1:lrzmax),icall,iplotsxr)
     !YuP[2021-11-03] added (0:lrzmax)
-    !Note: rpmconz(0:lrza),tr1(0:lrza) in comm.h
+    !Note: rpmconz(0:lrza),tr1(0:lrza) in the data modules
   endif
   return
 end subroutine tdsxray

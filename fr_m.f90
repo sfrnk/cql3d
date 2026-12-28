@@ -3,11 +3,6 @@ module fr_m
   use param_m
   implicit none
 
-  !................................................................
-
-  !     In each block the integers follow the real*8 variables, so that
-  !     the real*8 variables are aligned.
-
   real(dp) :: zero, one, two, half, pi
   integer :: nion
 
@@ -34,7 +29,7 @@ module fr_m
   integer :: iz(kimp), ncont
 
   !     nub3 is used for variables related to the ADAS and Boley stopping
-  !     cross sections. nouthx and ncorin are in blocks io_ and io.
+  !     cross sections.
 
   !................................................................
 

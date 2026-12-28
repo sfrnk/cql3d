@@ -45,16 +45,16 @@ subroutine tdtranspn
 !..............................................................
 !     The distribution from the previous time step resides in
 !     fvn(i,j,k,l).  This is now (071111) defined on the complete
-!     velocity mesh (ipacktp=0,  see tdtrmuy.f).
+!     velocity mesh (ipacktp=0,  see tdtrmuy.f90).
 !     Finite difference equations have been constructed for a radial
 !     diffusion + advection equation as given in the cql3d manual.
 !     At each time step, the radial advection term is chosen to
 !     keep the density of the diffusing particles near to a specified
-!     target radial profile [see cqlinput_help and tdtravct.f].
+!     target radial profile [see cqlinput_help and tdtravct.f90].
 !     For the j=1 (v=0) points, only the equation of the theta=pi
 !     (i=iy) point has transport terms: the sum over all theta. The
 !     other theta points are set equal to f(i=iy,j=1, l) in the
-!     velocity-space setting of coefficients (in impavnc0.f).
+!     velocity-space setting of coefficients (in impavnc0.f90).
 !     [lbdry()="conserv", "consscal", or "conscalm"]
 !     For each theta point (i) on the mesh at the outermost
 !     radial bin (l=lrz), there is a smallest minor radius
@@ -141,7 +141,7 @@ subroutine tdtranspn
       itl=itl_(l)
       itu=itu_(l)
       iyh=iyh_(l)
-      iyy=iy_(l) !-YuP-101215: Don't use iy=; it's in common /params/
+      iyy=iy_(l) !-YuP-101215: Don't use iy=; it is shared (input_m)
                  ! Don't let overwrite the cqlinput value!
       if (itl < iyh ) then
         inew=iyh + itl - 1

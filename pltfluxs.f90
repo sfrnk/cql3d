@@ -43,7 +43,7 @@ subroutine pltfluxs
 !...................................................................
 !
 !     Modified from Graflib to pgplot calls by Yuri Petrov, 090727,
-!     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f).
+!     using PGPLOT + GRAFLIBtoPGPLOT.f routines (put in pltmain.f90).
 !
 
   save

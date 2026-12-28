@@ -226,8 +226,8 @@ subroutine urfsetup
 !     Check that allocations were OK
 !    (should not happen because (nrayn,mrfn)-size is quite small)
     if (istat_tot /= 0) then
-      write(*,*)'urfsetup.f:  Problem with allocation'
-      write(*,*)'urfsetup.f:  Stopping. istat_tot=', istat_tot
+      write(*,*)'urfsetup.f90:  Problem with allocation'
+      write(*,*)'urfsetup.f90:  Stopping. istat_tot=', istat_tot
       STOP
     endif
 

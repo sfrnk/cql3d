@@ -804,7 +804,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       endif
 !BH100811  Added following line.
       if (i == nen_npa) go to 402
-!BH100419:  Wonder why I have this (also in tdsxr0.f)??
+!BH100419:  Wonder why I have this (also in tdsxr0.f90)??
 !BH100811:  An answer:  get out-of-bounds for i=nen_npa.
 
 !         Avoid some overflows:

@@ -630,7 +630,7 @@ subroutine cfpcoefn
 !BH180906:  .nc output file.
 !BH180906:  ecl() can be dimension to cover just the range of
 !BH180906   general species k's.
-!BH180906   The coding also needs adding to cfpcoefr.f.
+!BH180906   The coding also needs adding to cfpcoefr.f90.
 
   if (.not.allocated(tlm)) then
     !SF[2026-12-27] Velocity-dependent factors, for cfpsumlm
@@ -849,7 +849,7 @@ subroutine cfpcoefn
   if (madd == 2) call cfpsymt
 
   do k=1,ngen
-    fscal= one/tnorm(k)  !tnorm=vnorm**3/(GAM1*one_), see ainvnorm.f
+    fscal= one/tnorm(k)  !tnorm=vnorm**3/(GAM1*one_), see ainvnorm.f90
     call dscal(iymax*jx,fscal,cal(1,1,k,lcof_),1)
     call dscal(iymax*jx,fscal,cbl(1,1,k,lcof_),1)
     call dscal(iymax*jx,fscal,ccl(1,1,k,lcof_),1)
@@ -936,7 +936,7 @@ subroutine cfp_integrals_maxw
     reltmp, rnorm, rstmss, sfac, temp_e_bound, temp_loc, temp_max_kbm, temp_min_kbm, &
     x4g2f, xc2, xx, xx2
 
-  ! INPUT through comm.h: temp(ntotala,0:lrza),fmass(ntotala),etc
+  ! INPUT through the data modules: temp(ntotala,0:lrza),fmass(ntotala),etc
 
   ! Local working arrays:
   real(dp) :: wk1(jx),wk2(jx),wk3(jx),wk4(jx),wk5(jx),wk6(jx)
@@ -1020,7 +1020,7 @@ subroutine cfp_integrals_maxw
     else ! dtemp=0, which means a flat T profile; Consider itemp=1 only.
       ntemp1=1
     endif
-    rstmss=fmass_sp*clite2/ergtkev ! get values from comm.h
+    rstmss=fmass_sp*clite2/ergtkev ! get values from the data modules
     nintg0=41.*max(1.d0,sqrt(fmass_sp/1.67e-24)) !see below, nintg
 
     do itemp=1,ntemp1 ! scan the range [temp_min; temp_max],
@@ -1056,7 +1056,7 @@ subroutine cfp_integrals_maxw
         sfac=sfac*rnorm/(3.*(nintg-1))
         dnintg=(ibm-1)/dfloat(nintg-1)
         do jbm=2,jx
-          xx=x(jbm)-dnintg*dxm5(jbm) ! get values from comm.h
+          xx=x(jbm)-dnintg*dxm5(jbm) ! get values from the data modules
           xx2=xx*xx
           xc2=xx2*cnorm2ii !YuP: it was cnorm2i=0 when relativ="disabled"
         ! YuP[07-2017] This is not quite correct - cnorm2i is set
@@ -1082,7 +1082,7 @@ subroutine cfp_integrals_maxw
           wk6(jbm)=wk6(jbm)+x4g2f/gg   ! for E0'
         enddo ! jbm
       enddo ! ibm
-      tam2(jx)=0. ! defined/stored in comm.h
+      tam2(jx)=0. ! defined/stored in the data modules
       tam3(1)=0.
       tam5(1)=0.
       tam6(jx)=0.
@@ -1157,7 +1157,7 @@ end subroutine cfp_integrals_maxw
 subroutine cfp_integrals_get(kk,temp_loc)
 !YuP[2020-07-16] Use Temperature-grid table for evaluation
 !of some integrals related to Maxwellian species.
-!OUTPUT: tam10(jx),tam11(jx),tam12(jx) [through comm.h]
+!OUTPUT: tam10(jx),tam11(jx),tam12(jx) [through the data modules]
 !See explanation in subr.cfp_integrals_maxw
   use input_m
   use mesh_m
@@ -1173,7 +1173,7 @@ subroutine cfp_integrals_get(kk,temp_loc)
   ! INPUT:
   !  kk=kbm-ngen ! Counter of Maxw. species, starting from 1.
   !  temp_loc= Temperature of species (from temp(kbm,lr), or other)
-  ! INPUT from comm.h :
+  ! INPUT from the data modules :
   !  temp_min(kk)=MINVAL(temp(kbm,:)) ! min of T for Maxw. species kbm
   !  temp_max(kk)=MAXVAL(temp(kbm,:)) ! max of T for Maxw. species kbm
   !     (For impurity ions, see subr.cfp_integrals_maxw)

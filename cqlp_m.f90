@@ -6,8 +6,6 @@ module cqlp_m
   !YuP: other arrays over full grid (over 1:lsmax or over 1:lrzmax):
   !  tauee,taueeh,starnue, zeff, zeff4, etc.
 
-  !YuP[2021-03-18] Made these arrays into pointers
-  !(main reason: more chances to detect out-of-bounds errors)
   ! All these arrays are allocated with (0:ls+1) [ls is FPE grid]
   integer, allocatable :: lsbtopr(:), lsprtob(:)
   real(dp), allocatable :: sz(:), dsz(:), dszm5(:), dszp5(:), eszm5(:), eszp5(:), &

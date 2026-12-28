@@ -6,7 +6,6 @@ module sigma_m
   !YuP[2021-03] Rearranged, to collect lrorsa arrays together
   !(those are used in both CQL3D and CQLP,
   !but with different meaning of l_ index)
-  !and converted to pointers.
   !For future CQL4D development: need to "split" l_ index into two.
   real(dp), allocatable :: sigm(:,:), sigf(:,:), fuspwrv(:,:), fuspwrm(:,:)  !(4,lrors)
 
@@ -20,7 +19,7 @@ module sigma_m
   integer, allocatable :: iind(:)  !(1:jx)
 
   !..............................................................
-  !     Set up pointers for sigma-v
+  !     Arrays for sigma-v
   !..............................................................
 
   real(dp), allocatable :: csv(:,:,:), svtab(:)

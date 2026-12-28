@@ -1,5 +1,5 @@
 !
-!     blas_openblas.f: use of the OpenBLAS library instead of r8blas.f.
+!     blas_openblas.f90: use of the OpenBLAS library instead of r8blas.f.
 !     !SF[2026-12-27]
 !
 subroutine blasinit

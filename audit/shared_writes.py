@@ -75,8 +75,8 @@ KEYWORD = {'if', 'do', 'while', 'call', 'then', 'else', 'elseif', 'endif', 'end'
            'return', 'stop', 'go', 'goto', 'to', 'continue', 'cycle', 'exit', 'format', 'allocate', 'deallocate'}
 
 
-def statements(path):
-    """(line number, statement in lower case without strings and comments), and !$omp lines"""
+def statements(path, strings=False):
+    """(line number, statement in lower case without comments, and without strings if not wanted), and !$omp lines"""
     out, start, held = [], None, ''
     for num, line in enumerate(open(path, encoding='latin-1'), 1):
         line = line.rstrip('\n')
@@ -88,8 +88,10 @@ def statements(path):
             else:
                 out.append([num, '!$omp ' + text])
             continue
-        line = STRING.sub("''", line)
-        line = line.split('!')[0].strip()
+        if strings:         # only cut the comment
+            line = re.match(r"(?:'[^']*'|\"[^\"]*\"|[^!'\"]|['\"](?=[^'\"]*$))*", line)[0].strip()
+        else:
+            line = STRING.sub("''", line).split('!')[0].strip()
         if not line or line[0] == '#':
             continue
         if start is None:

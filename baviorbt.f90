@@ -213,7 +213,7 @@ subroutine baviorbt !for taunew.eq."enabled"
 
 !...................................................................
 !     Determine imax and lmax by searching for nonzero dtau
-!     (defined in micxinil.f).
+!     (defined in micxinil.f90).
 !...................................................................
 
   do l=1,ilzhfs
@@ -712,7 +712,7 @@ subroutine deltar
 
 !     This subroutine is called after above calc of tau/dtau (taunew=
 !     "enabled"), and call to tdmshst.
-!     Is is assumed (has been checked in ainsetva.f) that lrzdiff
+!     Is is assumed (has been checked in ainsetva.f90) that lrzdiff
 !     .eq."disabled", giving lrz=lrzmax.
 !
 !     Trapped and transiting particles are treated separately.
@@ -727,7 +727,7 @@ subroutine deltar
   do lr=1,lrzmax
 !......................................................................
 
-    iyy=iy_(lr) !-YuP-101215: Don't use iy=; it's in common /params/ Here: deltar
+    iyy=iy_(lr) !-YuP-101215: Don't use iy=; it is shared (input_m) Here: deltar
     itl=itl_(lr)
     iyh=iyh_(lr)
     call bcast(deltarho(1,1,lr),zero,iy*lrzmax) ! YuP: is iy*lrzmax correct?
@@ -858,7 +858,7 @@ subroutine deltar
   enddo
 
   do lr=1,lrzmax   !Coding setup for lrzdiff.ne."enabled"
-    iyy=iy_(lr) !YuP-101215: Don't use iy=; it's in common /params/
+    iyy=iy_(lr) !YuP-101215: Don't use iy=; it is shared (input_m)
     do l=1,lz
       do i=1,nt_delta/2
         sin_theta02=sin(t_delta(i))**2/bbpsi(l,lr)
@@ -931,7 +931,7 @@ subroutine deltar
       lr=min(luf(apsi,tr2(1),lrzmax),lrzmax)
 
 !           Determine poloidal angle about mag axis:
-!           (see eqorbit.f and micxiniz.f, only setup for up-down symmetry)
+!           (see eqorbit.f90 and micxiniz.f90, only setup for up-down symmetry)
       if (eqsym /= "none") then  !up-down symmetrize
         thetpol=abs(atan2(zpos-zmag,rpos-rmag)) ! in [0,pi]
       else  !i.e., no up-down symmetrization

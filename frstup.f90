@@ -50,7 +50,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     yyy(j)=ez(j)
   end do
 !.....................................................................
-!     eqpsi(1:nconteqn) is set up in cql3d routine eqrhopsi.f.
+!     eqpsi(1:nconteqn) is set up in cql3d routine eqrhopsi.f90.
 !     It is used to give the flux zones for freya returned in the
 !     izone argument of subroutine inject (now inject_old and inject1),
 !     called in subroutine freya.
@@ -318,8 +318,8 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
    !so now it is used for any nprim and nimp (why not?)
   if (lroot) write(*,*) 'copying Zeff into zzi...'
   !YuP[2021-01-11] was zzi(j,nion+2)=zeff(j)
-  !YuP[2021-01-11] changed to nion+1, to match zfreya.f.
-  !See zfreya.f(6076): Zeff(i=1,...mfm1) array has been stored in zzi(i,nion+1)
+  !YuP[2021-01-11] changed to nion+1, to match zfreya.f90.
+  !See zfreya.f90(6076): Zeff(i=1,...mfm1) array has been stored in zzi(i,nion+1)
   kk=nion+1 ! Note: nion=nprim+nimp
   do j=1,mfm1
     !YuP[2021-01-11]: use interpolated array zeffctv(), not zeff() !!!

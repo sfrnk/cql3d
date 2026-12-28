@@ -125,7 +125,7 @@ subroutine eflditer ! for k=kelecg (=1) only
 !           This quantity is depracated, and should be replaced
 !           in the future.  Here, for method5, we adjust currpar
 !           back to parallel current at the minimum B position.
-!           See comments in eflditer.f, above, on psifct.
+!           See comments in eflditer.f90, above, on psifct.
 
   psifct1=1.
   if(efswtch == "method5") then

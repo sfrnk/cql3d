@@ -132,10 +132,10 @@ subroutine sourcee
     !initialize the two arrays below only at 1st iteration,
     !and then reuse them at higher iterations, i.e., it_ampf>1.
     !Note: there is if(ampfmod.eq."enabled" .and. it_ampf.gt.1)return
-    !clause in sourceko.f.
+    !clause in sourceko.f90.
     !So, if we don't use a corresponding clause here,
     !then at it_ampf>1 the arrays source(), xlncur(1,l_)
-    !will be set to 0.0 but not computed in sourceko.f.
+    !will be set to 0.0 but not computed in sourceko.f90.
 !..................................................................
 !     Initialize the source profile to zero.
 !..................................................................

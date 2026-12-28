@@ -313,7 +313,7 @@ subroutine ainspec_addmaxw
           ' for general k=',kg
         write(*,*)' but nmax would exceed nmaxa=',nmaxa
       endif
-      stop 'ainspec: colmodl=3, increase nmaxa in param.h'
+      stop 'ainspec: colmodl=3, increase nmaxa in param_m.f90'
     endif
     if (fmass(kg) > 1.d-27) then
       knew=kpos+1    ! ion
@@ -356,7 +356,7 @@ subroutine ainspec_cpnml(k1,k2)
 !..................................................................
 !     SF[2026-12-27] Copy namelist data of species k1 to species k2.
 !     Has to include every namelist array with dimension ntotala
-!     [see name_decl.h], except nkconro.
+!     [see input_m.f90], except nkconro.
 !..................................................................
 
   bnumb(k2)=bnumb(k1)

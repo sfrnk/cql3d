@@ -187,7 +187,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
            !Also added dbb2in_t(:,:) !(njene,nbctime)
            !Also added ryain_t(:,:)  !(njene,nbctime) Time-dep. ryain array
 
-  !INPUT: filenm, jtm, kopt;  Also nstates (from comm.h)
+  !INPUT: filenm, jtm, kopt;  Also nstates (from the data modules)
   !OUTPUT: ipresent (=1 if the filenm is present, =0 otherwise)
   !t_data= t[sec], obtained from reading 1st line in given data file.
   !Other output: the data that is read from file is copied into
@@ -243,7 +243,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
     !Only check the presence of file;
     !Also check the radial grid.  Do not read data yet.
     read(iunit,10) njene_data
-    njene=njene_data !To be saved into name_decl.h
+    njene=njene_data !To be saved into input_m.f90
     !This value is checked in ainsetva against njenea
     goto 200 !-> return/exit
   endif
@@ -272,7 +272,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
     endif
 
     !Allocate time-dependent variable
-    !It is set as pointer in comm.h,
+    !It is set as pointer in the data modules,
     !and stored in  common/impur_read_data/dens_imp_t
     !Only needed when read_data='nimrod'.
     !Note that dens_imp_t() is not a namelist var, it is just a storage
@@ -458,7 +458,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
       !----------------------------------------------------------
       ![2022-01-06]Better use collisional limit (as in NIMROD):
       e_sptzr= curr_data*(eta_sptzr*pressau2) ! V/m, A/m^2
-      !In this case - in profiles.f,
+      !In this case - in profiles.f90,
       ! change curra(1,ll)/sig_starnue0(ll)
       !     to curra(1,ll)/sig_starnue(ll)
       !----------------------------------------------------------

@@ -3,7 +3,7 @@ module plot_m
   use param_m
   implicit none
 
-  integer :: ncplt, nflux, nframe, npltmx, iplot, nplott, isave, nsavet, nirzplt
+  integer :: ncplt, iplot, nplott, isave, nsavet, nirzplt
 
   character(8) :: mplot(lrorsa)
 
@@ -16,9 +16,8 @@ module plot_m
   !These variables are set to frmod,fr_gyro,
   !beamplse,beampon,beampoff,nbeams
   !from frmod namelist.
-  !The namelist is declared in frname.h and
-  !passed to the comm.h related subroutines
-  !as arguments of subroutine frnfreya
+  !The namelist is declared in fr_input_m.f90 and
+  !passed on as arguments of subroutine frnfreya
   !Similarly, hibrzp and mfmp1 are from freya
   !routines through frnfreya arguments.
   !Purpose is communication with cql3d.

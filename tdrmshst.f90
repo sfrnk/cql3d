@@ -118,7 +118,7 @@ subroutine tdrmshst
     ! (in this case value of epsicon_ is not needed).
     ! For the original design, use kopt=1,
     ! which means: find the starting point from knowledge of epsicon_
-    ! and zmag coordinate (stored in comm.h).
+    ! and zmag coordinate (stored in the data modules).
       call eqvolpsi(epsicon_,volmid(l),areamid(l))
       ! YuP [Apr/2014]: jump in areamid(l) at last l=lrzmax,
       ! because of jump in rpmconz(l).
@@ -277,7 +277,7 @@ subroutine tdrmshst
              (rovera(l)-curr_edge_roa)/(1.-curr_edge_roa)*curr_edge
       endif
       currxj0(l)=curreq(l) !-YuP: added
-      ! the target parallel current (moved here from efield.f)
+      ! the target parallel current (moved here from efield.f90)
     end do
   endif ! efswtch.eq."method5"
 

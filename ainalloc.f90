@@ -171,7 +171,7 @@ subroutine ainalloc
 !     If not zero, problem has occurred.
 !BH100830:  But, this didn't work with gfortran when nraya parameter
 !BH100830:  is  made excessively large.  Code gets Segmentation fault
-!BH100830:  [presumably in urfalloc.f].  But this indicates that
+!BH100830:  [presumably in urfalloc.f90].  But this indicates that
 !BH100830:  checking on istat is not sufficient to catch a problem
 !BH100830:  of using too much memory.
 
@@ -364,7 +364,7 @@ subroutine ainalloc
   call ibcast(idx,0,SIZE(idx))
 
   !YuP[2021-03-18] Added more pointers over lrors FPE grid.
-  !These were statically dimensioned in comm.h
+  !These were statically dimensioned in the data modules
   allocate(inew_(lrors),STAT=istat)
   allocate(inewjx_(lrors),STAT=istat)
   allocate(ieq_(lrors+1),STAT=istat)   !!!(lrors+1)
@@ -603,7 +603,7 @@ subroutine ainalloc
   mmx=mx
   if (softxry /= 'disabled') mmx= max(msxr, mmx)
   if (sigmamod /= 'disabled') mmx= max(mmsv, mmx)
-!     !SF[2026-12-27] mmx is in common, for ownalloc, micxinil and
+!     !SF[2026-12-27] mmx is in a module, for ownalloc, micxinil and
 !     tdinlegw. They had other rules, so that orders above mx could be
 !     missing in the fusion rates.
   mmxp1=mmx+1
@@ -1062,9 +1062,9 @@ subroutine ainalloc
 !     Check that allocations were OK
   if (istat_tot /= 0) then
     if (lroot) then
-      write(*,*)'ainalloc.f:  Problem with allocation'
-      write(*,*)'ainalloc.f:  Reduce param.h paramaters?'
-      write(*,*)'ainalloc.f:  Stopping'
+      write(*,*)'ainalloc.f90:  Problem with allocation'
+      write(*,*)'ainalloc.f90:  Reduce param_m.f90 paramaters?'
+      write(*,*)'ainalloc.f90:  Stopping'
     endif
     STOP
   endif

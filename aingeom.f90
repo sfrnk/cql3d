@@ -245,7 +245,7 @@ subroutine aingeom
 !.....................................................................
 
     btor0(lr_)=btor/(1.+eps(lr_))
-    bthr0(lr_)=bthr(lr_)/(1.+eps(lr_)) ! bthr is from func.flxfn (in comm.h)
+    bthr0(lr_)=bthr(lr_)/(1.+eps(lr_)) ! bthr is from func.flxfn (in the data modules)
     bmod0(lr_)=sqrt(btor0(lr_)**2+bthr0(lr_)**2)
     bmidplne(lr_)=bmod0(lr_)
 

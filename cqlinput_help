@@ -2,7 +2,7 @@
 ********************************************************************
 **  This help file, along with the CQL3D code, is copyrighted under
 **  the GNU-GPL free-software license, as described below, and at
-**  the beginning of the a_cqlp.f CQL3D source.
+**  the beginning of the a_cqlp.f90 CQL3D source.
 ********************************************************************
 **
 **
@@ -79,7 +79,7 @@
 **
 **  ibox="box ***" where *** is user's box number (no present use).
 **
-**  Parameters are set in param.h giving maximum dimensions
+**  Parameters are set in param_m.f90 giving maximum dimensions
 **    of variables used in the code.  The code may be run
 **    with dimensions which are less than the input parameters,
 **    as specified below by namelist variables lrz, lrzmax,
@@ -271,11 +271,11 @@
 **
 **  jx is the number speed mesh points. 
 **    Speed also means momentum/rest mass for relativistic calcs.
-**    default: jx=300  (in aindflt.f).
+**    default: jx=300  (in aindflt.f90).
 **    The basic speed mesh runs from 0. to xmax=1.0.
 **
 **  iy is the number of theta mesh points. Must be even number.
-**    default: iy=200  (in aindflt.f).
+**    default: iy=200  (in aindflt.f90).
 **    The y (theta) mesh is symmetric about pi/2.
 **    For urfmod.ne."disabled", iy.gt.255 not allowed with 
 **      the storage scheme for ilim1,ilim2,....[BH070418: relaxed now?]
@@ -372,7 +372,7 @@
 **    specified (below) region.
 **    default:yreset="disabled"
 **    [Not working at present, and if "enabled" will be reset to
-**     "disabled" in ainsetva.f, for lrz>1.] 
+**     "disabled" in ainsetva.f90, for lrz>1.] 
 **
 **  numby is the number of packed theta mesh points
 **    numby should be significantly less than iy/2 (or resolution
@@ -490,7 +490,7 @@
 **    Also, negative values of f reset to zero.
 **    
 **    Modification made after [03-2011] to ineg="enabled" or "trunc_d": 
-**    (See diagimpd.f)
+**    (See diagimpd.f90)
 **    If distr.function f(i,j) is negative or zero 
 **    at some (i,j)-point in vel. space,
 **    it is set to zero for ALL jj.ge.j 
@@ -850,7 +850,7 @@
 **    applies both to general and background species. See reden above
 **    for specification rule.
 **    But, for time-dependent profiles, temp() can evolve in time,
-**    see profiles.f.
+**    see profiles.f90.
 **    default: temp(k,l)=1.
 **
 **  profpsi="disabled" means that the density and temperature profiles
@@ -993,8 +993,8 @@
 **        = "ion", then zeff(l),l=1,lrzmax calculated from all species
 **                 other than general species or electrons. (Use for
 **                 ion simulations, with colmodl=1,3...)
-**             BH recommends checking this out a bit more in ainpla.f,
-**             diaggnde.f and diaggnde2.f, if you are going to use it.
+**             BH recommends checking this out a bit more in ainpla.f90,
+**             diaggnde.f90 and diaggnde2.f90, if you are going to use it.
 **
 **  fpld(1:6,1:ngena) controls "additional" loading of the of the
 **      equatorial distribution functions, at time step nfpld.
@@ -1016,7 +1016,7 @@
 **      fpld(1,1)= -1.0,  (Previously "fpld_dsk" option on C90)
 **                 then read initial distribution function
 **                 in from file "fpld_dsk" according to format
-**                 given in source file finit.f.
+**                 given in source file finit.f90.
 **                 (Only works for  No additional preloading).
 **      fpld(1,1)= -2.0   (Previously "fpld_ds1" option on C90)
 **                then add additional loading with distribution
@@ -1105,7 +1105,7 @@
 **  Setting central values =0. at the first time step
 **    turns off profile generation through this namelist variable.
 **    (default is all central and edge values =0.)
-**    BH131029:  Looking over profiles.f, this option does not appear
+**    BH131029:  Looking over profiles.f90, this option does not appear
 **               to be implemented.
 **
 **  redenc(1:nbctime,k), redenb(1:nbctime,k) central and edge values
@@ -1391,7 +1391,7 @@
 **           reden(kion_main,l)= max(reden(kion_main,l),1.d5) ![cm^-3]
 **        and then the electron density is calculated effectively
 **        from the impurity ions, so - it cannot follow a given ne(rho,t) list.
-**        For details, see profiles.f.
+**        For details, see profiles.f90.
 **
 **  For imp_depos_method="pellet" (pellet propagation/ablation model),
 **  the following namelist values should be set.
@@ -1585,7 +1585,7 @@
       Max number of files is 1000, for now. 
       For coupling with NIMROD, each file contains data at one time slice.
       Therefore, it is recommended to match the max number of files
-      with value of nbctimea [set in param.h]. If too many, the run will be
+      with value of nbctimea [set in param_m.f90]. If too many, the run will be
       stopped with a warning message.
       See subr. read_data_files() for details on processing data
       from NIMROD data files.  In this subroutine,
@@ -1648,7 +1648,7 @@
 **  mx is the highest order polynomial used in
 **    Legendre expansion of distribution and potentials for
 **    purposes of computing the collisional coefficients.
-**    default: mx=3 (in aindflt.f)
+**    default: mx=3 (in aindflt.f90)
 **
 **  colmodl selects the collision model:
 **  ===> NOTE:  The default value is colmodl=1 <===
@@ -2068,7 +2068,7 @@
 **                   This method is aimed to yield j(t)=const, if no j_RE.
 **                   For this method6, need to have iproelec='parabola' or 'spline'
 **      
-**                   (Added by YuP[2020-04-13]; see efield.f)
+**                   (Added by YuP[2020-04-13]; see efield.f90)
 **
 **  efswtchn="neo_hh" is switch to turn on an alternative calculation
 **    of plasma current density from the code, to be used with above
@@ -2113,7 +2113,7 @@
 **                     target current density). 
 **                    ([2020-04-03] For "method4", this is generalized 
 **                     using the new namelist variable efrelax_exp, see below.)
-**            (See efield.f file).    
+**            (See efield.f90 file).    
 **            (default=0.5)
 ** 
 **  efrelax_exp= power in a generalized procedure for relaxation of E field,
@@ -2125,7 +2125,7 @@
 **            Presently this generalized procedure is only available for 
 **            efswtch="method4", but could be extended to other "method#".
 **            Default value is efrelax_exp=1.d0, which gives
-**            the original procedure. (See efield.f file).
+**            the original procedure. (See efield.f90 file).
 **            Recommended alternative value: efrelax_exp=0.5
 **            which gives a faster convergence to the target current,
 **            although sometimes produces "jiggles" in E(t).
@@ -2523,9 +2523,9 @@
 **    for each species k, to file named by contents of idskf.
 **    idskf is declared character*8, so don't used longer filename.
 **    ***Deactivated graph op as redundant, BH 000506***
-*                        to file "graph  (see dsk_gr.f).
+*                        to file "graph  (see dsk_gr.f90).
 **    Also, print out more complete data to file idskf 
-**    (see dskout.f): namelist, plasma profiles, meshes and
+**    (see dskout.f90): namelist, plasma profiles, meshes and
 **    distributions. 
 **    Note:  file name idskf should be quoted: "...".
 **
@@ -2725,7 +2725,7 @@
 **  nt_delta=number of theta-points (Should be even, default=80)
 **
 **  A tri-cubic interpolation subroutine (deltar) is provided in
-**  in file baviorbt.f, and can be used with the deltarz data,
+**  in file baviorbt.f90, and can be used with the deltarz data,
 **  and can be used as a template for adjusting external diagnostic
 **  routines.
 **
@@ -2774,7 +2774,7 @@
 **                   (defaults: x_sxr(:)=0., z_sxr(:)=0.)
 **
 **  nv=number of viewing cords.
-**          Must be .le. nva (in param.h).
+**          Must be .le. nva (in param_m.f90).
 **
 **  Detector viewing coords are specified by two angles,
 **    (in the manner of the GENRAY and TORAY ray tracing codes):
@@ -2792,12 +2792,12 @@
 **          
 **  nen=number of energies at which spectral values calculated,
 **          for each sightline.
-**          Must be .le. nena (presently set to 30, in param.h).
+**          Must be .le. nena (presently set to 30, in param_m.f90).
 **  enmin,enmax=minimum,maximum energy in the 
 **              calculated spectra(keV). (defaults: 5., 50.)
 **  msxr is the order of the highest polynomial used in the Legendre
 **     expansion for computing SXR spectra 
-**     (default value: msxr=mx in aindflt.f).
+**     (default value: msxr=mx in aindflt.f90).
 **     (Prior to 3/31/2011, msxr could not be greater than mx,
 **      else reset to mx. Now, this restriction removed.  BH)
 **     Values of .ge.8 are recommended.
@@ -2847,7 +2847,7 @@
 **                   the detector. (defaults: x_npa(:)=0., z_npa(:)=0.)
 **
 **  nv_npa=number of viewing cords.
-**          Must be .le. nva (in param.h).
+**          Must be .le. nva (in param_m.f90).
 **
 **  Detector viewing coords are specified by two angles,
 **    (in the manner of the GENRAY and TORAY ray tracing codes):
@@ -2865,14 +2865,14 @@
 **          
 **  nen_npa=number of energies at which spectral values calculated,
 **          for each sightline. (default =1)
-**          Must be .le. nena (presently set to 30, in param.h).
+**          Must be .le. nena (presently set to 30, in param_m.f90).
 **
 **  enmin_npa,enmax_npa=minimum,maximum energy in the 
 **              calculated spectra(keV). (defaults: 5., 50.)
 **
 **  m_npa [DEFUNCT] is the order of the highest polynomial used 
 **     in the Legendre expansion for computing NPA spectra 
-**     (.le. mxa in param.h).   default: m_npa=3
+**     (.le. mxa in param_m.f90).   default: m_npa=3
 **     DEFUNCT [BH, 100521]:  No expansion of ion distribution is
 **     used, since the CX cross-section is taken in the limit that
 **     the ion energy is much greater than neutral energy, i.e.,
@@ -2980,7 +2980,7 @@
 **                        (6)=1               charge exchange
 **
 **  mmsv= maximum order in Legendre expansion of reaction rate cross
-**        section (set to mx in aindflt.f).
+**        section (set to mx in aindflt.f90).
 **     (Prior to 3/31/2011, mmsv could not be greater than mx,
 **      else reset to mx. Now, this restriction removed.  BH)
 **      [I don't find much sensitivity to N-dot for mmsv.gt.3. BH]
@@ -3156,7 +3156,7 @@
 **
 **  noffso(k,m) is the off cycle for the source [default: 100000].
 **  [Also, appears to be used for parallel transport adjustment:
-**         see tdchief.f, call wptramu/wptrafx, for cqlpmod='enabled']
+**         see tdchief.f90, call wptramu/wptrafx, for cqlpmod='enabled']
 **  [YuP/2021: Not anymore, changed to local hard-wired variable n_sub_wp]
 **
 **  For cql3d runs (i.e., lrzmax.ge.4), the following namelist variables
@@ -3234,11 +3234,11 @@
 **  knockon.ne."disabled", gives source of "knock-on" electrons
  
 **    ="fpld_dsk" also writes disk file "fpld_dsk" with source*dtr 
-**                for test of source (see sourceko.f and finit.f),
+**                for test of source (see sourceko.f90 and finit.f90),
 **                then exits.
 **    ="fpld_ds1" also writes disk file "fpld_dsk1" with source*dtr
 **                PLUS f(i,j,1,1) (no-renormalization), 
-**                for test of source (see sourceko.f and finit.f),
+**                for test of source (see sourceko.f90 and finit.f90),
 **                and another file "fpld_dsk2" containing only f,
 **                then exits.
 **  komodel="mr", Marshall Rosenbluth mode, with primary electrons
@@ -3264,7 +3264,7 @@
 **    Per sc:
 **      soffvte=(.gt.0.)a minimum value for source cutoff and defn. of runaways
 **            given as a factor of vthe(lr_)/vnorm.
-**            (.le.0) then faccof*ucrit is used for cutoff. See sourceko.f.
+**            (.le.0) then faccof*ucrit is used for cutoff. See sourceko.f90.
 **      faccof= factor times ucrit for cutoff. (default=1.)  (sc)
 **      (Should combine bh and sc methods for cutoff).
 **  soffpr=a factor which is multiplied by the above source cutoff velocity 
@@ -3385,7 +3385,7 @@
 **     eq_miller_zmag= ! Magnetic axis: vertical coord [cm]
 **     eq_miller_btor= !Tor field at Geom. center of LCFS [Gauss], with sign.
 **       !Note: the sign of eq_miller_btor will be saved 
-**       ! as bsign variable (stored in comm.h)
+**       ! as bsign variable (stored in the data modules)
 **     eq_miller_radmin= ! Plasma minor radius [cm]
 **     eq_miller_cursign=![+1. or -1.] Sign of Plasma Current in phi-direction,  
 **       ! will be saved and used as cursign variable. 
@@ -3411,7 +3411,7 @@
 **  bsign=Multiplier of toroidal B-field terms read from eqdsk(btor,f,ff'),
 **    and of the total B-field plus sign of npar in URFREAD_ input files.  
 **    This is a  fix of neg. B-field problems in the URF routine
-**    and possible elsewhere.  See urfread_.f (BobH, 980611). 
+**    and possible elsewhere.  See urfread_.f90 (BobH, 980611). 
 **    This is only for eqsource="eqdsk", btor.lt.0.  (default: bsign=1.0)
 **
 **  eqdskalt="enabled" means that once the current is computed
@@ -3647,7 +3647,7 @@
 **
 **  vlfdnorm()= Strength of QL diffusion coefficient, normalized
 **    to collisional diffusion coefficient v_th(k)**2/tau_coll(e or i).
-**    (See vlf.f).
+**    (See vlf.f90).
 **
 **  vlffreq()= excitation frequency (Hz).
 **
@@ -3825,7 +3825,7 @@
 **         Different frequency waves must be read in as separate types. 
 **    mrfn= number of rf "modes" (sum over mrf of the nharms())
 **          It is required that mrfn.le.nmodsa, nmodsa being a 
-**          parameter set in param.h.
+**          parameter set in param_m.f90.
 **    krfn(1:mrfn)=  wave type index (in 1:mrf) for each rf mode
 **          Thus nrfspecies(krfn(1:mrfn)) gives species index to which
 **          a mode is applied.  See nrfspecies() nml input below.
@@ -4299,7 +4299,7 @@
 **     of the profile from difus_rshape(1-7).
 **     The difin profile is also multiplied by difusr.
 **     The additional contribution from difus_rshape(8) is still added.
-**     It is used in the file tdtrdfus.f.
+**     It is used in the file tdtrdfus.f90.
 **     It is useful since a good pragmatic definition is 
 **     D(r) = D0 * chie(r), with chie profile from power balance
 **     and D0~0.2 (as tested on TCV for example).
@@ -4438,12 +4438,12 @@
 **             in subr. sourcee.
 **
 **  nbeams          nbeams is the number of beams, indexed by ib, below.
-**                  (max=kb=16). Used to set mb=nbeams within freya.f.
+**                  (max=kb=16). Used to set mb=nbeams within freya.f90.
 **
 **  kfrsou(1:nbeams) [in namelist setup] = general specie index to which 
 **                               the ib'th NBI source is applied to. 
 **                               Default kfrsou(1:kb)=0, Maximum kb=16
-**                               set in param.h. The number of distinct
+**                               set in param_m.f90. The number of distinct
                                  beams species must be .le. ngen.      
 **                               The number of non-zero entries should be
 **                               consistent with nbeams.
@@ -4493,7 +4493,7 @@
 **                  the beam ions
 **
 **  nimp            nimp is the number of impurity species.
-**                  (Only 0 or 1 is allowed, for now; see frinitz.f and frstup.f).
+**                  (Only 0 or 1 is allowed, for now; see frinitz.f90 and frstup.f90).
 **                  YuP[2023] Revised version in subr.frstup to ID the impurity ion:
 **                  Scan the Maxwellian_ion list, 
 **                  skip those ions that are present among general_ion list
@@ -4507,7 +4507,7 @@
 **
 **  nprim           nprim is the number of primary species.  
 **                  Apparently must be .ge.(number of beam species).
-**                     (See frinitz.f, re ibion(). BH170807)
+**                     (See frinitz.f90, re ibion(). BH170807)
 **                  YuP: In cqlinput, position those nprim ions in the beginning of list.
 **                  E.g., if D and T beams are used, position D and T species
 **                  in the beginning of general_species list, and use nprim=2.
@@ -4557,7 +4557,7 @@
 **  bvfoc(ib)       Vertical focal length of source (cm)
 **  bhdiv(ib)       Horizontal divergence of source (degrees)
 **  bvdiv(ib)       Vertical divergence of source (degrees)
-**                  Checking in freya.f, the starting velocities
+**                  Checking in freya.f90, the starting velocities
 **                  at the source are distributed with angles
 **                  to the normal given by 
 **                  f(theta)=1/(theta_div*sqrt(2)) * exp(-(theta/theta_div)**2)
@@ -4711,7 +4711,7 @@
 **   nonvphi=2 (example)  and  noffvphi=10000 (example)
 ** The FREYA module will be called for time steps n according to 
 **   if( (n+1).ge.nonvphi .and. (n+1).lt.noffvphi )then...
-** See tdchief.f, line ~165. Note that in this logic condition
+** See tdchief.f90, line ~165. Note that in this logic condition
 ** the time step counter n starts with n=0.
 ** Leave default values of vphic()=0 and iprovphi="disabled",
 ** which means - no toroidal rotation of plasma in this case
@@ -4887,7 +4887,7 @@ c ----------------------------------------------------------------------       @
 **                      field due to Poisson eq. is calculated.
 **                      (This method not appreciably checked out, OS990315).
 **
-**    scheck:  Checking wp. See wpcheck.f
+**    scheck:  Checking wp. See wpcheck.f90
 **             default="enabled"
 **
 **

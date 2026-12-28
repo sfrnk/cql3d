@@ -74,7 +74,7 @@ subroutine cfpcoefr
   !
   ! Following the message from John Wright[04-2017, 04/03/2017] :
   ! Changed index 'n' in the above statement functions
-  ! to 'ng'.  Index 'n' is also in comm.h, which causes
+  ! to 'ng'.  Index 'n' is also in the data modules, which causes
   ! a compilation error (bug) in new Intel compiler (2017)
   !
 !..................................................................

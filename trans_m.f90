@@ -7,7 +7,7 @@ module trans_m
   integer :: n_d_rr
 
   !..............................................................
-  !     Set up pointers to allocatable arrays for transport model.
+  !     Allocatable arrays for transport model.
   !     Space allocated in subroutine tdtraloc
   !..............................................................
 
@@ -15,8 +15,8 @@ module trans_m
     fvn_1(:,:,:,:), fvn(:,:,:,:), dl(:,:,:,:), d_rr(:,:,:,:), d_r(:,:,:,:)
 
   real(dp), allocatable :: ryain_t(:,:)  !(njene,nbctime)
-  real(dp), allocatable :: dbb2in_t(:,:)  !(njene,nbctime)  !(njene,nbctime)  !=(deltaB/B)^2 from data
-  real(dp), allocatable :: dbb2(:)  !lrz  !(lrz) !=(deltaB/B)^2 at each time step
+  real(dp), allocatable :: dbb2in_t(:,:)  !(njene,nbctime)  !=(deltaB/B)^2 from data
+  real(dp), allocatable :: dbb2(:)  !(lrz) !=(deltaB/B)^2 at each time step
 
   ![2021-08] Added, For NIMROD coupling
   !(reading deltaB/B data and forming Drr(u,theta,r,t) coeff)

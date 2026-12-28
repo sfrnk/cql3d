@@ -21,7 +21,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   integer :: i, ib, ibstart, ie, ipts, k, kbs, kbsp, kk, mi, mj
   real(dp) :: curdep, elong, rin, rmax, zax, zmax, zmin, zshift
 
-!BH171014: kfrsou added.  In comm.h it is an array indicating the
+!BH171014: kfrsou added.  In the data modules it is an array indicating the
 !BH171014: species for each beamline.
 
 !.................................................................
@@ -36,7 +36,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   save ifirst
   data ifirst/"first"/
 
-!     To pass these freya namelist in frcomm.h to comm.h
+!     To pass these freya namelist in freya_m.f90 to the data modules
   frmod_=frmod
   fr_gyro_=fr_gyro
   beamplse_=beamplse
@@ -78,7 +78,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
     nprim,nimp,zeffctv,zshift)
 
 !.......................................................................
-!     zshift if frstup above is passed back from comm.h data to
+!     zshift if frstup above is passed back from the data modules data to
 !     adjust beam pivot height according to any shift in the equilibrim.
 !.......................................................................
 

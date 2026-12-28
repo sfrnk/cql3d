@@ -89,7 +89,7 @@ subroutine tdtry
     iyh_(l_)=iymax/2
     iyh=iyh_(l_)
 11  continue
-    iyy=2*iyh   !-YuP-101215: Don't use iy=; it's in common /params/
+    iyy=2*iyh   !-YuP-101215: Don't use iy=; it is shared (input_m)
                 ! Don't let overwrite the cqlinput value!
     iy_(l_)=iyy
     if (ipacktp == 3) then
@@ -113,7 +113,7 @@ subroutine tdtry
   elseif (meshy == "fixed_y") then
     iyh=iyh_(lrors)
     iyh_(l_)=iyh
-    iyy=iymax  !-YuP-101215: Don't use iy=; it's in common /params/
+    iyy=iymax  !-YuP-101215: Don't use iy=; it is shared (input_m)
                    ! Don't let overwrite the cqlinput value!
     iy_(l_)=iyy
     do i=1,iytr(lrors)/2

@@ -33,7 +33,7 @@ subroutine aindflt
 
   jfl=151  !!!min(201,jx)
   if (mod(jfl,2) == 0) jfl=jfl-1
-  ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f
+  ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f90
 
   nmods=nmodsa ! YuP-101220: should be mrfn, but not known yet
 
@@ -159,14 +159,14 @@ subroutine aindflt
   !      sum(n(k)*Z(k))[all k=kionm] +
   !    + sum(nimp(kstate)*Zimp(kstate))[all kstates].
   !    This is imp_ne_method.eq.'ni_list' option.
-  !    See profiles.f, line~760.
+  !    See profiles.f90, line~760.
   ! 2. Assume that electron density is
   !    taken from the input namelist;
   !    then, reduce the density of main ions, 1st ionic species.
   !    With increase of impurity ions, the density of main ions
   !    will go down, to maintain the value of ne from list.
   !    This is imp_ne_method.eq.'ne_list' option.
-  !    See profiles.f, line~760.
+  !    See profiles.f90, line~760.
   !--------------------------------------------------------------
   !---> For (imp_depos_method="pellet") pellet propagation/ablation model:
   pellet='disabled' !enable to use a pellet as a source of impurities
@@ -307,7 +307,7 @@ subroutine aindflt
   ! Max number of files is 1000, for now.
   ! For coupling with NIMROD, each file contains data at one time slice.
   ! Therefore, it is recommended to match the max number of files
-  ! with value of nbctimea [set in param.h]
+  ! with value of nbctimea [set in param_m.f90]
   do i=1,size(read_data_filenames)
     read_data_filenames(i)="notset"
   enddo
@@ -321,7 +321,7 @@ subroutine aindflt
   ephicc=0.
   gslb=35.
   jhirsh=0
-  do ib=1,kb  ! kb is max number of nbeams (parameter in param.h)
+  do ib=1,kb  ! kb is max number of nbeams (parameter in param_m.f90)
     kfrsou(ib)=0
   enddo
   lbdry0="enabled"

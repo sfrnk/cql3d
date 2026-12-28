@@ -426,7 +426,7 @@ subroutine eqrhopsi(generate)
       ! (in this case value of epsicon_ is not needed).
       ! For the original design, use kopt=1,
       ! which means: find the starting point from knowledge of epsicon_
-      ! and zmag coordinate (stored in comm.h).
+      ! and zmag coordinate (stored in the data modules).
     elseif(machine == "mirror")then
       STOP 'machine=mirror not available in this version'
     else
