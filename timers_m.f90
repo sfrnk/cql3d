@@ -12,7 +12,7 @@ module timers_m
   !     To add a timer: add a kt_ name here, raise ntimers, and give
   !     its label in the same position in tmr_names in timers.f90.
 
-  integer, parameter :: ntimers = 59, ntmrstk = 40
+  integer, parameter :: ntimers = 62, ntmrstk = 40
   integer, parameter :: kt_total = 1  ! whole run, abchief
   integer, parameter :: kt_init = 2  ! tdinitl, except the parts below
   integer, parameter :: kt_iniequil = 3  ! aingeom, micxiniz: equilibrium, flux surfaces
@@ -35,7 +35,7 @@ module timers_m
   integer, parameter :: kt_dgbtrf = 20  ! banded LU factorization
   integer, parameter :: kt_dgbtrs = 21  ! banded triangular solves
   integer, parameter :: kt_ilut = 22  ! incomplete LU for GMRES
-  integer, parameter :: kt_gmres = 23  ! pgmres
+  integer, parameter :: kt_gmres = 23  ! pgmres, or it3dslv except the parts below
   integer, parameter :: kt_unpack = 24  ! impavnc0: copy solution to f
   integer, parameter :: kt_tdtranspn = 25  ! radial transport matrix for it3drv
   integer, parameter :: kt_ampfsoln = 26  ! Ampere-Faraday field solution
@@ -72,6 +72,9 @@ module timers_m
   integer, parameter :: kt_alloc = 57  ! ainalloc, ownalloc: allocate and clear arrays
   integer, parameter :: kt_rdcmulti = 58  ! rdc_multi: RF coefficients from files
   integer, parameter :: kt_sigsetup = 59  ! sigsetup: tables for the fusion rates
+  integer, parameter :: kt_gmsolve = 60  ! it3dlu: solutions with the LU
+  integer, parameter :: kt_gmmat = 61  ! it3dlu: product of matrix and vector
+  integer, parameter :: kt_gmortho = 62  ! it3dlu: scalar products, Gram-Schmidt
 
   !     tmr_excl, tmr_incl: seconds without/with nested timers.
   !     tmr_flop: floating-point operations reported by tmr_flops.

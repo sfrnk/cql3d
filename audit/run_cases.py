@@ -5,7 +5,7 @@ Stages each case the way 00_Cql3d_Regression_Tests/tests.sh does, runs it, and
 reports wall time and whether the run reached the normal end of the program.
 
   run_cases.py --exe PATH --out DIR [--np N] [--threads N] [--cases 1.0,2,3] [--jobs J]
-               [--set iy=200 --set jx=300] [--mpirun "mpirun.openmpi"]
+               [--first] [--set iy=200 --set jx=300] [--mpirun "mpirun.openmpi"]
 
 --np 0 (default) runs a serial executable. --jobs runs that many cases at once;
 use --jobs 1 whenever the timing matters. --set edits namelist scalars.
@@ -124,7 +124,7 @@ def run_case(name, a, settings):
     if a.np:
         cmd = launcher(a) + cmd
     ok, wall = True, 0.0
-    for i, inp in enumerate(inputs):
+    for i, inp in enumerate(inputs[:1] if a.first else inputs):
         if base == 'iter':
             conv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'iter_input.py')
             inp = os.path.join(d, 'cqlinput.converted')
@@ -163,6 +163,7 @@ def main():
     p.add_argument('--timeout', type=float, default=900, help='seconds for each run')
     p.add_argument('--lrz', type=int, default=0,
                    help='number of flux surfaces, equally spaced (default: as in the test)')
+    p.add_argument('--first', action='store_true', help='only the first of the runs of a case (test 7 has three)')
     p.add_argument('--add', action='append', default=[], metavar='GROUP:ASSIGNMENTS',
                    help='append namelist settings, e.g. setup:soln_method="itsol"')
     p.add_argument('--set', action='append', default=[], metavar='KEY=VALUE')

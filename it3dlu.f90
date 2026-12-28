@@ -328,6 +328,7 @@ subroutine it3dmat(p,q,la,lb)
   use mesh_m
   use surf_m
   use solver_m
+  use timers_m
   use param_m, only: dp
   use it3dlu_m
   integer :: la, lb
@@ -337,6 +338,7 @@ subroutine it3dmat(p,q,la,lb)
   if (lradial) call it3dhal(p)
   !$omp parallel do if(lb > la) private(ll,ie0,i,s,kk) schedule(dynamic)
   do ll=la,lb
+    call tmr_start(kt_gmmat)
     ie0=ieq_(ll)-1
     do i=1,blk(ll)%n
       s=zero
@@ -345,18 +347,23 @@ subroutine it3dmat(p,q,la,lb)
       enddo
       q(ie0+i)=s
     enddo
+    call tmr_stop(kt_gmmat)
   enddo
   !$omp end parallel do
   if (lradial) then
     n1=neq1
     n2=neq2
-    !$omp parallel do private(i,kk)
+    !$omp parallel private(i,kk)
+    call tmr_start(kt_gmmat)
+    !$omp do
     do i=n1,n2
       do kk=iar_csr(i),iar_csr(i+1)-1
         q(i)=q(i)+ar_csr(kk)*p(jar_csr(kk))
       enddo
     enddo
-    !$omp end parallel do
+    !$omp end do nowait
+    call tmr_stop(kt_gmmat)
+    !$omp end parallel
   endif
   return
 end subroutine it3dmat
@@ -367,6 +374,7 @@ subroutine it3dpre(p,q,la,lb,lall)
   use surf_m
   use solver_m
   use threads_m
+  use timers_m
   use param_m, only: dp
   use it3dlu_m
   integer :: la, lb
@@ -380,6 +388,7 @@ subroutine it3dpre(p,q,la,lb,lall)
     !$omp&  private(ll,ie1,ie2,i,kk,knum,flop,info) schedule(dynamic)
     do ll=la,lb
       if (mod(ll,2) == iodd) then
+        call tmr_start(kt_gmsolve)
         ie1=ieq_(ll)
         ie2=ieq_(ll)+blk(ll)%n-1
         if (iodd == 0 .and. lradial) then
@@ -395,6 +404,8 @@ subroutine it3dpre(p,q,la,lb,lall)
         if (lall) knum=ll
         call luspsol(knum,blk(ll)%n,q(ie1),flop,info)
         if (info /= 0) STOP 'it3dpre: solve failed'
+        call tmr_stop(kt_gmsolve)
+        call tmr_flops(kt_gmsolve,flop)
       endif
     enddo
     !$omp end parallel do
@@ -406,6 +417,7 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
 !     iway=0: hc(1)= scalar product (p,p)
 !     iway=1: hc(i)= (vk(i),p), i=1,m, and take these parts out of p
   use mpi_m
+  use timers_m
   use param_m, only: dp
   use it3dlu_m
 !     Each sum is made by one thread: so it does not depend on their number.
@@ -418,12 +430,16 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
   n1=neq1  ! neq1, neq2 are not set in the other threads
   n2=neq2
   if (iway == 0) then
+    call tmr_start(kt_gmortho)
     hc(1)=0.d0
     do i=neq1,neq2
       hc(1)=hc(1)+vwgt(i)*p(i)*p(i)
     enddo
+    call tmr_stop(kt_gmortho)
   else
-    !$omp parallel do if(lcomm) private(iv,s,i)
+    !$omp parallel if(lcomm) private(iv,s,i)
+    call tmr_start(kt_gmortho)
+    !$omp do
     do iv=1,m
       s=0.d0
       do i=n1,n2
@@ -431,13 +447,17 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
       enddo
       hc(iv)=s
     enddo
-    !$omp end parallel do
+    !$omp end do nowait
+    call tmr_stop(kt_gmortho)
+    !$omp end parallel
   endif
   nsum=1
   if (iway /= 0) nsum=m
   if (lcomm) call mpi_sum_r(hc,nsum)
   if (iway /= 0) then
-    !$omp parallel do if(lcomm) private(ip,iv,i)
+    !$omp parallel if(lcomm) private(ip,iv,i)
+    call tmr_start(kt_gmortho)
+    !$omp do
     do ip=n1,n2,nblock
       do iv=1,m
         do i=ip,min(ip+nblock-1,n2)
@@ -445,7 +465,9 @@ subroutine it3ddot(p,m,vk,vwgt,hc,iway)
         enddo
       enddo
     enddo
-    !$omp end parallel do
+    !$omp end do nowait
+    call tmr_stop(kt_gmortho)
+    !$omp end parallel
   endif
   return
 end subroutine it3ddot
