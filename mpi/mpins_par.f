@@ -704,16 +704,6 @@ CMPIINSERT_SUB_SEND_ENTR
       end subroutine send_entr
 CMPIINSERT_
 
-CMPIINSERT_WTIME
-      subroutine mpiwtime(s)  ! Not used but can be, when needed (for debugging/optimization)
-      character(*) s
-      include 'mpilib.h'
-      mpitime1 = MPI_WTIME()
-      mpitime = mpitime1
-      return
-      end subroutine mpiwtime
-CMPIINSERT_
-
 CMPIINSERT_SUB_SEND_DATA_AMPF
       subroutine send_data_ampf  !used in tdchief. (only)
       implicit integer (i-n), real*8 (a-h,o-z)

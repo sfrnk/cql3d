@@ -1,82 +1,11 @@
 c***********************************************************************
-c       Define some Cray-like functions and real*8 related functions:
-c         cvmgm, cfmgn, cvmgp, cvmgt, cvmgz
-c         luf,lug
-c         [daxpy,dcopy, etc. are in r8blas.f]
-c         D1MACH
-c         rbound
-c
+c     Some Cray-like functions and real*8 related functions:
+c       cvmgt(x,y,z)  x if z is true, y if z is false
+c       luf,lug       search in ordered tables
+c       d1mach        machine constants
+c       rbound        limits to the range of real*4, for plots
+c     [daxpy,dcopy, etc. are in r8blas.f]
 c***********************************************************************
-c
-c
-c
-c..................................................................
-c     define some intrinsic functions that exist 
-c     in CRAY FORTRAN but are not available on HPs.
-c..................................................................
-c
-cSTANDARDS
-c     CF90 and MIPSpro 7 Fortran 90 compiler extension to Fortran 90
-c
-cDESCRIPTION
-c     At run time, k is tested.  You can use the conditional vector merge
-c     (CVMG) functions when an IF statement involving arrays prevents
-c     vectorization of a loop.  The compiler can vectorize almost all such
-c     loops, but these functions can be used in older codes.  Scalar
-c     arguments can also be used with these functions.
-c
-c     CVMG functions cannot be passed as arguments.  They are elemental
-c     functions.
-c
-c     These functions test for the following:
-c
-c     * CVMGM tests for minus (negative).  i is returned if k < 0.  j is
-c       returned if k >= 0.
-c
-c     * CVMGN tests for nonzero.  i is returned if k is not equal to 0.  j
-c       is returned if k = 0.
-c
-c     * CVMGP tests for positive or zero.  i is returned if k >= 0.  j is
-c       returned if k < 0.
-c
-c     * CVMGT tests for true.  i is returned if k is true.  j is returned if
-c       k is false.
-c
-c     * CVMGZ tests for zero.  i is returned if k = 0.  j is returned if k
-c       is not equal to 0.
-c
-c     These functions accept the following arguments:
-c
-c     i     Can be of type logical, Boolean, integer, real, or Cray pointer.
-c
-c           See the RETURN VALUES section of this man page for more
-c           information on how the type of i affects the return value.
-c
-c     j     Can be of type logical, Boolean, integer, real, or Cray pointer.
-c
-c           See the RETURN VALUES section of this man page for more
-c           information on how the type of j affects the return value.
-c
-c     k     Can be of type logical, Boolean, integer, real, or Cray pointer.
-c
-c           See the RETURN VALUES section of this man page for more
-c           information on how the type of k affects the return value.
-c
-c
-      real*8 function cvmgm(x,y,z)
-      implicit integer (i-n), real*8 (a-h,o-z)
-      cvmgm=y
-      if (z .lt. 0.d0) cvmgm=x
-      return
-      end function
-c
-c
-      real*8 function cvmgp(x,y,z)
-      implicit integer (i-n), real*8 (a-h,o-z)
-      cvmgp=y
-      if (z .gt. 0.d0) cvmgp=x
-      return
-      end function
 c
 c
       real*8 function cvmgt(x,y,z)

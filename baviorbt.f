@@ -1180,58 +1180,6 @@ c     +                   deltarz(1:nr_delta,nz_delta/2+2,1)
 
  999  return
       end subroutine deltar
-
-
-      real*8 function deltarz_interp(rr,zz,thet,v)
-      implicit integer (i-n), real*8 (a-h,o-z)
-      save
-
-      include 'param.h'
-      include 'comm.h'
-
-c     Interpolate deltarz array to given r,z,thet point, 
-c     multiply by velocity v, and adjust calc if necessary
-c     so deltarz_interp distance from rya(1) flux surface does
-c     not exceed distance from rya(1), i.e., orbit shift does
-c     not point to a flux surface smaller than rya(1).
-c     r,z (cms), thet (radians) v (cm/sec).
-
-c     Tri-linear interpolation.
-
-      ir=(rr-r_delta(1))/dr_delta +1
-c      ir=max(ir,1)     ! Assume on grid, as it goes 10% outside LCFS
-c      ir=min(ir,nr_delta-1)
-      iz=(zz-z_delta(1))/dz_delta +1
-c      iz=max(iz,1)     ! Assume on grid, as it goes 10% outside LCFS
-c      iz=min(iz,nz_delta-1)
-      it=(thet-t_delta(1))/dt_delta +1
-c      it=max(it,1)
-      it=min(it,nt_delta-1)  ! to treat thet=pi case.
-      
-      rweightl=(rr-r_delta(ir))/dr_delta
-      rweightr=1.d0-rweightl
-      zweightl=(zz-z_delta(iz))/dz_delta
-      zweightr=1.d0-zweightl
-      tweightl=(thet-t_delta(it))/dt_delta
-      tweightr=1.d0-tweightl
-
-      deltai=tweightl*(rweightl*zweightl*deltarz(ir,iz,it)
-     +                +rweightr*zweightl*deltarz(ir+1,iz,it)
-     +                +rweightl*zweightr*deltarz(ir,iz+1,it)
-     +                +rweightr*zweightr*deltarz(ir+1,iz+1,it))
-     +      +tweightr*(rweightl*zweightl*deltarz(ir,iz,it+1)
-     +                +rweightr*zweightl*deltarz(ir+1,iz,it+1)
-     +                +rweightl*zweightr*deltarz(ir,iz+1,it+1)
-     +                +rweightr*zweightr*deltarz(ir+1,iz+1,it+1))
-
-c     Probably better to apply following step outside of the
-c     interpolation of deltarz(,,) since rho not known here.
-c      deltarz_interp=min(rya(1)-rho,deltai*v)
-
-      deltarz_interp=deltai
-
-      return
-      end
       
 
 

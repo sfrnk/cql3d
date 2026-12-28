@@ -47,35 +47,3 @@ C  99  format(1x,'adcout: ',4(1p,E9.2,1x))
 C
       RETURN
       END
-
-
-
-
-      SUBROUTINE ADCOUTP(ITYP,ZTE,ZNE,
-     &           ZS,Z2S,EZRAD,EZLOSS,ZDISTR)
-C
-C**********************************************
-C  PRINT THE OUPUT DATA INTO FILE 'adcauxE.txt'
-C**********************************************
-C
-      IMPLICIT REAL*8 (A-H,O-Z)
-      IMPLICIT INTEGER (I-N)
-C
-      DIMENSION ZDISTR(*)
-      INTEGER IOUT
-C
-      OPEN(UNIT=IOUT,FILE='adcauxE.txt')
-C
-      CALL ADCAUTH(IOUT)
-      IF(ITYP.GT.0) CALL ADCAUTI(IOUT)
-      CALL ADCAUTP(IOUT,ZTE,ZNE)
-
-      IF(ITYP.GT.0) CALL ADCAUTR(IOUT,ZTE,ZNE)
-
-      CALL ADCAUTS(IOUT,ZS,Z2S,EZRAD,EZLOSS,ZDISTR)
-C
-      CLOSE(UNIT=IOUT)
-C
-
-      RETURN
-      END
