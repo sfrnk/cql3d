@@ -145,9 +145,12 @@ $(OBJDIR)/%.o: src/%.f90 $(OBJDIR)/options
 	$(COMPILE) $< -o $@
 
 # Optimization above -O1 has broken the construction of the adas_dir file names
-# in zfreya.f90 (BH180825).
+# in zfreya.f90 (BH180825). override: also with OPTIMIZE= on the command line.
 ifneq ($(DEBUG),1)
-$(OBJDIR)/zfreya.o: OPTIMIZE = -O1
+$(OBJDIR)/zfreya.o: override OPTIMIZE = -O1
+# Calls of one MPI routine with different types: no link-time optimization, which
+# assumes that all calls of a routine are alike.
+$(OBJDIR)/mpi_m.o: override OPTIMIZE := $(filter-out -flto%,$(OPTIMIZE))
 endif
 
 ifneq ($(BUILDING),)

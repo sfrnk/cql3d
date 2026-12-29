@@ -47,7 +47,7 @@ def run(job):
     c += ['--add', 'setup:soln_method="it3drv"' + (f',gmres_tol={tol}' if tol else '')]
     r = subprocess.run(c, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     nc = [f for f in glob.glob(f'{out}/test{test}/*.nc') if 'krf' not in f and '_flux_' not in f and
-          not os.path.basename(f).startswith('drrd')]
+          not os.path.basename(f).startswith(('drrd', 'genray'))]
     if r.returncode or not nc:
         return r.stdout
     v = netcdf_file(nc[0], mmap=False).variables

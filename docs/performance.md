@@ -71,27 +71,95 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
-Measured on 2026-12-28 on a Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `make/build_aocl.sh`. The code had the solver `grid` and c[404]-c[410], but not c[412]-c[423]. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank. **Not comparable with the ITER times above.**
+Measured on 2026-12-29 with c[441] and c[442] (same results, bit by bit) on a Ryzen 9 5950X (Zen 3, 16 cores, WSL2, 31 GB), gfortran 13.3 at `-O3 -march=native`, OpenBLAS 0.3.26. **All times are without link-time optimization (`LTO=0`) unless `LTO=1` is given, which is now the default on AMD.** Nothing else was running, and versions to be compared ran in turn. Times are by the timers in the code, as smallest / median / largest; the whole run takes 0.5 s longer in ITER and 1 to 2 s longer in test 3. Single runs of ITER scatter by 3%, and two series with the same executable differ by 1 to 5%.
+
+**ITER**, the case of the first table, 4 runs each:
+
+| Ranks x threads | Time | LU | Memory, all ranks |
+|---|---|---|---|
+| 1 x 4 | 6.1 / 6.2 / 6.3 s | 2.4 s | 2.4 GB |
+| 1 x 8 | 4.8 / 4.9 / 5.0 s | 1.6 s | 3.3 GB |
+| **1 x 10** | **4.5 / 4.5 / 4.6 s** | **1.4 s** | **3.8 GB** |
+| 1 x 12 | 4.5 / 4.6 / 4.8 s | 1.3 s | 4.3 GB |
+| 1 x 16 | 4.6 / 5.0 / 5.2 s | 1.3 s | 5.3 GB |
+| 2 x 8 | 5.0 / 5.3 / 5.5 s | | 5.8 GB |
+| 4 x 4 | 5.3 / 5.5 / 5.5 s | | 6.8 GB |
+| 16 x 1 | 6.7 / 6.8 / 7.0 s | | 13.1 GB |
+
+- **The best layout is the same as on the laptop, 1 x 10,** and nearly as fast: 4.45 s is the median of 42 runs over the day, against 4.0-4.4 s there.
+- **Memory speed is the limit.** One LU takes 122 ms with 8 threads at work and 196 ms with 16. More than 10 to 12 threads gain nothing.
+- RF coefficients from text files take 0.5 s more (3 runs each, with `LTO=1`).
+- The input was made from the files of TORIC (`handoff.md`, "Not in git"). The RF power is 8.948 MW, against 8.95 MW in `examples/README.md`.
+
+**Test 3** at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank, 4 runs each, all on the same day:
 
 ```bash
 python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --cases 3 --lrz 32 --set iy=300 --set jx=600 --set nstop=10 --np 1 --threads 8 --out DIR
 ```
 
-| Solver | Threads | Whole run | LU | Ordering | Solution | Memory |
+| Version | Threads | Time | LU | Ordering | Solution | Memory |
 |---|---|---|---|---|---|---|
-| **`grid`, OpenBLAS (default)** | 8 | 17.9-19.5 s | 3.5 s | 1.3-1.4 s | 0.5 s | 3.0 GB |
-| `grid`, AOCL | 8 | 17.2-19.2 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
-| **`grid`, OpenBLAS (default)** | 16 | 15.9-18.1 s | 2.6-2.7 s | 1.2 s | 0.4 s | 4.8 GB |
-| `grid`, AOCL | 16 | 16.2-18.1 s | 2.6-2.7 s | 1.1-1.2 s | 0.4 s | 4.8 GB |
-| for comparison: PARDISO, AOCL (removed) | 8 | 33.8 s | 11.0 s | 4.6 s | 0.7 s | 4.0 GB |
-| for comparison: UMFPACK, AOCL (removed) | 8 | 34.2 s | 15.3 s | 0.4 s | 1.4 s | 3.7 GB |
+| present, OpenBLAS | 8 | 16.2 / 16.6 / 16.8 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
+| present, AOCL | 8 | 16.3 / 16.5 / 16.6 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
+| **present, `LTO=1` (default)** | 8 | 15.2 / 15.3 / 15.5 s | 3.6 s | 1.3 s | 0.4 s | 3.0 GB |
+| c[410] (b9e25a9) | 8 | 17.0 / 17.2 / 17.3 s | 3.5 s | 1.3 s | 0.5 s | 3.0 GB |
+| present, OpenBLAS | 16 | 14.7 / 15.0 / 15.6 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
+| present, AOCL | 16 | 14.4 / 14.6 / 14.8 s | 2.5 s | 1.1 s | 0.4 s | 4.8 GB |
+| **present, `LTO=1` (default)** | 16 | 14.0 / 14.2 / 14.4 s | 2.6 s | 1.2 s | 0.5 s | 4.8 GB |
+| c[410] (b9e25a9) | 16 | 15.4 / 15.5 / 16.5 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
 
-LU, ordering and solution are means per thread.
+LU, ordering and solution are means per thread. The changes from c[411] to c[441] made this case 3 to 4% faster. PARDISO and UMFPACK, both removed since, took 34 s for the whole run with 8 threads (2026-12-28).
 
-- **AOCL (`BLAS=aocl`) gains nothing with `grid`.** It was added for UMFPACK. `grid` calls `dgemm` only from 48 x 48 on, so the lock of OpenBLAS costs little.
-- **Large memory pages** (`GLIBC_TUNABLES=glibc.malloc.hugetlb=1`) gain nothing with `grid` either. With PARDISO and UMFPACK they saved 4 to 6%.
-- **16 threads gain only 10% over 8.** About 4 s of the run are in parts that use one thread.
-- The regression tests pass there with OpenBLAS and AOCL (2 x 2).
+**`it3drv`**, `layout_scan.py` with its default case, 300 x 600 x 32:
+
+| Ranks x threads | Time steps | GMRES | Whole run | Memory, all ranks |
+|---|---|---|---|---|
+| 1 x 8 | 4.7 s | 2.3 s | 8.4 s | 8.2 GB |
+| 1 x 16 | 4.7 s | 2.4 s | 8.6 s | 8.9 GB |
+| 2 x 8 | 4.7 s | 2.3 s | 8.7 s | 10.1 GB |
+| 4 x 4 | 5.9 s | 2.5 s | 9.9 s | 12.3 GB |
+| 8 x 2 | 7.0 s | 2.8 s | 12.0 s | 16.7 GB |
+| **1 x 10, `LTO=1`** | **4.3 s** | **2.1 s** | **7.8 s** | **8.4 GB** |
+| 1 x 16, `LTO=1` | 4.4 s | 2.3 s | 7.9 s | 8.9 GB |
+
+1 x 10 was only run with `LTO=1`, and 16 x 1 not at all, since it may need 26 GB.
+
+### Compiler settings on AMD
+The aim was a gain of at least 2% in both ITER and test 3, and more than the scatter. Nothing reached it.
+
+**Link-time optimization (`LTO=1`) comes closest, and is on by itself on AMD** (decision of the user, 2026-12-29), since runs with many steps gain the most. `LTO=0` switches it off.
+
+| Case | Runs, without / with | Change of the mean | 95% interval |
+|---|---|---|---|
+| ITER, 1 x 10 | 38 / 23 | -1.9% | -3.3 to -0.6% |
+| Test 3, 3 steps, 1 x 16 | 18 / 9 | -5.7% | -7.8 to -3.6% |
+| Test 3, 10 steps, 1 x 8, two series | 4 / 4 each | -7.5%, -8.2% (medians) | |
+| Test 3, 10 steps, 1 x 16, two series | 4 / 4 each | -5.0%, -5.7% (medians) | |
+
+The gain is in `impavnc0`: 2.6 s before and 1.7 s after, for each thread in test 3 with 10 steps. Small routines of other files are inlined there. So it grows with the number of steps, while ITER was run for one step only.
+
+The others, change of the median against `-O3 -march=native`, 4 or 5 runs each. The same executable run again gave -2.1 to +4.9%:
+
+| Setting | ITER | Test 3, 3 steps |
+|---|---|---|
+| `-O2` | -0.2% | +6.4% |
+| `-funroll-loops` | -0.8% | +2.7% |
+| `-fvect-cost-model=unlimited` | -3.3% | +0.8% |
+| `-mprefer-vector-width=128` | +0.7% | -1.1% |
+| `-fno-trapping-math` | +1.6% | -0.5% |
+| profile-guided | +4.3% | +2.5% |
+| `-flto` and `-fvect-cost-model=unlimited` | +0.3% | +2.8% |
+| gfortran 14.2 | -2.4% | -1.3% |
+| gfortran 14.2 with `-flto` | +1.5% | -6.3% |
+| AOCL 6.0.0 (`BLAS=aocl`) | -2.6%; -0.9% in 10 runs | -0.2% |
+| AOCC 6.0.0 (`aof`) | stops | +38% |
+| flang 20.1 | stops | +290% |
+
+- `-fvect-cost-model=dynamic` and `-mprefer-vector-width=256` give the same machine code as `-O3`. `-ffast-math` and the like were not tried: the tail of `f` spans too many decades.
+- **AOCC and flang** need changes in two and three source files, and do not read `iy=80!` in a namelist (a comment right after a number), which stops test 4. In ITER both stop, AOCC because it does not let several threads open the same RF file. AOCC also failed test 5, by 2.3e-6 in a power with a limit of 1.6e-6.
+- **Threads on fixed cores,** neighbouring or spread out: no effect with 8 threads, nor with 16. **32 threads** on the 16 cores are slower, by 22% in ITER and 8% in test 3.
+- **Large memory pages** (`GLIBC_TUNABLES=glibc.malloc.hugetlb=1`) and AMD's memory allocator gain nothing.
+- **Block sizes of `lu_grid`:** `nleaf` from 12 to 48, `nsmall` 16 to 32 and `ngemm` 32 to 96 are at most 3% faster than the present 24, 24 and 48 with 16 threads, and slower with 8.
 
 ## Iterative solver
 Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads. The old preconditioner `ilut` took 58 s, or did not converge; it was removed in c[423].
@@ -202,4 +270,4 @@ Nothing large that is simple. The LU is 38% of the time.
 Tried and dropped: keeping the coefficients of the solve for the power diagnostics (at most 0.11 s, for 25 MB per species and thread), and faster netCDF output (it is written once, without extra copies).
 
 ## Limits of these measurements
-One laptop, and one desktop for the AMD section. No hardware counters. Two or more runs for each time in the first table and for `grid` on AMD, one for PARDISO and UMFPACK there. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).
+One laptop, and one desktop for the AMD section. No hardware counters. Two or more runs for each time in the first table; the number of runs on AMD is given there. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).

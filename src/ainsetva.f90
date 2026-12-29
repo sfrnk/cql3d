@@ -774,7 +774,7 @@ subroutine ainsetva(kopt)
 !     Expand eegy, if lrzmax.gt.1, and values at lr_=2 are zero.
 !     (This is for convenience of input).
 
-  do ny=1,negyrg-1
+  do ny=1,min(negyrg,negyrga)-1  ! negyrg is checked below !SF[2026-12-29]
     do ii=1,2
       do kk=1,ngen
         if (eegy(ny,ii,kk,2) == zero) then

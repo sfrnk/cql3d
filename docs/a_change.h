@@ -10,6 +10,27 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.1"
+------------------------------
+c[442] BUILD=mpi on AMD processors: link-time optimization (-flto),
+  switched on by the makefile from the vendor of the CPU. LTO=0 switches
+  it off, LTO=1 on elsewhere. On a Ryzen 9 5950X 2% faster in the ITER
+  case with 1 step, 5-8% in test 3 at 300x600x32 with 10 steps. Results
+  agree to roundoff. On other processors, and in the other builds,
+  nothing changes. zfreya.f90 and mpi_m.f90 are always compiled without it. Tried on AMD without gain: other flags,
+  AOCL, gfortran 14, flang 20, AOCC 6.0, other block sizes in lu_grid.
+  See performance.md.
+  Fixed: OPTIMIZE= on the command line also changed the optimization of
+  zfreya.f90, which must stay at -O1.
+  Fixed: ainsetva wrote outside of eegy if negyrg was larger than negyrga,
+  before the message about it, and changed other variables.
+  diffusion_test.py, tolerance_test.py: could take the ray data for the
+  output of the run, depending on the file system.
+  run_cases.py: the ITER case also runs without the input of 2023, with
+  examples/iter/cqlinput.
+  [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.0"
 ------------------------------
 c[438] The code is now CQL3D Turbo. Files moved: source in src, makefiles

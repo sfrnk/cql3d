@@ -37,8 +37,12 @@ CASES = {
 ITER = os.path.join(REPO, 'sample_data', 'iter_sn2')      # not in git
 if os.path.isdir(ITER):
     # 300 x 600 x 60, two general species, RF diffusion from full-wave codes.
-    # Needs about 4 GB with one rank, 9 GB with 10 ranks; the input is converted by iter_input.py.
-    CASES['iter'] = ([os.path.join(ITER, 'cqlinput')],
+    # Needs about 4 GB with one rank, 9 GB with 10 ranks. The input of 2023 is converted by
+    # iter_input.py. If only the large files are there, examples/iter/cqlinput, made from it, is used.
+    ITER_INPUT = os.path.join(ITER, 'cqlinput')
+    if not os.path.exists(ITER_INPUT):
+        ITER_INPUT = os.path.join(REPO, 'examples', 'iter', 'cqlinput')
+    CASES['iter'] = ([ITER_INPUT],
                      {f: os.path.join(ITER, f) for f in ('eqdsk', 'du0u0_input_1', 'du0u0_input_2')})
 # NBI case. Its equilibrium g128742.00335 is not in the repo; another NSTX
 # equilibrium can stand in to exercise the code (results are then not physical).
@@ -139,10 +143,13 @@ def run_case(name, a, settings):
     ok, wall = True, 0.0
     for i, inp in enumerate(inputs[:1] if a.first else inputs):
         if base == 'iter':
-            conv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'iter_input.py')
-            inp = os.path.join(d, 'cqlinput.converted')
-            subprocess.run([sys.executable, '-I', conv, '--duplicates', CASES[base][0][i], inp],
-                           check=True, stdout=subprocess.DEVNULL)
+            if inp.startswith(ITER):
+                conv = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'iter_input.py')
+                inp = os.path.join(d, 'cqlinput.converted')
+                subprocess.run([sys.executable, '-I', conv, '--duplicates', CASES[base][0][i], inp],
+                               check=True, stdout=subprocess.DEVNULL)
+            else:
+                settings = {'noplots': "'enabled1'", **settings}     # as iter_input.py does
         text = open(os.path.join(TESTS, inp), encoding='latin-1').read()
         with open(os.path.join(d, 'cqlinput'), 'w', encoding='latin-1') as f:
             text = add_settings(set_scalars(text, settings), adds)

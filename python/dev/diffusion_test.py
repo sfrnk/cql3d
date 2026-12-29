@@ -87,7 +87,8 @@ for i in range(0, len(cases), a.jobs):
     for case, soln, edge, pinch, tol, out, r in runs:
         name = f'test {case} {soln:7s} ' + (f'f_bc_out={edge:4.1f}' if pinch == 'disabled' else f'pinch={pinch:7s}')
         text = r.communicate()[0]
-        nc = [f for f in glob.glob(f'{out}/test{case}/*.nc') if 'krf' not in f and '_flux_' not in f]
+        nc = [f for f in glob.glob(f'{out}/test{case}/*.nc') if 'krf' not in f and '_flux_' not in f and
+              not os.path.basename(f).startswith(('drrd', 'genray'))]
         if r.returncode or not nc:
             print(f'{name}  FAIL, no output\n{text}')
             bad += 1
