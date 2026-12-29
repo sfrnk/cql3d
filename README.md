@@ -1,131 +1,212 @@
-# cql3d
+# CQL3D Turbo
 
-Bounce-averaged, multi-species, collisional/RF-quasilinear Fokker-Planck code for toroidal plasmas. Inputs are described in `cqlinput_help`, the physics in `README_cql3d_overview` and at http://www.compxco.com/cql3d.html.
-
-**If you used an earlier version** (git_cql3d_251215.2 or before): the code is now much faster (an ITER case took 224 s on 3 cores, and takes 4 to 5 s on 10), and errors were corrected that change results, among them for radial transport, neutral beams, Ampere-Faraday and knock-on electrons. Some old input files need small changes. See [doc/changes_since_251215.md](doc/changes_since_251215.md).
-
-What is still open, for users and developers: [audit/handoff.md](audit/handoff.md).
-
-## Install on Ubuntu or WSL
-
-Tested on Ubuntu 22.04 and 24.04. For WSL, first install Ubuntu from a Windows PowerShell opened as administrator, restart if asked, and open Ubuntu from the start menu. All that follows is typed in Ubuntu.
-
-```powershell
-wsl --install -d Ubuntu-24.04
+```text
+⠀⠀⠀⠀⣠⣴⣶⣶⣶⣶⣦⣄⣀⣴⣶⣶⠀⠀⠀⢀⣠⣴⣶⣾⣿⣿⣷⣶⣤⡀⠀⠀⠀⠀⣶⣶⣶⣶⣶⣶⣶⠆⠀⠀⠀⠀⠀⠀⠀⢀⣠⣤⣶⣶⣶⣶⣶⣶⣤⣄⡀⠀⠀⠀⠀⣶⣶⣶⣶⣶⣶⣶⣶⣶⣶⣤⣄⡀
+⠀⠀⣰⣿⣿⣿⣿⣿⡿⠛⠻⣿⣿⣿⣿⡟⠀⢠⣶⣿⣿⣿⣿⠋⠉⢹⣿⣿⣿⣿⣆⠀⠀⠀⣽⣿⣿⣿⣿⣿⠁⠀⠀⠀⠀⠀⠀⠀⣰⣿⣿⣿⣿⣿⠉⠙⢿⣿⣿⣿⣿⣦⡀⠀⠀⣽⣿⣿⣿⣿⡿⠉⠙⢿⣿⣿⣿⣿⣆
+⠀⣼⣿⣿⣿⣿⣿⠏⠀⠀⠀⠘⣿⣿⡿⠀⣰⣿⣿⣿⣿⣿⠃⠀⠀⣸⣿⣿⣿⣿⣿⠀⠀⢠⣿⣿⣿⣿⣿⠇⠀⠀⠀⠀⠀⠀⠀⠀⠹⢿⣿⣿⡿⠟⠀⠀⣸⣿⣿⣿⣿⣿⡇⠀⢰⣿⣿⣿⣿⣿⠇⠀⠀⢸⣿⣿⣿⣿⣿
+⢸⣿⣿⣿⣿⣿⡏⠀⠀⠀⠀⠀⠈⠉⠁⢰⣿⣿⣿⣿⣿⡇⠀⠀⢀⣿⣿⣿⣿⣿⡿⠀⠀⣾⣿⣿⣿⣿⡿⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⣤⣤⣾⣿⣿⣿⣿⡿⠟⠀⠀⣾⣿⣿⣿⣿⡿⠀⠀⠀⣿⣿⣿⣿⣿⣿
+⣿⣿⣿⣿⣿⣿⠁⠀⠀⠀⠀⠀⠀⠀⠀⣿⣿⣿⣿⣿⡿⠀⠀⠀⣸⣿⣿⣿⣿⣿⠃⠀⢰⣿⣿⣿⣿⣿⠃⠀⠀⠀⠀⣀⠀⠀⠀⣀⣀⣀⣀⠀⠘⠛⠻⣿⣿⣿⣿⣧⣄⠀⠀⢰⣿⣿⣿⣿⣿⠃⠀⠀⢸⣿⣿⣿⣿⣿⠇
+⢻⣿⣿⣿⣿⣿⠀⠀⠀⠀⣠⣾⣶⠀⠀⣿⣿⣿⣿⣿⡇⠀⠀⢠⣿⣿⣿⣿⣿⠋⠀⠀⣿⣿⣿⣿⣿⡟⠀⠀⢀⣴⣿⣿⡇⠀⣾⣿⣿⣿⣿⣷⠀⠀⠀⣿⣿⣿⣿⣿⣿⠀⠀⣿⣿⣿⣿⣿⡟⠀⠀⢠⣿⣿⣿⣿⣿⡟
+⠈⢻⣿⣿⣿⣿⣶⣤⣴⣾⣿⡿⠋⠀⠀⠹⣿⣿⣿⣿⣇⣀⣠⣿⣿⣿⣿⠟⠁⠀⠀⣸⣿⣿⣿⣿⣿⣁⣀⣤⣿⣿⣿⣿⠁⠀⢿⣿⣿⣿⣿⣯⣀⣠⣴⣿⣿⣿⣿⣿⠟⠀⣸⣿⣿⣿⣿⣿⣁⣠⣴⣿⣿⣿⣿⡿⠋
+⠀⠀⠈⠛⠿⠿⠿⠿⠿⠛⠋⠀⠀⠀⠀⠀⠈⠛⠿⠿⣿⣿⣿⡿⠛⠋⢁⣄⠀⠀⠾⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠃⠀⠀⠀⠉⠛⠻⠿⠿⠿⠿⠿⠿⠟⠛⠋⠀⠀⠿⠿⠿⠿⠿⠿⠿⠿⠿⠿⠟⠛⠋⠁
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠸⣿⣿⣿⣿⣿⣿⣿⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠹⣿⣿⣿⣿⣿⠏⠀⠀⠀⠀⠀⠀⠀⠀⣰⡿⠁⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣰⡿⠁
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠉⠀⠀⠀⠀⠀⣀⣀⣀⣀⣰⣿⣁⣀⣀⡀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣰⡿⠁
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠈⠛⠛⠛⣻⡟⠛⠛⠛⠛⢋⣾⡷⠀⠀⠀⠀⢠⣾⠂⠀⣴⣷⡿⠿⠿⠿⣷⡀⣰⣿⡵⠾⠿⠿⠿⢿⣷⡀⠀⣠⣴⣿⠿⠿⠿⢿⣷⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣼⡟⠀⠀⠀⠀⢀⣾⡿⠁⠀⠀⠀⢠⣿⠃⠀⣿⡟⠉⠀⠀⠀⠀⠈⣰⡿⠁⠀⠀⠀⠀⠀⢨⡿⠁⢠⡿⠋⠀⠀⠀⠀⢨⡿⠁
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⣼⡟⠀⠀⠀⠀⢠⣿⡟⠀⠀⠀⠀⣰⡿⠁⢀⣾⠏⠀⠀⠀⠀⠀⠀⣰⡿⠁⠀⠀⠀⠀⠀⣠⡿⠁⢠⡿⠁⠀⠀⠀⠀⣠⡿⠁
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⢸⣿⣤⣤⣤⣄⠀⢿⣿⣤⣤⣤⣤⣾⣿⣿⣄⣾⠏⠀⠀⠀⠀⠀⠀⣰⣿⣷⣤⣤⣤⣤⣴⣿⠟⠃⠀⢻⣧⣤⣤⣤⣴⣿⣿⣧⣤⡀
+⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠉⠉⠉⠉⠁⠀⠀⠉⠉⠉⠉⠉⠉⠉⠉⠁⠁⠀⠀⠀⠀⠀⠀⠀⠈⠀⠉⠉⠉⠉⠉⠉⠀⠀⠀⠀⠀⠉⠉⠉⠉⠉⠉⠉⠉⠉
 ```
 
-**1. Packages.** These must be installed before building:
+CQL3D Turbo solves the bounce-averaged Fokker-Planck equation for several species in toroidal plasmas, with collisions,
+RF heating and current drive, neutral beams, a DC electric field and radial transport: two dimensions in velocity and one in
+radius. It continues CQL3D by R.W. Harvey and Yu.V. Petrov ([CompX](http://www.compxco.com/cql3d.html)), with corrected
+errors, new solvers, and one build for everything. "CQL3D" in the guides means this version. An ITER case with
+300 x 600 x 60 points took 224 s on 3 cores, and now takes 4 to 5 s on 10.
+
+**If you used an earlier version:** some results are different now, and old input files must be converted, with one command.
+See [docs/changes_since_251215.md](docs/changes_since_251215.md).
+
+| Folder | Contents |
+|---|---|
+| `src` | Source code, Fortran 90 |
+| `make` | Settings for each compiler and machine; batch scripts for Perlmutter |
+| `exec` | Executables, after a build |
+| `python` | Programs to check inputs, to plot results, and to convert old files. Tools for developers are in `python/dev` |
+| `examples` | Two complete runs, with comments |
+| `00_Cql3d_Regression_Tests` | Test cases and reference results |
+| `docs` | Guides, papers and the change log |
+| `archived_docs` | Notes of the original authors, partly out of date |
+| `adas_dir`, `ADPAK_data` | Atomic data, read by some cases |
+
+| Guide | Contents |
+|---|---|
+| [docs/cqlinput_help](docs/cqlinput_help) | All input variables |
+| [examples/README.md](examples/README.md) | The examples, and how to start from them |
+| [docs/changes_since_251215.md](docs/changes_since_251215.md) | Results and inputs that changed since the version of CompX |
+| [docs/plot_data.md](docs/plot_data.md) | What the `.nc` file has for plots |
+| [docs/rdc_binary_format.md](docs/rdc_binary_format.md) | Files with RF coefficients from TORIC or AORSA |
+| [docs/cql3d_manual.pdf](docs/cql3d_manual.pdf), `docs/papers` | Physics. Short overview: `archived_docs/README_cql3d_overview` |
+| [docs/README.md](docs/README.md) | Reports for developers: open points, performance, tests |
+| `CLAUDE.md` | Code structure and rules for changes |
+
+## Installing on Ubuntu or WSL
+
+Tested on Ubuntu 22.04 and 24.04. On Windows, install WSL first by running `wsl --install -d Ubuntu-24.04` in a PowerShell
+opened as administrator. All that follows is typed in Ubuntu.
+
+**1. Install the packages**
 
 ```bash
 sudo apt update
 sudo apt install build-essential gfortran git python3 python3-numpy python3-scipy \
-    python3-matplotlib libopenmpi-dev openmpi-bin libnetcdf-dev libnetcdff-dev \
+    python3-matplotlib python3-pip libopenmpi-dev openmpi-bin libnetcdf-dev libnetcdff-dev \
     libopenblas-dev
+python3 -m pip install --user 'plotext>=5.3,<6'      # Ubuntu 24.04: add --break-system-packages
 ```
 
-| Packages | Needed for |
+| Packages | Used for |
 |---|---|
-| `build-essential`, `gfortran`, `git`, `python3` | all builds (`make` calls a Python script) |
-| `libnetcdf-dev`, `libnetcdff-dev` | all builds: output files |
+| `build-essential`, `gfortran`, `git`, `python3` | All builds (`make` calls a Python script) |
+| `libnetcdf-dev`, `libnetcdff-dev` | All builds: output files |
 | `libopenmpi-dev`, `openmpi-bin`, `libopenblas-dev` | MPI version |
-| `python3-numpy`, `python3-scipy` | checking the test results, plots |
-| `python3-matplotlib` | plots |
+| `python3-numpy`, `python3-scipy`, `python3-matplotlib` | Checking the test results, plots |
+| `plotext` | Plots in the terminal |
 
-PGPLOT and X11 are not needed any more, nor is the variable `PGPLOT_DIR`.
+PGPLOT and X11 are not needed any more.
 
-**2. Get the code and build it.** On WSL, keep it in the Linux file system (your home directory), not under `/mnt/c`, which is slow.
+**2. Get the code and build it.** On WSL, keep it in your home directory, not under `/mnt/c`, which is slow.
 
 ```bash
-git clone https://github.com/sfrnk/cql3d.git
-cd cql3d
-make -j8 -f makefile_mpi.wsl_gfortran      # MPI and threads: xcql3d_mpi.wsl_gfortran
-make -j8 -f makefile_gfortran64.Ubuntu     # serial: xcql3d_gfortran64
+git clone https://github.com/sfrnk/cql3d_turbo.git
+cd cql3d_turbo
+make -j8 cql3d                      # MPI and threads: exec/xcql3d_mpi
 ```
 
-One of the two is enough; the MPI version is the faster one, also on a single computer. Then run the tests, see [below](#test).
+**3. Test it**, in about a minute. The last line must be `PASSED`.
 
-**AMD processors** need nothing special. `BLAS=aocl` takes AMD's own BLAS and LAPACK, compiled by `./build_aocl.sh`, instead of OpenBLAS, but with the present solver a run takes the same time with both (measured on a Ryzen 9 5950X).
+```bash
+make test
+```
 
-## Makefiles
+## Building
 
-Run `make -j8 -f` with one of these. Packages and modules are listed at the top of each file.
+```bash
+make                                # lists all builds and options
+make -j8 cql3d                      # exec/xcql3d_mpi, the fastest one, also on a single computer
+make -j8 cql3d BUILD=serial         # exec/xcql3d_serial, one process; gives the reference results
+make -j8 cql3d DEBUG=1              # exec/xcql3d_mpi_debug, with bounds checks
+make clean                          # removes one build; make cleanall removes all
+```
 
-| Makefile | Build |
+| `BUILD=` | |
 |---|---|
-| `makefile_gfortran64.Ubuntu` | serial, gfortran |
-| `makefile_mpi.wsl_gfortran` | MPI, WSL2/Ubuntu, gfortran and OpenMPI |
-| `makefile_mpi.wsl_intel` | MPI, WSL2/Ubuntu, Intel ifx and Intel MPI |
-| `makefile_mpi_gnu.perl`, `makefile_mpi_intel.perl` | MPI, Perlmutter (NERSC); batch scripts in `perlmutter/` |
+| `mpi` (default) | MPI and threads, gfortran and Open MPI |
+| `serial` | gfortran, no MPI, no threads |
+| `intel` | MPI and threads, Intel ifx and Intel MPI |
+| `perlmutter-gnu`, `perlmutter-intel` | Perlmutter (NERSC). Modules are listed in `make/<BUILD>.mk`, batch scripts are in `make/perlmutter` |
 
-All of them include `makefile_common`, which has the source list, the rules and the options (`DEBUG=1`, `BLAS=`, `OPENMP=`). Add a new source file there.
+The Intel and Perlmutter builds have not been tried since the conversion to Fortran 90 and threads in December 2026.
+Processors from AMD need nothing special.
 
-The Intel and Perlmutter makefiles have not been tried since the conversion to Fortran 90 modules and threads (2026-12-28).
-
-Makefiles for other machines were removed on 2026-12-27; the last commit that has them is 599bf14.
-
-## Run
-
-The MPI version also has OpenMP threads, which need much less memory than ranks. Use one rank per machine or processor, and as many threads as it has cores:
+## Running
 
 ```bash
+cd my_run                                                   # has cqlinput and the files that it names
+python3 ~/cql3d_turbo/python/cql3d_pre.py                   # look at the input first
 export OMP_NUM_THREADS=10
-mpirun.openmpi -np 1 --bind-to none ./xcql3d_mpi.wsl_gfortran
+mpirun.openmpi -np 1 --bind-to none ~/cql3d_turbo/exec/xcql3d_mpi
+python3 ~/cql3d_turbo/python/cql3d_post.py <mnemonic>.nc    # and at the results
 ```
 
-Without `OMP_NUM_THREADS` there is one thread per rank. The serial version is run as `./xcql3d_gfortran64`.
+The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes the
+results to `<mnemonic>.nc` there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory.
 
-Ranks and threads beyond the number of flux surfaces have nothing to do. Which layout is the fastest depends on the machine and the grid. To measure it, with nothing else running:
+**Ranks and threads.** Use one MPI rank per computer or processor, and as many threads as it has cores: threads need much less
+memory than ranks. Without `OMP_NUM_THREADS` there is one thread. More ranks x threads than flux surfaces do not help. To find
+the fastest layout for a machine and grid, with nothing else running:
 
 ```bash
-python3 audit/layout_scan.py --exe ./xcql3d_mpi.wsl_gfortran --grid 300x600x60      # iy x jx x lrz of your runs
+python3 python/dev/layout_scan.py --exe exec/xcql3d_mpi --grid 300x600x60      # pitch angles x momenta x surfaces
 ```
 
-The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes the results to `<mnemonic>.nc` there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory.
+**Errors and warnings.** A complete run ends with `>>> END OF CQL3D PROGRAM <<<` and exit status 0. Above it is a list of all
+warnings, which says, for example, which input was reset. A run that fails prints `>>> ERROR in ...` with the reason, and ends
+with exit status 1. Mistakes in `cqlinput` are reported together, as `>>> INPUT ERROR`. The `.nc` file then has the time steps
+before the error.
 
-**Errors and warnings.** A complete run ends with `>>> END OF CQL3D PROGRAM <<<` and exit status 0. Above it is a list of all warnings of the run, which says, for example, which input was reset. A run that fails prints `>>> ERROR in ...` with the reason, and ends with exit status 1. Mistakes in `cqlinput` are reported together, as `>>> INPUT ERROR`. The `.nc` file then has the time steps before the error.
-
-Files of RF diffusion coefficients from TORIC or AORSA (`rdcfile`) can be text or binary. Binary files are read about twice as fast: see [doc/rdc_binary_format.md](doc/rdc_binary_format.md).
-
-**Examples:** [examples/](examples/README.md) has two complete cases, ray tracing in DIII-D and ITER with RF coefficients from a full-wave code. Each has a `cqlinput` with comments and a `run.sh` that runs it and makes all plots.
-
-## Plots
-
-`plot_cql3d.py` makes all plots of a run from its `.nc` file, in one PDF:
+**Input files of older versions** stop with a list of variables that no longer exist. This converts them, and the results stay
+the same:
 
 ```bash
-python3 plot_cql3d.py <mnemonic>.nc                                    # all plots: <mnemonic>.pdf
-python3 plot_cql3d.py <mnemonic>.nc --pages density,current,contours --surfaces 1,10 --steps last
-python3 plot_cql3d.py -h                                               # all options and pages
+python3 python/update_cqlinput.py cqlinput cqlinput_new
 ```
 
-The run needs `netcdfnm="enabled"` in `cqlinput`. The variables `plt*` choose what is written for plots, `nplot` and `nplt3d` at which time steps, and `noplots="enabled1"` leaves it out. By default the file has the distribution function `f` for the last step only; for other steps set `netcdfshort="lngshrtf"` and `nsave`. See [doc/plot_data.md](doc/plot_data.md).
+**RF coefficients** from TORIC or AORSA (`rdcfile`) can be text or binary. Binary files are read about twice as fast:
+see [docs/rdc_binary_format.md](docs/rdc_binary_format.md).
 
-## Test
+## Looking at inputs and results
 
-From the main directory, run all test cases and compare them with the reference results. This takes about a minute:
+| Program | Shows |
+|---|---|
+| `python/cql3d_pre.py` | In the terminal, **before a run**: species, meshes, flux surfaces with rays and resonances, q, density and temperature profiles, resolution of the momentum mesh, missing files and mistakes |
+| `python/cql3d_post.py` | In the terminal, **after a run**: summary with power balance, profiles, history, power deposition, current, contour lines and cuts of the distribution function |
+| `python/plot_cql3d.py` | All plots in one PDF |
 
 ```bash
-python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --np 2 --threads 2 --out ~/cql3d_tests
-python3 00_Cql3d_Regression_Tests/check_results.py ~/cql3d_tests
+python3 python/cql3d_pre.py equil my_run/cqlinput --harmonics 5
+python3 python/cql3d_post.py contours RUN.nc --species 1 --rho 0.3 --axis energy
+python3 python/cql3d_post.py profiles RUN.nc --species 1 --time 0,0.05       # density and energy at two times
+python3 python/cql3d_post.py history RUN.nc --rho 0.1,0.5                    # and against time on two surfaces
+python3 python/cql3d_post.py power RUN.nc --integrated
+python3 python/plot_cql3d.py RUN.nc                                          # RUN.pdf
 ```
 
-The first command prints `ok` or `FAIL` for each case: whether it ran to the end. The second compares all variables in the `.nc` files, and its last line must be `PASSED`. If a case fails, look at its output, for example `~/cql3d_tests/test5/log`.
+Each has `-h` for all options. For the PDF, the run needs `netcdfnm="enabled"` in `cqlinput`. The variables `plt*` choose what is
+written for plots, and `nplot` and `nplt3d` at which time steps. By default the file has the distribution function for the last
+step only; for others set `netcdfshort="lngshrtf"` and `nsave`.
 
-- **Serial version:** `--exe ./xcql3d_gfortran64`, without `--np` and `--threads`.
-- **Some cases only:** `--cases 1.0,2,6`. The others are then reported as `skip`.
-- **Several cases at once:** `--jobs 2`. This uses jobs x ranks x threads cores.
-- `--out` can be any directory. Results of an earlier run in it (`test1.0`, `test2`, ...) are deleted.
-- **Radial transport:** `python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran` and `audit/tolerance_test.py`, with the same option, take half a minute each and also end with `PASSED`.
-- **Errors:** `python3 audit/error_test.py --exe ./xcql3d_mpi.wsl_gfortran --np 2` has runs that must fail, and checks that they do. It takes about 10 seconds and also ends with `PASSED`.
+## Testing
 
-The cases are described in `00_Cql3d_Regression_Tests/README_cql3d_tests`.
+`make test` runs the regression tests with 2 ranks x 4 threads and compares all variables in the `.nc` files with the
+reference results. For another build, or fewer cores: `make test BUILD=serial`, `make test NP=1 THREADS=2`. If a case fails, look
+at its output in the directory that is printed, for example `test5/log`. The cases are described in
+`00_Cql3d_Regression_Tests/README_cql3d_tests`.
 
-Options that these tests do not cover are run by `audit/trial_runs.py`. It has no reference results, but shows what a change to the code alters. Run it before and after the change:
+After a change of the code, these also have to end with `PASSED`. Each takes less than a minute:
 
 ```bash
-python3 audit/trial_runs.py --exe ./xcql3d_mpi.wsl_gfortran --np 1 --threads 2 --jobs 4 --out ~/trial_before
+python3 python/dev/diffusion_test.py --exe exec/xcql3d_mpi        # radial transport
+python3 python/dev/tolerance_test.py --exe exec/xcql3d_mpi        # accuracy of the iterative solver
+python3 python/dev/error_test.py --exe exec/xcql3d_mpi --np 2     # runs that must fail
+```
+
+Options that no test covers are run by `python/dev/trial_runs.py`. It has no reference results, but shows what a change alters.
+Run it before and after the change:
+
+```bash
+python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 1 --threads 2 --jobs 4 --out ~/trial_before
 # change the code and build it again
-python3 audit/trial_runs.py --exe ./xcql3d_mpi.wsl_gfortran --np 1 --threads 2 --jobs 4 --out ~/trial_after --against ~/trial_before
+python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 1 --threads 2 --jobs 4 --out ~/trial_after --against ~/trial_before
 ```
 
-`FAIL beam` and `FAIL iters` are expected, since their input files are not in the repository.
+`FAIL beam` and `FAIL iters` are expected without files that are not in the repository.
+
+## Versions
+
+| Tag | |
+|---|---|
+| `compx-251215.2` | Last version by Bob Harvey and Yuri Petrov, February 2026 |
+| `pre-f90` | Last version in fixed-form Fortran 77, December 2026: errors corrected, but before the conversion to Fortran 90 modules, threads and the new solver |
+
+`git checkout pre-f90` gives the old files, with the makefiles and instructions of that time. All changes since are in
+[docs/a_change.h](docs/a_change.h).
+
+## License
+
+CQL3D was written by R.W. Harvey and Yu.V. Petrov, CompX, Del Mar, California, and developed from CQL by G.D. Kerbel and
+M.G. McCoy. It is free software under the GNU General Public License, version 3 or later; the copyright notice is at the beginning of
+`src/a_cqlp.f90`. CQL3D Turbo is a modified version under the same license. Please cite the original code:
+R.W. Harvey and M.G. McCoy, "The CQL3D Fokker-Planck Code", Proc. IAEA TCM on Advances in Simulation and Modeling of
+Thermonuclear Plasmas, Montreal, 1992, p. 489-526, IAEA, Vienna (1993).

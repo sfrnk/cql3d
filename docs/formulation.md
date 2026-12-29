@@ -49,7 +49,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 | S12 | `rovsc_hi` in the .nc file is only updated in steps with plots and in the last step, so it depends on `noplots` | `tdoutput.f90:762`, `tdchief.f90` |
 | S13 | `restp` and `restnp` in the .nc file: the first value in time (n=0) means nothing, because the field is divided by a current that is zero up to rounding. In test 2 the serial and the MPI version differ there by up to a factor of 12, and by 5e-6 at later times | `restvty.f90:78`, `ntdstore.f90:71` |
 
-67 namelist variables are not in `cqlinput_help`; 49 of them are read but never used, like 37 others that are in it. The 18 that are used: `epar`, `eper`, `f3d_format`, `itime`, `mf`, `mtorloss`, `nchgdy`, `nlotp1`, `nouthx`, `npat`, `ntorloss`, `numixts`, `psicutoff`, `regy`, `src_nbi_e`, `updown`, `vlfprpmn`, `vlfprpmx`. `check_help.py` lists all. The differences in default values it still prints are only a matter of notation.
+All namelist variables are in `cqlinput_help`; `check_help.py` checks this. The differences in default values it still prints are only a matter of notation.
 
 ## Other open points
 - **Total pressure** (`tdtoaray.f90:85`, `tdtoarad.f90:81`) counts a species twice if it is both general and Maxwellian and `kpress` is not "disabled" for one of them. Automatically added copies have it disabled.

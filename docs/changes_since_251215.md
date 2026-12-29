@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.6`. The c-numbers are entries in `a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.0`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -11,7 +11,7 @@ ITER case, 300 x 600 x 60 surfaces, two general species, one time step, i9-13900
 | Before, 3 MPI ranks | 224 s | 20 GB |
 | Now, 1 rank x 10 threads | 4.0-4.4 s | 3.9 GB |
 
-The equations and their discretization are the same, except for the corrections below. More in [docs/performance.md](../docs/performance.md).
+The equations and their discretization are the same, except for the corrections below. More in [performance.md](performance.md).
 
 ## Results that are different now
 
@@ -50,6 +50,7 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | One flux surface, `lrz=lrzmax=1` (not CQLP) | One step less than `nstop` was done, and results were given for a time one `dtr` too late; the last record in the .nc file was empty | Same values, now at the right times | c[425] |
 | `imp_type=7` (Xe) | Read beyond a list of values | Not measured | c[374] |
 | `eqsource="miller"` | Arguments missing in calls for the .nc output | Not measured | c[397] |
+| `partner="lsc"` (rays from LSC) | n_parallel had its sign changed for one undefined ray instead of all rays | Not measured | c[440] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
 
 Missing in the `.nc` file before (c[436]): `mnemonic` and `eqdskin` with more than 64 characters, `hibrz` (hot ion birth rate), and for `npa_diag="enabled"` the energies `en_` if `nen_npa > nen` and the spectra of the last step.
@@ -98,6 +99,29 @@ Runs that got through before, and stop now:
 
 ## Input that has to be changed
 
+**Convert old files first.** On 2026-12-29, 125 of the 696 namelist variables were removed (c[439]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same:
+
+```bash
+python3 python/update_cqlinput.py cqlinput cqlinput_new
+```
+
+| Removed | Now |
+|---|---|
+| `lh`, `ech`, `fw` | `rftype(k)="lh"`, `"ec"`, `"fw"` for each file with rays, also for text files (`rfread="text"`). Without `rffile`, the names are `raylh`, `rayech`, `rayfw`, with `.nc` for netCDF |
+| `lrzdiff`, `lsdiff` | `lrzmax > lrz` or `lsmax > ls` is enough. This solves for `f` on some of the surfaces only; with `lrzmax` it stopped before (c[440]) |
+| `rzset` | `rya` is used if it is given. Before, it was ignored without `rzset="enabled"` |
+| `scatmod` | `scatfrac` is always used. Default 1 |
+| `pellet`, `pellet_tstart` | `imp_depos_method="pellet"`, `tstart_imp` |
+| `asor`, `scm2`, `sellm1`, `sellm2`, `sem1`, `sem2`, `seppm1`, `seppm2`, `sthm1`, `szm1`, `szm2` | `asorz`, `scm2z`, ... with a z at the end. Those without it had no effect |
+| `machine`, `fow`, `yreset`, `ylower`, `yupper`, `numby`, `eseswtch`, `precond`, `lmidpln`, `eqmodel`, `fpsimodl`, `model_dens_nD0`, `f3d_format`, `manymat`, `nlwritf` | Nothing. Only one value worked, or they changed nothing |
+| `call_lh`, `call_ech`, `call_fw`, `ieqbrurf`, `nrfstep1`, `nrfstep2` | Nothing. They were for ray tracing codes that CQL3D does not start any more |
+| `rmirror`, `gsla`, `gslb`, `zmax` | Nothing. They belonged to `machine="mirror"`, which stopped. CQL3D-m has mirrors |
+| 80 others, for example `plt3d`, `timbplt`, `veclnth`, `iuser`, `epar`, `eper` | Nothing. They were not used. The list is in `src/error_m.f90` |
+
+Converted files do not work in CQL3D-m or the original code. Files made with `cql3dui` of CompX have to be converted.
+
+Other changes:
+
 | Input | Now |
 |---|---|
 | `noplots` and `netcdfnm` both not set | Stops. Set `netcdfnm="enabled"`, or `noplots="enabled1"` for no plots (c[426]) |
@@ -106,7 +130,6 @@ Runs that got through before, and stop now:
 | `nlrestrt="enabled"` (restart from a text file) | Stops. Use `"ncdfdist"` or `"ncregrid"`, which read the .nc file (c[384]) |
 | Restart with `cqlpmod="enabled"` | Not available (c[384]) |
 | `lossmode="frm_file"` | Stops with a message. It has never worked (c[436]) |
-| `eseswtch="enabled"` | Stops; CQL3D-m has this option (c[383]) |
 | `pinch` with an unknown value | Stops (c[421]) |
 | `adimeth="enabled"` together with `it3dv` or `it3drv` | Stops (c[395]) |
 
@@ -117,6 +140,7 @@ Runs that got through before, and stop now:
 | | |
 |---|---|
 | `OMP_NUM_THREADS` (environment) | Threads, which need much less memory than MPI ranks. See `README.md` |
+| `python/cql3d_pre.py`, `cql3d_post.py` | Show in the terminal what an input will give, and the results of a run (c[441]) |
 | `lu_method` | Solver for `soln_method="direct"`: `"grid"` (fast, default with MPI) or `"lapack"` (default in the serial version) |
 | `gmres_tol` | Accuracy of the iterative solvers |
 | `it3dv`, `it3drv` | Now work with several general species, also with a pinch |
@@ -124,4 +148,8 @@ Runs that got through before, and stop now:
 | `rdcfile` | Can be binary, which is read twice as fast: [rdc_binary_format.md](rdc_binary_format.md) |
 | `<mnemonic>_timing.csv` | Written by every run: time and memory of each part of the code |
 
-All are described in `cqlinput_help`. The makefiles have also changed, see `README.md`.
+The variables are described in `cqlinput_help`.
+
+## Files and building
+
+The source is in `src`, executables are in `exec`, documents in `docs`, scripts in `python`. There is one Makefile: `make -j8 cql3d`, with `BUILD=serial` for the serial version. The executables are now `exec/xcql3d_mpi` and `exec/xcql3d_serial`. See `README.md`.

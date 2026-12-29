@@ -71,7 +71,7 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
-Measured on 2026-12-28 on branch `aocl-blas` (commit b9e25a9): Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `build_aocl.sh`. That commit has the solver `grid` and c[404]-c[410], but not c[412]-c[423]. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank. **Not comparable with the ITER times above.**
+Measured on 2026-12-28 on a Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `make/build_aocl.sh`. The code had the solver `grid` and c[404]-c[410], but not c[412]-c[423]. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank. **Not comparable with the ITER times above.**
 
 ```bash
 python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --cases 3 --lrz 32 --set iy=300 --set jx=600 --set nstop=10 --np 1 --threads 8 --out DIR
@@ -92,7 +92,6 @@ LU, ordering and solution are means per thread.
 - **Large memory pages** (`GLIBC_TUNABLES=glibc.malloc.hugetlb=1`) gain nothing with `grid` either. With PARDISO and UMFPACK they saved 4 to 6%.
 - **16 threads gain only 10% over 8.** About 4 s of the run are in parts that use one thread.
 - The regression tests pass there with OpenBLAS and AOCL (2 x 2).
-- Measurements of other sparse solvers and of AOCL with them: `git show b9e25a9:audit/performance.md`.
 
 ## Iterative solver
 Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads. The old preconditioner `ilut` took 58 s, or did not converge; it was removed in c[423].

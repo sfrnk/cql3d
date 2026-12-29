@@ -2,7 +2,7 @@
 
 State of 2026-12-29. Two sets of runs exist:
 - **Regression tests** 1.0 to 7, with 7i, 3i and 5i for the iterative solvers. `check_results.py` compares them with reference results. They run 52% of the lines.
-- **Trial runs**, `trial_runs.py`: 41 runs, the 11 regression tests and 30 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
+- **Trial runs**, `trial_runs.py`: 42 runs, the 11 regression tests and 31 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
 
 A line that ran is not a line that was checked.
 
