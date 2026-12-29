@@ -48,14 +48,16 @@ and analysis, for example, using python and matplotlib.
 Various netCDF file viewers are also available on the internet.
 
 You will also need an MPI library, if you want a parallelized
-execution (RWH uses open source openmpi).
+execution (RWH uses open source openmpi).  The MPI version also
+has OpenMP threads, which need much less memory than MPI ranks.
 
 The basic makefile is makefile_gfortran64.Ubuntu, for a
 serial version of cql3d.  A version for debugging and bounds
 checking can be obtained by adding DEBUG=1 to the make command.
 
 An MPI version is obtained with makefile_mpi.wsl_gfortran.
-See README.md for how to build and run both.
+See README.md for how to build and run both, and
+doc/changes_since_251215.md for what changed in December 2026.
 
 Some familiarity with the code can be developed by running
 the regression tests given in 00_Cql3d_Regression_Tests.

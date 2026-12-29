@@ -9,7 +9,7 @@
 **  TO RUN CQL3D SET NAMELIST AS DIRECTED BELOW
 **  AND
 **  NAME THIS FILE cqlinput
-**  [Last update, Dec. 1, 2020, or later.]
+**  [Last update, Dec. 28, 2026.]
 **
 **  MPI ranks and OpenMP threads (SF261228): the flux surfaces are 
 **  divided over the MPI ranks, and those of a rank over its threads.
@@ -42,7 +42,8 @@
 **  The two dimensional (2-velocity) precedent to the code
 **  is CQL: G.D. Kerbel and M.G. McCoy, Phys. Fluids 28, 3629 
 **  (1985).
-**  See also, file: code_overviews_cql3d_genray
+**  See also README.md (build, run, test), and for results and input that
+**  changed in December 2026: doc/changes_since_251215.md
 **
 **************************************************************
 **
@@ -416,7 +417,7 @@
 **    determined internally with no user control. This option is
 **    useful for keeping the innermost flux surface away from the
 **    magnetic axis.
-**    default: roveram=1.e-8
+**    default: roveram=1.e-6
 **
 **  rzset="enabled" allows the user to specify the entire radial
 **    rya mesh as an array of values r(l)/radmin where r(l) is the
@@ -483,7 +484,7 @@
 **  ineg="enabled" means negative values of the distribution function 
 **    are reset to zero after time advancement; ="disabled" 
 **    defeats this option.  But, see update below 03-2011 comment.
-**    default: ineg="enabled" [YuP: actually, it is "disabled"]
+**    default: ineg="disabled"
 **   ="renorm" means if f developes negative values after a time
 **    step, then add 1.1*abs(min(f)) to f, and then multiply by
 **    (old_line_density/new_line_density), to keep total number
@@ -523,8 +524,7 @@
 **    splitting (can be used for time dependent calculations).
 **    The implct namelist variable relates to (only) the velocity-space
 **    differencing of the FP eqn, and method of solution.
-**    implct="enabled", uses LAPACK linear algebra subroutines which have
-**    been incorporated into the source code.
+**    For implct="enabled", the solver is chosen by soln_method and lu_method.
 **    default: implct="enabled"
 **
 **  manymat="enabled" allows all the factored matrices on all flux
@@ -1882,6 +1882,7 @@
 **    of "simplbn2".
 **    170715: "simplbn2" now gives identical results to "simplban".
 **            Presently, only recommending use of "simplban".
+**    Both are not ready: the code resets them to "simplban", with a message.
 **            Future work can use the more accurate cql3d-hybrid-FOW code 
 **            FI loss calculation to benchmark these simple models.
 **  simpbfac=factor times radius of LCFS, modifying loss radius at
@@ -2235,7 +2236,7 @@
 **  nampfmax=max number of iterations to achieve given accuracy
 **    across the torus (ampferr=max((E_l_iter+1-E_l_iter)/E_l_iter)),
 **    where max is found for l=1,lrz at each iteration iter.
-**    (default: nampfmax=3).
+**    (default: nampfmax=2).
 **
 **  ampferr= iteration error tolerace (default=1.d-3)  [Presently 140114
 **           remains to be implemented.  Use nampfmax.]
@@ -2465,7 +2466,7 @@
 **    be plotted out for that flux surface. If nrskip=0, then the user
 **    has the power to designate the flux surfaces for which the plots
 **    are desired. See irzplt (below).
-**    default: nrskip=5
+**    default: nrskip=10
 **
 ** irzplt(i) is an array of length lrorsa. This variable is operative
 **    if nrskip=0.       If irzplt(i)=l for some i, the FP'd
@@ -3172,8 +3173,9 @@
 **    smaller szm2z means stronger localization around z=zmax*szm1z
 **
 **  soucoord="cart" means cartesian coordinates are used
-**    for input; soucoord="polar" is the other option (see below)
-**    default: soucoord="cart"
+**    for input; soucoord="polar" is the other option (see below).
+**    ="disabled": no analytic (gaussian) sources.
+**    default: soucoord="disabled"
 **
 **  The next eight energy quantities are in units of Kev.
 **  The next four input variable arrays are used only for soucoord="polar"
@@ -3215,7 +3217,7 @@
 **    ="color" means plot contours of the source in color,
 **    ="first_cl" plot contours in color only if n=nonso(1,1).
 **    Also plot source integrated over theta, in manner of pltfofv (above)
-**    default: pltso="first"
+**    default: pltso="enabled"
 **
 *******************************************************
 **
@@ -3746,9 +3748,10 @@
 **   
 **   rdcscale(1:nrdc)=scaling of each of the diffusion coefficient files.
 **     Default: rdcscale(1:nrdca)=1.
-**           If nrdc=1 and namelist rdcscale(1).ne.1., then use this value.
-**           However, if nrdc=1 and rdcscale(1).eq.1.(e.g., the default)
-**           then set rdcscale(1)=pwrscale(1).
+**           If rdcscale(1).ne.1., then use this value.
+**           However, if rdcscale(1).eq.1.(e.g., the default)
+**           then set rdcscale(1)=pwrscale(1). This is done for any nrdc,
+**           but only for the first file.
 **           (This maintains backwards compatibility.)
 **
 **   rdcmod="format2" reads in velocity space diffusion coefficient 
@@ -4919,15 +4922,19 @@ c ----------------------------------------------------------------------       @
 **
 **    To run CQLP, from a cqlinput file which was running CQL with a
 **    DC electric field, here are the changes which should be made
-**    (solving on flux surface => periodic)
+**    (solving on flux surface => periodic). [SF, 2026-12-28: corrected.
+**    Regression test 2 runs with them. With lrzmax.gt.1 the run stops in
+**    tdrmshst, because lrz=1. The results have not been checked, and they
+**    are sensitive to rounding, see audit/coverage.md.]
 **      
 **    in first namelist setup:
 **      cqlpmod="enabled",
-**      lrz=1,lrzmax=(previous value of lrz),
-**      lrzdiff="enabled", lrindx(1)=(desired radial position),
+**      lrz=1,lrzmax=1,
 **      ls=20,lsmax=20
 **
 **    in second namelist setup:
+**      rya(1)=(desired radial position),
+**      taunew="disabled",
 **      symtrap="disabled",
 **      nummods=14,
 **      sbdry="periodic",
@@ -4946,6 +4953,7 @@ c ----------------------------------------------------------------------       @
 **      temppar(2,1)=   ,
 **      temppar(3,0)=   ,
 **      temppar(3,1)=   ,
+**      nonavgf=5, nofavgf=10,
 **
 **    in namelist trsetup:
 **
@@ -4953,7 +4961,6 @@ c ----------------------------------------------------------------------       @
 **      adimeth="enabled",nonadi=0,
 **      nontran=0,
 **      relaxtsp="enabled",
-**      nonavgf=5, nofavgf=10,
 **      
 **              
 ***************************************************************

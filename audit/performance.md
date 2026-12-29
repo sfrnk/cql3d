@@ -1,6 +1,6 @@
 # Performance: present state
 
-Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), gfortran 11.4 at `-O3`. Case: ITER, 300 x 600 x 60 surfaces, 2 general species, 1 step, `noplots`, `lu_method="grid"`, binary RF coefficient files. History of the changes: c[378]-c[410] in `a_change.h`.
+Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), gfortran 11.4 at `-O3`. Case: ITER, 300 x 600 x 60 surfaces, 2 general species, 1 step, `noplots`, `lu_method="grid"`, binary RF coefficient files. History of the changes: c[378]-c[423] in `a_change.h`.
 
 | Ranks x threads | Time | Memory, all ranks |
 |---|---|---|
@@ -13,6 +13,18 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 | for comparison: at the start of the audit, 3 ranks | 224 s | 20 GB |
 
 1 x 10 and 10 x 1 give the same output. Use threads within a machine, and MPI ranks to go beyond it. The first run after other work can take 1 s longer.
+
+**The solver and transport work after this table, c[411]-c[423], did not change these times.** In the evening of 2026-12-28 the version of the table (954e5d1) and c[423] were run in turn, four times each, 1 x 10, with text files: 4.46-4.62 s and 4.45-4.72 s by the timers in the code. The machine was slightly slower then than when the table was made.
+
+**With radial transport** (`it3drv`) the best layout is the same. `layout_scan.py`, test 3 at 300 x 600 x 32 surfaces, D = 1 m2/s, 2 steps, c[423]:
+
+| Ranks x threads | Time steps | GMRES | Whole run | Memory, all ranks | Runs |
+|---|---|---|---|---|---|
+| **1 x 10** | 3.9 s | 1.8 s | 7.2 s | 8.5 GB | 2 |
+| 2 x 5 | 4.1 s | 1.9 s | 7.4 s | 9.6 GB | 2 |
+| 1 x 5 | 5.0 s | 2.1 s | 8.1 s | 7.9 GB | 1 |
+| 5 x 2 | 5.6 s | 2.7 s | 9.8 s | 12.9 GB | 1 |
+| 10 x 1 | 9.0 s | 3.1 s | 15.0 s | 18.5 GB | 1 |
 
 ## Where the time goes (1 x 10, 4.1 s)
 
@@ -59,16 +71,28 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
-**`grid` on AMD** was measured on branch `aocl-blas` (commit b9e25a9, in its `audit/performance.md`, not merged here): test 3 at 300 x 600 x 32, 10 steps, 8 threads: 17-19.5 s, against 34 s with PARDISO or UMFPACK. AOCL and large memory pages gain nothing with it. What follows was measured on 2026-12-28 with PARDISO and UMFPACK, which are no longer in the code. Their tables are in git: `git show 6b71deb:audit/performance.md`. Machine: Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `build_aocl.sh`. Case for a new measurement:
+Measured on 2026-12-28 on branch `aocl-blas` (commit b9e25a9): Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `build_aocl.sh`. That commit has the solver `grid` and c[404]-c[410], but not c[412]-c[423]. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank. **Not comparable with the ITER times above.**
 
 ```bash
-python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --set iy=300 --set jx=600 --np 1 --threads 8 --out DIR
+python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --set iy=300 --set jx=600 --set nstop=10 --np 1 --threads 8 --out DIR
 ```
 
-- **OpenBLAS is the worse choice with many threads.** Its lock costs little with 8 threads, but took half of the speed of UMFPACK with 16. An 8 x 8 `dgemm` runs at 11 GF/s with one thread, and at 0.11 GF/s in each of 16 (`bench/peak.c`, `./peak small`). AOCL: 7.6. `grid` calls the library only for blocks from 48 x 48 on, so it should depend less on this.
-- **AMD advises other memory switches** for calls from many threads (pools off, own allocator on). With them each `dtrsm` takes about 2.5 us more, also with one thread.
-- **Large memory pages,** `GLIBC_TUNABLES=glibc.malloc.hugetlb=1`, saved 4 to 6% of the time.
-- **MKL uses `libmkl_def` here, not `libmkl_avx2`,** and no setting changes that. A `dgemm` of 32 x 32 runs at 31 GF/s against 51 with OpenBLAS.
+| Solver | Threads | Whole run | LU | Ordering | Solution | Memory |
+|---|---|---|---|---|---|---|
+| **`grid`, OpenBLAS (default)** | 8 | 17.9-19.5 s | 3.5 s | 1.3-1.4 s | 0.5 s | 3.0 GB |
+| `grid`, AOCL | 8 | 17.2-19.2 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
+| **`grid`, OpenBLAS (default)** | 16 | 15.9-18.1 s | 2.6-2.7 s | 1.2 s | 0.4 s | 4.8 GB |
+| `grid`, AOCL | 16 | 16.2-18.1 s | 2.6-2.7 s | 1.1-1.2 s | 0.4 s | 4.8 GB |
+| for comparison: PARDISO, AOCL (removed) | 8 | 33.8 s | 11.0 s | 4.6 s | 0.7 s | 4.0 GB |
+| for comparison: UMFPACK, AOCL (removed) | 8 | 34.2 s | 15.3 s | 0.4 s | 1.4 s | 3.7 GB |
+
+LU, ordering and solution are means per thread.
+
+- **AOCL (`BLAS=aocl`) gains nothing with `grid`.** It was added for UMFPACK. `grid` calls `dgemm` only from 48 x 48 on, so the lock of OpenBLAS costs little.
+- **Large memory pages** (`GLIBC_TUNABLES=glibc.malloc.hugetlb=1`) gain nothing with `grid` either. With PARDISO and UMFPACK they saved 4 to 6%.
+- **16 threads gain only 10% over 8.** About 4 s of the run are in parts that use one thread.
+- The regression tests pass there with OpenBLAS and AOCL (2 x 2).
+- Measurements of other sparse solvers and of AOCL with them: `git show b9e25a9:audit/performance.md`.
 
 ## Iterative solver
 Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads. The old preconditioner `ilut` took 58 s, or did not converge; it was removed in c[423].
@@ -179,4 +203,4 @@ Nothing large that is simple. The LU is 38% of the time.
 Tried and dropped: keeping the coefficients of the solve for the power diagnostics (at most 0.11 s, for 25 MB per species and thread), and faster netCDF output (it is written once, without extra copies).
 
 ## Limits of these measurements
-One laptop, and for the AMD section one desktop with up to 8 of its 16 cores. No hardware counters. Two or more runs for each time in the first table and in the AMD table, there one for 1 and 2 threads. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).
+One laptop, and one desktop for the AMD section. No hardware counters. Two or more runs for each time in the first table and for `grid` on AMD, one for PARDISO and UMFPACK there. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).

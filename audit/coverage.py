@@ -3,9 +3,13 @@
 
   coverage.py GCNO_DIR GCDA_ROOT [--out FILE.json] [--list N]
 
-GCNO_DIR is a serial build made with OPTIMIZE="-O0 -g --coverage".
+GCNO_DIR is a serial build, best in a directory of its own (absolute paths):
+  make -j8 -f makefile_gfortran64.Ubuntu OBJDIR=GCNO_DIR NAME=EXE \\
+       OPTIMIZE="-O0 -g --coverage" LDSPECIAL=--coverage
 GCDA_ROOT has one directory per test, filled by running each test with
-GCOV_PREFIX=GCDA_ROOT/<test>. Only executable lines are counted.
+GCOV_PREFIX=GCDA_ROOT/<test>, for example (one run after the other, or several at once)
+  GCOV_PREFIX=GCDA_ROOT/t2 python3 audit/trial_runs.py --exe EXE --only t2 --out DIR
+Only executable lines are counted.
 """
 import argparse, collections, concurrent.futures, json, os, shutil, subprocess, tempfile
 

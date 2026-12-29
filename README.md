@@ -2,6 +2,10 @@
 
 Bounce-averaged, multi-species, collisional/RF-quasilinear Fokker-Planck code for toroidal plasmas. Inputs are described in `cqlinput_help`, the physics in `README_cql3d_overview` and at http://www.compxco.com/cql3d.html.
 
+**If you used an earlier version** (git_cql3d_251215.2 or before): the code is now much faster (an ITER case took 224 s on 3 cores, and takes 4 to 5 s on 10), and errors were corrected that change results, among them for radial transport, neutral beams, Ampere-Faraday and knock-on electrons. Some old input files need small changes. See [doc/changes_since_251215.md](doc/changes_since_251215.md).
+
+What is still open, for users and developers: [audit/handoff.md](audit/handoff.md).
+
 ## Install on Ubuntu or WSL
 
 Tested on Ubuntu 22.04 and 24.04. For WSL, first install Ubuntu from a Windows PowerShell opened as administrator, restart if asked, and open Ubuntu from the start menu. All that follows is typed in Ubuntu.
@@ -47,14 +51,7 @@ make -j8 -f makefile_gfortran64.Ubuntu     # serial: xcql3d_gfortran64
 
 One of the two is enough; the MPI version is the faster one, also on a single computer. Then run the tests, see [below](#test).
 
-**AMD processors (optional): AOCL,** AMD's BLAS and LAPACK, instead of OpenBLAS. OpenBLAS lost much of its speed with 16 threads on a Ryzen 9 5950X, AOCL did not. This was measured with an earlier solver, and has not been repeated with the present one. The script needs no `sudo`, and compiles for 5 to 10 minutes:
-
-```bash
-sudo apt install cmake
-JOBS=16 ./build_aocl.sh                                # installs to ~/opt/aocl/6.0.0
-make -f makefile_mpi.wsl_gfortran clean
-make -j8 -f makefile_mpi.wsl_gfortran BLAS=aocl        # needed each time you run make
-```
+**AMD processors** need nothing special. `BLAS=aocl` takes AMD's own BLAS and LAPACK, compiled by `./build_aocl.sh`, instead of OpenBLAS, but with the present solver a run takes the same time with both (measured on a Ryzen 9 5950X).
 
 ## Makefiles
 
@@ -82,9 +79,13 @@ export OMP_NUM_THREADS=10
 mpirun.openmpi -np 1 --bind-to none ./xcql3d_mpi.wsl_gfortran
 ```
 
-For large meshes, `export GLIBC_TUNABLES=glibc.malloc.hugetlb=1` (large memory pages) saved another 4 to 6 % of the time on an AMD processor. Results are the same.
-
 Without `OMP_NUM_THREADS` there is one thread per rank. The serial version is run as `./xcql3d_gfortran64`.
+
+Ranks and threads beyond the number of flux surfaces have nothing to do. Which layout is the fastest depends on the machine and the grid. To measure it, with nothing else running:
+
+```bash
+python3 audit/layout_scan.py --exe ./xcql3d_mpi.wsl_gfortran --grid 300x600x60      # iy x jx x lrz of your runs
+```
 
 The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes `<mnemonic>.nc` (results) and `<mnemonic>.ps` (plots) there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory. A complete run ends with `>>> END OF CQL3D PROGRAM <<<`.
 
@@ -105,6 +106,7 @@ The first command prints `ok` or `FAIL` for each case: whether it ran to the end
 - **Some cases only:** `--cases 1.0,2,6`. The others are then reported as `skip`.
 - **Several cases at once:** `--jobs 2`. This uses jobs x ranks x threads cores.
 - `--out` can be any directory. Results of an earlier run in it (`test1.0`, `test2`, ...) are deleted.
+- **Radial transport:** `python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran` and `audit/tolerance_test.py`, with the same option, take half a minute each and also end with `PASSED`.
 
 The cases are described in `00_Cql3d_Regression_Tests/README_cql3d_tests`.
 

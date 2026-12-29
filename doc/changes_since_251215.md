@@ -1,0 +1,81 @@
+# What changed since version git_cql3d_251215.2
+
+For users who have results or input files from the original code (`master`, version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.3`, branch `f90-openmp`. The c-numbers are entries in `a_change.h`, which have the details.
+
+## Speed and memory
+
+ITER case, 300 x 600 x 60 surfaces, two general species, one time step, i9-13900H:
+
+| | Time | Memory |
+|---|---|---|
+| Before, 3 MPI ranks | 224 s | 20 GB |
+| Now, 1 rank x 10 threads | 4.0-4.4 s | 3.9 GB |
+
+The equations and their discretization are the same, except for the corrections below. More in [audit/performance.md](../audit/performance.md).
+
+## Results that are different now
+
+If you have results that depend on one of these, decide whether to repeat the run. Sizes were measured in the test named, and can be larger or smaller in other cases.
+
+### Most runs
+
+| Affected | What was wrong | Size | Entry |
+|---|---|---|---|
+| Runs with 3 or more surfaces | Volume and area of the outermost radial bin too small, in versions from 2021-02-26 on | 4-10% of that bin, 1% in tests 2 and 3; integrated powers up to 8% too small | c[366] |
+| `lbdry="conserv"` (the default), `"consscal"`, `"conscalm"` | Density was not exactly conserved at v=0 | Powers 1.3% in test 7, current 0.7% in test 5, below 1e-4 in the other tests | c[415] |
+| Scripts that read `pol`, `z`, `bbpsi` from the .nc file | Values scrambled for all surfaces but the first, in versions from 2021-04-09 on | Not usable | c[367] |
+
+### Certain options
+
+| Affected | What was wrong | Size | Entry |
+|---|---|---|---|
+| **Knock-on electrons** with `pltprpp="enabled"` and several surfaces | The plots changed a mesh that the source uses, so the source was wrong after the first plot | Factors of 2 to 3 on some surfaces | c[401] |
+| **Radial transport**, `transp="enabled"` | Particles were not conserved between surfaces (`meshy="fixed_y"`) and at v=0 | Test 3, D = 1 m2/s, after 200 ms: 12% too many particles left with splitting, 58% with `it3drv` | c[414], c[415] |
+| **Radial pinch**, `pinch` other than `"disabled"` | The density drifted away from the profile it should hold; the options with "n" transported `f` twice in each step | Test 3, 10 steps: density off by 6-12%, now 0.8% or less with splitting | c[376], c[421] |
+| **`soln_method="it3drv"`, `"it3dv"`, `"itsol"`** | The iterations stopped too early. `it3drv` also left out radial terms at v=0 | Currents wrong by 34-58% in test 3 | c[387], c[395] |
+| **Ampere-Faraday**, `ampfmod="enabled"` | Area between flux surfaces about 30% too small in shaped plasmas, so the induced field was too small | Current decays too fast | c[370] |
+| **Neutral beams (FREYA)**, `nconteq` other than `"psigrid"` (the default) | Beam ions were born with the plasma parameters of a wrong surface | NSTX-like case: absorbed power +5% when corrected, source on the axis -11%, at mid-radius +10 to 13% | c[371] |
+| `izeff="backgrnd"` with a species both general and Maxwellian | Zeff counted this species twice | ITER 1.040, correct 1.053; test 7: 3.5, correct 6 | c[368] |
+| `lbdry="conscalm"` | At v=0 each pitch angle was solved separately | f(v=0) varied by 2-5% with pitch angle | c[369] |
+| `eqsym="none"` | Trapped particles left out of the Legendre coefficients at one point | Test 4: f 0.4%, powers 2% | c[373] |
+| `relativ="fully"`; `locquas="enabled"` | Odd Legendre orders for trapped particles; electron density and an index | Not measured | c[373] |
+| `lossmode` with orbit losses | Loss rate too high by the relativistic factor gamma | 1e-6 in test 5; matters for relativistic electrons | c[374] |
+| `jhirsh=0` (bootstrap current) | Collisionality nu* too small by about the square of the minor radius in cm | nu* was wrong by orders of magnitude | c[376] |
+| Radial diffusion that depends on the mean free path | Coulomb logarithm with the temperature in keV instead of eV | About half of the correct value | c[376] |
+| `vlhmod="enabled"` | Trapped particles got half the diffusion of one side; `vlhprprp="perp"` used the wrong coefficients | RF power 27% different for a symmetric spectrum | c[375], c[397] |
+| Negative harmonics (`nharm<0`) with ray tracing or `vlfmod` | Bessel functions not set | No diffusion, or a run that never ends | c[375] |
+| `rdc_clipping="enabled"` | Wrong window from the second surface on, also written outside of the array | Not measured | c[375] |
+| `ncoef>1` with several surfaces | Used the matrix of another surface | NaN after two steps | c[386] |
+| `implct="disabled"` with several MPI ranks | Wrong; not checked whether version 251215.2 had this error too | Powers 17% off in one run | c[391] |
+| `imp_type=7` (Xe) | Read beyond a list of values | Not measured | c[374] |
+| `eqsource="miller"` | Arguments missing in calls for the .nc output | Not measured | c[397] |
+| 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
+
+Diagnostics only: the flux at the edge and the particle balance with a pinch had a wrong sign (c[376]); the file written with `difus_io="drrdrout"` often had no pinch in it (c[390]).
+
+## Input that has to be changed
+
+| Input | Now |
+|---|---|
+| Two `&setup` sections, or `&fsetup` | The first one must be called `&setup0` (c[384]) |
+| `nlrestrt="enabled"` (restart from a text file) | Stops. Use `"ncdfdist"` or `"ncregrid"`, which read the .nc file (c[384]) |
+| Restart with `cqlpmod="enabled"` | Not available (c[384]) |
+| `eseswtch="enabled"` | Stops; CQL3D-m has this option (c[383]) |
+| `pinch` with an unknown value | Stops (c[421]) |
+| `adimeth="enabled"` together with `it3dv` or `it3drv` | Stops (c[395]) |
+
+`colmodl=3` no longer needs a Maxwellian copy of each general species in the input: a missing one is added (c[372]).
+
+## New options
+
+| | |
+|---|---|
+| `OMP_NUM_THREADS` (environment) | Threads, which need much less memory than MPI ranks. See `README.md` |
+| `lu_method` | Solver for `soln_method="direct"`: `"grid"` (fast, default with MPI) or `"lapack"` (default in the serial version) |
+| `gmres_tol` | Accuracy of the iterative solvers |
+| `it3dv`, `it3drv` | Now work with several general species, also with a pinch |
+| `f_bc_out` | Boundary condition of radial transport at the edge |
+| `rdcfile` | Can be binary, which is read twice as fast: [rdc_binary_format.md](rdc_binary_format.md) |
+| `<mnemonic>_timing.csv` | Written by every run: time and memory of each part of the code |
+
+All are described in `cqlinput_help`. The makefiles have also changed, see `README.md`.

@@ -26,3 +26,6 @@ xcql3d*
 
 #Python
 __pycache__/
+
+#Large input files for the ITER case (6.6 GB), see audit/handoff.md
+sample_data/

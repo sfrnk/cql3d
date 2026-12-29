@@ -1,3 +1,10 @@
+NOTE (SF, 2026-12-28): this file is the log of the original authors, up to
+Jan/2026. Makefiles, directories and commands in it are mostly out of date.
+To build, run and test the present code, see README.md. For what changed since
+version git_cql3d_251215.2, see doc/changes_since_251215.md and a_change.h.
+
+================================================================
+
 /home/bobh/cql3d/git/cql3d
 
 /home/bobh/cql3d/git/

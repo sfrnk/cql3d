@@ -1,3 +1,10 @@
+NOTE (SF, 2026-12-28): this file is the log of the original authors, 2009 to
+2026. The makefiles named here, the CMPI comments and the mpi/ directory no
+longer exist. For the present code see README.md (build, run, test), CLAUDE.md
+(structure, rules for MPI and threads, conventions) and audit/README.md.
+
+================================================================
+
 
 March 11, 2009
 ==============
