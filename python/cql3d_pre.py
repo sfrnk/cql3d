@@ -115,10 +115,6 @@ def files(inp):
         out.append(('distrfunc.nc', 'f for the restart'))
     if on(inp.read_data):
         out += [(str(f), 'data') for f in inp.read_data_filenames.data if on(f)]
-    if inp.frmod == 'enabled' and inp.read_birth_pts == 'enabled':
-        out += [(str(f), 'birth points') for f in inp.birth_pts_files.data[:inp.nbirth_pts_files]]
-    elif inp.frmod == 'enabled' and inp.iexcit == 5 and not os.path.isdir('/usr/local/adas_dir'):
-        out.append(('adas_dir', 'cross sections for the beams'))
     return list(dict.fromkeys(out))
 
 

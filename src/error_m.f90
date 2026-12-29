@@ -36,7 +36,7 @@ module error_m
   integer :: nwarn = 0, ninput = 0
 
   ! Variables that were removed, for nml_old. The same names are in python/update_cqlinput.py
-  character(48), parameter :: told(2,9) = reshape([character(48) :: &
+  character(48), parameter :: told(2,11) = reshape([character(48) :: &
     'lh', 'use rftype(k)="lh"', &
     'ech', 'use rftype(k)="ec"', &
     'fw', 'use rftype(k)="fw"', &
@@ -45,19 +45,23 @@ module error_m
     'rzset', 'rya is used if it is given', &
     'scatmod', 'scatfrac is always used, default 1.', &
     'pellet', 'use imp_depos_method="pellet"', &
-    'pellet_tstart', 'use tstart_imp'], [2,9])
+    'pellet_tstart', 'use tstart_imp', &
+    'iexcit', 'there is one model of the beam stopping now', &
+    'read_birth_pts', 'files of NUBEAM cannot be read any more'], [2,11])
   character(*), parameter :: tunused = ' ' // &
-    'a1rf a2rf ampferr asor b00_mirror beamon betalm btime call_ech call_fw ' // &
-    'call_lh constr contrmin droptol epar eper eqmodel eseswtch esfac f3d_format ' // &
-    'fionx fow fpsimodl gsla gslb hdepsmth i_orb_width ibcur ibcx ibox ibslow ' // &
-    'ichkpnt ichmod ieqbrurf ilorent ioutime ishot itime itrapfi iuser iyoka ' // &
-    'izstrp kdene kdeni kdenz komodel krad ksve ksvi ksvz lfil lmidpln lnwidth ' // &
-    'machine manymat mf model_dens_nd0 mstate nameb nbinject ncont ngh ngl njte ' // &
-    'njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npfi nptsorb nrfstep1 ' // &
-    'nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend pltmag pltpowe pltrdc ' // &
-    'pltrst pltsig pltvflu pltview precond relnub rfzone rmirror scm2 sellm1 ' // &
-    'sellm2 sem1 sem2 seppm1 seppm2 special_calls src_nbi_e sthm1 szm1 szm2 ' // &
-    'timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower yreset yupper zmax '
+    'a1rf a2rf ampferr asor b00_mirror beamon betalm birth_pts_files btime ' // &
+    'call_ech call_fw call_lh constr contrmin droptol ds_tk epar eper eqmodel ' // &
+    'eseswtch esfac f3d_format fe_tk fionx fow fpsimodl gsla gslb hdepsmth ' // &
+    'i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf ilorent ' // &
+    'inubpat ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz ' // &
+    'komodel krad ksve ksvi ksvz lfil lmidpln lnwidth machine manymat mf ' // &
+    'model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files ncont ne_tk ' // &
+    'ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi ' // &
+    'npskip nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend ' // &
+    'pltmag pltpowe pltrdc pltrst pltsig pltvflu pltview precond relnub rfzone ' // &
+    'rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2 special_calls src_nbi_e ' // &
+    'sthm1 szm1 szm2 timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower ' // &
+    'yreset yupper zmax '
 
   interface txt
     module procedure txt_i, txt_r, txt_iv, txt_rv

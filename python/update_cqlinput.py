@@ -4,12 +4,12 @@
   python3 python/update_cqlinput.py OLD          show what would change
   python3 python/update_cqlinput.py OLD NEW      write the new file (NEW may be OLD)
 
-About 120 namelist variables were removed on 2026-12-29: those that had no effect, those
+About 130 namelist variables were removed on 2026-12-29: those that had no effect, those
 with only one possible value, and those that another variable decides. This takes them
 out, or sets what replaces them, and also takes out values that the old code ignored but
 the new one uses (for example rya without rzset="enabled"). The results stay the same.
 Comments and layout are kept. The first line of the new file is a mark that it is
-converted; a file with this mark is not changed again.
+converted; in a file with this mark, only variables that were removed later are taken out.
 """
 import re
 import sys
@@ -20,21 +20,23 @@ LRZA = LSA = 128        # param_m.f90 (lrz=0 and ls=0 mean these)
 
 # Removed without a replacement. nml_old in src/error_m.f90 has the same list.
 UNUSED = set("""
-    a1rf a2rf ampferr asor b00_mirror beamon betalm btime call_ech call_fw call_lh constr contrmin
-    droptol epar eper eqmodel eseswtch esfac f3d_format fionx fow fpsimodl gsla gslb hdepsmth
-    i_orb_width ibcur ibcx ibox ibslow ichkpnt ichmod ieqbrurf ilorent ioutime ishot itime itrapfi iuser
-    iyoka izstrp kdene kdeni kdenz komodel krad ksve ksvi ksvz lfil lmidpln lnwidth machine manymat mf
-    model_dens_nd0 mstate nameb nbinject ncont ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu
-    nouthx npfi nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend pltmag pltpowe
-    pltrdc pltrst pltsig pltvflu pltview precond relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2
-    seppm1 seppm2 special_calls src_nbi_e sthm1 szm1 szm2 timbplt veclnth vlfbes wrfe wrfi xdebug
-    xprpmax ylower yreset yupper zmax
+    a1rf a2rf ampferr asor b00_mirror beamon betalm birth_pts_files btime call_ech call_fw call_lh
+    constr contrmin droptol ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk fionx fow fpsimodl
+    gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf ilorent inubpat
+    ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz komodel krad ksve ksvi ksvz lfil
+    lmidpln lnwidth machine manymat mf model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files
+    ncont ne_tk ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi npskip
+    nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend pltmag pltpowe pltrdc pltrst
+    pltsig pltvflu pltview precond relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2
+    special_calls src_nbi_e sthm1 szm1 szm2 timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower
+    yreset yupper zmax
 """.split())
-REPLACED = set('lh ech fw lrzdiff lsdiff rzset scatmod pellet pellet_tstart'.split())
+REPLACED = set('lh ech fw lrzdiff lsdiff rzset scatmod pellet pellet_tstart iexcit read_birth_pts'.split())
 # The only value of a removed variable that worked: others stopped the run, or were reset
 ONLY = {'machine': ('toroidal',), 'fow': ('disabled',), 'yreset': ('disabled',), 'eseswtch': ('disabled',),
         'precond': ('auto', 'lu'), 'lmidpln': ('1',), 'eqmodel': ('power',), 'fpsimodl': ('constant',),
-        'model_dens_nd0': ('1',), 'f3d_format': ('ascii',)}
+        'model_dens_nd0': ('1',), 'f3d_format': ('ascii',), 'read_birth_pts': ('disabled',),
+        'iborb': ('0',), 'ne_tk': ('0',), 'npskip': ('1',)}
 
 
 def clean(text):
@@ -102,11 +104,74 @@ def items(text):
     return found
 
 
+def last_value(its, name, default):
+    """The last value of a scalar"""
+    for it in reversed(its):
+        if it.name == name and it.words():
+            return it.words()[0]
+    return default
+
+
+def remove(its, change, log):
+    """Take out what has no replacement"""
+    given = {it.name for it in its}
+    for name, good in ONLY.items():
+        if name in given and last_value(its, name, good[0]) not in good:
+            log.append(f'CHECK: {name}="{last_value(its, name, "")}" is not possible, the code uses "{good[0]}"')
+
+    if 'iexcit' in given:
+        log.append(f'iexcit={last_value(its, "iexcit", "0")} removed: the stopping of beams is now always from the '
+                   'cross sections of Janev, with a factor for ionization in steps. Results change a little')
+
+    gone = [it for it in its if it.name in UNUSED | REPLACED and it not in change]
+    change.update({it: '' for it in gone})
+    rest = sorted({it.name for it in gone} - {'iexcit'})
+    if rest:
+        log.append('removed, no effect: ' + ', '.join(rest))
+
+
+def apply(text, change):
+    """Change or remove items. A line on which nothing is left goes, with its comment."""
+    plain = clean(text)[0]
+    keep, new = [True]*len(text), {}
+    for it, t in change.items():
+        keep[it.start:it.end] = [False]*(it.end - it.start)
+        if t:
+            new[it.start] = t + ','*text[it.start:it.end].endswith(',')
+    out, pos = [], 0
+    for line in text.splitlines(keepends=True):
+        r = range(pos, pos + len(line))
+        pos += len(line)
+        if all(keep[i] for i in r):
+            out.append(line)
+            continue
+        left = ''.join(plain[i] for i in r if keep[i]).strip()
+        add = any(i in new for i in r)
+        if not left and not add:
+            # keep a comment line inside of a long value
+            if not ''.join(plain[i] for i in r).strip():
+                out.append(line)
+            continue
+        s, skip = '', False
+        for i in r:
+            if i in new:
+                s, skip = s + new[i], False
+            elif keep[i]:
+                if not (skip and text[i] in ' \t'):
+                    s, skip = s + text[i], False
+            elif not add:
+                skip = True
+        out.append(s.rstrip() + '\n' if line.endswith('\n') else s)
+    return ''.join(out)
+
+
 def convert(text):
     """The new text, and a list of what was done"""
-    if MARK in text:
-        return text, ['converted before: nothing to do']
     log = []
+    if MARK in text:    # only what was removed since then
+        its, change = items(text), {}
+        remove(its, change, log)
+        return apply(text, change), ['converted before'] + (log or ['nothing to do'])
 
     # Very old files: two &setup groups, or &fsetup
     names = [(g, s) for g, s, _ in clean(text)[1]]
@@ -122,11 +187,7 @@ def convert(text):
     change = {}             # item: new text, '' to remove it
 
     def value(name, default):
-        """The last value of a scalar"""
-        for it in reversed(its):
-            if it.name == name and it.words():
-                return it.words()[0]
-        return default
+        return last_value(its, name, default)
 
     def number(name):
         try:
@@ -198,48 +259,8 @@ def convert(text):
         change[last] = "netcdfshort='disabled'"
         log.append('netcdfshort set to "disabled": nlwritf, for a restart, did this')
 
-    for name, good in ONLY.items():
-        if name in given and value(name, good[0]) not in good:
-            log.append(f'CHECK: {name}="{value(name, "")}" is not possible, the code uses "{good[0]}"')
-
-    gone = [it for it in its if it.name in UNUSED | REPLACED and it not in change]
-    change.update({it: '' for it in gone})
-    rest = sorted({it.name for it in gone})
-    if rest:
-        log.append('removed, no effect: ' + ', '.join(rest))
-
-    # Apply. A line on which nothing is left goes, with its comment.
-    plain = clean(text)[0]
-    keep, new = [True]*len(text), {}
-    for it, t in change.items():
-        keep[it.start:it.end] = [False]*(it.end - it.start)
-        if t:
-            new[it.start] = t + ','*text[it.start:it.end].endswith(',')
-    out, pos = [], 0
-    for line in text.splitlines(keepends=True):
-        r = range(pos, pos + len(line))
-        pos += len(line)
-        if all(keep[i] for i in r):
-            out.append(line)
-            continue
-        left = ''.join(plain[i] for i in r if keep[i]).strip()
-        add = any(i in new for i in r)
-        if not left and not add:
-            # keep a comment line inside of a long value
-            if not ''.join(plain[i] for i in r).strip():
-                out.append(line)
-            continue
-        s, skip = '', False
-        for i in r:
-            if i in new:
-                s, skip = s + new[i], False
-            elif keep[i]:
-                if not (skip and text[i] in ' \t'):
-                    s, skip = s + text[i], False
-            elif not add:
-                skip = True
-        out.append(s.rstrip() + '\n' if line.endswith('\n') else s)
-    return MARK + '\n' + ''.join(out), log
+    remove(its, change, log)
+    return MARK + '\n' + apply(text, change), log
 
 
 def main():

@@ -103,8 +103,7 @@ def stage(name, case, adds, change, a):
     os.makedirs(d)
     inputs, links = rc.CASES[case]
     rc.stage(links, d)
-    for tables in ('adas_dir', 'ADPAK_data'):
-        os.symlink(os.path.join(rc.REPO, tables), os.path.join(d, tables))
+    os.symlink(os.path.join(rc.REPO, 'ADPAK_data'), os.path.join(d, 'ADPAK_data'))
     text = open(os.path.join(rc.TESTS, inputs[0]), encoding='latin-1').read()
     open(os.path.join(d, 'cqlinput'), 'w', encoding='latin-1').write(rc.add_settings(text, adds))
     change(d)

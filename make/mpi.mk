@@ -15,4 +15,8 @@ COMPILER   = mpifort.openmpi
 CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8 -fno-realloc-lhs -march=native
 # -O3 rather than -O2: gfortran 11 only vectorizes loops at -O3.
 OPTIMIZE   = -O3
+# For the NBI routines (see FASTFILES in common.mk). The first option is needed for threads,
+# the second for tests on NaN; both cost nothing. Do not link with -Ofast: that sets tiny
+# numbers to zero in the whole code.
+FASTFLAGS  = -Ofast -fno-allow-store-data-races -fno-finite-math-only
 DEBUGFLAGS = -g -O0 -fbacktrace -fcheck=bounds

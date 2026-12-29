@@ -84,35 +84,6 @@ subroutine frinitl
 !     Freya determination of the beam deposition.
 !     npart       Number of particles followed into plasma
 !     (suggest 10000)
-!     npskip     Ratio of number of particles followed into plasma
-!     to number of source particles (suggest 1)
-!     iborb      Flag for modeling orbit effects on beam-
-!     generated fast ions
-!     1, model orbit effects
-!     0, do not model orbit effects
-!     itrapfi    Flag for trapped fast ions.  If iborb=1 then
-!     setting itrapfi=1 will modify the beam driven
-!     current by the initial trapped ion fraction.
-!     (Subsequent pitch angle diffusion is not!!! taken into
-!     account).  itrapfi=0 neglects this effect.  If iborb=0,
-!     itrapfi has no affect.  itrapfi=0 is default
-!     iexcit    excited beam state option
-!     0,  do not use excited state cross sections (default)
-!     1,  use hexnb package but do not include excitations in
-!     its calculation of cross sections
-!     2,  use hexnb package, include excitations in calculation
-!     of cross sections
-!     inubpat   two-dimensional beam deposition option
-!     0,  do not calculate beam deposition in (r,z) coordinates
-!     1,  calculate beam deposition on eqdisk (r,z) coordinates,
-!     write third excited state population to file 'beamdep'
-!     2,  same as inubpat=1 except rescale (r,z) grid according
-!     to npat (see below)
-!     if inubpat.gt.0, iexcit is automatically set, iexcit=2
-!     npat      modified (r,z) grid dimensions, used only for inubpat=2
-!     npat(1)=number of elements in 'r' (<=2*nnra)
-!     npat(2)=number of elements in 'z' (<=2*nnza)
-!     defaults, npat(1)=nnra, npat(2)=nnza
 !
 !     In the following list the index ib designates the beam injector,
 !     while ie refers to one of the three energy components.
@@ -233,19 +204,7 @@ subroutine frinitl
 !     ONETWO DIVERGENCE
   npart= 150000 ! YuP-101211: default value. Was: npart=nap
 !---smoothing is normally on by above line
-  npskip = 1
-!     ONETWO DIVERGENCE BELOW
-  iborb = 0
-  inubpat=0
-  npat(1)=nnra
-  npat(2)=nnza
   nbeams = 1
-  ne_tk=0 !YuP[2022-12-15] Added initialization
-!     ne_tk= number of equi-width energy bins used in forming
-!      n*sigma array.  required for nonzero rotation cases.
-  ds_tk=0.d0 !Also, for rotation !YuP[2022-12-19] Added initialization
-  fe_tk=0.d0 !Also, for rotation !YuP[2022-12-19] Added initialization
-
 !
 !     ONETWO DIVERGENCE BELOW
   nsourc=1
@@ -377,15 +336,6 @@ subroutine frinitl
 
   end do
 9030 continue
-!---
-!---following parms are used in subroutine hexnb
-!---
-  iexcit=0
-
-!     note izstrp=0 implies coronal equilibrium for impurity j in hexnb
-  do j=1,kimp
-  end do
-
   frmod="disabled"
   !gyro-radius correction for NBI deposition
   fr_gyro="disabled"
@@ -398,14 +348,6 @@ subroutine frinitl
   beamplse="disabled"
   beampon=0.d0
   beampoff=0.d0
-
-!     defaults for reading NUBEAM particle birth pt list
-  read_birth_pts="disabled"
-  nbirth_pts_files=1
-  nbirth_pts=250000
-  do i=1,24
-    birth_pts_files(i)="notset"
-  enddo
 
 !     For removing NBI source at all psi outside of psicutoff:
   psicutoff=0.d0 ! if 0.0, no removal is done

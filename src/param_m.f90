@@ -251,35 +251,22 @@ module param_m
   integer, parameter :: nnrab2 = (nnra+1)/2, nconteqa = nnrab2, &
     nrz3p1a = 3*(nnza+nnra)+1
 
-  integer, parameter :: ki = nnra, kix2 = 2, kj = nnza, kjx2 = 2, kikj = ki*kj, &
-    kwork = 3*(kj-1)+kj
+  integer, parameter :: ki = nnra, kj = nnza
 
   !..................................................................
   !     kb (presently =8) is the maximum number of neutral injectors
   !     ke (=3) is the number of beam energy states
   !     kf is the maximum number of flux zones (or volumes) used
-  !       by FREYA, and HEX** routines (reaction rate routines).
+  !       by FREYA.
   !     kz=kf-1
   !     nap is the number of source aperatures.
   !     kprim is the maximum allowable number of primary species
   !     kimp is the maximum number of impurities.
   !     kion is the maximum number of ionic species
   !..................................................................
-  integer, parameter :: kprim = ntotala, kimp = ntotala, kion = ntotala, kkq = kion+3, &
-    kbctim = 11, kb = 16, ke = 3, kf = nconteqa+3, kz = kf-1, kzm1 = kz-1
+  integer, parameter :: kprim = ntotala, kimp = ntotala, kion = ntotala, &
+    kb = 16, ke = 3, kf = nconteqa+3, kz = kf-1
 
-  !..................................................................
-  !     ONETWO DIVERGENCE and source of confusion. Cray32 uses kj
-  !     as the number of R mesh points, cray30 and the rest of the
-  !     ONETWO code uses kj as he number of radial mesh points.
-  !     We will retain the meaning as in cray32. In some of the
-  !     arrays which are lifted from ONETWO kj
-  !     has been changed to k_. These arrays are not used in CQL3d,
-  !     but are retained to maintain continuity with ONETWO.
-  !..................................................................
-  integer, parameter :: k_ = 3, k_m1 = k_-1
-
-  !     WARNING: DO NOT ALTER nap UNLESS IT IS ALTERED ALSO IN SUB ROTATE
   integer, parameter :: nap = 10
 
   !     ibytes is bytes per integer word, for 64 or 32-bit integers.
@@ -289,13 +276,6 @@ module param_m
   integer, parameter :: ibytes = 8/machinea
 
   integer, parameter :: nrada = nnra, ninta = 8, nint1a = ninta+1
-
-  !.......................................................................
-  !     JK - new for addition of ADAS
-  !.......................................................................
-  ! kcmp1 used in getsgxn, nbsgold, nbsgxn,
-  ! wrap_xboley
-  integer, parameter :: kcm = 3, kcmp1 = kcm+1, kbe = kb*ke, ksge = 20
 
   !.......................................................................
   !     maximum number of options in tdoutput (for nlotp1,.. arrays)
