@@ -18,7 +18,7 @@ exit status 1. Runs that must fail are in python/dev/error_test.py.
 test_results_261229.zip: present reference, version git_cql3d_261228.3, see
   c[366]-c[377], c[390], c[394], c[396], c[414], c[415] and, for test 3i,
   c[421] in a_change.h. Tests 5 and 5i: cql3d_turbo_261229.1, see
-  c[442]-c[444] (beam).
+  c[443]-c[445] (beam).
   Test 4 uses the ray data saved in test_results_201026.zip. Tolerances: 
   from three builds (version 261227), or 5 times the difference between 
   the serial and the MPI version (gfortran) where that is larger.

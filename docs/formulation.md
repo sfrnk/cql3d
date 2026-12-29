@@ -58,7 +58,7 @@ All namelist variables are in `cqlinput_help`; `check_help.py` checks this. The 
 - **cql3d-m, FREYA fix 04851e3:** `freya.f:1794` and `zfreya.f:4799,5029` there read `nconteq` through `common/params/ nconteq,nconteqn`, but that block starts with `iy,jx`. The test `nconteq.ne."psigrid"` is then always true, which is wrong for `nconteq="psigrid"`. This code does not have the error; its authors should know.
 
 ## Stopping of neutral beams
-`nbstop.f90` (c[443]) has the inverse mean free path as `ne*sigma_H*(1+(Zeff-1)*S)`.
+`nbstop.f90` (c[444]) has the inverse mean free path as `ne*sigma_H*(1+(Zeff-1)*S)`.
 
 - `sigma_H`: charge exchange and ionization by ions and electrons for atoms in the ground state, from the fits of Janev, Reiter and Samm (report Juel-4105, 2003, eq. 44, 40 and 14), as in `cross_sections.py` of centrifugal-mirror-0d. Averaged over Maxwellian ions, with the speed of the beam, and electrons.
 - Times the density factor of Suzuki et al., Plasma Phys. Control. Fusion 40 (1998) 2097, eq. 28, for ionization of excited atoms. Its fits for 10-100 and above 100 keV/amu are joined between 80 and 125, and below 10 keV/amu the value for 10 is used.
@@ -75,7 +75,7 @@ Ratio to ADAS, for 1e12-2e14 cm-3 and 0.5-20 keV:
 | Carbon, Zeff 3 | | 0.97-1.21 | 0.87-1.14 |
 | Oxygen, Zeff 3 | | up to 1.20 | |
 
-Without the density factor, the stopping would be 25-30% too weak at 1e14 cm-3 and 70 keV/amu or more. Whole runs with 1e6 particles, against ADAS with its mistake (c[444]) corrected:
+Without the density factor, the stopping would be 25-30% too weak at 1e14 cm-3 and 70 keV/amu or more. Whole runs with 1e6 particles, against ADAS with its mistake (c[445]) corrected:
 
 | | Test 5, 75-81 keV, 6.7e13 cm-3 | NSTX-like case, carbon |
 |---|---|---|

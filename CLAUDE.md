@@ -23,7 +23,7 @@ source /opt/intel/oneapi/setvars.sh && make -j8 cql3d BUILD=intel    # in a sepa
 - The Intel and Perlmutter builds have not been tried since the conversion to modules and threads.
 - Unresolved symbols fail the link. A missing `use ..., only:` for a routine shows only there.
 - Reals must be promoted to 8 bytes (`-fdefault-real-8`, or `-real-size 64` for ifx): literals such as `1.e-3` have no kind.
-- `FASTFLAGS` in `make/mpi.mk` compiles the beam routines (`FASTFILES` in `common.mk`) with `-Ofast`. Keep its two `-fno-` options: without them there can be data races, and tests on NaN are removed. Never link with `-Ofast`, which sets tiny numbers to zero in the whole code; parts outside of FREYA (`tau`, `dtau`) give other results with it.
+- `BUILD=mpi` compiles all files with `-O3`. Do not use `-Ofast`: `tau`, `dtau` and `f` change with it.
 - Keep `-fp-model precise -heap-arrays` for ifx (without them at `-O3`, currents in regression test 5 were wrong by 10-20%).
 
 ## Run and test

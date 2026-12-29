@@ -45,7 +45,7 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 | Fusion rates | 0.06 | 0.46 | c[409] |
 
 - **One thread only:** netCDF output (0.16 s, 184 MB written once), clearing of arrays that is not divided, field-line tracing, `diaggnde`. Reading the RF coefficients (0.26 s) and `sigsetup` (0.11 s) use all threads.
-- **Neutral beams** use all ranks and threads since c[442]. NSTX-like case, 250,000 particles, both calls: 0.97 s before, now 0.48 s (1 x 1), 0.10 s (1 x 10), 0.11 s (2 x 5). `-Ofast` for these routines gains about 5% over `-O3`.
+- **Neutral beams** use all ranks and threads since c[443]. NSTX-like case, 250,000 particles, both calls: 0.97 s before, now 0.48 s (1 x 1), 0.10 s (1 x 10), 0.11 s (2 x 5). `-Ofast` would gain about 5% more for these routines; not used.
 - **One thread for the whole time step:** CQLP, `adimeth="enabled"`.
 - **More threads than surfaces** in a rank are of no use.
 - **Memory:** coefficients are stored for one surface per thread, unless an option needs them later (`ownalloc`). About 0.35 GB per rank are `f` and `f_`, which every rank needs complete.

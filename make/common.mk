@@ -144,18 +144,9 @@ $(OBJDIR)/%.o: src/%.f $(OBJDIR)/options
 $(OBJDIR)/%.o: src/%.f90 $(OBJDIR)/options
 	$(COMPILE) $< -o $@
 
-# FASTFLAGS, if make/BUILD.mk sets it, for the routines of NFREYA. OPTIMIZE= on the command
-# line is for all files.
-FASTFILES = nbstop frpart zfreya freya freyasou
-ifneq ($(FASTFLAGS),)
-ifneq ($(DEBUG),1)
-$(FASTFILES:%=$(OBJDIR)/%.o): OPTIMIZE = $(FASTFLAGS)
-endif
-endif
-
 ifneq ($(BUILDING),)
 # This file changes only if the compiler or the options do, and all objects depend on it.
-OPTIONS   = $(COMPILE) $(LIBS) $(LDSPECIAL) $(FASTFLAGS)
+OPTIONS   = $(COMPILE) $(LIBS) $(LDSPECIAL)
 DRYRUN    = $(findstring n,$(firstword -$(MAKEFLAGS)))
 ifneq ($(shell cat $(OBJDIR)/options 2>/dev/null),$(strip $(OPTIONS)))
 ifeq ($(and $(DRYRUN),$(wildcard $(OBJDIR)/options)),)

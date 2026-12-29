@@ -34,10 +34,10 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | **Radial pinch**, `pinch` other than `"disabled"` | The density drifted away from the profile it should hold; the options with "n" transported `f` twice in each step | Test 3, 10 steps: density off by 6-12%, now 0.8% or less with splitting | c[376], c[421] |
 | **`soln_method="it3drv"`, `"it3dv"`, `"itsol"`** | The iterations stopped too early. `it3drv` also left out radial terms at v=0 | Currents wrong by 34-58% in test 3 | c[387], c[395] |
 | **Ampere-Faraday**, `ampfmod="enabled"` | Area between flux surfaces about 30% too small in shaped plasmas, so the induced field was too small | Current decays too fast | c[370] |
-| **Neutral beams (FREYA)**, all runs | Other cross sections (see below) and random numbers. Next to the magnetic axis ions went to the wrong zone with `iexcit<=0`, the default | Test 5: NBI power density up to 11% different from the cross sections; 3-5% too few ions in the innermost zone | c[442]-c[444] |
-| Several neutral beams with `bptor` | The source had wrong shares of the beams: all particles counted the same | Test 5, beams of 0.90 and 4.13 MW: NBI power density up to 9% off, current 5% | c[444] |
-| Neutral beams with ADAS, `iexcit=5` | Collisions were left out where ADAS has larger cross sections than the fit of 1974 | NSTX-like case: up to 10% too few ions born in the core | c[444] |
-| Neutral beams that apertures cut | Current in the plasma too high | `fap*fwall` of the beam current | c[444] |
+| **Neutral beams (FREYA)**, all runs | Other cross sections (see below) and random numbers. Next to the magnetic axis ions went to the wrong zone with `iexcit<=0`, the default | Test 5: NBI power density up to 11% different from the cross sections; 3-5% too few ions in the innermost zone | c[443]-c[445] |
+| Several neutral beams with `bptor` | The source had wrong shares of the beams: all particles counted the same | Test 5, beams of 0.90 and 4.13 MW: NBI power density up to 9% off, current 5% | c[445] |
+| Neutral beams with ADAS, `iexcit=5` | Collisions were left out where ADAS has larger cross sections than the fit of 1974 | NSTX-like case: up to 10% too few ions born in the core | c[445] |
+| Neutral beams that apertures cut | Current in the plasma too high | `fap*fwall` of the beam current | c[445] |
 | **Neutral beams (FREYA)**, `nconteq` other than `"psigrid"` (the default) | Beam ions were born with the plasma parameters of a wrong surface | NSTX-like case: absorbed power +5% when corrected, source on the axis -11%, at mid-radius +10 to 13% | c[371] |
 | `izeff="backgrnd"` with a species both general and Maxwellian | Zeff counted this species twice | ITER 1.040, correct 1.053; test 7: 3.5, correct 6 | c[368] |
 | `lbdry="conscalm"` | At v=0 each pitch angle was solved separately | f(v=0) varied by 2-5% with pitch angle | c[369] |
@@ -104,7 +104,7 @@ Runs that got through before, and stop now:
 
 ## Input that has to be changed
 
-**Convert old files first.** On 2026-12-29, 137 of the 696 namelist variables were removed (c[439], c[443]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
+**Convert old files first.** On 2026-12-29, 137 of the 696 namelist variables were removed (c[439], c[444]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
 
 ```bash
 python3 python/update_cqlinput.py cqlinput cqlinput_new

@@ -10,9 +10,9 @@ c***********************************************************************
 
 
 ------------------------------
-version="cql3d_turbo_261229.1"
+version="cql3d_turbo_261229.2"
 ------------------------------
-c[442] New particle loop for the neutral beams (freya, zfreya, freyasou,
+c[443] New particle loop for the neutral beams (freya, zfreya, freyasou,
   frpart). All ranks and threads follow particles, and the result is the
   same, bit by bit, for any number of them: each particle has its own
   random numbers, from its number (Threefry-4x32, integer arithmetic,
@@ -24,14 +24,14 @@ c[442] New particle loop for the neutral beams (freya, zfreya, freyasou,
   freyasou places each particle once, instead of looking at all of them
   for each surface. NSTX-like case, 250,000 particles, both calls:
   0.97 s before, 0.48 s on one core, 0.10 s with 10 threads.
-  With the old cross sections and the corrections of c[444], deposition
+  With the old cross sections and the corrections of c[445], deposition
   agrees with the old loop within the noise of 4 x 1e6 particles.
   Other random numbers: results of single runs differ by the noise.
   New test: python/dev/freya_test.py. shared_writes.py now also looks at
   variables that an internal routine takes from the one around it.
   [SF, 2026-12-29]
 
-c[443] Beam stopping from the fits of Janev (CX, ionization by ions and
+c[444] Beam stopping from the fits of Janev (CX, ionization by ions and
   electrons, as in centrifugal-mirror-0d) times the multistep factor of
   Suzuki 1998 (nbstop.f90). Within about 10% of ADAS, see
   docs/formulation.md. Removed: ADAS and its files (adas_dir), which may
@@ -42,7 +42,7 @@ c[443] Beam stopping from the fits of Janev (CX, ionization by ions and
   update_cqlinput.py takes them out, also from files converted before.
   [SF, 2026-12-29]
 
-c[444] Found while doing c[442] and c[443], and corrected:
+c[445] Found while doing c[443] and c[444], and corrected:
   - iexcit<=0 (the default): the flux near the magnetic axis was
     interpolated with wrong numbers (a 4x4 matrix was expected since
     2018-01-24, but not given), or linearly where it should not be
@@ -68,14 +68,12 @@ c[444] Found while doing c[442] and c[443], and corrected:
   the others are the same. The one of 5i is now from the direct solver,
   since the run with ilut cannot be repeated. [SF, 2026-12-29]
 
-c[445] zfreya.f90 is not held at -O1 any more, and BUILD=mpi compiles the
-  beam routines with -Ofast (FASTFLAGS in make/mpi.mk), without
-  -fallow-store-data-races, which is not safe with threads, and
-  -ffinite-math-only, which removes tests on NaN. The trouble of 2018
-  could not be repeated with gfortran 11: the old beam routines gave the
-  same results with -Ofast. The names of the ADAS files, which it was
-  about, are gone. An OPTIMIZE= on the command line had always switched
-  the -O1 off, without a message.
+c[446] zfreya.f90 is not held at -O1 any more: BUILD=mpi compiles all files
+  with the same optimization, -O3. The trouble of 2018 could not be
+  repeated with gfortran 11: the old beam routines gave the same results
+  with -O3 and -Ofast. The names of the ADAS files, which it was about,
+  are gone. -Ofast for the beam routines would gain about 5% of their
+  time, which is not worth flags of their own.
   [SF, 2026-12-29]
 
 ------------------------------
