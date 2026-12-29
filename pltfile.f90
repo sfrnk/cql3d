@@ -32,8 +32,9 @@ module pltfile_mod
   use coefsyad_mod, only: coefsyad
   use diagentr_mod, only: gfi, gfu
   use fle_mod, only: fle_fsa, fle_pol
+  use fr_input_m, only: nfrplt   ! number of birth points selected
   use ownsurf_mod, only: own_swap
-  use param_m, only: dp, lrorsa, nplota
+  use param_m, only: dp, lrorsa, nmodsa, nplota
   use tdnflxs_mod, only: tdnflxs
   implicit none
   private
@@ -45,6 +46,8 @@ module pltfile_mod
   character(8) :: dimname(40)
   integer :: npsurf=0            ! number of surfaces plotted
   integer :: ipsurf(lrorsa)=0    ! index in the file of surface l_, or 0
+  integer :: numode=0            ! number of RF modes without a file of their own
+  integer :: jumode(nmodsa)=0    ! these modes
   integer :: nso1=-1, ndrr1=-1   ! n at which source, d_rr were written ("first")
 
 !     Lists of time steps, each with a dimension and a variable plt_<name>_n:
@@ -61,7 +64,7 @@ module pltfile_mod
 
 !     Beam birth points and sight lines (1: X-ray, 2: NPA). They are first
 !     calculated before the file is opened.
-  integer, parameter :: nbirth = 301, nchord = 100
+  integer, parameter :: nchord = 100
   real(dp), allocatable :: birth(:,:,:)
   integer :: nbirthn=-1
   character(3), parameter :: tview(2) = ['sxr','npa']
@@ -118,8 +121,13 @@ subroutine pltf_init
       call put('rlimiter',rlimiter,[1],[nlimiter])
       call put('zlimiter',zlimiter,[1],[nlimiter])
     endif
-    if (ldef('vlfb')) &
-      call puti('mode_species',[(nrfspecies(krfn(k)),k=1,mrfn)],[1],[mrfn])
+!       these models are for the first general species: coefrfad
+    if (ldef('vlfb')) call puti('mode_species',[(1,k=1,mrfn)],[1],[mrfn])
+    if (ldef('urfb')) then
+      call puti('mode_species',[((nrfspecies(k),i=1,nharms(k)),k=1,mrf)], &
+        [1],[mrfn])
+      call puti('urfb_mode',jumode(1:numode),[1],[numode])
+    endif
   endif
 
 !     Arrays for each surface that do not change
@@ -157,7 +165,7 @@ subroutine pltf_init
   if (.not.lroot) return
   call pltf_prof
   call pltf_hist
-  if (nbirthn == 0) call put('birth',birth,[1,1,1,1],[nbirth,6,ngen,1])
+  if (nbirthn == 0) call put('birth',birth,[1,1,1,1],[nfrplt,7,ngen,1])
   call putview(1)
   call putview(2)
   if (nstop == 0) ierr=nf_close(ncid)
@@ -235,11 +243,12 @@ subroutine pltf_def(id)
   use urf_m
   include 'netcdf.inc'
   integer :: id
-  integer :: i
+  integer :: i, k, m
   logical :: lvec
   character(60) :: tdim
   if (noplots == "enabled1") return
   ncid=id
+  i=nf_put_att_text(ncid,nf_global,'machine',len_trim(machine),machine)
   call psurfs
   call tlists
 
@@ -327,8 +336,34 @@ subroutine pltf_def(id)
     call ddef('mode',mrfn)
     call vdef('vlfb','pitch u psurf mode', &
       'RF diffusion coefficient, models vlf and vlh','as urfb in the RF files')
-    call vdef('mode_species','mode','general species of the RF mode','')
+  elseif (urfmod /= "disabled" .and. plturfb /= "disabled" .and. &
+    cqlpmod /= "enabled") then
+!       The files _krfNNN.nc have only the first harmonic of each wave type,
+!       and there is none for a type with the ray file of the type before
+!       (irffile="combine2" in urfread, which is not known yet)
+    m=0
+    do k=1,mrf
+      do i=1,nharms(k)
+        m=m+1
+        lvec=i > 1
+        if (ngen >= 2 .and. k > 1) lvec=lvec .or. rffile(k) == rffile(k-1)
+        if (.not.lvec) cycle
+        numode=numode+1
+        jumode(numode)=m
+      enddo
+    enddo
   endif
+  if (numode > 0) then
+!       As in those files: last step, or all steps for netcdfshort="longer_b"
+    call ddef('mode',mrfn)
+    call ddef('umode',numode)
+    tdim='pitch u psurf umode'
+    if (netcdfshort == "longer_b") tdim='pitch u psurf umode plot'
+    call vdef('urfb',tdim,'RF diffusion coefficient, harmonics that are '// &
+      'not in the RF files','as urfb there')
+    call vdef('urfb_mode','umode','number of the RF mode','')
+  endif
+  call vdef('mode_species','mode','general species of the RF mode','')
   call vdef('vflux','u psurf gen plot','net flux in u, tau_ei/n*dn/dt','')
 
 !     Time traces
@@ -358,6 +393,9 @@ subroutine pltf_def(id)
     call vdef('solrs','surf','R along the field line','cm')
     call vdef('solzs','surf','Z along the field line','cm')
     call vdef('vth','species psurf plot','thermal velocity, sqrt(T/m)','cm/s')
+    call ddef('power',13,'thirteendim')
+    call vdef('powers_t','hist power gen surf', &
+      'power density, terms as in powers','W/cm**3')
     call vdef('dens_t','hist gen surf','density','cm**-3')
     call vdef('energy_t','hist gen surf','energy','keV')
     call vdef('curr_t','hist gen surf','parallel current density','A/cm**2')
@@ -367,11 +405,11 @@ subroutine pltf_def(id)
   endif
 
 !     Beam birth points, sight lines
-  if (frmodp == "enabled") then
-    call ddef('birth',nbirth)
-    call ddef('birthc',6)
+  if (frmodp == "enabled" .and. nfrplt > 0) then
+    call ddef('birth',nfrplt)
+    call ddef('birthc',7)
     call vdef('birth','birth birthc gen prof', &
-      'some birth points of the beam: x,y,z (cm), vx,vy,vz (cm/s)','')
+      'some birth points of the beam: x,y,z,R (cm), vx,vy,vz (cm/s)','')
   endif
   call ddef('chord',nchord)
   if (softxry /= "disabled" .and. kelecg > 0) call ddef('sxr_view',nv)
@@ -463,6 +501,16 @@ subroutine pltf_surf
         enddo
       endif
     enddo
+    if (ldef('urfb')) then
+      do i=1,numode
+        k=jumode(i)
+        if (netcdfshort == "longer_b") then
+          call put2('urfb',urfb(1:iymax,1:jx,indxlr_,k),[lp,i,ip])
+        else
+          call put2('urfb',urfb(1:iymax,1:jx,indxlr_,k),[lp,i])
+        endif
+      enddo
+    endif
   endif
 
   if (lswap) call own_swap(2)
@@ -671,7 +719,8 @@ subroutine pltf_hist
   use surf_m
   use diag_m
   include 'netcdf.inc'
-  integer :: l, lp, m
+  integer :: i, l, lp, m
+  integer, parameter :: ient(13)=[-1,0,2,1,3,5,6,7,8,11,10,12,4] ! order of powers
   if (ncid < 0) return
   m=min(nch(1),nonch)
   do l=1,lrors
@@ -681,6 +730,9 @@ subroutine pltf_hist
     if (cqlpmod /= "enabled") lp=lrindx(l)
     if (lp <= lrors) call put('rovsp',rovsp(1:m,lp),[1,l],[m,1])
     if (ldef('dens_t')) then
+      do i=1,13
+        call put('powers_t',pentr(1:m,1:ngen,ient(i),l),[1,i,1,l],[m,1,ngen,1])
+      enddo
       call put('dens_t',pdens(1:m,1:ngen,l),[1,1,l],[m,ngen,1])
       call put('energy_t',pengy(1:m,1:ngen,l),[1,1,l],[m,ngen,1])
       call put('curr_t',pcurr(1:m,1:ngen,l),[1,1,l],[m,ngen,1])
@@ -707,17 +759,17 @@ subroutine pltf_beam(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,frplt,k)
   if (noplots == "enabled1" .or. frplt == "disabled") return
   if (n > 0 .and. .not.any(nplt3d == n)) return
 
-  if (frplt /= "write_op") then
-    if (.not.allocated(birth)) allocate(birth(nbirth,6,ngen))
+  if (frplt /= "write_op" .and. nfrplt > 0) then
+    if (.not.allocated(birth)) allocate(birth(nfrplt,7,ngen))
     if (n /= nbirthn) birth=nf_fill()
     nbirthn=n
-    iskip=1+ipts/(nbirth-1)
+    iskip=1+ipts/nfrplt
     m=0
     do i=1,ipts,iskip
       m=m+1
-      birth(m,:,k)=[xpts(i),ypts(i),zpts(i),vx(i),vy(i),vz(i)]
+      birth(m,:,k)=[xpts(i),ypts(i),zpts(i),rpts(i),vx(i),vy(i),vz(i)]
     enddo
-    call put('birth',birth(:,:,k),[1,1,k,itime(ltprof)],[nbirth,6,1,1])
+    call put('birth',birth(:,:,k),[1,1,k,itime(ltprof)],[nfrplt,7,1,1])
   endif
 
   if (frplt == "plotwrit" .or. frplt == "write_op") then
