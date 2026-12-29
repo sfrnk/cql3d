@@ -10,6 +10,14 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.3"
+------------------------------
+c[447] Link-time optimization of c[442] removed: the option LTO, the test
+  for AMD processors in make/mpi.mk, and the rule for mpi_m.f90. BUILD=mpi
+  has the same flags on all processors (-O3 -march=native). Results on AMD
+  change within roundoff, elsewhere not at all. [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.2"
 ------------------------------
 c[443] New particle loop for the neutral beams (freya, zfreya, freyasou,

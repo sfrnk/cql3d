@@ -108,7 +108,7 @@ make clean                          # removes one build; make cleanall removes a
 | `perlmutter-gnu`, `perlmutter-intel` | Perlmutter (NERSC). Modules are listed in `make/<BUILD>.mk`, batch scripts are in `make/perlmutter` |
 
 The Intel and Perlmutter builds have not been tried since the conversion to Fortran 90 and threads in December 2026.
-On AMD processors `BUILD=mpi` adds link-time optimization by itself, which is 2-8% faster there; `LTO=0` switches it off.
+Processors from AMD need nothing special.
 
 ## Running
 

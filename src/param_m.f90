@@ -58,7 +58,7 @@ module param_m
 
   !     PARAMETERS CHOSEN BY USER FOLLOW
 
-  character(64), parameter :: version = "cql3d_turbo_261229.2"
+  character(64), parameter :: version = "cql3d_turbo_261229.3"
   integer, parameter :: machinea = 2
 
   !BH081218:  Present usage, machinea=2 works with 32- and 64-bit machines

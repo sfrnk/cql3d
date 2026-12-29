@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.2`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.3`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
 
 ## Speed and memory
 

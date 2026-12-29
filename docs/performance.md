@@ -72,7 +72,7 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
-Measured on 2026-12-29 with c[441] and c[442] (same results, bit by bit) on a Ryzen 9 5950X (Zen 3, 16 cores, WSL2, 31 GB), gfortran 13.3 at `-O3 -march=native`, OpenBLAS 0.3.26. **All times are without link-time optimization (`LTO=0`) unless `LTO=1` is given, which is now the default on AMD.** Nothing else was running, and versions to be compared ran in turn. Times are by the timers in the code, as smallest / median / largest; the whole run takes 0.5 s longer in ITER and 1 to 2 s longer in test 3. Single runs of ITER scatter by 3%, and two series with the same executable differ by 1 to 5%.
+Measured on 2026-12-29 with c[441] and c[442] (same results, bit by bit) on a Ryzen 9 5950X (Zen 3, 16 cores, WSL2, 31 GB), gfortran 13.3 at `-O3 -march=native`, OpenBLAS 0.3.26. **All times are with the flags of `BUILD=mpi`, except where `-flto` (link-time optimization) is given.** The builds do not use `-flto`. Nothing else was running, and versions to be compared ran in turn. Times are by the timers in the code, as smallest / median / largest; the whole run takes 0.5 s longer in ITER and 1 to 2 s longer in test 3. Single runs of ITER scatter by 3%, and two series with the same executable differ by 1 to 5%.
 
 **ITER**, the case of the first table, 4 runs each:
 
@@ -89,7 +89,7 @@ Measured on 2026-12-29 with c[441] and c[442] (same results, bit by bit) on a Ry
 
 - **The best layout is the same as on the laptop, 1 x 10,** and nearly as fast: 4.45 s is the median of 42 runs over the day, against 4.0-4.4 s there.
 - **Memory speed is the limit.** One LU takes 122 ms with 8 threads at work and 196 ms with 16. More than 10 to 12 threads gain nothing.
-- RF coefficients from text files take 0.5 s more (3 runs each, with `LTO=1`).
+- RF coefficients from text files take 0.5 s more (3 runs each, with `-flto`).
 - The input was made from the files of TORIC (`handoff.md`, "Not in git"). The RF power is 8.948 MW, against 8.95 MW in `examples/README.md`.
 
 **Test 3** at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank, 4 runs each, all on the same day:
@@ -102,11 +102,11 @@ python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --cases 3 --lrz 32 --set i
 |---|---|---|---|---|---|---|
 | present, OpenBLAS | 8 | 16.2 / 16.6 / 16.8 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
 | present, AOCL | 8 | 16.3 / 16.5 / 16.6 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
-| **present, `LTO=1` (default)** | 8 | 15.2 / 15.3 / 15.5 s | 3.6 s | 1.3 s | 0.4 s | 3.0 GB |
+| present, `-flto` | 8 | 15.2 / 15.3 / 15.5 s | 3.6 s | 1.3 s | 0.4 s | 3.0 GB |
 | c[410] | 8 | 17.0 / 17.2 / 17.3 s | 3.5 s | 1.3 s | 0.5 s | 3.0 GB |
 | present, OpenBLAS | 16 | 14.7 / 15.0 / 15.6 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
 | present, AOCL | 16 | 14.4 / 14.6 / 14.8 s | 2.5 s | 1.1 s | 0.4 s | 4.8 GB |
-| **present, `LTO=1` (default)** | 16 | 14.0 / 14.2 / 14.4 s | 2.6 s | 1.2 s | 0.5 s | 4.8 GB |
+| present, `-flto` | 16 | 14.0 / 14.2 / 14.4 s | 2.6 s | 1.2 s | 0.5 s | 4.8 GB |
 | c[410] | 16 | 15.4 / 15.5 / 16.5 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
 
 LU, ordering and solution are means per thread. The changes from c[411] to c[441] made this case 3 to 4% faster. PARDISO and UMFPACK, both removed since, took 34 s for the whole run with 8 threads (2026-12-28).
@@ -120,15 +120,15 @@ LU, ordering and solution are means per thread. The changes from c[411] to c[441
 | 2 x 8 | 4.7 s | 2.3 s | 8.7 s | 10.1 GB |
 | 4 x 4 | 5.9 s | 2.5 s | 9.9 s | 12.3 GB |
 | 8 x 2 | 7.0 s | 2.8 s | 12.0 s | 16.7 GB |
-| **1 x 10, `LTO=1`** | **4.3 s** | **2.1 s** | **7.8 s** | **8.4 GB** |
-| 1 x 16, `LTO=1` | 4.4 s | 2.3 s | 7.9 s | 8.9 GB |
+| 1 x 10, `-flto` | 4.3 s | 2.1 s | 7.8 s | 8.4 GB |
+| 1 x 16, `-flto` | 4.4 s | 2.3 s | 7.9 s | 8.9 GB |
 
-1 x 10 was only run with `LTO=1`, and 16 x 1 not at all, since it may need 26 GB.
+1 x 10 was only run with `-flto`, and 16 x 1 not at all, since it may need 26 GB.
 
 ### Compiler settings on AMD
 The aim was a gain of at least 2% in both ITER and test 3, and more than the scatter. Nothing reached it.
 
-**Link-time optimization (`LTO=1`) comes closest, and is on by itself on AMD** (decision of the user, 2026-12-29), since runs with many steps gain the most. `LTO=0` switches it off.
+**Link-time optimization (`-flto`) comes closest.** It was the default on AMD in c[442] and was removed in c[447], so that all processors have the same build (decision of the user, 2026-12-29). With gfortran 11 on the Intel laptop it missed the limit of one variable in test 5: `powers_int` 2.0e-6, limit 1.6e-6.
 
 | Case | Runs, without / with | Change of the mean | 95% interval |
 |---|---|---|---|

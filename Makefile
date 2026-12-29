@@ -19,7 +19,6 @@
 ##                 slower, needs no library), system (default on Perlmutter), aocl, mkl
 ##   OPENMP=0      without threads (default: 1 with MPI, 0 for serial)
 ##   OPTIMIZE=-O2  other optimization flags
-##   LTO=0|1       link-time optimization, for BUILD=mpi (default: 1 on AMD processors, else 0)
 ## After a change of options everything is compiled again.
 
 BUILD    ?= mpi

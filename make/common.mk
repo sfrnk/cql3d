@@ -144,13 +144,6 @@ $(OBJDIR)/%.o: src/%.f $(OBJDIR)/options
 $(OBJDIR)/%.o: src/%.f90 $(OBJDIR)/options
 	$(COMPILE) $< -o $@
 
-# Calls of one MPI routine with different types: no link-time optimization, which
-# assumes that all calls of a routine are alike. override: also with OPTIMIZE= on the
-# command line.
-ifneq ($(DEBUG),1)
-$(OBJDIR)/mpi_m.o: override OPTIMIZE := $(filter-out -flto%,$(OPTIMIZE))
-endif
-
 ifneq ($(BUILDING),)
 # This file changes only if the compiler or the options do, and all objects depend on it.
 OPTIONS   = $(COMPILE) $(LIBS) $(LDSPECIAL)
