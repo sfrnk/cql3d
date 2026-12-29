@@ -123,7 +123,7 @@ subroutine losstor(k)
       '" is only for electrons')
     c1=8.*pi*charge**4*zeff(lr_)*gama(kelec,kelec)* &
          reden(k,lr_)/fmass(k)**2/vnorm4
-    c2=rhomax*rhomax*(1.-rya(lr_))**2/ &
+    c2=(rzmax-rz(lr_))**2/ &
          (4.*pi*deltabdb**2*vnorm)
 
     do j=1,jx

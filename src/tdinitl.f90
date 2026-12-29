@@ -32,6 +32,7 @@ module tdinitl_mod
   use tdoutput_mod, only: tdoutput
   use tdreadf_mod, only: tdreadf
   use tdrmshst_mod, only: tdrmshst
+  use tdrz_mod, only: tdrz
   use tdstin_mod, only: tdstin
   use tdsxray_mod, only: tdsxray
   use tdtoarad_mod, only: tdtoarad
@@ -291,6 +292,7 @@ subroutine tdinitl ! called only at n=0
     call tdtoarad
 
   end do ! ll=lrzmax,1,-1
+  call tdrz    ! radii in cm
   call tmr_stop(kt_iniequil)
 
   if (lroot) then

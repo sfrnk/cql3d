@@ -141,7 +141,7 @@ subroutine tdtrdfus ! CQL3D only (not CQLP)
         enddo
 !   mesh to compute drshape on from difin(ryain)
         do ii=0,lrz
-          rhotr(ii) = rrz(ii)/radmin
+          rhotr(ii) = ryam(ii)
         enddo
 
         rdefr = -1.
@@ -239,7 +239,7 @@ real(dp) function tdtrrshape(lr)
     endif
 
     tdtrrshape=(difus_rshape(1)+difus_rshape(2)* &
-               (rrz(lr)/radmin)**difus_rshape(3))**difus_rshape(4)
+               ryam(lr)**difus_rshape(3))**difus_rshape(4)
     tdtrrshape=tdtrrshape*(0.5*(reden(kk,lr)+reden(kk,lr+1))/ &
                reden(kk,0))**difus_rshape(5)
     tdtrrshape=tdtrrshape*(0.5*(temp(kk,lr)+temp(kk,lr+1))/ &
@@ -250,7 +250,7 @@ real(dp) function tdtrrshape(lr)
   else
 
     tdtrrshape=(difus_rshape(1)+difus_rshape(2)* &
-               (rrz(lr)/radmin)**difus_rshape(3))**difus_rshape(4)
+               ryam(lr)**difus_rshape(3))**difus_rshape(4)
 !        Simply use last (lrzmax) value of density....
     tdtrrshape=tdtrrshape* &
                (reden(kk,lr)/reden(kk,0))**difus_rshape(5)

@@ -211,8 +211,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 !     ibin1= the radial bin of the source point along the viewing cord,
 !     numbered from 1 for the bin with inner edge at the magnetic
-!     axis, to lrzmax for the bin with outer limit equal to radmin/
-!     (rhomax for eqmod.eq.'enabled').
+!     axis, to lrzmax for the bin with outer limit equal to rzmax.
 !     (Bin ibin occupies the region from .ge.rb(ibin-1) to
 !     .lt.rb(ibin)).
 !     Emission will only be calculated for each crossing of a radial

@@ -4,7 +4,6 @@ module tdxinitl_mod
   use micgetr_mod, only: micgetr
   use profaxis_mod, only: profaxis1
   use tdinterp_mod, only: tdinterp
-  use tdpro_mod, only: tdpro
   use tdxin13d_mod, only: tdxin13d
   use tdxin23d_mod, only: tdxin23d
   use tdxin33d_mod, only: tdxin33d
@@ -148,8 +147,7 @@ subroutine tdxinitl
 !..................................................................
 
 !......................................................................
-!     Profiles can be entered with "parabola", "spline",
-!     or "asdex" option.
+!     Profiles can be entered with the "parabola" or "spline" option.
 !     For iprozeff.ne."disabled", there are only two different ion Z's.
 !......................................................................
 
@@ -183,13 +181,6 @@ subroutine tdxinitl
           reden(k,ll)=tr(ll)/abs(bnumb(k))
         end do
       endif
-
-    elseif (iprone == "asdex")  then
-
-      do ll=0,lrzmax
-        reden(k,ll)=1.e14*tdpro(rya(ll),radmin/100.,acoefne) &
-             /abs(bnumb(k))
-      end do
 
     endif ! iprone
 
@@ -402,8 +393,7 @@ subroutine tdxinitl
 !     Renormalize densities using enescal
   !YuP[2022-03-10] Added distinction between time-independent
   !and time-dependent rescaling.
-  if(iprone == 'spline' .or. iprone == 'parabola' &
-     .or. iprone == "asdex" )then ! t-independent
+  if(iprone == 'spline' .or. iprone == 'parabola')then ! t-independent
     do k=1,ntotal
       do l=0,lrzmax
         reden(k,l)=enescal*reden(k,l)
@@ -501,14 +491,6 @@ subroutine tdxinitl
     endif ! nbctime.gt.0
     ! done (iprote.eq.'spl-expt') !YuP[2019-10-17]
 
-  elseif (iprote == "asdex")  then
-    do k=1,ntotal
-      if(bnumb(k) == -1.)  then
-        do ll=0,lrzmax
-          temp(k,ll)=1.e-3*tdpro(rya(ll),radmin/100.,acoefte)
-        end do
-      endif
-    end do
   endif
 
 !     ions temperature
@@ -590,14 +572,6 @@ subroutine tdxinitl
     endif ! nbctime.gt.0
     ! done (iproti.eq.'spl-expt') !YuP[2019-10-17]
 
-  elseif (iproti == "asdex")  then
-    do k=1,ntotal
-      if(bnumb(k) /= -1.)  then
-        do ll=0,lrzmax
-          temp(k,ll)=1.e-3*tdpro(rya(ll),radmin/100.,acoefte)
-        end do
-      endif
-    end do
   endif
 
 !100126
@@ -644,11 +618,7 @@ subroutine tdxinitl
   if (ipronn /= "disabled") then
     do kkk=1,npaproc
       if (npa_process(kkk) /= 'notset'.and.kkk /= 5) then
-        if (ipronn == "exp") then
-          do ll=1,lrzmax
-            enn(ll,kkk)=ennb(kkk)*exp((rya(ll)-1.)*radmin/ennl(kkk))
-          enddo
-        elseif (ipronn == "spline") then
+        if (ipronn == "spline") then    ! "exp": in tdrz, when the radius in cm is known
           call tdinterp("zero","linear",ryain,ennin(1,kkk),njene, &
                rya(1),enn(1,kkk),lrzmax)
         endif  ! On ipronn

@@ -25,6 +25,9 @@ module equil_m
   real(dp) :: toteqd, cursign
   real(dp) :: bsign=1.  ! sign of Btor in the eqdsk file (equilib) or of eq_miller_btor
 
+  ! rz, rrz: radius in cm of the surfaces and of the points between them, from the toroidal
+  ! flux for any radcoord; rzmax at the edge. ryam: rrz normalized like rya (radcoord).
+  real(dp) :: ryam(0:lrza), rzmax
   real(dp) :: rrz(0:lrza), drp5(0:lrza), dpsi(0:lrza), dpsidrho(lrza), h_r(0:lrza), &
     area(0:lrza), equilpsp(0:lrza), equilpsi(0:lrza), areamid(0:lrza), volmid(0:lrza), &
     psivalm(lrza), rpconz(lrza), rmconz(lrza), rpmconz(0:lrza), bpolsqaz(0:lrza), &
@@ -54,7 +57,7 @@ module equil_m
 
   integer :: ibd(4)
   real(dp) :: eqpsi(nconteqa), eqvol(nconteqa), eqfopsi(nconteqa), q_(nconteqa), &
-    eqrho(nconteqa), d2eqrho(nconteqa), eqarea(nconteqa), eqrpcon(nconteqa), &
+    eqrho(nconteqa), d2eqrho(nconteqa), eqrz(nconteqa), eqarea(nconteqa), eqrpcon(nconteqa), &
     eqrmcon(nconteqa), eqzpcon(nconteqa), eqzmcon(nconteqa), d2fpsiar(nnra), ez(nnza), &
     dummyaz(nnza), fpsiar(nnra), ffpar(nnra), d2ffpar(nnra), qar(nnra), d2qar(nnra), &
     prar(nnra), d2prar(nnra), ppar(nnra), d2ppar(nnra), psiar(nnra), er(nnra), &

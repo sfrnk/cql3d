@@ -170,6 +170,7 @@ subroutine aingeom
   endif  !YuP[2020-01-29] Added, for eqmod='disabled'
 
   rhomax=radmin
+  rzmax=radmin
   rgeomp=radmin
   rgeom(lr_)=rovera(lr_) * radmin
   zgeomp=radmin

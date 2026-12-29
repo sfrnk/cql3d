@@ -144,7 +144,7 @@ subroutine tdoutput(kopt)
 !     averaged parallel current plotted out from cql3d.
   do ll=1,lrzmax
     zr0=rpcon(ll)
-    write(6,9113) ll,rgeom(ll),rovera(ll)*rhomax &
+    write(6,9113) ll,rgeom(ll),rz(ll) &
       ,zr0*onovrp(1,ll),psiavg(1,ll) &
       ,zr0**2*onovrp(2,ll),psiovr(ll)*zr0 &
       ,psiavg(2,ll),darea(ll),dvol(ll) &

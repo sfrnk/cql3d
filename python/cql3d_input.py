@@ -388,8 +388,6 @@ class Plasma:
         v, n = self.inp, self.n
         if v.read_data != 'disabled':
             raise NotCovered(f'profiles from data files (read_data="{v.read_data}")')
-        if 'asdex' in (v.iprone, v.iprote, v.iproti):
-            raise NotCovered('profiles of the type "asdex"')
         timed = v.nbctime > 0
         kind = {q: 'prbola-t' if timed and getattr(v, q) == 'parabola' and q != 'iprone' else getattr(v, q)
                 for q in ('iprone', 'iprote', 'iproti', 'iprozeff')}
@@ -627,7 +625,8 @@ class Equilibrium:
     """Flux surfaces at the radii rya, like eqrhopsi and eqfndpsi. Units: cm and gauss.
 
     r, z, b, bp: major radius, height, |B| and poloidal field on the surfaces, dimensions (surface, angle)
-    q, bmin, bmax, rout, rin: on the surfaces; qfile: q of the eqdsk file, which the code uses; edge: R and Z of the last closed surface; rho_max: radius (cm)"""
+    q, bmin, bmax, rout, rin: on the surfaces; qfile: q of the eqdsk file, which the code uses; edge: R and Z of the last closed surface
+    rho_max: the edge in the units of radcoord; rz: radius of the surfaces in cm, from the toroidal flux (tdrz)"""
 
     N = 720                                                          # angles
 
@@ -660,6 +659,7 @@ class Equilibrium:
             return np.sqrt((v.radmaj ** 2 - (a * v.radmin) ** 2) / (v.radmaj ** 2 - v.radmin ** 2)) * v.bth * prf / a
         a = np.maximum(self.rya, 1e-8)
         bth, r = field(a), a * v.radmin
+        self.rz = r
         self.r = v.radmaj + r[:, None] * np.cos(self.chi)
         self.z = r[:, None] * np.sin(self.chi)
         self.b = np.sqrt(v.btor ** 2 + bth ** 2)[:, None] * v.radmaj / self.r
@@ -777,8 +777,8 @@ class Equilibrium:
         flux = r * dl / grad                                         # dl/Bp
         over = np.append(self.raxis ** -2, (flux / r ** 2).sum(1) / flux.sum(1))
         f, coord = self.f(x), v.radcoord
+        tor = np.cumsum(np.diff(volume) * .5 * (over[1:] + over[:-1]) * .5 * (f[1:] + f[:-1])) / (2 * np.pi)
         if coord == 'sqtorflx':
-            tor = np.cumsum(np.diff(volume) * .5 * (over[1:] + over[:-1]) * .5 * (f[1:] + f[:-1])) / (2 * np.pi)
             if (tor < 0.).any():
                 raise ValueError('the toroidal flux and Btor have different signs, so radcoord="sqtorflx" '
                                  'is not possible')
@@ -799,6 +799,11 @@ class Equilibrium:
         self.x = np.array([brentq(lambda s: curve(s) - w, 0., 1.05) for w in want])
         if self.x.max() >= 1.:
             raise ValueError('the last surface is outside of the plasma edge')
+        if (np.diff(np.append(0., tor)) > 0.).all():
+            square = np.append(0., tor) / np.pi / self.btor
+        else:                                                        # reversed field pinch
+            square = volume / (2 * np.pi ** 2 * self.raxis)
+        self.rz = np.sqrt(CubicSpline(x, square)(self.x))
         self.r, self.z, dl, grad = self.trace(self.x)
         f = self.f(self.x)[:, None]
         self.bp = grad / self.r

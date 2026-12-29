@@ -146,7 +146,7 @@ module input_m
   !     arrays in input
   !..................................................................
 
-  real(dp) :: acoefne(4), acoefte(4), ryain(njenea), elecin(njenea), &
+  real(dp) :: ryain(njenea), elecin(njenea), &
     enein(njenea,ntotala), tein(njenea), tiin(njenea), ennin(njenea,npaproca), &
     rya(0:lrza+1), thet1(nva), thet2(nva), thet1_npa(nva), thet2_npa(nva)
   integer :: irzplt(lrorsa), nplt3d(nplota)
@@ -323,7 +323,6 @@ module input_m
   !     NAMELIST (SETUP) DECLARATION FOR INPUT
   !..................................................................
   namelist/setup/ &
-    acoefne,acoefte, &
     ampfmod,ampfadd,nampfmax,nonampf,bctimescal,bctshift, &
     bnumb,btor,bth,bootst,bootcalc,bootupdt,bootsign,nonboot,jhirsh, &
     chang,colmodl, &

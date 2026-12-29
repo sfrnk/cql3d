@@ -1234,9 +1234,11 @@ subroutine ainsetva(kopt)
       'comes from the last surface, which can become empty')
   endif
 
-  if (transp == "enabled" .and. radcoord /= "sqtorflx") then
-    call warn('ainsetva','transp="enabled" is only set up for radcoord="sqtorflx"')
-  endif
+  if (any([character(8) :: iprone,iprote,iproti] == 'asdex')) call input_error('ainsetva', &
+    'iprone, iprote or iproti="asdex" was removed: use "parabola" or "spline"')
+
+  if (all(radcoord /= [character(8) :: 'sqtorflx','sqarea','sqvol','rminmax','polflx', &
+    'sqpolflx'])) call input_error('ainsetva','radcoord="'//trim(radcoord)//'" is not an option')
 
 !     An unknown name was taken as "itsol", without a message. "itsol1" was
 !     another name for it. !SF[2026-12-28]

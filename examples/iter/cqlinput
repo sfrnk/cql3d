@@ -36,8 +36,6 @@
  pltinput='enabled'       ! keep the text of this file in the .nc file (not plotted)
  plturfb='enabled'        ! RF diffusion coefficients of all harmonics
 !---------------------------------------------------------------------
- ACOEFNE= -1.8700000047683716     ,-0.56999999284744263     , -24.780000686645508     , -181.38000488281250     ,
- ACOEFTE=  7.5100002288818359     , -13.449999809265137     ,  6.2100000381469727     , -125.63999938964844     ,
  AMPFMOD='disabled',
  AMPFADD='neo+bscd',
  NAMPFMAX=2          ,

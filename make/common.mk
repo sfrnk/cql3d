@@ -104,7 +104,7 @@ SOURCES   = \
 	sourceko.f90 sourcpwr.f90 synchrad.f90 tdboothi.f90 tdbootst.f90 tdchief.f90 \
 	tddiag.f90 tddsig.f90 tdfinterp.f90 tdinitl.f90 tdinlegw.f90 \
 	tdinterp.f90 tdnflxs.f90 tdnpa.f90 tdnpa0.f90 tdnpabscs.f90 tdnpadiag.f90 \
-	tdnpalam.f90 tdoutput.f90 tdpro.f90 tdreadf.f90 tdrmshst.f90 tdsetnpa.f90 \
+	tdnpalam.f90 tdoutput.f90 tdreadf.f90 tdrmshst.f90 tdrz.f90 tdsetnpa.f90 \
 	tdsetsxr.f90 tdstin.f90 tdsxr.f90 tdsxr0.f90 tdsxray.f90 tdtloop.f90 tdtoarad.f90 \
 	tdtoaray.f90 tdtraloc.f90 tdtransp.f90 tdtranspn.f90 tdtravct.f90 tdtrchk.f90 \
 	tdtrchkd.f90 tdtrcon.f90 tdtrdfus.f90 tdtrfcop.f90 tdtrflg.f90 tdtrflx.f90 \

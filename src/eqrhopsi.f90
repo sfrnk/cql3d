@@ -5,7 +5,7 @@ module eqrhopsi_mod
   use eqonovrp_mod, only: eqonovrp
   use eqorbit_mod, only: eqorbit
   use eqvolpsi_mod, only: eqvolpsi
-  use error_m, only: run_error, txt
+  use error_m, only: run_error, txt, warn
   use exlin_mod, only: exlin
   implicit none
   private
@@ -435,25 +435,28 @@ subroutine eqrhopsi(generate)
   rmincon=rmcon_
 
 !..................................................................
-!     Determine the toroidal flux array, eqrho.
-!     Also determine the area associated with the flux surface.
+!     Determine the radial coordinate eqrho, according to radcoord, and the
+!     radius in cm, eqrz, for all that needs a length (rz). First, eqrz
+!     is the toroidal flux.
 !..................................................................
 
   eqrho(1)=0.0
+  eqrz(1)=0.0
+  do j=2,nconteqn
+    dvolum=(eqvol(j)-eqvol(j-1))
+    eqrph=(eqovrp(j,2)+eqovrp(j-1,2))*.5
+    eqfh=(eqfopsi(j)+eqfopsi(j-1))*.5
+    eqrz(j)=eqrz(j-1)+eqrph*dvolum*eqfh/pi*0.5
+  end do
+
   if (radcoord == "sqtorflx") then
-    do j=2,nconteqn
-      dvolum=(eqvol(j)-eqvol(j-1))
-      eqrph=(eqovrp(j,2)+eqovrp(j-1,2))*.5
-      eqfh=(eqfopsi(j)+eqfopsi(j-1))*.5
-      eqrho(j)=eqrho(j-1)+eqrph*dvolum*eqfh/pi*0.5
-    end do
-    if (any(eqrho(2:nconteqn)/btor < 0.)) then  !SF[2026-12-29] was NaN
+    if (any(eqrz(2:nconteqn)/btor < 0.)) then  !SF[2026-12-29] was NaN
       call run_error('eqrhopsi','the toroidal flux and Btor have different signs, so '// &
         'radcoord="sqtorflx" is not possible: check F=R*B_phi in the equilibrium, or use '// &
         'radcoord="sqpolflx", "sqarea" or "sqvol"')
     endif
     do j=2,nconteqn
-      eqrho(j)=sqrt(eqrho(j)/pi/btor)
+      eqrho(j)=sqrt(eqrz(j)/pi/btor)
     end do
 
   elseif (radcoord == "sqarea") then
@@ -484,6 +487,16 @@ subroutine eqrhopsi(generate)
 
   endif
 
+  if (radcoord == "sqtorflx") then
+    eqrz(1:nconteqn)=eqrho(1:nconteqn)
+  elseif (all((eqrz(2:nconteqn)-eqrz(1:nconteqn-1))*btor > 0.)) then
+    eqrz(2:nconteqn)=sqrt(eqrz(2:nconteqn)/pi/btor)
+  else
+    eqrz(2:nconteqn)=sqrt(eqvol(2:nconteqn)/(2.*pi**2*rmag))
+    call warn('eqrhopsi','the toroidal flux does not increase everywhere (reversed field '// &
+      'pinch): the radius in cm, for radial transport, is taken from the volume')
+  endif
+
   if (lserial) write(*,*)'eqrhopsi: psilim,psimag',psilim,psimag
   if (lserial) write(*,*)'eqrhopsi: rmag,zmag',rmag,zmag
 
@@ -496,7 +509,9 @@ subroutine eqrhopsi(generate)
 
   rhomax=exlin(eqrho(nconteqn-1),eqrho(nconteqn), &
     eqpsi(nconteqn-1),eqpsi(nconteqn),eqpsimin)
-  radmin=rhomax
+  rzmax=exlin(eqrz(nconteqn-1),eqrz(nconteqn), &
+    eqpsi(nconteqn-1),eqpsi(nconteqn),eqpsimin)
+  radmin=rzmax
   btor00=fpsi_/rpcon_
   bthr00=eqbpol_(1)
   bmod00=sqrt(btor00**2+bthr00**2)

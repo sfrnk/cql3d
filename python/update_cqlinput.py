@@ -4,7 +4,7 @@
   python3 python/update_cqlinput.py OLD          show what would change
   python3 python/update_cqlinput.py OLD NEW      write the new file (NEW may be OLD)
 
-143 namelist variables were removed on 2026-12-29: those that had no effect, those
+145 namelist variables were removed on 2026-12-29: those that had no effect, those
 with only one possible value, and those that another variable decides. This takes them
 out, or sets what replaces them, and also takes out values that the old code ignored but
 the new one uses (for example rya without rzset="enabled"). The results stay the same.
@@ -20,15 +20,15 @@ LRZA = LSA = 128        # param_m.f90 (lrz=0 and ls=0 mean these)
 
 # Removed without a replacement. nml_old in src/error_m.f90 has the same list.
 UNUSED = set("""
-    a1rf a2rf ampferr asor b00_mirror beamon betalm birth_pts_files btime call_ech call_fw call_lh
-    constr contrmin droptol ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk fionx fow
-    fpsimodl gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf
-    ilorent inubpat ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz komodel kpress
-    krad ksve ksvi ksvz lfil lmidpln lnwidth lossfile machine manymat mf model_dens_nd0 mstate nameb
-    nbinject nbirth_pts nbirth_pts_files ncont ne_tk ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4
-    nlwritf nmu nouthx npat npfi npskip nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb
-    partner plt3d pltend pltmag pltpowe pltrdc pltrst pltsig pltvflu pltview precond
-    read_data_filenames relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2
+    a1rf a2rf acoefne acoefte ampferr asor b00_mirror beamon betalm birth_pts_files btime call_ech
+    call_fw call_lh constr contrmin droptol ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk
+    fionx fow fpsimodl gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod
+    ieqbrurf ilorent inubpat ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz
+    komodel kpress krad ksve ksvi ksvz lfil lmidpln lnwidth lossfile machine manymat mf
+    model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files ncont ne_tk ngh ngl njte njti
+    nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi npskip nptsorb nrfstep1 nrfstep2 nrfzon
+    nsteps_orb numby outorb partner plt3d pltend pltmag pltpowe pltrdc pltrst pltsig pltvflu pltview
+    precond read_data_filenames relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2
     special_calls src_nbi_e sthm1 szm1 szm2 timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower
     yreset yupper zmax
 """.split())
@@ -138,6 +138,9 @@ def remove(its, change, log):
     if abs(bsign) != 1.:
         log.append(f'CHECK: bsign={bsign:g} multiplied a negative Btor of the eqdsk file by {abs(bsign):g}. Now the '
                    'field of the file is used as it is')
+    for name in ('iprone', 'iprote', 'iproti'):
+        if last_value(its, name, '') == 'asdex':
+            log.append(f'CHECK: {name}="asdex" was removed: the code stops. Use "parabola" or "spline"')
     if any('frm_file' in it.words() for it in its if it.name == 'lossmode'):
         log.append('CHECK: lossmode="frm_file" (losses from a file) was removed, it never worked: the code stops')
 

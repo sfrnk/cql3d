@@ -124,7 +124,7 @@ subroutine aindflt
   ! For ADPAK subroutines/tables, need values of neutral D0.
   dens_nD0_b=1.0d10 ! 1/cm^3 ! Edge density of neutral D0
   dens_nD0_l=10.d0  !cm! Scale length of exp-decay, as in
-  !                      dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
+  !                      dens_nD0_b*exp[(rz-rzmax)/dens_nD0_l]
   ! Also for ADPAK subroutines/tables, need this:
   adpak_tau_r=1.d-3 !sec! Characteristic time of radial decay of T_e
   !           Note from A. Pigarov:
@@ -691,7 +691,7 @@ subroutine aindflt
   nkconro(2)=2
   nnspec=1
 !..................................................................
-!     Profile options are "parabola", "splines", and "asdex":
+!     Profile options are "parabola" and "spline":
 !..................................................................
 
   iprone="parabola"
@@ -715,20 +715,6 @@ subroutine aindflt
   vphiscal=1.
   bctimescal=1.d0
   bctshift=0.d0
-
-!..................................................................
-!     acoef's specify ASDEX exponentail profiles
-!     (ti profiles given by te profile, for "asdex" option).
-!..................................................................
-
-  acoefne(1)=-1.87
-  acoefne(2)=-0.57
-  acoefne(3)=-24.78
-  acoefne(4)=-181.38
-  acoefte(1)=7.51
-  acoefte(2)=-13.45
-  acoefte(3)=6.21
-  acoefte(4)=-125.64
 
   zeffin(0)=1.0d0
   vphiplin(0)=0.0d0

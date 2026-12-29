@@ -897,9 +897,9 @@ end subroutine get_distr_charge_states
 !=======================================================================
 !=======================================================================
 subroutine get_dens_nD0_ADPAK(dens_nD0_b,dens_nD0_l &
-              ,rho, radmin, &
+              ,r, redge, &
                 dens_nD0)
-!          INPUT:  dens_nD0_b,dens_nD0_l, rho,radmin
+!          INPUT:  dens_nD0_b,dens_nD0_l, r,redge
 !          OUTPUT: dens_nD0
 !          Units: 1/cm^3, cm
 !YuP[2019-09-11]
@@ -913,12 +913,11 @@ subroutine get_dens_nD0_ADPAK(dens_nD0_b,dens_nD0_l &
 ! we simply use the lowest values of nD0/ne that are available.
   use param_m, only: dp
   real(dp) :: dens_nD0_b ! 1/cm^3 ! Edge density of neutral D0
-  real(dp) :: dens_nD0_l !cm! Scale length, in  dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
-  real(dp) :: rho    ! normalized to [0;1] range
-  real(dp) :: radmin ! cm
+  real(dp) :: dens_nD0_l !cm! Scale length, in  dens_nD0_b*exp[(r-redge)/dens_nD0_l]
+  real(dp) :: r, redge ! radius of the surface and of the plasma edge, cm
   real(dp) :: dens_nD0
 
-  dens_nD0= dens_nD0_b*exp((rho-1.d0)*radmin/dens_nD0_l)
+  dens_nD0= dens_nD0_b*exp((r-redge)/dens_nD0_l)
   ! Could become very small~0 at small rho
 
   return
@@ -1768,7 +1767,7 @@ subroutine impurity_update
   use impur_m
   use work_m
   integer :: inucz, izatom, kion1, kopt, kstate, ll
-  real(dp) :: dens_nd0, dens_ne, dmpellet_sum, ezloss, ezrad, ppsi, rho, rho_loc, &
+  real(dp) :: dens_nd0, dens_ne, dmpellet_sum, ezloss, ezrad, ppsi, rho_loc, &
     rloc, rpellet, tau_r, temp_te, terp2, z1av, z2av, zloc, zna, zne, zs, zs2, zta, &
     zte
   save dMpellet_sum
@@ -1858,12 +1857,11 @@ subroutine impurity_update
       temp_Te= temp(kelecg,lr_) ! Te [keV] at this flux surface
       !Get neutral density of D0, needed as an input for ADPAK tables,
       ! where it enters through the ratio nD0/ne.
-      rho=rya(lr_)
       !YuP[2020-11-15] Moved call to get_dens_nD0_ADPAK() outside of if().
       ! It is not actually specific to ADPAK.
-      ! It simply sets dens_nD0= dens_nD0_b*exp((rho-1.d0)*radmin/dens_nD0_l)
+      ! It simply sets dens_nD0= dens_nD0_b*exp((rz-rzmax)/dens_nD0_l)
       call get_dens_nD0_ADPAK(dens_nD0_b, &
-           dens_nD0_l, rho, radmin, dens_nD0) !-> dens_nD0
+           dens_nD0_l, rz(lr_), rzmax, dens_nD0) !-> dens_nD0
       ![2020-11-15] This change affects results, but not strongly.
       ! Before this change the value of dens_nD0 was not defined
       ! (initialized to a neg. value on PC, or small pos. value on Cray)

@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.4`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.6`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -32,6 +32,8 @@ If you have results that depend on one of these, decide whether to repeat the ru
 |---|---|---|---|
 | **Knock-on electrons** with `pltprpp="enabled"` and several surfaces | The plots changed a mesh that the source uses, so the source was wrong after the first plot | Factors of 2 to 3 on some surfaces | c[401] |
 | **Radial transport**, `transp="enabled"` | Particles were not conserved between surfaces (`meshy="fixed_y"`) and at v=0 | Test 3, D = 1 m2/s, after 200 ms: 12% too many particles left with splitting, 58% with `it3drv` | c[414], c[415] |
+| **Radial transport with `radcoord`** other than `"sqtorflx"` | The radius in cm was not that of the toroidal flux. `"polflx"`, `"sqpolflx"`: 0 to 1, so D was too large by the square of the minor radius in cm. Now every `radcoord` gives the same result on the same surfaces | `"polflx"`, `"sqpolflx"`: not usable. Test 3, D = 1 m2/s, after 40 ms: density on the axis 1% (`"sqarea"`), 2% (`"sqvol"`) and 13% (`"rminmax"`) off. Test 7 (`"sqarea"`): current density 2.5% | c[455] |
+| **NPA diagnostic** with `ipronn="exp"` and an eqdsk | The neutral density was made with `radmin` of `cqlinput`, not with the size of the plasma | Test 5, `radmin=250.` for a plasma of 83 cm: flux too small by a factor of 4000 or more | c[456] |
 | **Radial pinch**, `pinch` other than `"disabled"` | The density drifted away from the profile it should hold; the options with "n" transported `f` twice in each step | Test 3, 10 steps: density off by 6-12%, now 0.8% or less with splitting | c[376], c[421] |
 | **`soln_method="it3drv"`, `"it3dv"`, `"itsol"`** | The iterations stopped too early. `it3drv` also left out radial terms at v=0 | Currents wrong by 34-58% in test 3 | c[387], c[395] |
 | **Ampere-Faraday**, `ampfmod="enabled"` | Area between flux surfaces about 30% too small in shaped plasmas, so the induced field was too small | Current decays too fast | c[370] |
@@ -55,6 +57,7 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | One flux surface, `lrz=lrzmax=1` (not CQLP) | One step less than `nstop` was done, and results were given for a time one `dtr` too late; the last record in the .nc file was empty | Same values, now at the right times | c[425] |
 | `imp_type=7` (Xe) | Read beyond a list of values | Not measured | c[374] |
 | `eqsource="miller"` | Arguments missing in calls for the .nc output | Not measured | c[397] |
+| `eqsource="miller"` with transport and `f_bc_out` of 0 or more | Geometry factor `h_r` of the last surface taken at a wrong radius | 2% in `h_r` in one run | c[455] |
 | `soln_method="it3drv"` with `chang="noneg"`, versions `cql3d_turbo` before 261229.4 | `gmres_tol` was too large by default, and in some runs a wrong solution was accepted, because the preconditioner was almost singular | Test 5 with diffusion: energy of one surface 1% off, in a few runs 30 to 80% | c[448] |
 | One flux surface, `lrzmax=1`, `rya` in the .nc file | The file had the input variable `rya`, while the code uses `rovera(1)` | Only this variable | c[449] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
@@ -106,7 +109,7 @@ Runs that got through before, and stop now:
 
 ## Input that has to be changed
 
-**Convert old files first.** On 2026-12-29, 143 of the 696 namelist variables were removed (c[439], c[444], c[452]-c[454]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
+**Convert old files first.** On 2026-12-29, 145 of the 696 namelist variables were removed (c[439], c[444], c[452]-c[454], c[457]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
 
 ```bash
 python3 python/update_cqlinput.py cqlinput cqlinput_new
@@ -143,6 +146,7 @@ Other changes:
 | Restart with `cqlpmod="enabled"` | Not available (c[384]) |
 | `lossmode="frm_file"`, `lossfile` (losses from a file) | Removed: it has never worked. Such an input stops with a message (c[452]) |
 | `partner="lsc"` (rays from LSC) | Removed, now with `partner` itself (c[452], c[453]). Their n_parallel has the other sign, so do not use such files |
+| `iprone`, `iprote`, `iproti="asdex"` | Removed, with `acoefne` and `acoefte`. Such an input stops with a message: use `"parabola"` or `"spline"` (c[457]) |
 | `eqsource="topeol"`, `"tsc"` | Removed: `"tsc"` could not work since 2007, `"topeol"` was in no test. Such an input stops with a message (c[453]) |
 | Eqdsk file with `F=R*B_phi` and `btor` of different sign | Runs, with the sign of `btor` for both, and a warning. It stopped with a message about psi=NaN (c[451]) |
 | `pinch` with an unknown value | Stops (c[421]) |

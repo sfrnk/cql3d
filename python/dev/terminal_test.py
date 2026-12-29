@@ -26,7 +26,7 @@ HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, HERE)
 import cql3d_input as ci  # noqa: E402
 
-LIMIT = {'q': 1e-2, 'bmin': 1e-2, 'R out': 1e-2, 'rho max': 1e-2, 'boundary': 1}     # others: 1e-9
+LIMIT = {'q': 1e-2, 'bmin': 1e-2, 'R out': 1e-2, 'rho max': 1e-2, 'radius (cm)': 1e-2, 'boundary': 1}     # others: 1e-9
 SIZES = (('80x24', '--no-color'), ('150x45', '--color'))
 INTENDED = ('No power from beams or RF', 'No current or electric field', 'the file does not have f (netcdfshort',
             'profiles need a run with more than one surface')        # messages for runs without these data
@@ -89,6 +89,8 @@ def compare(cqlinput, nc):
     out['bmin'] = rel(eq.bmin, v['bmidplne'].data)
     out['R out'] = rel(eq.rout, v['solrz'].data.max(1))
     out['rho max'] = rel(eq.rho_max, v['rhomax'].data)
+    if 'rz' in v:                                                    # since c[455]
+        out['radius (cm)'] = rel(eq.rz, v['rz'].data[-n:])
     if inp.cqlpmod != 'enabled':
         solved = v['lrindx'].data[-len(v['itl'].data):] - 1          # lrzmax > lrz: f on some surfaces only
         out['boundary'] = float(np.abs(p.pitch(eq)[1][solved] - v['itl'].data).max())

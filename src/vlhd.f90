@@ -12,6 +12,7 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
   use mesh_m
   use species_m
   use surf_m
+  use equil_m, only: rz
   use mpi_m
   use param_m, only: dp
   integer :: nmod
@@ -45,7 +46,7 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
 !     determine the vparallel range of nonzero D at this
 !     orbit point.
 !
-  rovr0=(radmaj+xvpr*radmin*rovera(lr_)*cos(thp))/radmaj
+  rovr0=(radmaj+xvpr*rz(lr_)*cos(thp))/radmaj
   vmin=vpmin*rovr0
   vmax=vpmax*rovr0
 !

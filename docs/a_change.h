@@ -10,6 +10,42 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.6"
+------------------------------
+c[457] iprone, iprote, iproti="asdex" removed (exponential profiles of
+  ASDEX, not in use any more), with acoefne, acoefte and tdpro. Such an
+  input stops with a message. Tests and examples converted; only
+  acoefne and acoefte were in them, without effect. [SF, 2026-12-29]
+c[456] ipronn="exp" (neutral density for the NPA diagnostic): with an
+  eqdsk the distance from the edge was taken with radmin of cqlinput
+  (50 cm, if not given), since tdxinitl comes before the equilibrium.
+  Test 5 has radmin=250. there, and a minor radius of 83 cm: neutral
+  density in the core too small by many decades, NPA flux by factors of
+  4.e3 or more. Now in tdrz, with rz, for any radcoord.
+  [SF, 2026-12-29]
+c[455] Radial transport with any radcoord. Radii in cm (rz, rrz, drp5,
+  radmin, and h_r, which is made with them) now come from the toroidal
+  flux in all cases: eqrz, rzmax in eqrhopsi, new routine tdrz. radcoord
+  only says what rya and ryain are. Before, these radii were
+  rya*rhomax: with "polflx" and "sqpolflx" 0 to 1, so that D was too
+  large by the square of the minor radius in cm, and for "sqarea",
+  "sqvol", "rminmax" another length, with n(0) 1, 2 and 13% off after
+  40 ms with 1 m2/s in test 3. Now all six give the same density on the
+  same surfaces, within 2.e-4. Same for losses with
+  torloss="flutter2", smoothing of the beam source (bmsprd), steps
+  along NPA sightlines, dens_nD0_l, and vlhd with vprprop="enabled".
+  In a reversed field pinch the toroidal flux does not increase
+  everywhere: then the radius is taken from the volume, with a warning.
+  Results with "sqtorflx" change by roundoff (bit by bit the same with
+  rrz/radmin instead of ryam in tdtrdfus). eqsource="miller": h_r of the
+  last surface was taken at radmin instead of the edge (2% in one run;
+  only for transport with f_bc_out >= 0).
+  New in the .nc file: rz. An unknown radcoord is an error.
+  Test 7 and 7i have radcoord="sqarea" with transport: new references
+  (h_r 6%, powers up to 4%, current density 2.5%), and h_r in that of test 2,
+  where nothing uses it. [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.5"
 ------------------------------
 c[454] bsign removed from the namelist: equilib sets it, 1. or -1., from

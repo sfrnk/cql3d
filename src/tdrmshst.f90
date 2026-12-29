@@ -21,7 +21,7 @@ subroutine tdrmshst
   use work_m
   integer :: ilr, l, ll, lm
   real(dp) :: beamengy, btor_l, btor_lm, btor_r, curr_edge_roa, currxjtot, drfac_l, &
-    drfac_lm, epsicon_, fmu, gamaset1, rbpol0, rmn, rrr, rstart, terp2, tpisr0, vx, &
+    drfac_lm, epsicon_, fmu, gamaset1, rbpol0, rrr, rstart, terp2, tpisr0, vx, &
     zstart
 !..................................................................
 !     This routine initializes the radial meshes and integration
@@ -40,27 +40,6 @@ subroutine tdrmshst
   real(dp) :: d2equ(lrza),d2areamd(lrza),d2volmid(lrza),worka(lrza)
   real(dp) :: d2volcon(lrza)
   real(dp) :: workk(itlrza), wk(lrzmax)
-
-  character(8) :: ifirst
-  data ifirst /"first"/
-
-  if(eqmod == "enabled") then
-    rmn=rhomax
-  else
-    rmn=radmin
-  endif
-
-  if (ifirst == "first") then
-  !!YuP[07-2017] added: do this only at 1st call
-    do ll=1,lrzmax
-      rz(ll)=rya(ll)*rmn
-      rrz(ll)=rrz(ll)*rmn !YuP[07-2017]: recursive: make sure it is done once!
-      ! if this subroutine is called more than once, the above line
-      ! is only performed once.
-    end do
-    rrz(lrzmax)=rmn
-    ifirst="notfirst"
-  endif !YuP[07-2017] added: do this only at 1st call
 
   if (eqmod == "disabled") then
     tpisr0=2.*pi**2*radmaj
@@ -252,7 +231,7 @@ subroutine tdrmshst
       call terp1(lrzmax,rz(1),volcon(1),d2volcon(1),vx,1,tab,itab)
       h_r(l)=tab(2)/(4.*pi**2*radmaj)
     end do
-    call terp1(lrzmax,rz(1),volcon(1),d2volcon(1),radmin,1,tab,itab)
+    call terp1(lrzmax,rz(1),volcon(1),d2volcon(1),rzmax,1,tab,itab)
     h_r(lrzmax)=tab(2)/(4.*pi**2*radmaj)
     drp5(lrzmax)=drp5(lrzmax-1) !SF[2026-12-28] for f_bc_out >= 0
   endif ! (lrzmax.gt.1)
@@ -350,7 +329,7 @@ subroutine tdrmshst
     rhol_pol(l)=eps(l)**0.5*vth(kionn,l)/ &
          (bnumb(kionn)*charge*bthr0(l)/(fmass(kionn)*clight))
     drr_gs(l)=eps(l)**0.5*rhol_pol(l)**2/(tauii(l)*eps(l))
-    tau_neo(l)=(rz(l)-rmn)**2/drr_gs(l)
+    tau_neo(l)=(rz(l)-rzmax)**2/drr_gs(l)
 
 !BH120519:  Small effect correction, checking with NRL Plasma Formulary
 !         taubi(l)=1./(1.4e-7*bnumb(kionn)**2*reden(kelec,l)*zeff(l)*
@@ -364,7 +343,7 @@ subroutine tdrmshst
          sqrt(2.*beamengy*ergtkev/fmass(kionn))/ &
          (bnumb(kionn)*charge*bthr0(l)/(fmass(kionn)*clight))
     drr_gs_b(l)=eps(l)**0.5*rhol_pol_b(l)**2/(taubi(l)*eps(l))
-    tau_neo_b(l)=(rz(l)-rmn)**2/drr_gs_b(l)
+    tau_neo_b(l)=(rz(l)-rzmax)**2/drr_gs_b(l)
 
   enddo
 

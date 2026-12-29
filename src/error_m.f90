@@ -51,20 +51,20 @@ module error_m
     'bsign', 'the sign of Btor is taken from the eqdsk', &
     'eqdskalt', 'no eqdsk file is written any more'], [2,13])
   character(*), parameter :: tunused = ' ' // &
-    'a1rf a2rf ampferr asor b00_mirror beamon betalm birth_pts_files btime ' // &
-    'call_ech call_fw call_lh constr contrmin droptol ds_tk epar eper eqmodel ' // &
-    'eseswtch esfac f3d_format fe_tk fionx fow fpsimodl gsla gslb hdepsmth ' // &
-    'i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf ilorent ' // &
-    'inubpat ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz ' // &
-    'komodel kpress krad ksve ksvi ksvz lfil lmidpln lnwidth lossfile machine ' // &
-    'manymat mf model_dens_nd0 mstate nameb nbinject nbirth_pts ' // &
-    'nbirth_pts_files ncont ne_tk ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 ' // &
-    'nlwritf nmu nouthx npat npfi npskip nptsorb nrfstep1 nrfstep2 nrfzon ' // &
-    'nsteps_orb numby outorb partner plt3d pltend pltmag pltpowe pltrdc pltrst ' // &
-    'pltsig pltvflu pltview precond read_data_filenames relnub rfzone rmirror ' // &
-    'scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2 special_calls src_nbi_e sthm1 ' // &
-    'szm1 szm2 timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower yreset ' // &
-    'yupper zmax '
+    'a1rf a2rf acoefne acoefte ampferr asor b00_mirror beamon betalm ' // &
+    'birth_pts_files btime call_ech call_fw call_lh constr contrmin droptol ' // &
+    'ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk fionx fow ' // &
+    'fpsimodl gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ' // &
+    'ichkpnt ichmod ieqbrurf ilorent inubpat ioutime ishot itime itrapfi iuser ' // &
+    'iyoka izstrp kdene kdeni kdenz komodel kpress krad ksve ksvi ksvz lfil ' // &
+    'lmidpln lnwidth lossfile machine manymat mf model_dens_nd0 mstate nameb ' // &
+    'nbinject nbirth_pts nbirth_pts_files ncont ne_tk ngh ngl njte njti nkorfn ' // &
+    'nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi npskip nptsorb nrfstep1 ' // &
+    'nrfstep2 nrfzon nsteps_orb numby outorb partner plt3d pltend pltmag ' // &
+    'pltpowe pltrdc pltrst pltsig pltvflu pltview precond read_data_filenames ' // &
+    'relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2 ' // &
+    'special_calls src_nbi_e sthm1 szm1 szm2 timbplt veclnth vlfbes wrfe wrfi ' // &
+    'xdebug xprpmax ylower yreset yupper zmax '
 
   interface txt
     module procedure txt_i, txt_r, txt_iv, txt_rv

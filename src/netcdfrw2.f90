@@ -778,6 +778,15 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,31, &
                'Generalized plasma minor radius',istatus)
+    if (radcoord == 'polflx' .or. radcoord == 'sqpolflx') then
+      call ncaptc2(ncid,vid,'units',NCCHAR,4,'none',istatus)
+    else
+      call ncaptc2(ncid,vid,'units',NCCHAR,3,'cms',istatus)
+    endif
+
+    vid=ncvdef2(ncid,'rz',NCDOUBLE,1,[r0dim],istatus)
+    call ncaptc2(ncid,vid,'long_name',NCCHAR,50, &
+               'Radius of bin centers in cm, from toroidal flux   ',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                'cms',istatus)
 
@@ -2420,6 +2429,9 @@ subroutine netcdfrw2(kopt)
 
     call nc_outvar(ncid,'dpsi',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],dpsi(1),istatus)
+
+    call nc_outvar(ncid,'rz',vid)
+    call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rz(1),istatus)
 
     call nc_outvar(ncid,'h_r',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],h_r(1),istatus)

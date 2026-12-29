@@ -392,9 +392,6 @@
 **
 **  radcoord="sqtorflx" (default) use normalized radial coordinate (that is,
 **           flux surface label) proportional to sqrt of toroidal flux.
-**           [Presently, radial diffusion eqn is only set up for this value
-**            of radcoord.  Additional choices below are for no radial 
-**            transport.]
 **          ="sqarea" square root of flux surface area,
 **          ="sqvol" square root of flux surface volume,
 **          ="rminmax" 0.5*(max. major radius - 
@@ -402,6 +399,13 @@
 **          "polflx"  normalized poloidal flux from magnetic
 **                    axis to last closed flux surface (LCFS).
 **          "sqpolflx"  normalized square root of poloidal flux function.
+**           radcoord says what rya and ryain are, and nothing else. All 
+**           choices can be used with radial transport (SF261229): lengths
+**           in cm (rz in the .nc file; for the diffusion D, the pinch, 
+**           ennl, bmsprd, ...) come from the toroidal flux in all cases,
+**           rz=sqrt(toroidal flux/(pi*Btor)). Only if this flux does not 
+**           increase everywhere (reversed field pinch) they come from the
+**           volume.
 **
 *********************************************************
 **
@@ -726,7 +730,7 @@
 **     (below) governing the electron temperature, ion temperature
 **     and densities of the plasma profiles for the species.
 **     We have the following possibilities:
-**  iprote="parabola","spline", "asdex" "prbola-t", and "spline-t"
+**  iprote="parabola","spline","prbola-t", and "spline-t"
 **     (similarly for iproti and iprone).
 **     Each option is described below.
 **     (The "-t" are time-dependent, and are descibed in a separate
@@ -796,13 +800,6 @@
 ** 
 **    njene must be less than njenea (= 256 is typ value) 
 **       default:  0 
-**
-**  iprote(or ti) (or ne) = "asdex"      
-**      In this case, the code has ASDEX-type exponential profiles
-**      hard-wired into the code. The user need not make further
-**      specifications. See subroutines tdxinitl and tdpro.
-**      Uses acoefne,acoefte.  
-**      default: none
 **
 **  iprozeff = "disabled" (default), "parabola", "prbola-t", 
 **                                   "spline-t" or "spline":
@@ -1403,7 +1400,8 @@
 **    For ADPAK and ADCDO subroutines/tables, need values of neutral deuterium:
 **  dens_nD0_b=1.0d10 [Default value] [1/cm^3] Edge density of neutral D0
 **  dens_nD0_l=10.d0  [Default value] [cm] Scale length of exp-decay, as in  
-**                           dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
+**                           dens_nD0_b*exp[(rz-a)/dens_nD0_l], with the
+**                           radius rz in cm (see radcoord), a at the edge
 **    Also for ADPAK subroutines/tables, need this:
 **  adpak_tau_r= [sec] Characteristic time tau(r) of radial decay
 **    of electron temperature T_e.
@@ -2708,7 +2706,8 @@
 **
 **  ipronn= "disabled", zero neutral density profile ("default")
 **          "exp", specify normalized neutral density profile
-**                   as exp( -(1.-rya(l))*radmin/ennl),  default
+**                   as exp( -(a-rz(l))/ennl), with the radius rz in cm
+**                   (see radcoord) and a=rz at the edge,  default
 **          "spline", specify neutral density profile
 **                   by values ennin(1:njene,:) at values of radius
 **                   ryain(l)  (r/a)  l=1,njene (the x coordinate),
@@ -3964,7 +3963,7 @@
 **
 **  difus_rshape(1:7) specifies scaling with radius:  
 **     With cn denoting difus_rshape(n):n=1,7,
-**     (c1 +c2*(rho/radmin)**c3)**c4 *(n_e/n_e0)**c5 
+**     (c1 +c2*rho**c3)**c4 *(n_e/n_e0)**c5   (rho normalized, like rya)
 **                *(T_e/T_e0)**c6 *(Zeff/Zeff_0)**c7
 **     The Maxwellian values are used for n_e and T_e, unless
 **     colmodl=1, in which case self-consistent values are used.
