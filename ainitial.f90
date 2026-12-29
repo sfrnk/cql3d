@@ -12,7 +12,6 @@ module ainitial_mod
   use pltmain_mod, only: pltmain
   use restvty_mod, only: restvty
   use sourcee_mod, only: sourcee
-  use tdoutput_mod, only: tdoutput
   use vlf_mod, only: vlf
   use vlh_mod, only: vlh
   use wpvptb_mod, only: wpvptb
@@ -166,15 +165,6 @@ subroutine ainitial
   call tmr_start(kt_plots)
   call pltmain
   call tmr_stop(kt_plots)
-
-!.....................................................................
-!     print out some parameters
-!.......................................................................
-
-  call tmr_start(kt_output)
-  if (lrzmax == 1 .and.(cqlpmod /= "enabled")) call tdoutput(1)
-  call tmr_stop(kt_output)
-  !YuP[2021-02-26] added (cqlpmod.ne."enabled")
 
   return
 end subroutine ainitial

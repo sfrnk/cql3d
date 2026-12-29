@@ -1,5 +1,4 @@
 module tdchief_mod
-  use achief1_mod, only: achief1
   use achiefn_mod, only: achief_diag, achief_power, achief_scale, achief_solve, &
     achief_time
   use aclear_mod, only: aclear
@@ -154,31 +153,6 @@ subroutine tdchief
     call ainsetpa          !  re-set according to setup0 nml
     call ainpltpa ! plots out the parameters
     call tmr_stop(kt_plots)
-  endif
-
-!..................................................................
-!     If namelist variable lrzmax.eq.1, then run the 2D code and
-!     dispense with the "td" module. (Runs thru achief1 and achiefn
-!     to a normal exit in ntloop).
-!..................................................................
-!-YuP: Not used anymore. Use general call to achiefn below, in ll-loop
-!-BH:  Except that some lrzmax=1 test cases are still used, and
-!-BH:  errors can arise when only only one value of a mesh
-!-BH:  is called  for.  For example, tdrmshst fails.
-!-BH:  However, additional functionality, such as sigmamod plotting
-!-BH:  depdends on lrzmax.ge.4 (BH120308: check this).
-
-  if (lrzmax == 1 .and.(cqlpmod /= "enabled") ) then
-     !YuP[2021-02-26] added (cqlpmod.ne."enabled")
-    nefiter=1              ! counts iterations; elecfld iterations for
-                           ! one flux surface are not functional;
-                       ! set nefiter to 1 for logic control in impavnc0
-    call tmr_start(kt_init)
-    call achief1           ! YuP: only called during n=0; Why needed?
-    call tmr_stop(kt_init)
-                              ! BH:  In the past, at least, this call with
-                              !      lrzmax=1, time-stepped the soln
-                              !      to n=nstop in achiefn.
   endif
 
 !..................................................................

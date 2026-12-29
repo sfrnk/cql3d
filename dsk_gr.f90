@@ -28,11 +28,7 @@ subroutine dsk_gr
 
   go to 999
 
-  if (lrzmax <= 1) then
-    if(idskf == "disabled".or. n /= nstop+1)  return
-  else
-    if(idskf == "disabled".or. n /= nstop)  return
-  endif
+  if(idskf == "disabled".or. n /= nstop)  return
   if(l_ /= lrors)  return
   open(unit=41,file='graph',status='unknown')
   ilen=0

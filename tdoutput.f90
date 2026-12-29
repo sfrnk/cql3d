@@ -39,8 +39,7 @@ subroutine tdoutput(kopt)
 
 !..................................................................
 !     diagnostics on paper
-!     kopt=1 ==> printout before first time step, at end of ainitial
-!                (if lrzmax.eq.1) or end of tdinitl
+!     kopt=1 ==> printout before first time step, at end of tdinitl
 !     kopt=2 ==> printout after specified number of time steps,
 !                including at least the last time step.
 !..................................................................
@@ -74,8 +73,7 @@ subroutine tdoutput(kopt)
   call bcast(xc,zero,lrza)
 
 !.......................................................................
-!     kopt=1 ==> printout before first time step, at end of ainitial
-!                (if lrzmax.eq.1) or end of tdinitl
+!     kopt=1 ==> printout before first time step, at end of tdinitl
 !     kopt=2 ==> printout after specified number of time steps,
 !                including at least the last time step.
 

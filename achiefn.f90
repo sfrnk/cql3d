@@ -10,7 +10,6 @@ module achiefn_mod
   use diaggnde_mod, only: diaggnde
   use diagimpd_mod, only: diagimpd
   use diagscal_mod, only: diagscal
-  use dskout_mod, only: dskout
   use efield_mod, only: efield
   use exsweep_mod, only: exsweep
   use finit_mod, only: finit
@@ -19,10 +18,8 @@ module achiefn_mod
   use ntdstore_mod, only: ntdstore
   use ntloop_mod, only: ntloop
   use pltmain_mod, only: pltmain
-  use pltrun_mod, only: pltrun
   use restvty_mod, only: restvty
   use sourcee_mod, only: sourcee
-  use tdoutput_mod, only: tdoutput
   implicit none
   private
   public :: achief_diag, achief_power, achief_scale, achief_solve, achief_time
@@ -205,9 +202,6 @@ subroutine achief_diag
   use plot_m
   use timers_m
   integer :: i
-  character(80) :: cptline
-  integer :: getpid
-  real(dp) :: cputime
 
 !..................................................
 !     Compute plasma energy and density and energy transfer
@@ -257,61 +251,28 @@ subroutine achief_diag
     enddo
   endif
 
-  !YuP was: if (lrzmax.eq.1) then
-  if (lrzmax == 1 .and.(cqlpmod /= "enabled") ) then
-     !YuP[2021-02-26] added (cqlpmod.ne."enabled")
-    call tmr_start(kt_output)
-    if (n == nstop .or. iplot /= 0) call tdoutput(2) !here: lrzmax=1
-    call tmr_stop(kt_output)
-    call tmr_start(kt_plots)
-    if (n == nstop .or. iplot /= 0) call pltmain !here: lrzmax=1
-    call tmr_stop(kt_plots)
-    if (n == nstop.and.pltra == "enabled") then
-      call tmr_start(kt_plots)
-      call pltrun  !here: lrzmax=1
-      call tmr_stop(kt_plots)
-    endif
-    if(n == nstop) then
-      call tmr_start(kt_output)
-      call dskout(l_)
-      call tmr_stop(kt_output)
-      call pgend
-      call cpu_time(cputime)
-      if (lserial) write (*,*) 'achiefn/lrzmax=1: CPU time (seconds)', cputime
-      if (ichkpnt /= "disabled") then
-        write(cptline,100) i,ichkpnt
-100       format("chkpnt -p ",i5," -f ",a8)
-        if (lserial) print *,cptline
-      endif
-    endif ! n.eq.nstop
-  endif ! lrzmax=1
-
 !..................................................
 !     plotting (and netcdf store) logic for 3-D code ..
 !     Used if transp="disabled".
 !..................................................
   if (transp == "disabled" .and. noplots /= "enabled1") then
-    if ((lrzmax > 1).or.(cqlpmod == "enabled")) then
-    !YuP[2021-03-03] added .or.(cqlpmod.eq."enabled")
-    !For CQLP, lrzmax is set to 1, but ls (where FPE is solved) is not 1
-      if (n >= nstop) then
-        call tmr_start(kt_plots)
-        call pltmain !here:(lrzmax.gt.1)or(cqlpmod.eq."enabled"), nstop
-        call tmr_stop(kt_plots)
-        call tmr_start(kt_netcdf)
-        call netcdfmain
-        call tmr_stop(kt_netcdf)
-        return
-      endif
-      if (iplot /= 0) then ! iplot>0 when n=nplot(i) for some i
-        call tmr_start(kt_plots)
-        call pltmain !here (lrzmax.gt.1)or(cqlpmod.eq."enabled"), n<nstop
-        call tmr_stop(kt_plots)
-      endif
+    if (n >= nstop) then
+      call tmr_start(kt_plots)
+      call pltmain ! nstop
+      call tmr_stop(kt_plots)
+      call tmr_start(kt_netcdf)
+      call netcdfmain
+      call tmr_stop(kt_netcdf)
+      return
+    endif
+    if (iplot /= 0) then ! iplot>0 when n=nplot(i) for some i
+      call tmr_start(kt_plots)
+      call pltmain ! n<nstop
+      call tmr_stop(kt_plots)
     endif
   endif
 
-
+  return
 end subroutine achief_diag
 
 end module achiefn_mod

@@ -28,7 +28,6 @@ subroutine aingeom
 !..................................................................
 !     This routine is called repeatedly from tdinitl, for the
 !     range of values of lr_=lrzmax,1,-1.
-!     Alternatively, for lrzmax=1, it is called from achief1.
 !
 !     aingeom controls the flux surface geometry and sets up magnetic
 !     fields, bpsi=(B(z))/B(0)); it also calls the "eq"uilibrium module

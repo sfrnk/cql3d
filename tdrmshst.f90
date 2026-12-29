@@ -164,7 +164,7 @@ subroutine tdrmshst
     endif ! lrzmax.ge.3
 
     if(cqlpmod /= "enabled")then
-      if(lrz < 3)then !YuP[2021-11-17] added check/stop for coeff1
+      if(lrzmax > 1 .and. lrz < 3)then !YuP[2021-11-17] added check/stop for coeff1
         STOP ' tdrmshst: subr.coeff1(lrz,...) requires lrz>2'
       endif
     endif

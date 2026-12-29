@@ -50,6 +50,7 @@ RUNS = {
     'knock': ('1.0', ['--set', 'nonko=0']),
     'boot': ('2', ['--add', 'setup:bootcalc="method1"']),
     'beam': ('beam', []), 'iters': ('iter', ['--set', 'iy=60', '--set', 'jx=80']),
+    'one': ('2', ['--add', 'setup0:lrz=1,lrzmax=1', '--add', 'setup:rya(1)=0.4']),    # one surface
     'restart': ('1.0', []),
 }
 

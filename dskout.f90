@@ -34,13 +34,8 @@ subroutine dskout(ll)
 
   if (.not.lroot) return
 
-  if (lrzmax <= 1) then
-    if((idskf == "disabled".and.idskrf == "disabled") &
-      .or. n /= nstop+1)  return
-  else
-    if((idskf == "disabled".and.idskrf == "disabled") &
-      .or. n /= nstop)  return
-  endif
+  if((idskf == "disabled".and.idskrf == "disabled") &
+    .or. n /= nstop)  return
   if(ll > 1)  go to 4
   if(idskf /= "disabled") &
     open(unit=4,file=idskf,delim='apostrophe',status='unknown')

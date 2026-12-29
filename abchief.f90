@@ -13,7 +13,7 @@ subroutine abchief
 
 !
 !.......................................................................
-!     2d code controlled by achief1, called at beginning of tdchief
+!     tdchief controls the whole run
 !.......................................................................
   call tdchief
   return

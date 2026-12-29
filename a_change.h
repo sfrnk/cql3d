@@ -10,6 +10,28 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.4"
+------------------------------
+c[424] soln_method="itsol1" removed; it was another name for "itsol".
+  A soln_method that is not known stops the run now. Before, it was
+  taken as "itsol" without a message. [SF, 2026-12-28]
+
+c[425] achief1.f90 removed. Runs with one flux surface (lrzmax=1, not
+  CQLP) are now initialized in tdinitl and advanced in tdchief, like all
+  others. achief1 did the first time step itself, and advanced n and the
+  time twice in it, also in the original code. So these runs did one
+  step less than nstop, and all results were given for a time that was
+  one dtr too late. In the .nc file the first step was missing and the
+  last record was empty; with nstop=1 there was no result at all. Test 2
+  with lrz=lrzmax=1: the same values as before, bit by bit, now at the
+  right times. New: volume and area (dvol, darea) of the one surface are
+  those of the whole plasma, were 0. X-ray and other diagnostics that
+  need a radial profile are still skipped. Ray tracing with one surface
+  runs now (division by zero before); its results were not checked.
+  dskout: with lrzmax=1 (also CQLP) the file idskf was never written.
+  [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261228.3"
 ------------------------------
 c[414] Radial transport with meshy="fixed_y" did not conserve particles
