@@ -10,7 +10,7 @@ beam start in the first step, f has negative values, and chang="noneg" and ineg=
 react to their sign. The energy is compared at each surface, the current with its largest
 value. An error that is the same with any gmres_tol is not seen here: for that, compare
 tests 3i, 5i and 7i with the references (check_results.py), which come from another solver.
-Only for precond="lu", so not for the defaults of the serial version. Takes 40 s.
+Takes 30 s.
 """
 import argparse, concurrent.futures, glob, os, subprocess, sys, tempfile
 import numpy as np

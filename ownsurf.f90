@@ -35,8 +35,7 @@ subroutine ownsurf
     l1own=1
     l2own=lrors
     return
-  elseif (cqlpmod /= "enabled" .and. (precond == "lu" .or. &
-    (soln_method /= "it3dv" .and. soln_method /= "it3drv"))) then
+  elseif (cqlpmod /= "enabled") then
 !       Blocks with about the same number of unknowns.
     wtot=0.d0
     do ll=1,lrors
@@ -49,8 +48,7 @@ subroutine ownsurf
       wsum=wsum+dble(inewjx_(ll))
     enddo
   endif
-!     Otherwise rank 0 does all surfaces: CQLP, and ILUT for all
-!     surfaces together.
+!     Otherwise rank 0 does all surfaces: CQLP.
   l1own=1
   l2own=0
   do ll=lrors,1,-1

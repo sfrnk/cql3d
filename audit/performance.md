@@ -33,7 +33,7 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 | Fusion rates | 0.06 | 0.46 | c[409] |
 
 - **One thread only:** netCDF output (0.16 s, 184 MB written once), clearing of arrays that is not divided, field-line tracing, NBI Monte Carlo, `diaggnde`. Reading the RF coefficients (0.26 s) and `sigsetup` (0.11 s) use all threads.
-- **One thread for the whole time step:** CQLP, `adimeth="enabled"`, `precond="ilut"`.
+- **One thread for the whole time step:** CQLP, `adimeth="enabled"`.
 - **More threads than surfaces** in a rank are of no use.
 - **Memory:** coefficients are stored for one surface per thread, unless an option needs them later (`ownalloc`). About 0.35 GB per rank are `f` and `f_`, which every rank needs complete.
 
@@ -59,7 +59,7 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 - The 10-worker PARDISO rates are with MKL 2026.3, everything else with MKL 2023.
 
 ## AMD processor
-**`grid` has not been measured on AMD.** What follows was measured on 2026-12-28 with PARDISO and UMFPACK, which are no longer in the code. Their tables are in git: `git show 6b71deb:audit/performance.md`. Machine: Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `build_aocl.sh`. Case for a new measurement:
+**`grid` on AMD** was measured on branch `aocl-blas` (commit b9e25a9, in its `audit/performance.md`, not merged here): test 3 at 300 x 600 x 32, 10 steps, 8 threads: 17-19.5 s, against 34 s with PARDISO or UMFPACK. AOCL and large memory pages gain nothing with it. What follows was measured on 2026-12-28 with PARDISO and UMFPACK, which are no longer in the code. Their tables are in git: `git show 6b71deb:audit/performance.md`. Machine: Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `build_aocl.sh`. Case for a new measurement:
 
 ```bash
 python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --set iy=300 --set jx=600 --np 1 --threads 8 --out DIR
@@ -71,12 +71,10 @@ python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --
 - **MKL uses `libmkl_def` here, not `libmkl_avx2`,** and no setting changes that. A `dgemm` of 32 x 32 runs at 31 GF/s against 51 with OpenBLAS.
 
 ## Iterative solver
-Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads:
+Test 3 with radial diffusion solved together with velocity space (`it3drv`), 200 x 300, 15 surfaces, 2 steps, measured with UMFPACK before there were threads. The old preconditioner `ilut` took 58 s, or did not converge; it was removed in c[423].
 
 | Preconditioner | Ranks | Time | Iterations per step |
 |---|---|---|---|
-| `ilut`, `gmres_tol=1e-5` | 1 (more do not help) | 58 s | |
-| `ilut`, `gmres_tol=1e-7` | 1 | no convergence | |
 | `lu` | 2 | 3.9 s | 9 |
 | `lu` | 6 | 3.4 s | 9 |
 | for comparison: `direct`, split transport | 6 | 3.5 s | |

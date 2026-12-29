@@ -1,7 +1,6 @@
 !***********************************************************************
 program a_cql3d
   use abchief_mod, only: abchief
-  use it3dalloc_mod, only: it3ddalloc
   use timers_mod, only: tmr_report
   use mpi_m
   use timers_m
@@ -277,7 +276,6 @@ program a_cql3d
     ' a_cqlp: rank, Exec.time tarray(2)-tarray(1)', &
         mpirank,            tarray(2)-tarray(1)
 
-  call it3ddalloc ! Deallocate it3d related storage
   !YuP[2021] giving problems: call de_alloc   ! Deallocate other arrays
   call mpi_sync
 

@@ -159,6 +159,16 @@ c[422] Iterative solver with precond="lu" (it3dlu.f90):
   the same gmres_tol.
   [SF, 2026-12-28]
 
+c[423] precond="ilut" removed (ilut.f of SPARSKIT, it3dalloc.f90, and its
+  parts in impavnc0). "lu" is now the preconditioner in the serial version
+  too. It does all that "ilut" did, faster, and for several species.
+  precond="ilut" stops the run. droptol and lfil are read, but not used.
+  soln_method="itsol1" is the same as "itsol".
+  The references of tests 3i, 5i and 7i are still those made with "ilut".
+  The defaults of soln_method="direct" are as before: lu_method="lapack" in
+  the serial version, "grid" in the MPI version.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

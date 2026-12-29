@@ -1,6 +1,6 @@
 # Unused code
 
-`python3 audit/dead_code.py` finds nothing left that could be deleted safely: all routines of the code can be reached, and all variables of the data modules are used. The two routines it lists, `dlamc3` and `iparmq`, are in the library file `r8blas.f`. Its count of commented-out lines, about 850, is formulas and notes that look like code.
+`python3 audit/dead_code.py` finds nothing left that could be deleted safely: all routines of the code can be reached, and all variables of the data modules are used. The three routines it lists, `ddot`, `dlamc3` and `iparmq`, are in the library file `r8blas.f`. Its count of commented-out lines, about 850, is formulas and notes that look like code.
 
 What was removed in December 2026 is in c[382]-c[385] of `a_change.h`. The last commit that has it is 599bf14; `git show 599bf14:FILE` prints a removed file.
 
@@ -15,10 +15,10 @@ What was removed in December 2026 is in c[382]-c[385] of `a_change.h`. The last 
 
 | Item | Question |
 |---|---|
-| `soln_method="itsol1"` | The help calls it a cross-check only. It runs with `precond="lu"`, where it is the same as `itsol`, and stops with `ilut`. Remove? |
+| `soln_method="itsol1"` | Now only another name for `itsol`. Remove? |
 | `achief1.f90` for `lrzmax=1` | Duplicates the initialization in `tdinitl`, and no test runs it. Fold it into `tdinitl`? |
 | `noplots="enabled1"` and PGPLOT | Keep plotting in the code, or move plots to a script reading the .nc file? |
-| 71 namelist variables that are read but not used | `check_help.py` lists them. Removing them breaks old input files |
+| 74 namelist variables that are read but not used | `check_help.py` lists them. Removing them breaks old input files |
 | Restart for CQLP | There is none. `tdreadf.f90` would have to read all `ls` points; the .nc file has them |
 
 For another round: one group per commit, and require bitwise identical serial output with `compare_nc.py --ignore version`.

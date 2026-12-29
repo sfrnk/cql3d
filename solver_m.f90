@@ -1,20 +1,16 @@
-! Matrices of the iterative solvers (it3dalloc).
+! Radial coupling for the iterative solver it3drv, and other data.
 module solver_m
   use param_m
   implicit none
 
   !..................................................................
-  !     Allocatable arrays allocated in subroutine it3dalloc
-  !     used after subroutine execution.
+  !     Radial terms of the equations for soln_method="it3drv", by rows
+  !     (tdtranspn), and the place of each pitch angle in the equations.
+  !     Allocated in it3dslv for the surfaces of this rank.
   !..................................................................
 
-  integer :: lapacki, lapackj, icsrij, icsrip, icsri2, krylov, icsrikry, iwk_ilu, &
-    icsrijr, icsrijc
-
-  real(dp), allocatable :: abd_lapack(:,:), a_csr(:), alu(:), w_ilu(:), rhs0(:), &
-    sol(:), vv(:), ar_csr(:), ac_csr(:)
-  integer, allocatable :: ja_csr(:), ia_csr(:), jlu(:), ju(:), jw_ilu(:), jar_csr(:), &
-    iar_csr(:), ipofi(:,:), jac_csr(:), iac_csr(:)
+  real(dp), allocatable :: ar_csr(:)
+  integer, allocatable :: jar_csr(:), iar_csr(:), ipofi(:,:)
 
   !..................................................................
 

@@ -37,15 +37,15 @@ subroutine tdtranspn(k)
 !     for full 2DVel-1Drho matrix prepartory to solution by iterative
 !     sparse-matrix methods:    soln_method="it3drv".
 !     "l" is the index for the radial mesh bins.
-!     It is called for each general species in turn, from k=1 (only with
-!     precond="lu"; "ilut" is for one species). !SF[2026-12-28]
+!     It is called for each general species in turn, from k=1.
+!     !SF[2026-12-28]
 !     tdtranspn provides an alternative (new) soln method to the
 !     splitting soln implemented in tdtransp.
 !     BH071105
 !.......................................................................
 !     f is still that of the previous step for all species if k=1.
   if (k == 1) then
-    !$omp parallel do if(precond == "lu" .and. lrors > 1) private(l)
+    !$omp parallel do if(lrors > 1) private(l)
     do l=1,lrors
       fvn(:,:,1:ngen,l)=f(:,:,1:ngen,l)
     enddo
@@ -197,7 +197,7 @@ subroutine tdtranspn(k)
     endif
   enddo
 
-  !$omp parallel do if(precond == "lu" .and. l2own > l1own) schedule(dynamic) &
+  !$omp parallel do if(l2own > l1own) schedule(dynamic) &
   !$omp&  private(l,ieq,icoeff,iyy,inew,ipassbnd,j,ihalf,icntsww,indexsww,i,ii,kku, &
   !$omp&  ccm,ccmm,cc0,ccp,lpair,lsum,sum1m,sum10,sum1p,wj1)
   do l=l1own,l2own   !loop over flux surfaces of this MPI rank
@@ -251,12 +251,7 @@ subroutine tdtranspn(k)
         iar_csr(ieq)=icoeff+1   !Coeff counter at beginning of row
 
 !             index for scaling of coeffs (saved in impavnc0):
-        if (soln_method == "itsol" .or. soln_method == "itsol1" &
-           .or. soln_method == "direct") then
-          kku=ieq+(k-1)*iyjx_(l)  !-YuP-> version from impavnc
-        else
-          kku=ieq-(ieq_(l)-1)+(k-1)*iyjx_(l)
-        endif
+        kku=ieq-(ieq_(l)-1)+(k-1)*iyjx_(l)
 
 !             Radial coupling of this point: ccm to l-1 (ccmm to l-1 at
 !             the mirror angle ii), cc0 to l, ccp to l+1.

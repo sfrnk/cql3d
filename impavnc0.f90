@@ -10,10 +10,8 @@ module impavnc0_mod
   use coefwtj_mod, only: coefwtj
   use impchk_mod, only: impchk
   use impnorm_mod, only: impnorm
-  use it3dalloc_mod, only: it3dalloc
   use it3dlu_mod, only: impvec, it3dput, it3dslv
   use lusp_mod, only: luspfac, luspsol
-  use tdtranspn_mod, only: tdtranspn
   use tdtrvsou_mod, only: tdtrvsou
   implicit none
   private
@@ -30,22 +28,18 @@ subroutine impavnc0(kopt)
   use dist_m
   use fpcoef_m
   use mpi_m
-  use solver_m
+  use solver_m, only: iymax
   use threads_m
   use timers_m
   use trans_m
   use work_m
-  use param_m, only: dp, sp
+  use param_m, only: dp
   integer :: kopt
-  integer :: i, i1, i2, ibandpieq, ibandto, icntsww, icoeff_est, icon, icount, &
-    icount_ampf, idist_itl, idist_itu, idistl, idistr, ieq_tot, ieqp, ierr, ierr_csr, &
-    ifirst_lr, ihalf, iii, ilast_lr, inbrhs, &
-    indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, inr, iout, ipassbnd, &
-    istat, iunit, j, jcont, k, kku, ksp, krylov1, l1, l2, lenabd, lenalu, lfil0, ll, lowd, &
-    m1, m3, maxits, mbloc, md1abd, ml, ml_a, mlmax, mu, mu_a, mumax, n_rows_a, nabd, nadjoint, &
-    neq, nvar
-  real(dp) :: alambda, epsilon, fh0m, fh0p, fhm0, fhp0, flop, permtol, twopi2, wj1, xnorm, &
-    xnormj1, zrhsj1
+  integer :: i, ibandpieq, ibandto, icntsww, icon, icount_ampf, idist_itl, idist_itu, idistl, &
+    idistr, ieq, ihalf, inbrhs, indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, &
+    ipassbnd, istat, j, jcont, k, kku, ksp, lenabd, lenalu, ll, m1, m3, md1abd, ml, mlmax, mu, &
+    mumax, nadjoint, neq, nvar
+  real(dp) :: alambda, fh0m, fh0p, fhm0, fhp0, flop, twopi2, wj1, xnorm, xnormj1, zrhsj1
 
 !.................................................................
 !     Impose unicity point at u=0 as boundary condition
@@ -63,10 +57,7 @@ subroutine impavnc0(kopt)
 
   include 'advnce.h'
 
-!BH080303    Using f95 intrinsic subroutine, cpu_time
-  real(sp) :: tm1,tm(2)    !Dclrtns for lf95 ETIME(). See man etime.
-
-  character(8) :: alloc, factor, dalloc
+  character(8) :: factor
   real(dp) :: zavarj1(iymax+4)
   integer :: ijaj1(iymax+4)
   !YuP[2021-03-11] Changed iy-->iymax in declarations
@@ -79,13 +70,11 @@ subroutine impavnc0(kopt)
   integer, allocatable, save :: ialu(:),jalu(:)
   real(dp), allocatable, save :: aalu(:)
   !$omp threadprivate(ialu,jalu,aalu)
-!     smeth: soln_method, but "direct" with precond="lu", which sets up
-!     the matrix as for the direct solver. lprlu: precond="lu" is used.
-!     lall3d: same, for all surfaces together. !SF[2026-12-27]
+!     lprlu: iterative solver (it3dlu.f90). The matrix is set up as for the
+!     direct solver. lall3d: same, for all surfaces together. !SF[2026-12-27]
   logical :: lsparse,lprlu,lall3d
-  logical :: lsym,lcql3d,lfix1,lcons,ldirect,lall3
+  logical :: lsym,lcql3d,lfix1,lcons
   real(dp) :: cof9(iymax,9),rhs9(iymax),xnorm9(iymax)  ! from ninept
-  character(8) :: smeth
 
 !.................................................................
 !     matrix declared as pointer
@@ -95,29 +84,10 @@ subroutine impavnc0(kopt)
   real(dp),dimension(:,:),allocatable :: abd !(md1abd,inewjx) md1abd=3*(iymax+3)+1
   real(dp) :: ampfda(0:iymax,jx),ampfdd(0:iymax,jx)
 
-!     For it3dv, it3drv with precond="ilut": these count over the surfaces
-  integer, save :: icoeff, ieq, icoeff_est_tot
-  !$omp threadprivate(icoeff,ieq,icoeff_est_tot)
-
   twopi2=twopi*twopi
-  lprlu= soln_method /= "direct" .and. precond == "lu"
+  lprlu= soln_method /= "direct"
   lall3d= lprlu .and. (soln_method == "it3dv" .or. &
     soln_method == "it3drv")
-  smeth=soln_method
-  if (lprlu) smeth="direct"
-!.......................................................................
-!     Indicate progress of code
-!.......................................................................
-
-!     At each time step: first call to impavnc0 is with lr_=1.
-!     ifirst_lr=1 indicates lr_=1 call (otherwise ifirst_lr=0).
-!     ilast_lr=1 indicates lr_=lrz call (otherwise ilast_lr=0).
-
-  ifirst_lr=0
-  ilast_lr=0
-  if (l_ == 1 .or. lrz == 1) ifirst_lr=1
-  if (l_ == lrz) ilast_lr=1
-
 !.......................................................................
 !     nadjoint is set = 0, to remove effect of Olivier Sauter's adjoint
 !        operator changes for this subroutine.   This is not checked
@@ -206,110 +176,6 @@ subroutine impavnc0(kopt)
   !Note that for meshy="fixed_mu", iy_(l_) can be less than iy,
   !but here md1abd is used for dimensioning of abd() array
 
-  ieq_tot=ieq_(lrors+1)
-
-!BH070419:   ITSOL Add, down to ....
-!.................................................................
-!     Set size of LAPACK and SPARSKIT2 matrices, and allocate space
-!     Probably should move these calcs to it3dalloc.f90
-!.................................................................
-
-  krylov=50  !Krylov subspace size, see below
-
-  if ( smeth == 'itsol' ) then
-    icoeff_est=(iymax+3)*3+(jx-1)*9*inew  !Number of coeffs + abit
-    icsrij=icoeff_est
-    icsrip=inewjx+1
-    icsri2=2*inewjx
-    icsrikry=(krylov+1)*inewjx
-  endif  !  on smeth.eq.'itsol'
-
-  if ( smeth == 'itsol1' ) then
-    lapacki=ml+mu+1
-    lapackj=inewjx
-    icsrij=lapacki*lapackj
-    icsrip=lapackj+1
-    icsri2=2*lapackj
-    icsrikry=(krylov+1)*lapackj
-  endif  !  on smeth.eq.'itsol1'
-
-  if ( smeth == 'it3dv' .and. ifirst_lr == 1 ) then
-     ! no transport here
-    icoeff_est_tot=0
-    do ll=1,lrors
-      icoeff_est=(iy_(ll)+2)*3+(jx-1)*9*inew_(ll) !Number coeffs + abit
-      icoeff_est_tot=icoeff_est_tot+icoeff_est
-    enddo
-    icsrij=icoeff_est_tot
-    icsrip=ieq_tot+1
-    icsri2=2*ieq_tot
-    icsrikry=(krylov+1)*ieq_tot
-  endif
-
-  if ( smeth == 'it3drv' .and. ifirst_lr == 1 ) then
-    icoeff_est_tot=0
-    do ll=1,lrors
-      icoeff_est=(iy_(ll)+2)*3+(jx-1)*9*inew_(ll) & !Number coeffs + abit
-                + 2*inew_(ll)*jx  !  for additional Drr coeffs
-      icoeff_est_tot=icoeff_est_tot+icoeff_est
-    enddo
-    icsrij=icoeff_est_tot
-    icsrip=ieq_tot+1
-    icsri2=2*ieq_tot ! for jw_ilu(icsri2) can be just ieq_tot ?
-    icsrikry=(krylov+1)*ieq_tot
-    ! Above gives storage for the velocity space coeffs.
-    ! Additional storage is needed for the radial coeff matrix
-    ! This data will be stored in ar_csr, jar_csr, iar_csr
-    icsrijr=ieq_tot*3   ! roughly .le.3 coeffs per equation
-    ! Also require larger matrix to contain the CSR addition of
-    ! the velocity and radial space coeff matrices.
-    icsrijc=icsrij+2*ieq_tot !sum of a_csr and off-diagon. ar_csr
-  endif
-
-!     Largest possible size: ilut keeps up to lfil elements in each row
-!     of L and of U, and the diagonal. Memory is only taken for the part
-!     that is used. !SF[2026-12-27] Was at least 50 million.
-  iwk_ilu=min(dble(icsrip)*(2*min(lfil,icsrip)+1)+2.d0,2.1d9)
-
-!     Allocate it3d related storage [No-op for soln_method='direct']
-
-  if(smeth /= 'direct') then
-    if(allocated(rhs0)) then  !-YuP  New logic for allocation
-      ! rhs0 and other arrays are already allocated => do nothing
-    else ! Not allocated yet
-      call it3dalloc
-    endif
-  endif
-
-!     So, no confusion:
-  if (smeth == 'itsol1') &
-                   call bcast(abd_lapack(1,1),zero,icsrij)
-
-  if (smeth == 'itsol' .or. smeth == 'itsol1') then
-    call bcast(a_csr(1),zero,icsrij)
-    call ibcast(ja_csr(1),0,icsrij)
-    call ibcast(ia_csr(1),0,icsrip)
-  elseif (smeth == 'it3dv') then
-    if (ifirst_lr == 1) then
-      call bcast(a_csr(1),zero,icsrij)
-      call ibcast(ja_csr(1),0,icsrij)
-      call ibcast(ia_csr(1),0,icsrip)
-    endif
-  elseif (smeth == 'it3drv') then
-    if (ifirst_lr == 1) then
-!BH080429   Problem:  ipofi only calculated once in code, in tdtranspn.
-      call bcast(a_csr(1),zero,icsrij)
-      call ibcast(ja_csr(1),0,icsrij)
-      call ibcast(ia_csr(1),0,icsrip)
-      call bcast(ar_csr(1),zero,icsrijr)
-      call ibcast(jar_csr(1),0,icsrijr)
-      call ibcast(iar_csr(1),0,icsrip)
-      call bcast(ac_csr(1),zero,icsrijc)
-      call ibcast(jac_csr(1),0,icsrijc)
-      call ibcast(iac_csr(1),0,icsrip)
-    endif
-  endif
-
 !     Copy current distribution into f_..   YuP: moved to tdchief:
 
 !..................................................................
@@ -333,8 +199,7 @@ subroutine impavnc0(kopt)
 ! YuP-101231  New logic for allocation:
 ! simply check whether the array is already allocated or not.
 !..................................................................
-  lsparse= smeth == 'direct' .and. &
-    (lu_method /= 'lapack' .or. lprlu)
+  lsparse= lu_method /= 'lapack' .or. lprlu
   if (lsparse) then
     !At most 12 coeffs in a row, except inew+1 in one row for j=1.
     lenalu=12*inewjx+iymax+4
@@ -344,7 +209,7 @@ subroutine impavnc0(kopt)
     endif
     if (.not.allocated(jalu)) &
       allocate(ialu(inewjx+1),jalu(lenalu),aalu(lenalu))
-  elseif (smeth == 'direct'.or.smeth == 'itsol1') then
+  else
     lenabd=md1abd*inewjmax
     if(md1abd < (2*ml+mu+1))then
       STOP 'impavnc0/direct: md1abd.lt.(2*ml+mu+1) detected. stop'
@@ -377,7 +242,7 @@ subroutine impavnc0(kopt)
       ipivot=0 !call ibcast(ipivot,0,iyjx)
      ! will preset the values to zero in loop k=1,ngen
     endif
-  endif ! on soln_method= direct or itsol1
+  endif ! on lsparse
 
 !.................................................................
 !     loop over all time advanced (general) species..
@@ -499,17 +364,7 @@ subroutine impavnc0(kopt)
 !     loop.
 !.................................................................
 
-    if (smeth == "itsol" .or. smeth == "itsol1" &
-        .or. smeth == "direct") then
-      ieq=0
-      icoeff=0         !  CSR coefficient storage counter (ITSOL)
-    elseif(smeth == 'it3dv' .or. smeth == 'it3drv') then
-       ! reset counters only at first flux surface on new time-step
-      if ( ifirst_lr == 1 ) then
-        ieq=0
-        icoeff=0      !  CSR coefficient storage counter
-      endif
-    endif
+    ieq=0
 
 !.................................................................
 !     abd is the band matrix in a format expected by the sgbtrf routine.
@@ -616,25 +471,15 @@ subroutine impavnc0(kopt)
 !
 !     reinitialize to zero matrix and rhs
 !
-      if (smeth == 'direct' .or. smeth == 'itsol1') then
-        if (lsparse) then
-          ialu(1)=0
-        else
-          abd=zero !YuP[2019-04-24] was 0.
-          ipivot(1:inewjx_(l_))=0
-        endif
-        do i=1,inewjx_(l_)
-          rhs(i)=zero !YuP[2019-04-24] was 0.
-        enddo
-      elseif (smeth == 'itsol') then
-        do i=1,inewjx_(l_)
-          rhs(i)=zero !YuP[2019-04-24] was 0.
-        enddo
-      elseif (ifirst_lr == 1) then  ! for it3dv and it3drv
-        do i=1,ieq_tot
-          rhs(i)=zero !YuP[2019-04-24] was 0.
-        enddo
+      if (lsparse) then
+        ialu(1)=0
+      else
+        abd=zero !YuP[2019-04-24] was 0.
+        ipivot(1:inewjx_(l_))=0
       endif
+      do i=1,inewjx_(l_)
+        rhs(i)=zero !YuP[2019-04-24] was 0.
+      enddo
 
 !..................................................................
 !     The next set of variables are defined for use in code for
@@ -695,8 +540,6 @@ subroutine impavnc0(kopt)
         lbdry(k) == "scale_n0"
       lcons= lbdry(k) == "conserv" .or. lbdry(k) == "consscal" .or. &
         lbdry(k) == "conscalm"
-      ldirect= smeth == "direct" .or. smeth == "itsol1"
-      lall3= smeth == "it3dv" .or. smeth == "it3drv"
 
       do j=1,jx
 
@@ -1381,13 +1224,24 @@ subroutine impavnc0(kopt)
           endif
 
 !.......................................................................
-!     SOLN_METHOD='direct'/'itsol1': put normalized contribs into matrix
+!     Put normalized contribs into matrix
 !.......................................................................
 
-          if (ldirect) then
-
 !BH050804 bugfix, adding following if clause:
-            if (.not.lcons) then !SF[2026-12-27]
+          if (.not.lcons) then !SF[2026-12-27]
+
+            if (lsparse) then
+              call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
+            else
+              do jcont=1,nvar
+                abd(ibandpieq-janelt(jcont),janelt(jcont))= &
+                  zmatcont(jcont)
+              end do
+            endif
+
+          else  !i.e.,lbdry(k).eq. ("conserv" or "consscal")
+
+            if (j /= 1) then
 
               if (lsparse) then
                 call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
@@ -1398,10 +1252,37 @@ subroutine impavnc0(kopt)
                 end do
               endif
 
-            else  !i.e.,lbdry(k).eq. ("conserv" or "consscal")
+            else  !i.e., j=1
 
-              if (j /= 1) then
+!.......................................................................
+!     for j=1 impose f(i)=cst condition
+!.......................................................................
 
+              do icon=1,nvar
+                if (janelt(icon) <= inew) then
+!     (i,j=1) contributions -> (iy,1) point
+                  zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here direct
+                else
+!     (i,j=2) contributions -> (i,2) point
+                  zavarj1(janelt(icon)-inew+1)= &
+                    zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnormj1
+                  ijaj1(janelt(icon)-inew+1)=janelt(icon)
+                endif
+              end do
+              zrhsj1=zrhsj1+rhs(ieq)*xnormj1
+
+!     modify matrix and right-hand-side
+!     assumes point iy is the last of the j=1 sequence
+!
+              if (ieq < inew) then
+!     i<iy,j=1: f(i)-f(iy)=0.
+                nvar=2
+                zmatcont(1)=0.5
+                zmatcont(2)=-0.5
+                janelt(1)=ieq
+                janelt(2)=inew
+                rhs(ieq)=zero !YuP[2019-04-24] was 0.
+                xnorm=2.d0 !YuP[2019-04-24] was 2.0
                 if (lsparse) then
                   call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
                 else
@@ -1410,261 +1291,35 @@ subroutine impavnc0(kopt)
                       zmatcont(jcont)
                   end do
                 endif
-
-              else  !i.e., j=1
-
-!.......................................................................
-!     for j=1 impose f(i)=cst condition
-!.......................................................................
-
-                do icon=1,nvar
-                  if (janelt(icon) <= inew) then
-!     (i,j=1) contributions -> (iy,1) point
-                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here direct
-                  else
-!     (i,j=2) contributions -> (i,2) point
-                    zavarj1(janelt(icon)-inew+1)= &
-                      zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnormj1
-                    ijaj1(janelt(icon)-inew+1)=janelt(icon)
-                  endif
-                end do
-                zrhsj1=zrhsj1+rhs(ieq)*xnormj1
-
-!     modify matrix and right-hand-side
-!     assumes point iy is the last of the j=1 sequence
-!
-                if (ieq < inew) then
-!     i<iy,j=1: f(i)-f(iy)=0.
-                  nvar=2
-                  zmatcont(1)=0.5
-                  zmatcont(2)=-0.5
-                  janelt(1)=ieq
-                  janelt(2)=inew
-                  rhs(ieq)=zero !YuP[2019-04-24] was 0.
-                  xnorm=2.d0 !YuP[2019-04-24] was 2.0
-                  if (lsparse) then
-                    call luspadd(ieq,nvar,janelt,zmatcont,ialu,jalu,aalu)
-                  else
-                    do jcont=1,nvar
-                      abd(ibandpieq-janelt(jcont),janelt(jcont))= &
-                        zmatcont(jcont)
-                    end do
-                  endif
-                else
+              else
 !     i=iy
 !   Replace equation by sum of equations for i=1,iy,
 !   using f(i)=f(iy), i=1,iy-1.
 !   Thus, number of contributions should be at most mu to the
 !   right of (i=iy,j=1) point => inew+1.
 !   Bug fix, Olivier Sauter, 030509: right of (i=iy,j=1) point => mu+1.
-                  ijaj1(1)=ieq
+                ijaj1(1)=ieq
 !   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
-                  nvar=inew + 1
-                  rhs(ieq)=zrhsj1
-                  call impnorm(xnorm,zavarj1,rhs(ieq),nvar)
-                  if (lsparse) then
-                    call luspadd(ieq,nvar,ijaj1,zavarj1,ialu,jalu,aalu)
-                  else
-                    do jcont=1,nvar
-                      abd(ibandpieq-ijaj1(jcont),ijaj1(jcont))=zavarj1(jcont) !here direct
-                    end do
-                  endif
-                endif  ! on ieq.lt.new/else
-
-              endif  ! on j.ne.1/else
-
-            endif  ! on lbdry(k)
-
-          endif  ! on smeth.eq.'direct'
-                 !   .or.smeth.eq.'itsol1'
-
-!.......................................................................
-
-!.......................................................................
-!      SOLN_METHOD='itsol',  put normalized contribs into matrix
-!.......................................................................
-
-          if (smeth == 'itsol') then
-
-            ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
-
-!BH050804 bugfix, adding following if clause:
-            if (.not.lcons) then !SF[2026-12-27]
-
-              do jcont=1,nvar
-                icoeff=icoeff+1
-                a_csr(icoeff)=zmatcont(jcont)
-                ja_csr(icoeff)=janelt(jcont)
-              end do
-
-            else   !i.e., lbdry(k).eq.('conserv' or 'consscal')
-
-              if (j /= 1) then
-
-                do jcont=1,nvar
-                  icoeff=icoeff+1
-                  a_csr(icoeff)=zmatcont(jcont)
-                  ja_csr(icoeff)=janelt(jcont)
-                end do
-
-              else   !  i.e., j=1
-!.......................................................................
-!     for j=1 impose f(i)=cst condition
-!.......................................................................
-
-                do icon=1,nvar
-                  if (janelt(icon) <= inew) then
-!     (i,j=1) contributions -> (iy,1) point
-                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here itsol
-                  else
-!     (i,j=2) contributions -> (i,2) point
-                    zavarj1(janelt(icon)-inew+1)= &
-                      zavarj1(janelt(icon)-inew+1)+zmatcont(icon)*xnormj1 !here itsol
-                    ijaj1(janelt(icon)-inew+1)=janelt(icon)
-                  endif
-                end do
-                zrhsj1=zrhsj1+rhs(ieq)*xnormj1
-
-!     modify matrix and right-hand-side
-!     assumes point iy is the last of the j=1 sequence
-!
-                if (ieq < inew) then
-!     i<iy,j=1: f(i)-f(iy)=0.
-                  nvar=2
-                  zmatcont(1)=0.5
-                  zmatcont(2)=-0.5
-                  janelt(1)=ieq
-                  janelt(2)=inew
-                  rhs(ieq)=zero !YuP[2019-04-24] was 0.
-                  xnorm=2.d0 !YuP[2019-04-24] was 2.0
-                  do jcont=1,nvar
-                    icoeff=icoeff+1
-                    a_csr(icoeff)=zmatcont(jcont)
-                    ja_csr(icoeff)=janelt(jcont)
-                  end do
+                nvar=inew + 1
+                rhs(ieq)=zrhsj1
+                call impnorm(xnorm,zavarj1,rhs(ieq),nvar)
+                if (lsparse) then
+                  call luspadd(ieq,nvar,ijaj1,zavarj1,ialu,jalu,aalu)
                 else
-!     i=iy
-!   Replace equation by sum of equations for i=1,iy,
-!   using f(i)=f(iy), i=1,iy-1.
-!   Thus, number of contributions should be at most mu to the
-!   right of (i=iy,j=1) point => inew+1.
-!   Bug fix, Olivier Sauter, 030509: right of (i=iy,j=1) point => mu+1.
-                  ijaj1(1)=ieq
-!   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
-                  nvar=inew + 1
-                  rhs(ieq)=zrhsj1
-                  call impnorm(xnorm,zavarj1,rhs(ieq),nvar) !here itsol
                   do jcont=1,nvar
-                    icoeff=icoeff+1
-                    a_csr(icoeff)=zavarj1(jcont) !here itsol
-                    ja_csr(icoeff)=ijaj1(jcont)
+                    abd(ibandpieq-ijaj1(jcont),ijaj1(jcont))=zavarj1(jcont) !here direct
                   end do
-                endif  ! on ieq
+                endif
+              endif  ! on ieq.lt.new/else
 
-              endif  ! on j
+            endif  ! on j.ne.1/else
 
-            endif  ! on lbdry(k)
-
-          endif  ! on smeth.eq.'itsol'
-
-!.......................................................................
-!      SOLN_METHOD='it3dv' or 'it3drv', put normed contribs into matrix
-!.......................................................................
-
-          if (lall3) then
-
-            ia_csr(ieq)=icoeff+1   ! Coeff counter at beginning of row
-
-!BH050804 bugfix, adding following if clause:
-            if (.not.lcons) then !SF[2026-12-27]
-
-              do jcont=1,nvar
-                icoeff=icoeff+1
-                a_csr(icoeff)=zmatcont(jcont)
-                ja_csr(icoeff)=janelt(jcont)
-              end do
-
-            else   !i.e., lbdry(k).eq.("conserv".or."consscal")
-
-              if (j /= 1) then
-
-                do jcont=1,nvar
-                  icoeff=icoeff+1
-                  a_csr(icoeff)=zmatcont(jcont)
-                  ja_csr(icoeff)=janelt(jcont)
-                end do
-
-              else   !  i.e., j=1
-!.......................................................................
-!     for j=1 impose f(i)=cst condition
-!.......................................................................
-
-                do icon=1,nvar
-                  if ((janelt(icon)-(ieq_(l_)-1)) <= inew) then
-!     (i,j=1) contributions -> (iy,1) point
-                    zavarj1(1)=zavarj1(1)+zmatcont(icon)*xnormj1 !here it3drv
-                  else
-!     (i,j=2) contributions -> (i,2) point
-                    zavarj1((janelt(icon)-(ieq_(l_)-1))-inew+1)= &
-                      zavarj1((janelt(icon)-(ieq_(l_)-1))-inew+1)+ &
-                      zmatcont(icon)*xnormj1
-                    ijaj1((janelt(icon)-(ieq_(l_)-1))-inew+1)= &
-                      janelt(icon)-(ieq_(l_)-1)
-                  endif
-                end do
-                zrhsj1=zrhsj1+rhs(ieq)*xnormj1
-
-!     modify matrix and right-hand-side
-!     assumes point iy is the last of the j=1 sequence
-!
-                if ((ieq-(ieq_(l_)-1)) < inew) then
-!     i<iy,j=1: f(i)-f(iy)=0.
-                  nvar=2
-                  zmatcont(1)=0.5
-                  zmatcont(2)=-0.5
-                  janelt(1)=ieq
-                  janelt(2)=inew+(ieq_(l_)-1)
-                  rhs(ieq)=zero !YuP[2019-04-24] was 0.
-                  xnorm=2.d0 !YuP[2019-04-24] was 2.0
-                  do jcont=1,nvar
-                    icoeff=icoeff+1
-                    a_csr(icoeff)=zmatcont(jcont)
-                    ja_csr(icoeff)=janelt(jcont)
-                  end do
-                else
-!     i=iy
-!   Replace equation by sum of equations for i=1,iy,
-!   using f(i)=f(iy), i=1,iy-1.
-!   Thus, number of contributions should be at most mu to the
-!   right of (i=iy,j=1) point => inew+1.
-!   Bug fix, Olivier Sauter, 030509: right of (i=iy,j=1) point => mu+1.
-                  ijaj1(1)=ieq - (ieq_(l_)-1)
-!   Bug fix, Olivier Sauter, 030509:     nvar=mu + 1
-                  nvar=inew + 1
-                  rhs(ieq)=zrhsj1
-                  call impnorm(xnorm,zavarj1,rhs(ieq),nvar)
-                  do jcont=1,nvar
-                    icoeff=icoeff+1
-                    a_csr(icoeff)=zavarj1(jcont) !here it3drv
-                    ja_csr(icoeff)=ijaj1(jcont) + (ieq_(l_)-1)
-                  end do
-                endif  ! on ieq
-
-              endif  ! on j
-
-            endif  ! on lbdry(k)
-
-          endif  ! on smeth.eq.'it3dv' or 'it3drv'
+          endif  ! on lbdry(k)
 
 !.......................................................................
 !     Save scaling for reuse by no-factorize solution or radial transp
 !.......................................................................
-          if (.not.lall3) then
-
-            kku=ieq+(k-1)*iyjx  !-YuP-> version from impavnc
-          else ! for soln_method it3dv or it3drv
-            kku=ieq-(ieq_(l_)-1)+(k-1)*iyjx
-          endif
+          kku=ieq+(k-1)*iyjx  !-YuP-> version from impavnc
           scal(kku,lcof_)=one/xnorm !!YuP[2019-04-24] was 1./xnorm
 
 !..................................................................
@@ -1674,29 +1329,6 @@ subroutine impavnc0(kopt)
       end do
 
 !..................................................................
-!     Final element for CSR storage
-!..................................................................
-
-      if ( smeth /= 'direct' ) then
-        ia_csr(ieq+1)=icoeff+1  !CSR storage includes coeff count+1
-                                !recorded at last eqn+1.
-
-!         Estimating number of coeffs per flux surface
-!         to compare with actual number:
-!         Check coeff storage:
-        if (icoeff > size(a_csr)) then
-          write(*,*)'impavnc0:icoeff.gt.size(a_csr)'
-          STOP
-        endif
-      endif  ! on smeth.ne.'direct'
-
-      if (smeth == 'itsol') then
-        iunit=39
-        i1=1
-        i2=icoeff
-      endif  ! on solution_meth=itsol
-
-!..................................................................
 !     Next endif is the end for "if(factor.eq."disabled") then".
 !     Thus matrix and rhs are defined
 !..................................................................
@@ -1704,320 +1336,12 @@ subroutine impavnc0(kopt)
     endif     ! on factor
     call tmr_stop(kt_assemble)
 
-    if (smeth == 'itsol' .or. smeth == 'itsol1') then
-      n_rows_A=inewjx
-    elseif (smeth == 'it3dv'.or. smeth == 'it3drv') then
-      n_rows_A=ieq_tot
-    endif
-
-!..................................................................
-!     SOLN_METHOD = 'it3drv':
-!     Calculate the CSR matrix of coeffs
-!     Add the coefficients into the above velocity space coeffs
-!..................................................................
-
-    if (smeth == 'it3drv' .and. ilast_lr == 1) then
-      call tmr_start(kt_tdtranspn)
-      call tdtranspn(k)
-
-! Use SPARSKIT (in BLASSM/blassm.f) CSR addition routine aplb,
-! Computes matrix sum:    C = A+B, in CSR format
-! nzmax	= integer. The  length of the arrays c and jc.
-!         aplb will stop if the result matrix C  has a number
-!         of elements that exceeds nzmax. See ierr.
-! ierr	= integer. serving as error message.
-!         ierr = 0 means normal return,
-!         ierr .gt. 0 means that aplb stopped while computing the
-!         i-th row  of C with i=ierr, because the number
-!         of elements in C exceeds nzmax.
-! work arrays:
-! iw	= integer work array of length equal to the number of
-!         columns in A.
-
-      ieqp=54
-      i1=1
-      i2=iar_csr(ieqp)
-
-      call aplb(ieq_tot,ieq_tot,1,a_csr,ja_csr,ia_csr, &
-                ar_csr,jar_csr,iar_csr,ac_csr,jac_csr,iac_csr, &
-                icsrijc,jw_ilu,ierr)
-      call tmr_stop(kt_tdtranspn)
-
-      if (lroot) write(*,*)'impavnc0 aft.aplb: ieq_tot, iyjx*lrz, ierr', &
-                  ieq_tot,iyjx*lrz,ierr
-
-      ieqp=54
-      i1=1
-      i2=iac_csr(ieqp)
-
-!BH070419:   Add for iterative sparse matrix solve, down to
-!BH070419:   Call direct solve Gaussian.....
-!..................................................................
-!     This is for soln_method='itsol1'.
-!     [This method uses abd_lapack which is ml+mu+1 wide, and
-!     uses much more storage than necessary.   The preferred
-!     method is soln_method='itsol' which directly populates
-!     the CSR coeff matrix.]
-!
-!     Put matrix into SPARSKIT format, i.e., compressed sparse row
-!     storage, CSR.  This is done with SPARSKIT2 routine bndscr,
-!     which converts from LAPACK storage format.
-!     In the present case, their are 1+ml leading rows in abd(,)
-!     which have no input values.   LAPACK storage format
-!     does not include these dummy rows.
-!     Create Harwell/Boeing formatted matrix for plotting, and
-!     call SPARSKIT2 routine which plots outline of matrix entries.
-!..................................................................
-
-!NOTE:  There are a lot of 0.0d0 entries in abd_lapack
-!NOTE:  which we can eliminate.   Best would be to set up
-!NOTE:  a_csr,ja_csr,ia_csr directly from the above
-!NOTE:  coefficient calculation.   Then would have a much
-!NOTE:  smaller sparse coeff set, and consequently much
-!NOTE:  faster execution.
-!       [Now done with soln_method='itsol']
-
-!       i_orig,j_orig refer to original A(,) coeff array
-!       before adjustment to lapack order.
-
-    endif  ! on smeth.eq.'it3drv' and ilast_lr
-
-    if (smeth == 'itsol1') then
-
-      icount=0
-      do j=1,inewjx
-        do i=1,ml+mu+1
-          abd_lapack(i,j)=abd(ml+i,j)
-        enddo
-      enddo
-
-      nabd=ml+mu+1
-      lowd=ml+mu+1
-      ml_a=ml
-      mu_a=mu
-      call bndcsr(n_rows_A,abd_lapack,nabd,lowd,ml_a,mu_a, &
-                  a_csr,ja_csr,ia_csr,icsrij,ierr_csr)
-      if (ierr_csr /= 0) then
-        write(*,*)'impavnc0/bndcsr: STOP ierr_csr=',ierr_csr
-        stop
-      endif
-
-    endif  !  on smeth.eq.'itsol1'
-
-    if (smeth == 'itsol' .or. smeth == 'itsol1') then
-110   format(10(1pe10.2))
-111   format(10i10)
-    endif  ! on soln_method itsol or itsol1
-
-    if ( (smeth == 'it3dv')  .and. &
-         ilast_lr == 1 .and. n == 1  ) then
-!        write out coeffs in a format which can be compared directly
-!        with soln_method=itsol output.
-      iunit=39
-      i1=0  !beginning of coeff print for given surface
-      i2=0  !end of coeff print for given surface
-      l1=1  !eqn number at beginning of given flux surface
-      l2=1  !eqn number at beginning of next flux surface
-      do ll=1,lrz
-        i1=i2+1
-        l1=l2
-        if (ll < lrz) then
-          l2=ieq_(ll+1)
-          i2=ia_csr(l2)-1
-        else
-          l2=ieq_tot+1
-          i2=ia_csr(l2)-1
-        endif
-      enddo
-    endif  ! on soln_method .eq. it3dv
-
-    if (smeth == 'itsol' .or. smeth == 'itsol1' .or. &
-        smeth == 'it3dv'.or.smeth == 'it3drv') then
-
-!     Call ilut preconditioner, following SPARSKIT:rilut.f test
-!      subroutine ilut(n,a,ja,ia,lfil,droptol,alu,jlu,ju,iwk,w,jw,ierr)
-
-      ierr=0
-      lfil0=min(lfil,n_rows_A)
-
-      call cpu_time(tm1)
-      call tmr_start(kt_ilut)
-!BH070523:  Change array input to be first element,
-!BH070523:  per compiler results for lf95 by Ershov:
-! On return:
-! alu,jlu = matrix stored in Modified Sparse Row (MSR) format containing
-!           the L and U factors together.
-! ju      = integer array of length n containing the pointers to
-!           the beginning of each row of U in the matrix alu,jlu.
-! ierr    = integer. Error messages.  0 is succesful return.
-!
-!
-!  For soln_method .eq. 'it3dv' or 'it3drv', only call at end
-!  of coeff setup over ll=1,lrz flux surfaces.
-        ! Additional arguments used in ilutp:
-      permtol= 0.5d0 ! 0.d0 -> means never permute
-      mbloc=   n_rows_A
-      !iperm_ilu(2*n) is output.
-      ! If permtol=0. and mbloc=n_rows_A,
-      ! the result from ilutp() is identical to result from ilut()
-      !
-
-      if ( smeth == "itsol" .or. smeth == "itsol1" ) then
-        call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0, &
-             droptol,alu,jlu,ju,iwk_ilu,w_ilu, &
-             jw_ilu,ierr)
-                          !Setup up above, since vv size dependency
-        do i=1,n_rows_A
-          rhs0(i)=rhs(i)    !Copy rhs, for input to pgmres since
-                            !pgmres modifies this input.
-        enddo
-      elseif(smeth == 'it3dv') then
-         ! perform soln only at last flux surface (l_=lrz)
-        if ( ilast_lr == 1 ) then
-          call ilut (n_rows_A,a_csr,ja_csr,ia_csr,lfil0, &
-               droptol,alu,jlu,ju,iwk_ilu,w_ilu, &
-               jw_ilu,ierr)
-          do i=1,n_rows_A
-            rhs0(i)=rhs(i) !Copy rhs, for input to pgmres since
-                           !this input is modified.
-          enddo
-        endif
-      elseif(smeth == 'it3drv') then
-         ! perform soln only at last flux surface (l_=lrz)
-        if ( ilast_lr == 1 ) then
-          call ilut (n_rows_A,ac_csr,jac_csr,iac_csr,lfil0, &
-               droptol,alu,jlu,ju,iwk_ilu,w_ilu, &
-               jw_ilu,ierr)
-          do i=1,n_rows_A
-            rhs0(i)=rhs(i) !Copy rhs, for input to pgmres since
-                           !this input is modified.
-          enddo
-        endif
-      endif
-
-      call tmr_stop(kt_ilut)
-      call cpu_time(tm(1))
-      tm1= tm(1) - tm1
-      if (ierr /= 0) then
-        write(*,*)'impavnc0 after ilut: ierr=',ierr
-        STOP 'if ierr=-2 or -3, reduce lfil or increase iwk_ilu'
-        ! Try to reduce lfil (say, to 10) or increase iwk_ilu
-      endif
-
-!      Iterative solve using:
-!       subroutine pgmres(n, im, rhs, sol, vv, eps, maxits, iout,
-!     *                    aa, ja, ia, alu, jlu, ju, ierr)
-
-      krylov1=krylov        !Size of kylov subspace, whatever that is?
-
-!.......................................................................
-!     Initial soln sol for the iterative method is
-!     soln at the start of the time step.  At the  first time
-!     step it will be either a Maxwellian or a restart distribution.
-!
-!     For each j (velocity) value, take the first ipassbnd # of elements
-!     from f and place them in the right half of trapped
-!     region starting at iyh.
-!.......................................................................
-
-      if (smeth == "itsol" .or. smeth == "itsol1") then
-
-        l1=l_
-        l2=l_
-
-      elseif(smeth == 'it3dv' .or. smeth == 'it3drv') then
-                               ! perform soln
-                               ! only at last flux surface (l_=lrz).
-        if ( ilast_lr == 1 ) then
-          l1=1
-          l2=lrz
-        else
-          l1=0
-          l2=-1              !i.e., following ll do-loop is no-op
-        endif
-      endif
-
-      iii=0                   !end of eqns for previous surface
-      do ll=l1,l2
-        call impvec(1,k,ll,sol(iii+1))
-        iii=iii+inewjx_(ll)
-      enddo
-
-!     Set prmres error tolerance and max iterations internally:
-      epsilon=gmres_tol
-      maxits=400 !200
-      iout=0 !38 ! 0 means no writing to fort.iout file.
-               ! Writing into this file causes problems for MPI (I/O).
-               ! Keep it 0, to avoid slow runs ! YuP[04-2017]
-               ! Alternatively, set in your batch script:
-               ! export FORT_BUFFERED=1
-               !(or the csh equivalent: setenv FORT_BUFFERED 1)
-               ! At NERSC, it was the default in before 2017
-               ! but it caused problems with some
-               ! newer compilers.
-               ! It seems its removal causes the I/O to take longer.
-               ! Yuri, the underscores gave bcompare a rought time. Remove this line.
-
-      call cpu_time(tm1)
-      call tmr_start(kt_gmres)
-
-!--------------------------------------------------------------
-!--------------------------------------------------------------
-!     Put sol into rhs vector (i.e., as in soln from direct solve)
-      if ( smeth == "itsol" .or. smeth == "itsol1" ) then
-        call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon, &
-             maxits,iout,a_csr,ja_csr,ia_csr,alu, &
-             jlu,ju,ierr)
-        rhs(1:n_rows_A)=sol(1:n_rows_A)
-      elseif(smeth == 'it3dv') then
-                               ! perform soln
-                               ! only at last flux surface (l_=lrz).
-        if ( ilast_lr == 1 ) then
-          call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon, &
-               maxits,iout,a_csr,ja_csr,ia_csr,alu, &
-               jlu,ju,ierr)
-          do inr = 1,n_rows_A
-            rhs(inr)=sol(inr)
-            !-> rhs(1:n_rows_A)=sol(1:n_rows_A) results in stack overflow
-          enddo
-        endif
-      elseif(smeth == 'it3drv') then
-                               ! perform soln
-                               ! only at last flux surface (l_=lrz).
-        if ( ilast_lr == 1 ) then
-
-          call pgmres(n_rows_A,krylov1,rhs0,sol,vv,epsilon, &
-               maxits,iout,ac_csr,jac_csr,iac_csr,alu, &
-               jlu,ju,ierr)
-
-          do inr = 1,n_rows_A
-            rhs(inr)=sol(inr)
-            !-> rhs(1:n_rows_A)=sol(1:n_rows_A) results in stack overflow
-          enddo
-        endif
-      endif
-
-      call tmr_stop(kt_gmres)
-      call cpu_time(tm(1))
-      tm1= tm(1) - tm1
-      if (ierr /= 0) then
-        if (lroot) then
-          write(*,*)'impavnc0 after pgmres, ierr=',ierr
-          write(*,*)'ierr=1 converg. not achieved in itmax iterations'
-          write(*,*)' -1 Initial guess seems to be the exact solution'
-        endif
-        STOP 'ierr.ne.0, from pgmres'
-      endif
-
-    endif  ! on   smeth.eq.'itsol' .or. smeth.eq.'itsol1'
-           ! .or. smeth.eq.'it3dv' .or. smeth.eq.'it3drv'
-
 !..................................................................
 !     Call direct solve Gaussian elimination algorithm.
 !..................................................................
 
     if (lprlu) then
-!       Iterative, with LU as preconditioner (it3dlu.f90)
+!       Iterative, with an LU as preconditioner (it3dlu.f90)
       ksp=1  !only one set of equations is kept for itsol
       if (lall3d) ksp=k
       call it3dput(l_,ksp,inewjx,ialu,jalu,aalu,rhs, &
@@ -2025,9 +1349,7 @@ subroutine impavnc0(kopt)
       if (lall3d) cycle !tdchief calls it3dall after all surfaces
       call it3dslv(k,l_,l_,.false.)
 
-    elseif (smeth == 'direct') then
-!
-      call cpu_time(tm1)
+    else
 
 !     factorize matrix
 !_cray  64-bit-compiler uses sgbtrf (from lapack library).
@@ -2065,8 +1387,6 @@ subroutine impavnc0(kopt)
 !_cray  64-bit-compiler uses sgbtrs (from lapack library).
 !_pc    32-bit-compiler uses dgbtrs (from lapack library).
 
-      call cpu_time(tm1)
-
       inbrhs = 1
       transpose = 'n'
       call tmr_start(kt_dgbtrs)
@@ -2087,49 +1407,20 @@ subroutine impavnc0(kopt)
         stop 'impavnc0 2'
       endif
 
-    endif  !on smeth.eq.'direct'
+    endif  !on lprlu
     call tmr_start(kt_unpack)
 
-!     Deallocate it3d related storage
-       !-YuP  Problem: called during first iteration of eflditer;
-       ! Should be after last nefiter iteration (which is unknown).
-       ! Not really necessary to deallocate?
-
 !     Copy the solution rhs to f
-    if (smeth == "itsol" .or. smeth == "itsol1" &
-         .or. smeth == "direct") then
-      l1=l_
-      l2=l_
-    elseif(smeth == 'it3dv' .or. smeth == 'it3drv') then
-                          ! soln performed only at last flux surface
-      if ( ilast_lr == 1 ) then
-        l1=1
-        l2=lrz
-      else
-        l1=0
-        l2=-1           !i.e., following ll do-loop is no-op
+    if (.not.lprlu) call impvec(2,k,l_,rhs)
+
+    if (  ampfmod == "enabled" .and. kopt == 3 &
+          .and. cqlpmod /= "enabled") then
+      if(icount_ampf == 2)then ! this is fg=='g' function
+        f(1:iymax,1,k,l_)=0.d0 !this is 'g' function: should be 0 at j=1
+        f(1:iymax,0,k,l_)=0.d0 !this is 'g' function: should be 0 at j=0
       endif
-    endif  ! On soln_method
-
-    iii=0                   !end of eqns for previous surface
-    do ll=l1,l2
-      if (.not.lprlu) call impvec(2,k,ll,rhs(iii+1))
-
-      if (  ampfmod == "enabled" .and. kopt == 3 &
-            .and. cqlpmod /= "enabled") then
-        if(icount_ampf == 2)then ! this is fg=='g' function
-          f(1:iymax,1,k,ll)=0.d0 !this is 'g' function: should be 0 at j=1
-          f(1:iymax,0,k,ll)=0.d0 !this is 'g' function: should be 0 at j=0
-        endif
-      endif
-
-      iii=iii+inewjx_(ll)
-    enddo  !  On ll ; finished with updating f
+    endif
     call tmr_stop(kt_unpack)
-
-     ! Note, with MPI, and smeth.eq.'direct',
-     ! parallelization is done over ll (l_) index.
-     ! mpirank=0 is not doing calculations, only receiving data.
 
 !.......................................................................
 !     ampfmod="enabled"/kopt=3 section, to calculate time-advance
@@ -2167,9 +1458,7 @@ subroutine impavnc0(kopt)
 !.................................................................
 !     Differentiate the solution and compare with r.h.s.
 !.................................................................
-    if (smeth /= 'it3dv' .or. smeth /= 'it3drv') then
-      if (iactst /= "disabled") call impchk(k)
-    endif
+    if (iactst /= "disabled") call impchk(k)
 
 !.......................................................................
 !     compute vel source term needed in transport eq. for ADI method
@@ -2182,9 +1471,6 @@ subroutine impavnc0(kopt)
 !..................................................................
   end do ! k
 
-     !-YuP  Problem: called during first iteration of eflditer;
-     ! Should be after last nefiter iteration (which is unknown).
-     ! Not really necessary to deallocate?
 999 continue
 
   return

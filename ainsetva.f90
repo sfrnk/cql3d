@@ -1486,25 +1486,20 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-!     Preconditioner for the iterative solvers !SF[2026-12-27]
-  if (precond /= "auto" .and. precond /= "ilut" .and. &
-      precond /= "lu") then
-    if (lroot) write(*,*)'ainsetva: precond should be auto, lu or ilut'
+!     Preconditioner for the iterative solvers: only "lu" is left (it3dlu.f90).
+!     !SF[2026-12-28]
+  if (precond /= "auto" .and. precond /= "lu") then
+    if (lroot) write(*,*)'ainsetva: precond should be auto or lu.'// &
+              ' ilut was removed, see c[423] in a_change.h'
     STOP 'ainsetva: wrong precond'
-  endif
-  if (precond == "auto") then
-    precond="lu"
-    if (lserial) precond="ilut" ! for the reference results
-    if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
-      soln_method == 'it3drv')) precond="lu" ! ilut is for one species
   endif
 !     Default of gmres_tol. For it3drv the error from the time step is far
 !     larger than 1.d-3. But chang="noneg" changes the differencing where
-!     f <= 0, so small errors of f can have large effects with strong RF. For
-!     ilut it is not an error of f, see cqlinput_help. !SF[2026-12-28]
+!     f <= 0, so small errors of f can have large effects with strong RF.
+!     !SF[2026-12-28]
   if (gmres_tol <= zero) then
     gmres_tol=1.d-5
-    if (soln_method == 'it3drv' .and. precond == "lu") then
+    if (soln_method == 'it3drv') then
       gmres_tol=1.d-3
       if (chang == "noneg") gmres_tol=1.d-7
     endif
@@ -1512,11 +1507,6 @@ subroutine ainsetva(kopt)
 !     Several general species with it3dv, it3drv !SF[2026-12-28]
   if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
       soln_method == 'it3drv')) then
-    if (precond == "ilut") then
-      if (lroot) write(*,*)'ainsetva: it3dv and it3drv with ngen>1 need'// &
-                ' precond=lu'
-      STOP 'ainsetva: it3dv or it3drv, precond=ilut, ngen>1'
-    endif
     if (soln_method == 'it3drv' .and. transp == "enabled") then
       if (colmodl == 4) then
         if (lroot) write(*,*)'ainsetva: colmodl=4 does not advance the last'// &
@@ -1524,11 +1514,6 @@ subroutine ainsetva(kopt)
         STOP 'ainsetva: it3drv with colmodl=4'
       endif
     endif
-  endif
-  if (precond == "ilut" .and. soln_method /= "direct" .and. &
-      gmres_tol > 1.d-8) then
-    if (lroot) write(*,*)'WARNING: with precond=ilut and gmres_tol above '// &
-              '1.e-8, currents can be wrong by 50 percent.'
   endif
   if (adimeth == "enabled" .and. transp == "enabled" .and. &
       (soln_method == 'it3dv' .or. soln_method == 'it3drv')) then

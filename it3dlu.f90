@@ -1,5 +1,5 @@
 !     it3dlu.f90: iterative solver with an LU preconditioner, for
-!     precond="lu" and soln_method="itsol", "it3dv", "it3drv".
+!     soln_method="itsol", "itsol1" (the same), "it3dv", "it3drv".
 !     !SF[2026-12-27]
 !
 !     The equations of one surface, which impavnc0 sets up as for
@@ -112,7 +112,7 @@ subroutine it3dslv(k,la,lb,lall)
   real(dp) :: amp, amp0, beta, chg, chg0, errold, hnew, resid, t, toler, xnrm
   logical :: lall,lcrs,lnew
   type(krywrk), pointer :: q
-  integer, parameter :: maxits=400 !iterations with a new LU, as for ilut
+  integer, parameter :: maxits=400 !iterations with a new LU
 !     A new LU takes the time of 2 to 5 iterations. So make one when an
 !     old LU has cost more than nlucost iterations, compared with the
 !     step in which it was new, and give it up during a step after
@@ -269,6 +269,7 @@ subroutine it3dslv(k,la,lb,lall)
   call it3dvec(1,one/beta,q%r(neq1),q%vk(1)%v)
   gg=zero
   gg(1)=beta
+  errold=zero  !error 4 iterations ago
   do m=1,mkry
     ntot=ntot+1
     call it3dvec(1,one,q%vk(m)%v,q%r(neq1))

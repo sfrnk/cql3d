@@ -23,14 +23,13 @@ SURFACE = {'l_', 'lr_', 'indxlr_', 'ls_', 'indxls_', 'lspas_', 'lsl_', 'lcof_', 
 
 # (routine or *, variable or module%*): why it is fine
 FIRST = 'first call, in a critical section, or at n=0 before there are threads'
-ONE = 'only for precond="ilut", for which tdchief uses one thread'
 ADI = 'only for adimeth="enabled", for which tdchief uses one thread'
 RAY = 'the ray element belongs to one surface, and that to one thread'
 EACH = 'each thread has another surface or key'
 BLOCK = 'each thread has another block'
 ROWS = 'icsr and ieq_ give each surface its own range'
 ACCEPT = {
-    ('impavnc0', 'solver_m%*'): ONE, ('it3dalloc', 'solver_m%*'): ONE, ('it3dslv', 'solver_m%*'): ONE,
+    ('it3dslv', 'solver_m%*'): 'only for it3drv, outside of parallel regions; in its loop each surface has its own rows',
     ('impavnc0', 'f'): EACH, ('impvec', 'f'): EACH, ('bsl', 'bsl_s'): EACH, ('bsu', 'bsu_s'): EACH,
     ('luspfac', 'band'): EACH, ('setplane', 'urf_m%*'): EACH, ('sounorm', 'isounor'): FIRST,
     ('tmr_init', 'ktmr_rate'): 'constant', ('diagescl', 'vnorm2'): 'constant',
@@ -58,7 +57,7 @@ ACCEPT = {
 }
 # (routine, called routine): why the call is not followed
 IGNORE = {
-    ('sourceko', 'tdoutput'): 'error, the run stops', ('impavnc0', 'tdtranspn'): ONE,
+    ('sourceko', 'tdoutput'): 'error, the run stops',
     ('it3dslv', 'tdtranspn'): 'only for all surfaces together, outside of parallel regions',
 }
 
@@ -69,8 +68,8 @@ CHANGES = {
     'dgetrf': [3, 5, 6], 'dgetrs': [7, 9], 'dger': [8], 'dtrsm': [10],
     'cpu_time': [1], 'system_clock': [1, 2, 3], 'move_alloc': [1, 2], 'random_number': [1],
     'date_and_time': [1, 2, 3, 4], 'get_environment_variable': [2, 3, 4],
-    'ilut': [7, 8, 9, 11, 12, 13], 'pgmres': [3, 4, 5], 'bndcsr': [6, 7, 8, 11, 12], 'exit': [], 'pgend': [],
-    'zcunix': [], 'dvode': None, 'aplb': [7, 8, 9, 11, 12], 'terp1': [], 'size': [], 'dble': [],
+    'exit': [], 'pgend': [],
+    'zcunix': [], 'dvode': None, 'terp1': [], 'size': [], 'dble': [],
     'mpi_allgatherv': [], 'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
 }
 NAME = re.compile(r'[a-z_]\w*')

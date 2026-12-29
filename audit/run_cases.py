@@ -47,8 +47,8 @@ NSTX_EQDSK = [os.path.join(REPO, 'g128742.00335'),
 for eq in filter(os.path.exists, NSTX_EQDSK):
     CASES['beam'] = ([os.path.join(REPO, 'cqlinput_nstx_freya')], {'g128742.00335': eq})
     break
-# Iterative solver: a case above with other settings. The tolerance makes the
-# results the same with both preconditioners (precond), so in all builds.
+# Iterative solver: a case above with other settings. The references were
+# made with another solver (ilut, until c[422]), so gmres_tol is small.
 # case: (case above, settings as for --set, settings as for --add)
 VARIANTS = {
     # Radial diffusion and pinch, all surfaces solved at once

@@ -1,4 +1,4 @@
-!     LU for lu_method="grid" in impavnc0, and for precond="lu" (it3dlu):
+!     LU for lu_method="grid" in impavnc0, and for the iterative solvers (it3dlu):
 !     the sparse LU of lu_grid.f90. If that finds only very small pivots, the
 !     banded LU of LAPACK is used for this matrix. It is slow and needs much
 !     memory, but can exchange any rows. !SF[2026-12-28]

@@ -42,19 +42,19 @@ subroutine tmr_report
   character(9) :: tmr_names(ntimers)
   real(dp), allocatable :: buf(:,:,:), bufall(:,:,:,:)
   data tmr_names / &
-    'total'    , 'init'     , 'iniequil' , 'inimesh'  , 'inisurf'  , &
-    'step'     , 'profil'   , 'copyf'    , 'achiefn'  , 'source'   , &
-    'cfpmaxw'  , 'cfpleg'   , 'cfpint'   , 'cfpsumm'  , 'cfpbavg'  , &
-    'impavnc'  , 'coefstup' , 'coefmid'  , 'assemble' , 'dgbtrf'   , &
-    'dgbtrs'   , 'ilut'     , 'gmres'    , 'unpack'   , 'tdtranspn', &
-    'ampfsoln' , 'frstup'   , 'freya'    , 'freyasou' , 'urfchief' , &
-    'urfread'  , 'urfpack'  , 'urfdamp0' , 'urfdamp1' , 'urfdamp2' , &
-    'urfb0'    , 'diagscal' , 'diagcoef' , 'diagimpd' , 'diagnde'  , &
-    'efiter'   , 'tdtransp' , 'wptrans'  , 'diagtr'   , 'fusion'   , &
-    'sxr'      , 'npa'      , 'plots'    , 'output'   , 'netcdf'   , &
-    'mpibcast' , 'mpisend'  , 'mpirecv'  , 'mpibarr'  , &
-    'lusymb'   , 'thrwait'  , 'alloc'    , 'rdcmulti' , 'sigsetup' , &
-    'gmsolve'  , 'gmmat'    , 'gmortho'  , 'gmcoarse' /
+    'total'    , 'init'     , 'iniequil' , 'inimesh'  , 'inisurf', &
+    'step'     , 'profil'   , 'copyf'    , 'achiefn'  , 'source', &
+    'cfpmaxw'  , 'cfpleg'   , 'cfpint'   , 'cfpsumm'  , 'cfpbavg', &
+    'impavnc'  , 'coefstup' , 'coefmid'  , 'assemble' , 'dgbtrf', &
+    'dgbtrs'   , 'gmres'    , 'unpack'   , 'tdtranspn', 'ampfsoln', &
+    'frstup'   , 'freya'    , 'freyasou' , 'urfchief' , 'urfread', &
+    'urfpack'  , 'urfdamp0' , 'urfdamp1' , 'urfdamp2' , 'urfb0', &
+    'diagscal' , 'diagcoef' , 'diagimpd' , 'diagnde'  , 'efiter', &
+    'tdtransp' , 'wptrans'  , 'diagtr'   , 'fusion'   , 'sxr', &
+    'npa'      , 'plots'    , 'output'   , 'netcdf'   , 'mpibcast', &
+    'mpisend'  , 'mpirecv'  , 'mpibarr'  , 'lusymb'   , 'thrwait', &
+    'alloc'    , 'rdcmulti' , 'sigsetup' , 'gmsolve'  , 'gmmat', &
+    'gmortho'  , 'gmcoarse' /
   allocate(buf(5,ntimers,nthreads),bufall(5,ntimers,nthreads,mpisize))
   !$omp parallel private(i,it)
   it=ithread()

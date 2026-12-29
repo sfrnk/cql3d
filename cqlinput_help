@@ -561,55 +561,37 @@
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
 **               See lu_method for the choice of solver.
-**             The next ones are iterative. See also precond, gmres_tol.
-**             ="itsol", obtains v-space coeffs in A(,) directly.
-**               Uses SPARSKIT2 iterative GMRES solver with
-**               preconditioner (see precond) for v-space solve,
+**             The next ones are iterative. See also gmres_tol.
+**             They use GMRES, with an LU factorization (as with
+**               lu_method="grid") of the equations of each flux surface as
+**               preconditioner. Threads and MPI ranks share the surfaces.
+**             ="itsol", each flux surface on its own.
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
-**             ="itsol1",uses translation of inefficient lapack
-**               coeff storage of v-space coeff matrix A(,)to CSR using
-**               SPARSKIT2 translation routine bndcsr.  Then solves as
-**               in "itsol" case.  This option is just for cross-check
-**               that CSR and LAPACK storage methods are understood.
-**             ="it3dv", full 3D v-space matrix (but not
-**               off-diagonal terms for transport yet) with SPARSKIT2
-**               soln of full matrix simultaneously for all flux surfaces.
-**               Gives better converged solution then for 
-**               soln_method="itsol".  [I don't think this is compatible
-**               with transp="enabled" and splitting, BH080319].
-**               [Now OK, 091203].
+**             ="itsol1", the same as "itsol".
+**             ="it3dv", all flux surfaces together, but without the
+**               terms of radial transport, which is done by splitting.
 **             ="it3drv", is full 3D-implicit solve including radial
-**               transport terms, using SPARSKIT2 GMRES routine with
-**               preconditioning (see precond).
-**               In a time step it takes longer than "direct" with 
-**               splitting, but the time step can be longer: ITER with 
+**               transport terms.
+**               In a time step it takes longer than "direct" with
+**               splitting, but the time step can be longer: ITER with
 **               difusr=1.e4, error of f after 40 ms: 0.7% with steps of
 **               20 ms, and with splitting 6%, or 2% with 2.5 ms.
-**             "it3dv" and "it3drv" with ngen.gt.1 need precond="lu", and
-**               "it3drv" then also colmodl.ne.4.
-**               
-**  precond="auto"[default], preconditioner for the iterative solvers,
-**               soln_method="itsol", "itsol1", "it3dv", "it3drv":
-**               "lu" in the MPI version, "ilut" in the serial version,
-**               for the reference results ("lu" for "it3dv", "it3drv" 
-**               with ngen.gt.1).
-**         ="lu", LU factorization (as lu_method="grid") of the equations
-**               of each flux surface. The radial transport terms are left to 
-**               the iterations, 3 to 10 for each time step, and up to 
-**               100 with many surfaces if difusr*dtr is large. The MPI
-**               ranks share the surfaces. The factors are kept in 
-**               memory, and used again in the next time steps as long 
+**               The radial transport terms are left to the iterations,
+**               3 to 10 for each time step, and up to 100 with many
+**               surfaces if difusr*dtr is large. The LU factors are kept
+**               in memory, and used again in the next time steps as long
 **               as the iterations stay few. For iy=300,jx=600 they need
 **               0.13 GB for each surface and general species.
-**         ="ilut", incomplete LU, see droptol and lfil. "it3dv" and
-**               "it3drv" are done by MPI rank 0 alone. Slow and often 
-**               without convergence for large iy,jx.
+**               With ngen.gt.1 it needs colmodl.ne.4.
+**
+**  precond="auto"[default] or "lu", without effect: the preconditioner of
+**               the iterative solvers is always "lu". The other one,
+**               "ilut" (SPARSKIT), was removed on 2026-12-28.
 **
 **  gmres_tol= accuracy of the iterative solvers. If not set, it is 1.d-5, but
-**               for soln_method="it3drv" with precond="lu" it is 1.d-3,
-**               or 1.d-7 if chang="noneg".
-**               With precond="lu" the iterations stop when the
+**               for soln_method="it3drv" it is 1.d-3, or 1.d-7 if
+**               chang="noneg". The iterations stop when the
 **               estimated error of the new f is this small, relative to
 **               its change in the time step and to f itself at each
 **               surface. Currents have about this accuracy too.
@@ -626,32 +608,8 @@
 **               1.d-3 gives 0.2 percent, for half the iterations.
 **               ineg="enabled" also reacts to the sign of f. This can
 **               change energies by up to 1 percent in single steps.
-**               With precond="ilut" the iterations stop when the residual
-**               of the equations has fallen by this factor.
-**               Use 1.d-10 then: in regression test 3 with
-**               1.d-5, the current was wrong by 50 percent.
 **
-**  droptol=drop tolerance for the itsol preconditioner,
-**          1.d-3 [default].  Off-diagonal elements smaller than
-**          this factor times diagonal element will be eliminated.
-**  lfil= Maximum fill-in of L and U.  If .ge. number of equations to be
-**        solved, it will have no effect. See following. [default:lfil=30]
-**  From itsol.f preconditioner comments:
-**c---- Dual drop strategy works as follows.                             *
-**c                                                                      *
-**c     1) Thresholding in L and U as set by droptol. Any element whose *
-**c        magnitude is less than some tolerance (relative to the abs    *
-**c        value of diagonal element in u) is dropped.                   *
-**c                                                                      *
-**c     2) Keeping only the largest lfil elements in the i-th row of L   * 
-**c        and the largest lfil elements in the i-th row of U (excluding *
-**c        diagonal elements).                                           *
-**c                                                                      *
-**c Flexibility: one  can use  droptol=0  to get  a strategy  based on   *
-**c keeping  the largest  elements in  each row  of L  and U.   Taking   *
-**c droptol .ne.  0 but lfil=n will give  the usual threshold strategy   *
-**c (however, fill-in is then unpredictible).                            *
-
+**  droptol, lfil: no longer used, only read. They were for precond="ilut".
 **
 **  lbdry(k)="conserv" means conservation boundary conditions used
 **    at v=0 for general species "k" (see species descriptors).

@@ -51,7 +51,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 | S11 | `pause` if the search for a point fails with `eqsource="miller"`: a batch job would wait | `eqelpse.f90:528` |
 | S12 | `rovsc_hi` in the .nc file is only updated in steps with plots and in the last step, so it depends on `noplots` | `tdoutput.f90:762`, `tdchief.f90:1217` |
 
-68 namelist variables are not in `cqlinput_help`, and 71 are read but never used. `check_help.py` lists them.
+68 namelist variables are not in `cqlinput_help`, and 74 are read but never used. `check_help.py` lists them.
 
 ## Other open points
 - **Total pressure** (`tdtoaray.f90:85`, `tdtoarad.f90:81`) counts a species twice if it is both general and Maxwellian and `kpress` is not "disabled" for one of them. Automatically added copies have it disabled.

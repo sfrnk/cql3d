@@ -223,12 +223,10 @@ subroutine tdchief
 !.......................................................................
 !.......................................................................
 !     Threads work on different flux surfaces. Not possible if a surface
-!     needs the new f of the one before (CQLP, adimeth), or with "ilut",
-!     which has work arrays for one surface or for all together.
+!     needs the new f of the one before (CQLP, adimeth).
 !.......................................................................
   nthr=nthreads
-  if (cqlpmod == "enabled" .or. adimeth == "enabled" .or. &
-    (soln_method /= "direct" .and. precond == "ilut")) nthr=1
+  if (cqlpmod == "enabled" .or. adimeth == "enabled") nthr=1
   if (nthr < nthreads .and. lroot) write(*,*) &
     'tdchief: the velocity-space equations are solved by one thread'
 
@@ -778,7 +776,7 @@ subroutine tdchief
   !$omp end parallel
 
   if (l3d) then
-    if (precond == "lu") call it3dall
+    call it3dall
     !$omp parallel do num_threads(nthr) private(ll) schedule(dynamic)
     do ll=l1own,min(l2own,ilend)
       call tdnflxs(ll)

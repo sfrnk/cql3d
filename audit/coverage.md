@@ -38,8 +38,6 @@ All trial runs with the serial version run 27,612 of 41,864 executable lines (66
 
 | Option | What happens |
 |---|---|
-| `soln_method="itsol1"` with `precond="ilut"` | Stops, no convergence (test 2). Works with `"lu"` |
-| `precond="ilut"` with the default `gmres_tol=1e-5` | Currents wrong by 18-58% in test 3; within 3e-5 with `1e-10`. `"lu"` is within 3e-6 with the default |
 | One surface, `lrz=lrzmax=1`, with ray tracing (test 3) | Division by zero in `urfchief`. Has never worked. Without RF (test 2) it runs |
 | `vlfmod="enabled"` for electron cyclotron waves | Stopped in every case I tried near resonance, `urfwrong(7)`, also in old versions. The lower-hybrid settings of test 2 run |
 | `cqlpmod="enabled"` as described in `cqlinput_help` | Stops: `lrzmax>1` needs more than 3 surfaces, and `taunew="disabled"` is not mentioned. With `lrz=lrzmax=1`, `taunew="disabled"`, `rya(1)=0.4` test 2 runs |
@@ -54,7 +52,7 @@ These run, but nothing says whether they are right: `ampfmod` (the field falls f
 ## Radial transport against a 1D diffusion equation
 `audit/diffusion_test.py`, since c[416]. With D independent of velocity, the density must follow the 1D equation. Particles left after 200 ms, D=1 m2/s, edge density held: 0.539 (1D), 0.541 (both solvers); before c[414] 0.605 (split) and 0.854 (`it3drv`). The profile agrees within 2.4, 0.6 and 0.05% with `iy`=80, 160, 320. `f_bc_out`=0, 0.8 and 1 agree as well, and so do H and D as two general species (test 5): 0.453 and 0.452. Since c[421] it also checks that a pinch holds the initial density of each species. Not covered by it: D that depends on velocity, `meshy="fixed_mu"`.
 
-`audit/tolerance_test.py`, since c[422], compares `it3drv` at its default `gmres_tol` with 1e-12: energies within 0.15% in test 5 with RF and beam, and within 6e-6 in tests 3 and 7; currents within 4e-4. It cannot see an error that is the same with any `gmres_tol`. Only tests 3i, 5i and 7i can, because their references come from `ilut` in the serial version.
+`audit/tolerance_test.py`, since c[422], compares `it3drv` at its default `gmres_tol` with 1e-12: energies within 0.15% in test 5 with RF and beam, and within 6e-6 in tests 3 and 7; currents within 4e-4. It cannot see an error that is the same with any `gmres_tol`. Only tests 3i, 5i and 7i can, because their references were made with another solver, `ilut`, which was removed in c[423].
 
 Two general species with `it3drv` (c[418]) were also checked by hand, with test 5 without RF and beam, `gmres_tol=1e-12`:
 - Two identical species, or H and D in the other order (`kenorm=2`): the same `f` within 5e-13, in the far tail too.
