@@ -1,11 +1,8 @@
 git/cql3d/00_Cql3d_Regression_Tests/README_cql3d_tests
 [Directory starts with 00_ to get it to front of listings.]
 
-Execute tests.sh with bash commands in ./tests.sh.
-Type ./tests.sh, or scrape each test sequence into the terminal.
-Can compare results with the runs in test_results_yymmdd.zip.
-
-Automatic run and comparison (December 2026), from the main directory:
+Run and compare with the reference results, from the main directory:
+make test, or in two steps:
   python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --np 4 --out DIR
   python3 00_Cql3d_Regression_Tests/check_results.py DIR
 It compares all variables in the .nc files with test_results_261229.zip and
@@ -21,12 +18,13 @@ test_results_261229.zip: present reference, version git_cql3d_261228.3, see
   c[443]-c[445] (beam). In all files xl was replaced by that of version
   cql3d_turbo_261229.4, c[449]. Tests 7 and 7i, and h_r of test 2:
   cql3d_turbo_261229.6, c[455] (radius in cm with radcoord="sqarea").
-  Test 4 uses the ray data saved in test_results_201026.zip. Tolerances: 
-  from three builds (version 261227), or 5 times the difference between 
+  Tolerances: from three builds (version 261227), or 5 times the difference between 
   the serial and the MPI version (gfortran) where that is larger.
-test_results_201026.zip: results of 2020, for the record. Differences from the
-  present results: volume and area of the outermost bin are the same, while they 
-  were wrong in versions from b480aa2 to c[365]; Zeff (test 7), beam deposition 
+rays_test4.zip: ray data for test 4, from its output of 2020.
+test_results_201026.zip: results of 2020, by CompX. Removed on 2026-12-29, but still
+  in git: git show compx-251215.2:00_Cql3d_Regression_Tests/test_results_201026.zip > FILE
+  Differences from the present results: volume and area of the outermost bin
+  are the same, while they were wrong in versions from b480aa2 to c[365]; Zeff (test 7), beam deposition 
   (test 5), Legendre coefficients for eqsym="none" (test 4), and order of 
   pol, z, bbpsi in the .nc files (all tests) were corrected.
 
@@ -45,6 +43,8 @@ Derated grids.  Careful comparison might use iy=200, jx=300, taking ~10X
 longer.
 test1.0 gives some time evolution of the distn.  (cpu 3.2s)
 test1.1 gives final result, using very large time step.  (cpu=1.3s)
+  Not among the tests since 2026-12-29, since only the time steps differ and test 6 also
+  reaches the steady state. Run it with run_cases.py --cases 1.1; it has a reference.
 
 (Started from 
 /home/bobh/cql3d/TEST_CASES_CQL3D/runaway_kulsrud/201001_multi-flux-surface/\
@@ -209,8 +209,6 @@ Diff and radial pinch terms in 2nd run, from results of first run.
 3rd run doubles the diffusion and pinch from the first two runs.
 Also, start the FP calculation from an externally provided distribution
 function in file "fpld_dsk".  See cqlinput_help.
-It may be necessary to change the XCQL3D= statement in test7_run3,
-if the used directory structure is different than in the git repo.
 cpu: About 40s for the three runs.
 
 7i, 3i, 5i

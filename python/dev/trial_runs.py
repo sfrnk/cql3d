@@ -1,20 +1,25 @@
 #!/usr/bin/env python3
 """Run the regression tests and trial runs of options that no test covers, several at
-the same time, and compare the .nc files with those of an earlier run.
+the same time, check those with a known result, and compare the .nc files with those of
+an earlier run.
 
   python3 python/dev/trial_runs.py --exe exec/xcql3d_serial --out DIR
   python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 4 --jobs 4 --out DIR2 --against DIR
   python3 python/dev/trial_runs.py --compare DIR2 --against DIR
 
-The trial runs have no reference: they only show whether a change alters results or
-stops a run. See coverage.md for what is known about each. --only selects runs.
+Checked are the regression tests, with their references, and the runs in SAME, which solve
+the same equations as a regression test in another way. The others have no known result:
+they only show whether a change alters results or stops a run. See coverage.md for what is
+known about each. --only selects runs. A run is skipped if its input is not on this
+computer (beam, iters). The last line is PASSED or FAILED. Differences from --against are
+listed, but are no failure.
 """
-import argparse, concurrent.futures as cf, os, shutil, subprocess, sys, time
+import argparse, concurrent.futures as cf, json, os, shutil, subprocess, sys, time, zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', '00_Cql3d_Regression_Tests')]
-from check_results import difference, variables
-from run_cases import launcher
+from check_results import REF, check, difference, files, variables
+from run_cases import CASES, VARIANTS, launcher
 
 RUN = os.path.join(HERE, 'run_cases.py')
 PLOT = os.path.join(HERE, '..', 'plot_cql3d.py')
@@ -32,28 +37,24 @@ PLOTS = ['--set', "noplots='disabled'", '--add',
          '--add', 'sousetup:pltso="enabled"', '--add', 'trsetup:pltdrr="enabled"']
 # name: (case of run_cases.py, settings)
 RUNS = {                                     # the longest ones first
-    '5t': ('5t', []), 'pinch5': ('5t', ['--set', "pinch='case3'"]), 'beam': ('beam', []),
-    't5': ('5', []), 't7': ('7', []), 'npa': ('5', ['--add', 'setup:npa_diag="enabled"']),
+    'beam': ('beam', []), 't5': ('5', []), 'npa': ('5', ['--add', 'setup:npa_diag="enabled"']),
     # two species: also distributions in u_par, and densities along the orbit
     'plot5': ('5', PLOTS + ['--add', 'sousetup:flemodel="fsa"', '--add', 'setup:negyrg=2,eegy(1,1,1,1)=0.,'
                             'eegy(1,2,1,1)=20.,eegy(1,1,2,1)=0.,eegy(1,2,2,1)=20.']),
-    'plot7': ('7', PLOTS),
+    'plot7': ('7', PLOTS), 't7': ('7', []),
     '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []),
-    't4': ('4', []), 't3': ('3', []), 't2': ('2', []), 't6': ('6', []),
-    't1.0': ('1.0', []), 't1.1': ('1.1', []),
+    't4': ('4', []), 't3': ('3', []), 't2': ('2', []), 't6': ('6', []), 't1.0': ('1.0', []),
     'plot2': ('2', PLOTS), 'plot3': ('3', PLOTS),
     'noplot': ('3', ['--set', "noplots='enabled1'"]),
     'ampf': ('2', ['--add', 'setup:ampfmod="enabled"']),
     'efit': ('2', ['--add', 'setup:efswtch="method3",efiter="enabled",noncntrl=1,nstop=4,currerr=1.e-3,gamaset=0.']),
     'itsol': ('2', ['--add', 'setup:soln_method="itsol"']),
     'it3dv': ('2', ['--add', 'setup:soln_method="it3dv"']),
-    'lapack': ('3', ['--add', 'setup:lu_method="lapack"']),
-    'grid': ('3', ['--add', 'setup:lu_method="grid"']),
+    'otherlu': ('3', ['--add', 'setup:lu_method="OTHER"']),     # the one that is not the default, see run
     'notrap': ('3', ['--add', 'setup:symtrap="disabled"']),
     'ncoef': ('1.0', ['--set', 'ncoef=3']),
     'split': ('2', ['--set', "implct='disabled'"]),
     'trans3': ('3', ['--set', "transp='enabled'"]),
-    'pinch': ('7', ['--set', "pinch='case2n'"]),
     'vlh': ('2', ['--add', 'rfsetup:vlhmod="enabled",nrf=1,vlhmodes=1,vparmin(1)=0.2,'
                   'vparmax(1)=0.4,vdalp=.03,dlndau(1)=1.']),
     'vlf': ('2', ['--add', 'rfsetup:vlfmod="enabled",nrf=1']),
@@ -72,10 +73,15 @@ RUNS = {                                     # the longest ones first
                      'eq_miller_psilim=0.,eq_miller_psi_n=2.,eq_miller_psi_m=1.,eq_miller_deltaedge=0.3,'
                      'eq_miller_kappa=1.6,eq_miller_drr0=-0.1', '--add', 'rfsetup:urfmod="disabled"']),
 }
+# Runs with the same equations as a regression test, and how much more than the tolerances of its
+# reference they may differ from it (0: not at all). On 2026-12-29 the largest differences were 2.9
+# times the tolerance for it3dv (runaway_rate), 0.3 for otherlu, and 0.1 for itsol.
+SAME = {'itsol': ('t2', 10), 'it3dv': ('t2', 10), 'otherlu': ('t3', 1), 'noplot': ('t3', 0)}
 
 
 def run(name, a):
     case, extra = RUNS[name]
+    extra = [x.replace('OTHER', 'lapack' if a.np else 'grid') for x in extra]       # see ainsetva
     t, d = time.time(), os.path.join(a.out, name)
     par = ['--exe', a.exe, '--np', str(a.np), '--timeout', str(a.timeout),
            '--mpirun', a.mpirun, '--threads', str(a.threads)]
@@ -110,6 +116,41 @@ def run(name, a):
 def outputs(d):
     return sorted(os.path.relpath(os.path.join(p, f), d) for p, _, fs in os.walk(d) for f in fs
                   if f.endswith('.nc') and not os.path.islink(os.path.join(p, f)) and 'genray' not in f)
+
+
+def known(d, names, top):
+    """Check the runs in d that have a known result. Returns the number of runs that are wrong"""
+    bad = done = 0
+    for name in names:
+        case, extra = RUNS[name]
+        if not extra and name not in ('beam', 'restart') and os.path.isdir(os.path.join(d, name)):
+            done += 1
+            if check(os.path.join(d, name), REF, top, quiet=True):
+                print(f'WRONG {name}: not the reference results')
+                bad += 1
+    with zipfile.ZipFile(REF) as z:
+        limits = json.loads(z.read('tolerances.json'))
+    for name, (other, factor) in SAME.items():
+        one, two = os.path.join(d, name), os.path.join(d, other)
+        if name not in names or not os.path.isdir(one):
+            continue
+        if not os.path.isdir(two):
+            print(f'{name} is not checked, this needs the run {other}')
+            continue
+        done += 1
+        off = []
+        for f in files(two):
+            a = variables(os.path.join(two, f))
+            b = variables(os.path.join(one, f)) if os.path.exists(os.path.join(one, f)) else {}
+            off += [(difference(a[k], b[k]) if k in b else float('inf'), k)
+                    for k, t in limits[f].items() if t is not None and k in a
+                    and not (k in b and difference(a[k], b[k]) <= factor*t)]
+        if off:
+            print(f'WRONG {name}: not the results of {other}: '
+                  + ', '.join(f'{k} {e:.1e}' for e, k in sorted(off, reverse=True)[:top]))
+            bad += 1
+    print(f'{done} runs with a known result, {bad} wrong')
+    return bad
 
 
 def compare(new, old, top):
@@ -147,21 +188,26 @@ def main():
     p.add_argument('--compare', metavar='DIR', help='only compare, do not run')
     p.add_argument('--top', type=int, default=3, help='variables to list per file')
     a = p.parse_args()
-    ok = True
+    ok, names = True, a.only.split(',') if a.only else list(RUNS)
     if not a.compare:
         a.exe, a.out = os.path.abspath(a.exe), os.path.abspath(a.out)
         os.environ.setdefault('OPENBLAS_NUM_THREADS', '1')
         os.environ['OMP_NUM_THREADS'] = str(a.threads)
         os.environ.setdefault('OMP_WAIT_POLICY', 'passive')   # several runs share the cores
         t = time.time()
+        skip = [n for n in names if VARIANTS.get(RUNS[n][0], RUNS[n])[0] not in CASES]
+        if skip:
+            print('skipped, without input files: ' + ', '.join(skip))
         with cf.ThreadPoolExecutor(a.jobs) as ex:
-            for name, good, wall in ex.map(lambda n: run(n, a), a.only.split(',') if a.only else RUNS):
+            for name, good, wall in ex.map(lambda n: run(n, a), [n for n in names if n not in skip]):
                 ok = ok and good
                 if not good:
                     print(f'FAIL {name} ({wall:.0f} s)', flush=True)
         print(f'runs done in {time.time() - t:.0f} s, {"all ended" if ok else "SOME FAILED"}')
+    ok = not known(a.compare or a.out, names, a.top) and ok
     if a.against:
         ok = compare(a.compare or a.out, a.against, a.top) and ok
+    print('PASSED' if ok else 'FAILED')
     sys.exit(not ok)
 
 

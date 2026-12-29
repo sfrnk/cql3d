@@ -2,14 +2,16 @@
 """Test cql3d_pre.py and cql3d_post.py with the runs in a directory.
 
   python3 python/dev/trial_runs.py --exe exec/xcql3d_serial --jobs 8 --out DIR
-  python3 python/dev/terminal_test.py DIR                     about a minute
+  python3 python/dev/terminal_test.py DIR                     half a minute
 
 For every cqlinput with an .nc file below DIR:
 - profiles, meshes and flux surfaces of cql3d_input.py, which rebuilds in Python what the code sets
   up, are compared with those of the first step in the .nc file. Run this after changing aindflt,
   aindfpa, ainsetva, profiles, tdxinitl, micxinit, eqorbit or the default of a namelist variable;
 - all plots of both programs are drawn at two sizes: no error, and no line that is too wide.
-  A message that the run has no such data, for example no RF power, is not an error.
+  A message that the run has no such data, for example no RF power, is not an error. In a
+  directory of trial_runs.py this is done for the runs in DRAW, which differ in their data
+  (--all: for all runs), in another directory for all.
 The last line is PASSED or FAILED.
 """
 import argparse
@@ -31,6 +33,10 @@ SIZES = (('80x24', '--no-color'), ('150x45', '--color'))
 INTENDED = ('No power from beams or RF', 'No current or electric field', 'the file does not have f (netcdfshort',
             'profiles need a run with more than one surface')        # messages for runs without these data
 ENV = dict(os.environ, PYTHONIOENCODING='utf-8', OPENBLAS_NUM_THREADS='1', OMP_NUM_THREADS='1')
+# Of trial_runs.py: ohmic, RF with one species, no up-down symmetry, beam and RF with two species,
+# transport (three files), no data for plots, CQLP, one surface, f on some surfaces only, restart,
+# no eqdsk, RF coefficients from files
+DRAW = ('t2', 't3', 't4', 'plot5', 't7', 'noplot', 'cqlp', 'one', 'part', 'restart', 'miller', 'iters')
 POST = ('summary', 'profiles', 'history', 'power', 'current', 'contours', 'cuts')
 
 
@@ -116,6 +122,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('directory', help='directory with runs, for example from trial_runs.py')
     parser.add_argument('--jobs', type=int, default=8, help='plots drawn at once (default 8)')
+    parser.add_argument('--all', action='store_true', help='draw the plots of all runs')
     args = parser.parse_args()
     runs = list(find(args.directory))
     if not runs:
@@ -134,10 +141,12 @@ def main():
             large = {k: d for k, d in diff.items() if d > 1e-9}
             print(f'{name:22} ' + ('FAIL ' if off else 'ok   ') + (why or ', '.join(
                 f'{k} {d:.1g}' for k, d in (off or large).items()) or 'exact'))
-    jobs = [('cql3d_pre.py', c) for c, _ in runs] + [('cql3d_post.py', w, nc) for _, ncs in runs for nc in ncs for w in POST]
+    some = [r for r in runs if os.path.relpath(r[0], args.directory).split(os.sep)[0] in DRAW]
+    some = runs if args.all or not some else some
+    jobs = [('cql3d_pre.py', c) for c, _ in some] + [('cql3d_post.py', w, nc) for _, ncs in some for nc in ncs for w in POST]
     with cf.ThreadPoolExecutor(args.jobs) as pool:
         wrong = [w for w in pool.map(lambda job: draw(*job), jobs) if w]
-    print('\n'.join([f'{len(jobs)} plots drawn, {len(wrong)} with errors'] + wrong))
+    print('\n'.join([f'{len(jobs)} plots of {len(some)} runs drawn, {len(wrong)} with errors'] + wrong))
     print('FAILED' if bad or wrong else 'PASSED')
     return 1 if bad or wrong else 0
 

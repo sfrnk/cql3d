@@ -20,9 +20,6 @@ exec/
 00_Cql3d_Regression_Tests/test6/
 00_Cql3d_Regression_Tests/test6.bak/
 00_Cql3d_Regression_Tests/test7/
-00_Cql3d_Regression_Tests/test_results_201026/
-00_Cql3d_Regression_Tests/test_results_201026.zip
-00_Cql3d_Regression_Tests/test_results_201026.zip.orig
 
 #Python
 __pycache__/

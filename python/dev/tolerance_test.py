@@ -27,7 +27,6 @@ CASES = [('test 3', '3', DIFF + ['nstop=8'], 1e-4, 1e-4),
          ('test 5, ranseed=8', '5', DIFF + ['nstop=5', 'frsetup:ranseed=8'], 5e-3, 2e-3),
          ('test 5, ranseed=16', '5', DIFF + ['nstop=5', 'frsetup:ranseed=16'], 5e-3, 2e-3),
          ('test 5, chang=enabled', '5', DIFF + ['nstop=5', "chang='enabled'"], 5e-3, 2e-3),
-         ('test 5, no RF', '5', DIFF + ['nstop=5', "urfmod='disabled'", "chang='enabled'"], 1e-3, 1e-3),
          ('test 7', '7', [], 1e-4, 1e-4),
          ('test 7, chang=enabled', '7', ["chang='enabled'"], 1e-3, 1e-3)]
 

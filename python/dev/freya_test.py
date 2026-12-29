@@ -117,7 +117,7 @@ def unit(a):
     r = subprocess.run([exe], capture_output=True, text=True)
     print('\n'.join('  ' + line for line in r.stdout.splitlines() if line.endswith(('ok', 'ok  ', 'FAIL'))))
     n = len(re.findall(r'  ok', r.stdout))
-    return ([] if r.returncode == 0 and n == 15 else [f'exit status {r.returncode}, {n} of 15 ok']), ''
+    return ([] if r.returncode == 0 and n == 9 else [f'exit status {r.returncode}, {n} of 9 ok']), ''
 
 
 def main():

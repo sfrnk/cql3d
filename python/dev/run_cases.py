@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Run CQL3D regression cases in scratch directories.
 
-Stages each case the way 00_Cql3d_Regression_Tests/tests.sh does, runs it, and
+Puts the input files of each case into a directory of its own, runs it, and
 reports wall time and whether the run reached the normal end of the program.
 
   run_cases.py --exe PATH --out DIR [--np N] [--threads N] [--cases 1.0,2,3] [--jobs J]
@@ -65,11 +65,12 @@ VARIANTS = {
     '5t': ('5', {'transp': "'enabled'", 'pinch': "'disabled'", 'difusr': '1.e4', 'dtr': '0.1'},
            ['setup:soln_method="it3drv",gmres_tol=1.d-7']),
 }
-DEFAULT = ['1.0', '1.1', '2', '3', '4', '5', '6', '7'] + sorted(set(VARIANTS) - {'5t'})
+# 1.1 is 1.0 with other time steps, and only run if asked for: test 6 reaches the steady state too
+DEFAULT = ['1.0', '2', '3', '4', '5', '6', '7'] + sorted(set(VARIANTS) - {'5t'})
 # Test 4 needs genray.nc from GENRAY's test10, which is not in this repo. The
-# archived CQL3D output of test 4 holds every ray variable CQL3D reads, so it is
+# CQL3D output of test 4 of 2020 holds every ray variable CQL3D reads, so it is
 # used instead (delpwr in it has already been damped by that run).
-TEST4_RAYS = 'test_results_201026/test4/MAST_test.0_krf001.nc'
+TEST4_RAYS = ('rays_test4.zip', 'MAST_test.0_krf001.nc')
 
 
 def set_scalars(text, settings):
@@ -133,9 +134,9 @@ def run_case(name, a, settings):
         zipfile.ZipFile(os.path.join(TESTS, 'fpld_dsk_MST.zip')).extractall(d)
         os.symlink('fpld_dsk_MST', os.path.join(d, 'fpld_dsk'))
     if base == '4':
-        with zipfile.ZipFile(os.path.join(TESTS, 'test_results_201026.zip')) as z:
+        with zipfile.ZipFile(os.path.join(TESTS, TEST4_RAYS[0])) as z:
             with open(os.path.join(d, 'genray_test4.nc'), 'wb') as f:
-                f.write(z.read(TEST4_RAYS))
+                f.write(z.read(TEST4_RAYS[1]))
     cmd = [os.path.abspath(a.exe)]
     if a.np:
         cmd = launcher(a) + cmd

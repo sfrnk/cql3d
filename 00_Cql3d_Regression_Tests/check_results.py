@@ -81,14 +81,17 @@ def make(out, dirs):
     print(f'{out}: {len(tol)} files, {n} variables, {len(off)} not checked: {" ".join(off)}')
 
 
-def check(d, ref, top):
-    bad = 0
+def check(d, ref, top, quiet=False):
+    """Number of files with differences. quiet: print only these, and count it as one if nothing was compared"""
+    bad = done = 0
     with zipfile.ZipFile(ref) as z:
         tol = json.loads(z.read('tolerances.json'))
         for f, limits in tol.items():
             if not os.path.isdir(os.path.join(d, f.split('/')[0])):
-                print(f'skip  {f} (test not run)')
+                if not quiet:
+                    print(f'skip  {f} (test not run)')
                 continue
+            done += 1
             path = os.path.join(d, f)
             if not os.path.exists(path):
                 print(f'FAIL  {f}: no such file')
@@ -102,9 +105,12 @@ def check(d, ref, top):
                      and not (isinstance(a[k], bytes) and not a[k].strip(b'\0'))]
             fails = sorted((x for x in fails if not x[0] <= x[2]), reverse=True)
             bad += bool(fails)
-            print(f'{"FAIL" if fails else "ok  "}  {f}' + (f': {len(fails)} variables' if fails else ''))
+            if fails or not quiet:
+                print(f'{"FAIL" if fails else "ok  "}  {f}' + (f': {len(fails)} variables' if fails else ''))
             for e, k, t in fails[:top]:
                 print(f'        {k:20s} {e:9.2e}  tolerance {t:.1e}')
+    if quiet:
+        return bad if done else 1
     print('FAILED' if bad else 'PASSED')
     return bad
 

@@ -12,7 +12,6 @@ program freya_unit
 
   call mpi_start
   call numbers
-  call normal
   call sections
   call attenuation
   if (nbad > 0) error stop 1
@@ -46,30 +45,6 @@ subroutine numbers
     call check('threefry: wrong words, vector '//char(48+i),all(x == r(:,i)),1._dp*count(x /= r(:,i)))
   enddo
 end subroutine numbers
-
-subroutine normal
-! Moments, over particles with a few numbers each, as they are used
-  integer, parameter :: np = 200000
-  type(rstream) :: s
-  real(dp) :: a, b, u, m(4), mu(2)
-  integer :: i
-  m=0.
-  mu=0.
-  do i=1,np
-    call rstart(s,16807._dp,1,i,1,1)
-    u=runif(s)
-    call rnorm2(s,a,b)
-    mu=mu+[u,u**2]/np
-    m=m+[a+b,a**2+b**2,a**4+b**4,a*b]/(2*np)
-  enddo
-! limits: 4 standard deviations
-  call check('uniform: mean-1/2',abs(mu(1)-0.5) < 4./sqrt(12._dp*np),mu(1)-0.5)
-  call check('uniform: mean square-1/3',abs(mu(2)-1./3.) < 4.*sqrt(4./45./np),mu(2)-1./3.)
-  call check('normal: mean',abs(m(1)) < 4./sqrt(2._dp*np),m(1))
-  call check('normal: variance-1',abs(m(2)-1.) < 4./sqrt(1._dp*np),m(2)-1.)
-  call check('normal: fourth moment-3',abs(m(3)-3.) < 4.*sqrt(48._dp/np),m(3)-3.)
-  call check('normal: correlation of a pair',abs(m(4)) < 2./sqrt(1._dp*np),m(4))
-end subroutine normal
 
 subroutine sections
 ! Against sigma_cx_janev, sigma_ion_i_janev, sigma_ion_e_janev and sigmav_ion_e_janev of

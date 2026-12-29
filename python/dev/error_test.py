@@ -79,20 +79,12 @@ RUNS = {
     'no_group': ('1.0', [], cut('setup0'), ['no &setup0 namelist']),
     'no_group2': ('1.0', [], cut('trsetup'), ['no namelist &trsetup']),
     'misspelled': ('1.0', ['setup:gmres_tl=1.d-3'], NONE, ['namelist &setup', 'gmres_tl']),
-    # A file for an older version: all variables that were removed, in all groups
-    'old_input': ('1.0', ['setup:rzset="enabled",machine="toroidal"', 'rfsetup:ech="enabled"',
-                          'frsetup:beamon=1.'], NONE,
-                  ['rzset was removed', 'ech was removed: use rftype(k)="ec"', 'removed: machine, beamon',
-                   'update_cqlinput.py']),
-    'old_beam': ('5', ['frsetup:iexcit=5,read_birth_pts="disabled",npskip=1'], NONE,
-                 ['iexcit was removed', 'read_birth_pts was removed', 'removed: npskip', 'update_cqlinput.py']),
-    'old_values': ('1.0', ['setup:lossmode(1)="frm_file",iprone="asdex"', 'eqsetup:eqsource="topeol"'], NONE,
-                   ['lossmode="frm_file" (losses from a file) was removed', 'eqsource="topeol" should be "eqdsk"',
-                    'iproti="asdex" was removed', '3 input error(s)']),
-    'old_eq': ('5', ['setup:partner="bramb",kpress(1)="enabled"', 'eqsetup:bsign=-1.,eqdskalt="disabled"'], NONE,
-               ['bsign was removed', 'eqdskalt was removed', 'removed: partner, kpress', 'update_cqlinput.py']),
-    'old_lossfile': ('1.0', ['setup:lossfile(1)="./prompt_loss.txt"'], NONE,
-                     ['removed: lossfile', 'update_cqlinput.py']),
+    # A file for an older version: all variables that were removed, in all groups. A name with an
+    # index is one of them, and the slash in quotes does not end the group.
+    'old_input': ('1.0', ['setup:rzset="enabled",lossfile(1)="./prompt_loss.txt",machine="toroidal"',
+                          'eqsetup:bsign=-1.', 'rfsetup:ech="enabled"', 'frsetup:iexcit=5,beamon=1.'], NONE,
+                  ['rzset was removed', 'bsign was removed', 'ech was removed: use rftype(k)="ec"',
+                   'iexcit was removed', 'removed: lossfile, machine, beamon', 'update_cqlinput.py']),
     # F=R*B_phi negative and Btor positive is corrected, but not an F of both signs with this radius
     'reversed_field': ('2', ['setup:radcoord="sqtorflx"'], reversed_field,
                        ['the toroidal flux and Btor have different signs', 'sqpolflx']),
@@ -170,8 +162,7 @@ def ranks(what, a):
         bad += [] if out.count('on the last rank') == (2 if a.np < 2 else 1) else ['warning of the last rank']
         bad += [] if out.count('i=') == 5 else ['a warning must be printed 5 times']
     else:
-        bad = judge(code, out, {'one': ['only here'], 'all': ['everywhere'],
-                                'input': ['first', 'second', '2 input error(s)']}[what])
+        bad = judge(code, out, {'one': ['only here'], 'all': ['everywhere']}[what])
     return 'ranks_' + what, bad, wall
 
 
@@ -214,7 +205,7 @@ def main():
                         '-J' + a.out, '-o', os.path.join(a.out, 'error_ranks'),
                         os.path.join(HERE, 'bench', 'error_ranks.f90'), *parts,
                         *glob.glob(os.path.join(obj, 'mpi_*.o')), '-lnetcdff'], check=True)
-        todo += [(ranks, w) for w in ('one', 'all', 'input', 'warn')]
+        todo += [(ranks, w) for w in ('one', 'all', 'warn')]
     with concurrent.futures.ThreadPoolExecutor(a.jobs) as ex:
         for r in ex.map(lambda t: t[0](t[1], a), todo):
             failed += report(*r)

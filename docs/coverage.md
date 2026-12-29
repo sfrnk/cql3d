@@ -1,30 +1,30 @@
 # Test coverage
 
 State of 2026-12-29. Two sets of runs exist:
-- **Regression tests** 1.0 to 7, with 7i, 3i and 5i for the iterative solvers. `check_results.py` compares them with reference results. They run 52% of the lines.
-- **Trial runs**, `trial_runs.py`: 42 runs, the 11 regression tests and 31 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
+- **Regression tests** 1.0 to 7, with 7i, 3i and 5i for the iterative solvers. `check_results.py` compares them with reference results. They run 55% of the lines.
+- **Trial runs**, `trial_runs.py`: 37 runs, the 10 regression tests and 27 other settings. The regression tests are checked against the references, and four runs against the regression test that solves the same equations: `itsol` and `it3dv` (test 2), `otherlu` and `noplot` (test 3). The others are compared with an earlier version, so they show changes, not whether results are right.
 
 A line that ran is not a line that was checked.
 
 ## What no run enters
 
-Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial runs with the serial version run 24,035 of 36,661 executable lines (66%). They do not enter 141 of 594 routines; 125 of these (4,912 lines) are in the code itself, the others in libraries. In the conversion to Fortran 90 only the first step was checked for routines that no run enters (same compiled code); after that the compiler checked the calls. Among the largest are:
+Measured on 2026-12-29 with c[457] and the present 37 trial runs, serial version: they run 23,024 of 33,165 executable lines (69%). They do not enter 126 of 605 routines; 111 of these (3,763 lines) are in the code itself, the others in libraries. In the conversion to Fortran 90 only the first step was checked for routines that no run enters (same compiled code); after that the compiler checked the calls. Among the largest are:
 
 | Files | Lines | What |
 |---|---|---|
-| `adc*` | 874 | atomic data |
-| `ainpla.f90` | 612 | pellet and impurity ionization states |
-| `netcdfrw2.f90` | 528 | `f3dwrite`, `f4dwrite`, `ncwritef4d` |
-| `eqelpse.f90` | about 270 | analytic equilibria; Miller is in a trial run now |
-| `netcdfrf.f90`, `urfwrite*.f90`, `urfwr0*.f90` | 277 | output of RF data |
+| `adc*` | 875 | atomic data |
+| `ainpla.f90` | 579 | pellet and impurity ionization states |
+| `netcdfrw2.f90` | 477 | `f3dwrite`, `f4dwrite`, `ncwritef4d` |
+| `eqelpse.f90` | 40 | the analytic ellipse; Miller is in a trial run now |
+| `netcdfrf.f90`, `urfwrite*.f90`, `urfwr0*.f90` | 251 | output of RF data |
 | `wptrafx.f90`, `wpchgdy.f90` | 164 | CQLP with transport |
-| `tdinlegw.f90` | about 140 | Legendre weights |
-| `diaggnde2.f90` | 184 | moments of `f` with `oldiag="disabled"` |
-| `dskout.f90`: `read_data_files` | 131 | NIMROD data |
-| `cfpcoefn.f90`: `cfp_integrals_*` | 129 | tables of collision integrals |
+| `tdinlegw.f90` | 144 | Legendre weights |
+| `diaggnde2.f90` | 185 | moments of `f` with `oldiag="disabled"` |
+| `dskout.f90`: `read_data_files` | 127 | NIMROD data |
+| `cfpcoefn.f90`: `cfp_integrals_*` | 128 | tables of collision integrals |
 | `baviorbt.f90`, `lossegy.f90`, `lossorbm.f90` | 205 | orbit shift and loss models |
 
-`python3 python/dev/coverage.py` has the full list. Large parts not run inside of routines that are: `ainsetva` (408 of 859 lines), `profiles` (344 of 590, time-dependent profiles), `tdreadf` (257 of 314, restart), `cfpcoefr` (214 of 369, more than one general species).
+`python3 python/dev/coverage.py` has the full list. Large parts not run inside of routines that are: `profiles` (340 of 582 lines, time-dependent profiles), `ainsetva` (252 of 663), `tdreadf` (198 of 250, restart), `cfpcoefr` (214 of 366, more than one general species).
 
 ## Gaps in the regression tests
 - **Knock-on electrons are not tested.** Tests 1 and 6 set `knockon="enabled"` with `nonko=10000`. Test 3 sets `nonko=0`, but also has `nso=0`, and `sourcee.f90` then returns before `sourceko` is called, with a warning since c[435].

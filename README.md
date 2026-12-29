@@ -174,7 +174,8 @@ reference results. For another build, or fewer cores: `make test BUILD=serial`, 
 at its output in the directory that is printed, for example `test5/log`. The cases are described in
 `00_Cql3d_Regression_Tests/README_cql3d_tests`.
 
-After a change of the code, these also have to end with `PASSED`. Each takes less than a minute:
+After a change of the code, `make check` also has to end without an error. It takes about 2 minutes with 20 cores, and runs
+the checks of the source and all tests with a known result, for example:
 
 ```bash
 python3 python/dev/diffusion_test.py --exe exec/xcql3d_mpi        # radial transport
@@ -182,8 +183,8 @@ python3 python/dev/tolerance_test.py --exe exec/xcql3d_mpi        # accuracy of 
 python3 python/dev/error_test.py --exe exec/xcql3d_mpi --np 2     # runs that must fail
 ```
 
-Options that no test covers are run by `python/dev/trial_runs.py`. It has no reference results, but shows what a change alters.
-Run it before and after the change:
+Options that no test covers are run by `python/dev/trial_runs.py`. Most of them have no reference results, but it shows what a
+change alters. Run it before and after the change:
 
 ```bash
 python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 1 --threads 2 --jobs 4 --out ~/trial_before
@@ -191,7 +192,7 @@ python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 1 --threads 2 --jobs
 python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 1 --threads 2 --jobs 4 --out ~/trial_after --against ~/trial_before
 ```
 
-`FAIL beam` and `FAIL iters` are expected without files that are not in the repository.
+The runs `beam` and `iters` need files that are not in the repository, and are skipped without them.
 
 ## Versions
 

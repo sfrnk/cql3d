@@ -4,7 +4,7 @@
 !   OBJ=obj/mpi
 !   mpifort.openmpi -fopenmp -fdefault-real-8 -fdefault-double-8 -I$OBJ -J/tmp -o error_ranks \
 !     python/dev/bench/error_ranks.f90 $OBJ/{error,surf,param,threads,timers}_m.o $OBJ/mpi_*.o -lnetcdff
-!   mpirun -np 2 ./error_ranks one       (or: all, warn, input)
+!   mpirun -np 2 ./error_ranks one       (or: all, warn)
 program error_ranks
   use mpi_m
   use threads_m
@@ -32,10 +32,6 @@ program error_ranks
     l_=1
     call run_error('error_ranks','everywhere, x='//txt(1.5d0))
     !$omp end parallel
-  case ('input')
-    call input_error('error_ranks','first')
-    call input_error('error_ranks','second')
-    call input_check
   case ('warn')
     do i=1,8
       call warn('error_ranks','on all ranks','i='//txt(i))

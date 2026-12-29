@@ -17,7 +17,7 @@ ifeq ($(DEBUG),1)
 OPTIMIZE  = $(DEBUGFLAGS)
 endif
 # Empty if nothing is to be built
-BUILDING  = $(filter cql3d test $(EXE) $(OBJDIR)/%,$(MAKECMDGOALS))
+BUILDING  = $(filter cql3d test check check-% $(EXE) $(OBJDIR)/%,$(MAKECMDGOALS))
 
 # Threads, see threads_m.f90.
 OPENMP   ?= $(if $(filter yes,$(MPI)),1,0)

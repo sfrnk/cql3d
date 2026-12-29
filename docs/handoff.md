@@ -4,6 +4,8 @@ State of 2026-12-29: version `cql3d_turbo_261229.6`, up to c[457]. Finished, wit
 
 **Checked on this version, 2026-12-29:** regression tests, serial and MPI (2 ranks x 4 threads): PASSED. Their references for tests 7 and 7i are new, and `h_r` in that of test 2 (c[455]). `tolerance_test.py`, `diffusion_test.py`, `error_test.py`, `terminal_test.py` and `freya_test.py`: PASSED. All 42 trial runs end normally, serial and MPI. Compared with version 261229.5, runs without transport give the same `.nc` files, bit by bit, except for `h_r` where `radcoord` is not `"sqtorflx"` or with `eqsource="miller"`; those with transport differ by roundoff with `"sqtorflx"`, and by a few percent with `"sqarea"` (test 7), see c[455]. One and ten threads give the same files. `shared_writes.py` and `error_sites.py`: 0 items. Not repeated on the AMD desktop since c[443]. Not run: reading of NIMROD data, `wptrafx` (CQLP), the Intel and Perlmutter builds, and the batch scripts for Perlmutter.
 
+**Tests reduced on 2026-12-29,** afterwards: duplicates dropped, 37 trial runs now, 14 of them with a known result, and `make check` for all tests. The code was not changed.
+
 What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
 ## For you, in the order I recommend
@@ -31,6 +33,7 @@ Numbers that are missing were done.
 | 13 | **`chang="noneg"`** depends on the sign of `f`, however small it is, so with strong RF it needs `gmres_tol=1.d-9` (the default then) and about twice the iterations. If it ignored very small values, 1.d-3 might be enough, but results would change, also with `direct` | c[422], `coefwti.f90` |
 | 15 | **Intel:** build with `BUILD=intel` and run the regression tests | not tried since the conversion |
 | 16 | **Speed:** nothing large that is simple is left. Runs with many steps could keep the LU, and machines with more than about 10 cores would gain from threads in the parts that now use one. Small routines of other files that `impavnc0` calls (probably `bsl` and `bsu`) could be moved into it: inlining them by link-time optimization saved 5-8% in test 3 with 10 steps on AMD | [performance.md](performance.md) |
+| 17 | **Two inputs have no default in the code:** `rdc_netcdf` and `ennin_t`, found by `check_help.py`. Without a value `rdc_netcdf` acts like `"all"`, the default in the help, but only by chance: set it in `aindflt`. `ennin_t` is used only with `ipronn="spline-t"`, and must be given then; a check in `ainsetva` would say so. Afterwards take both out of `ACCEPT` in `check_help.py` | |
 
 ## Needed from B. Harvey and Yu. Petrov
 Also noted in `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
@@ -57,4 +60,4 @@ Also noted in `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
 - **Do not push or merge from a clone made before 2026-12-29, 13:05,** unless it was reset to the new `master` afterwards. The history was rewritten without `adas_dir` (ADAS data, which may not be passed on), so all commits since 2018 have other hashes. Such a clone would bring the files back: make a new one. The hashes in these documents are the new ones.
 - `CLAUDE.md` has the build, the checks, and the rules for MPI and threads.
 - **Make a baseline first:** build the present commit and keep the output of `trial_runs.py`. No such output is stored.
-- **Not in git:** the ITER input, `sample_data/iter_sn2` (6.6 GB, in `.gitignore`; it can be made from TORIC's `sample_data/toric_iter_maxwellian`: the files `du0u0_input_1` and `_2`, and `ips-eqdsk.geq` as `eqdsk`. Since c[451] the sign of `F` in it does not have to be changed. `run_cases.py` then uses `examples/iter/cqlinput`), and the equilibrium that stands in for `g128742.00335`, `~/codes/plasma_state/geq2ps/g104403.nstx`. Without them the trial runs `iters` and `beam` fail.
+- **Not in git:** the ITER input, `sample_data/iter_sn2` (6.6 GB, in `.gitignore`; it can be made from TORIC's `sample_data/toric_iter_maxwellian`: the files `du0u0_input_1` and `_2`, and `ips-eqdsk.geq` as `eqdsk`. Since c[451] the sign of `F` in it does not have to be changed. `run_cases.py` then uses `examples/iter/cqlinput`), and the equilibrium that stands in for `g128742.00335`, `~/codes/plasma_state/geq2ps/g104403.nstx`. Without them the trial runs `iters` and `beam` are skipped.
