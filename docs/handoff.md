@@ -17,6 +17,7 @@ What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 | 5 | **Binary RF files:** change the writers in TORIC and AORSA | [rdc_binary_format.md](rdc_binary_format.md) |
 | 6 | **Convert your input files** with `python/update_cqlinput.py`. Inputs made with `cql3dui` of CompX need it too, and converted ones do not work in CQL3D-m or the original code | [changes_since_251215.md](changes_since_251215.md) |
 | 7 | **Build for OSX:** there is none at present, one is wanted later: a file `make/osx.mk`, like `make/mpi.mk`. It needs only a Fortran compiler, netCDF-Fortran, OpenBLAS and MPI now, no PGPLOT or X11 | |
+| 21 | **Merge the branch `freya`** into `master` and push it. Then **remove ADAS from the git history**, if you want: the files are still in every clone and on GitHub | section "ADAS in the git history" below |
 
 ## For anyone
 
@@ -41,6 +42,47 @@ Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_c
 - `g128742.00335`, the equilibrium for `cqlinput_nstx_freya`. Another NSTX equilibrium is used in its place.
 - A working electron-cyclotron input for `vlfmod`, and trusted runs with knock-on electrons, Ampere-Faraday or pellets.
 - Answers on D18, D27, D28 and D33 in `formulation.md`.
+
+## ADAS in the git history
+`adas_dir` is gone from the present version, but it is in all commits since 2018. `git filter-repo` takes it out. Tried on copies on 2026-12-29: all 129 commits and both tags stay, and apart from `adas_dir` each has the same files as before. Nothing was done to this repository or on GitHub.
+
+**It gives every commit another hash,** and needs a forced push. Before it: merge `freya`, push everything, and tell everybody who has a clone.
+
+```bash
+pip install git-filter-repo
+URL=git@github.com:sfrnk/cql3d_turbo.git
+git clone --mirror $URL turbo_backup.git        # keep this one until all is well, but private
+git clone --mirror $URL turbo_clean.git
+cd turbo_clean.git
+git filter-repo --invert-paths --path adas_dir
+git log --all --oneline -- adas_dir             # must print nothing
+git log --oneline | wc -l                       # the same number as in turbo_backup.git
+git push --force --mirror $URL                  # this replaces the history on GitHub
+```
+
+Then, in each folder with a clone, with nothing uncommitted (`git status`), since this drops local commits:
+
+```bash
+git fetch origin --tags --force && git checkout master && git reset --hard origin/master
+git branch -D freya                             # and other old branches
+git reflog expire --expire=now --all && git gc --prune=now
+```
+
+- **Nobody may merge or push an old clone afterwards:** that would bring the files back. A new clone is the safest; `sample_data`, `exec` and `obj` are not in git and have to be moved by hand.
+- GitHub still shows old commits to anyone who knows their hash, until its support removes them ("remove cached views"). Forks keep the files too.
+- Hashes in the documents have to be changed, except in links to other repositories:
+
+| Old | New | Quoted in |
+|---|---|---|
+| 599bf14 | f1039e2 | `CLAUDE.md`, `a_change.h`, `dead_code.md` |
+| 954e5d1 | d42e291 | `performance.md` |
+| caf3c81 | 0657d55 | `performance.md` |
+| a1ea4e9 | b480aa2 | `README_cql3d_tests` |
+| bca8501 | a76f640 | `docs/README.md` |
+| e2efc6b | c0932bb | `dead_code.md` |
+| ffb47e7 | 7829b79 | `dead_code.md` |
+
+These new hashes were the same in two trials, and do not depend on later commits. A list of all of them is in `filter-repo/commit-map` in `turbo_clean.git`.
 
 ## Decisions that stand
 - **Plots:** the code writes only data, all in the main `.nc` file and nothing twice; `plot_cql3d.py` makes the plots. No optional build with PGPLOT. Plots without netCDF output are an error. The order of the pages is that of the old `.ps` files: time step, then flux surface, then radial profiles. `f` in jet with contour lines; no text of `cqlinput` (2026-12-28).
