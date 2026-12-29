@@ -149,7 +149,7 @@ def included(inp):
         if on(getattr(inp, name)):
             value = str(getattr(inp, name))
             out.append(text + (f' ({name}="{value}")' if value != 'enabled' else ''))
-    if inp.efswtch != 'method1':
+    if inp.efswtch in ('method2', 'method3', 'method4', 'method5', 'method6'):
         out.append(f'electric field from a target current (efswtch="{inp.efswtch}")')
     for k in range(1, inp.ngen + 1):
         if on(inp.lossmode[k]):
@@ -177,7 +177,7 @@ def summary(case, screen, args):
         out += ['', '                                  density (cm^-3)      temperature (keV)',
                 '    species    role         Z  mass    axis      edge      axis      edge']
         for j, name in enumerate(p.names):
-            m = f'{p.mass[j] / ci.PROTON:5.4g}' if not p.electron[j] else '  1/{:.0f}'.format(ci.PROTON / p.mass[j])[:7]
+            m = f'{p.mass[j] / ci.PROTON:5.4g}' if not p.electron[j] else f'1/{ci.PROTON / p.mass[j]:.0f}'
             role = 'general' if j < p.ngen else 'added' if j in p.added else 'Maxwellian'
             d, t = p.density[j], p.temp[j]
             out.append(f'  {j + 1:<2d}{name[:9]:9s}  {role:10s} {p.z[j]:4g} {m:>6s} {d[1]:9.2e} {d[-1]:9.2e} {t[1]:9.4g} {t[-1]:9.4g}')
