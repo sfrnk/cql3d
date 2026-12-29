@@ -96,7 +96,7 @@ subroutine tdoutput(kopt)
 !     multiple cyclotron harmonics. (Bob Harvey: (858)509-2131, 11/23/93.
 !     The version OS_E_930217 used version OS_D_930209 and added the option
 !     of solving CQL on a few flux surfaces, while having many radial
-!     surfaces as main mesh (lrz<lrzmax, lrzdiff="enabled")
+!     surfaces as main mesh (lrz<lrzmax)
 !
 !.......................................................................
 100 continue
@@ -258,7 +258,7 @@ subroutine tdoutput(kopt)
       do ll=1,lrzmax
         qb_mc=bnumb(jk)*charge*bthr(ll)/(fmass(jk)*clight)
         ! Banana width (for v=vthermal, at t-p bndry):
-        ! BH171230: For lrzdiff=enabled, lrz<lrzmax, the default
+        ! BH171230: For lrz<lrzmax, the default
         ! values of itl_(ll>lrz) can cause out-of-bounds coss.
         if (ll <= lrz) then
           rban_vth(ll)= abs(vth(jk,ll)*coss(itl_(ll),ll)/qb_mc) ! cm
@@ -808,40 +808,38 @@ subroutine tdoutput(kopt)
     "I33/1.95/rep",3x,"Hinton",6x,"Kim",8x, &
     "res/sp_neo1",1x,"res/sp_neo2")
 
-  if(machine == "toroidal")then
-    do il=1,lrz
-      call tdnflxs(lmdpln(il)) ! get l_, lr_
-      zeps=eps(lr_)
+  do il=1,lrz
+    call tdnflxs(lmdpln(il)) ! get l_, lr_
+    zeps=eps(lr_)
 !     R.D. Hazeltine, F.L. Hinton, and M.N. Rosenbluth (1973).
-      rovsf=1. / (1.-1.95*zeps**.5+.95*zeps) ! printed in pltrstv
+    rovsf=1. / (1.-1.95*zeps**.5+.95*zeps) ! printed in pltrstv
 !     connor formula
-      call restcon ! get xconn (trapped fraction)
+    call restcon ! get xconn (trapped fraction)
 !     Hinton, Kim and Sauter formulae for resistivity
-      call resthks(l_,lr_,lmdpln_,zreshin(lr_), &
-           zreskim(lr_),zressau1,zressau2)
+    call resthks(l_,lr_,lmdpln_,zreshin(lr_), &
+         zreskim(lr_),zressau1,zressau2)
 !     onetwo formula for resistivity
-      zi33o95=4./3.*(1.-xconn)/1.95/sqrt(zeps)
-      zokap11=(0.29+0.46/(1.08+zeff(lr_)))/0.51
-      zk033=1.46 + 0.37 / zeff(lr_)
-      zft=(zk033*sqrt(zeps)-(zk033-1.)*zeps)*zi33o95
-      zre12=zokap11 / (1. - zft) ! printed as "One2/spt(Z)"
-      zelecr=300.*fmass(kelec)*vth(kelec,lr_)/(2.*charge*tauee(lr_))
-      zg=(1.-xconn)/xconn        ! printed as "g"
-      rovsc_hi(lr_)=rovsc(lr_)*0.706/0.93 !Connor resistivity over Spitzer, hi eps
-      !YuP[2021-03-25] Replaced "g","(eta-1)/g" with
-      ! "res/sp_neo1","res/sp_neo2"
-      write(6,9239) zeps,rovsn(lr_),rovsc(lr_) &
-        ,rovsc_hi(lr_),zeff(lr_),zre12, &
-        xconn,zi33o95,zreshin(lr_),zreskim(lr_), &
-        rovsn(lr_)/zressau1, rovsn(lr_)/zressau2
-    end do !  il=1,lrz
-    write(*,*)"Note: res_neo/sp == rovsn(lr_)= resistn/sptzr "
-    write(*,*)"where resistn= <E_parall*B>/<j_parall*B> [FSA] "
-    write(*,*)"res/sp_neo1== rovsn/zressau1= resistn/(sptzr*zressau1)"
-    write(*,*)"res/sp_neo2== rovsn/zressau2= resistn/(sptzr*zressau2)"
-    write(*,*)"zressau1=corr.factor(starnue=0) low-coll. neoclassical"
-    write(*,*)"zressau2=corr.factor(starnue>0) with collisionality"
-  endif
+    zi33o95=4./3.*(1.-xconn)/1.95/sqrt(zeps)
+    zokap11=(0.29+0.46/(1.08+zeff(lr_)))/0.51
+    zk033=1.46 + 0.37 / zeff(lr_)
+    zft=(zk033*sqrt(zeps)-(zk033-1.)*zeps)*zi33o95
+    zre12=zokap11 / (1. - zft) ! printed as "One2/spt(Z)"
+    zelecr=300.*fmass(kelec)*vth(kelec,lr_)/(2.*charge*tauee(lr_))
+    zg=(1.-xconn)/xconn        ! printed as "g"
+    rovsc_hi(lr_)=rovsc(lr_)*0.706/0.93 !Connor resistivity over Spitzer, hi eps
+    !YuP[2021-03-25] Replaced "g","(eta-1)/g" with
+    ! "res/sp_neo1","res/sp_neo2"
+    write(6,9239) zeps,rovsn(lr_),rovsc(lr_) &
+      ,rovsc_hi(lr_),zeff(lr_),zre12, &
+      xconn,zi33o95,zreshin(lr_),zreskim(lr_), &
+      rovsn(lr_)/zressau1, rovsn(lr_)/zressau2
+  end do !  il=1,lrz
+  write(*,*)"Note: res_neo/sp == rovsn(lr_)= resistn/sptzr "
+  write(*,*)"where resistn= <E_parall*B>/<j_parall*B> [FSA] "
+  write(*,*)"res/sp_neo1== rovsn/zressau1= resistn/(sptzr*zressau1)"
+  write(*,*)"res/sp_neo2== rovsn/zressau2= resistn/(sptzr*zressau2)"
+  write(*,*)"zressau1=corr.factor(starnue=0) low-coll. neoclassical"
+  write(*,*)"zressau2=corr.factor(starnue>0) with collisionality"
 9239 format(0pf7.5,1p3e12.4,0pf6.2,1p7e12.4)
 
   call tdnflxs(il_old) ! restores l_

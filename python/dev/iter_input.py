@@ -12,10 +12,17 @@ Two things need changing:
   l=0 part of their field-particle terms.  The input has none for He3 and T
   (the 2021 code did not check).  --duplicates adds them, as species 3 and 4.
 
+Then update_cqlinput.py takes out the variables that were removed since.
+
 usage: iter_input.py [--duplicates] [--plots] IN OUT
 """
 import argparse
+import os
 import re
+import sys
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
+from update_cqlinput import convert
 
 NJENEA = 256
 RESIZED = re.compile(r'^(\w+_T|ENNIN|REDENC|REDENB|TEMPC|TEMPB|DIFUS_IO_\w+)$')
@@ -83,6 +90,6 @@ def change(m):
     return m.group(0)
 
 
-text = item.sub(change, text)
+text, _ = convert(item.sub(change, text))
 open(a.dst, 'w', encoding='latin-1').write(text)
 print('dropped constant arrays:', ', '.join(dropped))

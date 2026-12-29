@@ -5,11 +5,14 @@ Reports variables that cqlinput_help never mentions, variables no compiled
 routine uses outside of input handling, variables without a default, and
 documented defaults that differ from the ones set in the code. Text matching,
 so every line of the output needs a look at the source before acting on it.
+Also checks the names of removed variables in error_m.f90 and update_cqlinput.py.
 """
-import os, re
+import os, re, sys
 from shared_writes import REPO, SRC, STRING, statements
 
 os.chdir(SRC)
+sys.path.insert(0, os.path.join(REPO, 'python'))
+from update_cqlinput import REPLACED, UNUSED
 rd = lambda p: open(p, encoding='latin-1').read().replace('\r', '')
 
 
@@ -70,3 +73,11 @@ for i, l in enumerate(raw.split('\n'), 1):
             vals = [norm(x) for x, _ in deflt[v]]
             if d not in vals:
                 print(f'  {i}: {v} = {m.group(2)} | ' + '; '.join(f'{x} ({f})' for x, f in deflt[v][:3]))
+
+err = rd('error_m.f90')
+told = {m.lower() for m in re.findall(r"^    '(\w+)', '", err, re.M)}
+t = err[err.index(':: tunused = '):]
+tunused = set(re.findall(r'\w+', ' '.join(re.findall(r"'([^']*)'", t[:t.index('\n\n')])).lower()))
+print('\nRemoved variables, error_m.f90 and update_cqlinput.py:',
+      'the same' if (told, tunused) == (REPLACED, UNUSED) else f'DIFFERENT: {(told ^ REPLACED) | (tunused ^ UNUSED)}')
+print('Removed, but still in a namelist:', ', '.join((REPLACED | UNUSED) & set(names)) or 'none')

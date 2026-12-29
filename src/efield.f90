@@ -375,7 +375,7 @@ subroutine efield
       bscur= bscurm(lr_,1,2)+bscurm(lr_,2,1) !e_gen+i_maxw [A/cm^2]
       bscur= bscur*3.e9 ! to statA/cm^2
       curr_t0(lr_)= elecfld_t0(lr_)*sigma_t0(lr_)/300. +bscur & ![cgs]
-                   +curra(1,lr_) !YuP[2023-02-08] Added j_RE at t=0
+                   +curra(1,l_) !YuP[2023-02-08] Added j_RE at t=0
     else ! n>0
       ! Note: In mixed V/cm and cgs units,
       ! E[V/cm] = eta[cgs]*curra[cgs]*300
@@ -383,7 +383,7 @@ subroutine efield
       bscur= bscurm(lr_,1,2)+bscurm(lr_,2,1) !e_gen+i_maxw [A/cm^2]
       bscur= bscur*3.e9 ! to statA/cm^2
       fr1=1.0 !0.95! fraction of J_RE+J_bs to be subtracted
-      djra= fr1*(curra(1,lr_)+bscur)
+      djra= fr1*(curra(1,l_)+bscur)
       sign_e= sign(one,elecfld_t0(lr_))
       if(sign_e >= 0.d0)then !case E(t=0)>0
         djra=max(djra,0.d0) !Apply it only when it is positive.

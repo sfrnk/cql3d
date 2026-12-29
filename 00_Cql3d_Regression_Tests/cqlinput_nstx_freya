@@ -1,11 +1,9 @@
+! cqlinput for CQL3D Turbo (update_cqlinput.py)
  &setup0
  noplots='enabled'
- ibox='box g35',
- iuser='harvey',
  ioutput=6,
  lrz=50
  mnemonic='nstx_128742_FREYA_frgyro_enabled_svn171124'
- special_calls='disabled'
  &end
 
  &setup
@@ -65,7 +63,6 @@
  btor=1.e+4,
  chang='noneg',
  colmodl=3,
- contrmin=1.e-12
  dtr=.001
  dtr1(1)=.0005  ! 254 steps ==> total=0.361 secs
  nondtr1(1)=1000
@@ -92,7 +89,6 @@
  fmass(4)=9.1095e-28,
  fpld(1,1)=0.0
  gamaset=16.,
- gsla=270.,gslb=35.,
  iactst='disabled',
  idskf='disabled',
  idskrf='disabled',
@@ -130,8 +126,6 @@
  locquas='disabled'
 ! lossmode(1)='simplban',
  lz=50,
- machine='toroidal',
- manymat='disabled'
  meshy='fixed_y',
  mpwr=1.031921, 1.538749, 1.538749, 1.538749, 1.742038
  mpwrvphi=1.,
@@ -139,7 +133,6 @@
  mx=3,
  nchec=1,
  ncoef=1,
- ncont=20,
  ndeltarho='disabled'
  nen=30,
  nen=30,
@@ -147,8 +140,6 @@
  nfpld=10000,
  ngen=1,
  njene=50,
- njte=50,
- njti=50,
  nmax=3,
  noffel=10000,
  noffvphi=10000,
@@ -165,29 +156,21 @@
 ! nstop=208
 ! nstop=0  !Need at least nstop=1 to get sorpw_nbii in the .nc file
  nstop=1,
- numby=30,
  nv=7,
  partner='bramb',
- plt3d='enabled',
  pltd='enabled',
  pltdn='disabled',
- pltend='enabled',
  pltfvs='enabled',
  pltinput='enabled',
  pltlim='disabled',
  pltlimm=1000.,
- pltmag=1.,
- pltpowe='last',
  pltprpp='enabled',
  pltra='disabled',
- pltrst='disabled',
- pltsig='enabled',
  pltstrm='disabled',
  pltvecal='disabled',
  pltvecc='disabled',
  pltvece='disabled',
  pltvecrf='disabled',
- pltvflu='enabled',
  pltvs='rho',
  plturfb='disabled',
  profpsi='disabled',
@@ -207,14 +190,12 @@
  reden(4,1)=0.4583822e13
  relativ='enabled',
  rfacz=1.,
- rmirror=7.5,
  rovera=1.e-6,
  roveram=.01
 ! rya(1)=0.0125,0.025,.0375,.05,.0625,.075,.0875,.10,.1125,.125,.1375,.15,.1625,.175,.1875,.20,.2125,.225,.2375,.25,.2625,.275,
 ! rya(23)=.30,.325,.35,.4,.5,.6,.7,.8,.9
 ! rya(1)=.1, .2, .30,.4,.5,.6,.7,.8,.9
  ryain =      0.00000     0.267     0.530     0.800     1.000
- rzset='disabled',
  sigmamod='enabled',
  softxry='disabled',
  syncrad='disabled',
@@ -242,17 +223,12 @@
  thetd=0.0
  tiin=1.5,1.1,.7,.4,.2,.1,
  torloss(1)='disabled',
- veclnth=1.5,
  xfac=+1.,
  xlwr=.085,
  xmdl=.25,
  xpctlwr=.1,
  xpctmdl=.4,
- ylower=1.22,
- yreset='disabled',
- yupper=1.275,
  zeffin(0)= 4.219736, zeffin(1)=2.013259
- zmax=408.
 ryain(1)=
      0.020000     0.040000     0.060000     0.0800000    0.100000     0.120000
      0.140000     0.160000     0.180000     0.200000     0.220000     0.240000
@@ -778,29 +754,15 @@ vphiplin_t(1,9)=
  &end
 
  &sousetup
- asor(1,1,1)=0.0e+13,asor(1,2,1)=0.0e+13,
  noffso(1,1)=10000,noffso(1,2)=10000,
  nonso(1,1)=0,nonso(1,2)=0,
  nso=1,
  nsou=10000,
  pltso='enabled',
- scm2(1,1)=.001,scm2(1,2)=10000.,
- sellm1(1,1)=1.,sellm1(1,2)=1.,
- sellm2(1,1)=1.,sellm2(1,2)=1.,
- sem1(1,1)=1600.,sem1(1,2)=0.,
- sem2(1,1)=.5,sem2(1,2)=25.,
- seppm1(1,1)=1.,seppm1(1,2)=1.,
- seppm2(1,1)=1.,seppm2(1,2)=1.,
  soucoord='polar',
- sthm1(1,1)=5.,sthm1(1,2)=0.,
- szm1(1,1)=0.,szm1(1,2)=0.,
- szm2(1,1)=1.e+5,
- szm2(1,2)=1.e+5
  knockon='disabled'
- komodel='th'
  flemodel='th_pol',
  jfl=150
- nkorfn=0,
  nonko=0
  noffko=10000
  soffvte=4.5
@@ -822,7 +784,6 @@ vphiplin_t(1,9)=
  eqpower=2,
  eqsource='eqdsk',
  eqsym='avg_zmag'
- fpsimodl='constant',
  methflag=10
 ! nconteq='psigrid'
  nconteq='disabled',
@@ -835,12 +796,7 @@ vphiplin_t(1,9)=
  &end
 
  &rfsetup
- call_lh='disabled',
- call_ech='disabled',
- call_fw='disabled',
- lh='disabled',
- ech='disabled',
- fw='enabled',
+ rftype(1)='fw',
  iurfl='enabled',
  iurfcoll='disabled',
  nbssltbl=2000,
@@ -850,10 +806,6 @@ vphiplin_t(1,9)=
  nrfitr2=0,
  nrfitr3=1,
  nrfpwr=0,
- nrfstep1(1)=1000,
- nrfstep1(2)=1000,
- nrfstep1(3)=1000,
- nrfstep2=000,
  noffrf(1)=100000,
  nonrf(1)=17,
  nrf=0,
@@ -911,7 +863,7 @@ vphiplin_t(1,9)=
  frmod='enabled',
  fr_gyro='enabled' !-------------------
  frplt='plotwrit',
- ibcur=1     iborb=0,
+ iborb=0,
  iexcit=5,
  inubpat=0,
  multiply='disabled',

@@ -29,18 +29,6 @@ subroutine urfindfl
           ! will be used to allocate arrays, mostly in urfalloc.
 
 !..................................................................
-!     ieqbrurf designates the source of equilibrium data to be used by
-!     xbram.  Appropriate values are: ieqbrurf=0 to use Brambilla
-!     ieqbrurf=0, to use Brambilla analytic "equilibria",
-!     =3, to use standard eqdsk input.
-!     =4, to use extended eqdsk, including density, and
-!     temperature profiles,...[output by GA ONETWO transport code].
-!     If eqsource="tsc", ieqbrurf is reset to = 4.
-!..................................................................
-
-  ieqbrurf=1
-
-!..................................................................
 !     Step interval at which to recalc diffusion coefficients,
 !     as a fraction of ncoef.
 !..................................................................
@@ -60,13 +48,6 @@ subroutine urfindfl
   nondamp=0
 
 !..................................................................
-!     maximum number of ray elements per ray for first call to R.T code
-!     [Not presently implemented, BH060314]
-!..................................................................
-  do i=1,nmodsa
-    nrfstep1(i)=100 ![nrfstep1 presently is not used]
-  enddo
-!..................................................................
 !     scaling of power and nparallel- width in rays
 !..................................................................
 
@@ -79,9 +60,6 @@ subroutine urfindfl
 !     nharms.gt.0, then calculate damping for harmonics
 !     nharm1 to nharm1+(nharms-1), rather than according to nharm
 !     in the rayop file.
-!     This option is only viable for one rf mode, i.e., only one
-!     of lh, ech, or fw may be enabled.
-!     060214: Extended to multi-rf-wave types.
 !..................................................................
 
   do i=1,nmodsa
@@ -124,13 +102,6 @@ subroutine urfindfl
   nrfitr3=2
 
 !..................................................................
-!     number of ray elements added at each step in addition of new data.
-!     [Not presently implemented, BH060314]
-!..................................................................
-
-  nrfstep2=50
-
-!..................................................................
 !     scaleurf="enabled" rescale contribution to B so that a particular
 !     ray does not "overdamp" on a given flux surface volume.
 !..................................................................
@@ -148,13 +119,9 @@ subroutine urfindfl
   enddo
 
 !..................................................................
-!     lh,ech and fw determine which wave modes are utilized
-!     Alternatively(060314), this data can be input through rftype()
+!     rftype determines which wave types are used, with ray data from rffile
 !..................................................................
 
-  lh="disabled"
-  ech="disabled"
-  fw="disabled"
   do i=1,nmodsa
     rftype(i)="notset"
     rffile(i)="notset"
@@ -166,14 +133,6 @@ subroutine urfindfl
 !..................................................................
 
   nmods=nmodsa ! YuP-101220: should be mrfn, but not known yet
-
-!..................................................................
-!     Variables determine which, if any,  ray tracing code is called.
-!..................................................................
-
-  call_lh="disabled"
-  call_ech="disabled"
-  call_fw="disabled"
 
   rfread="text"
 

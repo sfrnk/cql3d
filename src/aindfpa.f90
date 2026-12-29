@@ -19,10 +19,6 @@ subroutine aindfpa
 
 !.......................................................................
 
-  ibox(1)="unset"
-  ibox(2)="unset"
-  ibox(3)="unset"
-  iuser="unset"
   ioutput(1)=0 !YuP[2020-10-21] was 6, but was not used anywhere
   ! After 2020, the usage of ioutput(1):
   ! ioutput(1)=0  means the printout to screen is reduced to a minimum,
@@ -41,16 +37,13 @@ subroutine aindfpa
 !     [System calls not supported on some machines.]
 !     [Could use this for other system dependent branching, in future....]
 
-  special_calls="enabled"
 
 !     main parameters (used to allocate memory and determine model)
   lrz=0
   lrzmax=0
-  lrzdiff="disabled"
   cqlpmod="disabled"
   ls=0
   lsmax=0
-  lsdiff="disabled"
   do ll=0,lrorsa
     lrindx(ll)=ll
     lsindx(ll)=ll
@@ -58,9 +51,7 @@ subroutine aindfpa
 
   noplots="disabled"
   nmlstout="trnscrib"
-  lnwidth=3  ! Plot line width in units of 0.005 inches
 
-  nlwritf="disabled"
   nlrestrt="disabled"
 
   return

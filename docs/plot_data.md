@@ -101,8 +101,6 @@ K is `total`, `coll`, `efld`, `rf`, `sync` or `rad` (bremsstrahlung and other en
 | `sxr_r`, `sxr_z`, `npa_r`, `npa_z` | chord view | Sight lines of the X-ray and neutral particle diagnostics |
 | `input` | characters | Text of `cqlinput`, as a record; not plotted (`pltinput`) |
 
-The attribute `machine` of the file is the input variable of this name. For `"mirror"` the script draws X instead of R.
-
 ### CQLP
 
 `lsindx`, `solrs`, `solzs`: positions along the field line. `vth`: thermal velocity. `powers_t` (terms as in `powers`), `dens_t`, `energy_t`, `curr_t`, `consn_t`: time traces for each position, where the main variables have only one surface. `denpar`, `enrgypa`: density and energy along the field line.

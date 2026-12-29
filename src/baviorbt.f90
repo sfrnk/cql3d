@@ -701,8 +701,8 @@ subroutine deltar
 
 !     This subroutine is called after above calc of tau/dtau (taunew=
 !     "enabled"), and call to tdmshst.
-!     Is is assumed (has been checked in ainsetva.f90) that lrzdiff
-!     .eq."disabled", giving lrz=lrzmax.
+!     Is is assumed (has been checked in ainsetva.f90) that
+!     lrz=lrzmax.
 !
 !     Trapped and transiting particles are treated separately.
 !     See BH notes: 090821.
@@ -847,7 +847,7 @@ subroutine deltar
     t_delta(i)=(i-1)*dt_delta
   enddo
 
-  do lr=1,lrzmax   !Coding setup for lrzdiff.ne."enabled"
+  do lr=1,lrzmax   !Coding setup for lrzmax = lrz
     iyy=iy_(lr) !YuP-101215: Don't use iy=; it is shared (input_m)
     do l=1,lz
       do i=1,nt_delta/2

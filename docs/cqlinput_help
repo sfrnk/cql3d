@@ -18,6 +18,13 @@
 **  With Open MPI, use mpirun --bind-to none. There is nothing to set
 **  in cqlinput, and results do not depend on the number of threads.
 **
+**  INPUT FILES OF OLDER VERSIONS (SF261229): variables without any
+**  effect, with only one possible value, or decided by another variable 
+**  were removed from the namelists. A run with an old file stops, and
+**  lists them. This converts a file, with the same results:
+**       python3 python/update_cqlinput.py cqlinput cqlinput_new
+**  The list is in docs/changes_since_251215.md.
+**
 **  Several namelist groups are defined: setup0, setup, sousetup, 
 **                                 rfsetup, trsetup, frsetup,....
 **
@@ -52,9 +59,8 @@
 **   The &setup0 section of the cqlinput namelist file contains the
 **   following variables (which should not be repeated in &setup):
 **
-**   mnemonic, ioutput, iuser, ibox, noplots,lnwidth,nmlstout,
-**   special_calls,cqlpmod,lrz,lrzdiff,lrzmax,lrindx,
-**   ls,lsmax,lsdiff,lsindx,nlwritf,nlrestrt,
+**   mnemonic, ioutput, noplots,nmlstout,cqlpmod,lrz,lrzmax,lrindx,
+**   ls,lsmax,lsindx,nlrestrt,
 **
 **   SF261227:  Old input files with two &setup sections, or with
 **              &fsetup, are no longer converted. Rename the first
@@ -74,7 +80,7 @@
 **    for example: mnemonic="wy01"
 **    mnemonic is dimensioned a48, 
 **                       i.e., ok for up to 48 characters.
-**    Used as prefix to output PS and netCDF files.
+**    Used as prefix of the output files (netCDF).
 **    default: mnemonic="mnemonic"
 **
 **  ioutput(1)  [After 2020-10-21]
@@ -89,10 +95,6 @@
 **    default: ioutput(1:2)=0  NOTE: Old cqlinput files could have 
 **                                   ioutput.ne.0.
 **
-**  iuser ="name" of user or "number" of user (no present use).
-**
-**  ibox="box ***" where *** is user's box number (no present use).
-**
 **  Parameters are set in param_m.f90 giving maximum dimensions
 **    of variables used in the code.  The code may be run
 **    with dimensions which are less than the input parameters,
@@ -105,24 +107,24 @@
 **  lrz is the number of radial flux surfaces in the computational
 **    grid on which Fokker-Planck equation is solved.
 **
-**  lrzdiff="enabled", compute distribution functions on subset
-**    of the flux surfaces considered. 
-**    This system was setup to reduce computational time, when
-**    only interested in few of the FP surfaces, but want to specify
-**    the radial profile of background species on a more refined lrzmax
-**    grid.  (default="disabled")
-**
 **  lrzmax is number of flux surfaces, including any not FP'd.
 **    lrzmax=1, then this gives single flux surface runs with no input
 **           of profiles
 **    lrzmax.ge.4 uses input profiles of density, etc.
 **    (lrzmax=2,3 to be avoided, and problems with some cubic splines.)
-**    lrzmax is set =lrz, if lrzdiff.ne."enabled"
+**    default: lrzmax=lrz.
+**    With lrzmax.gt.lrz, distribution functions are computed on a subset 
+**    of the flux surfaces only. This was set up to reduce computational 
+**    time, when only interested in a few of the FP surfaces, but want to 
+**    specify the radial profile of background species on a more refined 
+**    lrzmax grid. Not possible with transp, bootcalc, rdcmod, ndeltarho,
+**    ampfmod, imp_depos_method. Quantities integrated over the plasma
+**    (total current, power) then have only the surfaces with a solution,
+**    and rays pass the other surfaces without damping.
 **
 **  lrindx(1:lrz)=indices of flux surfaces where the FP'ing is
-**    performed.
-**    (if lrz=lrzmax, i.e., all flux surfaces are to be FP'ed, 
-**    then it is unnecessary to specify lrzmax, lrindx, and lrzdiff).
+**    performed, increasing, from 1 to lrzmax. Used if lrzmax.gt.lrz.
+**    default: lrindx(l)=l
 **  
 **  noplots="enabled1": no data for plots are written.
 **    Any other value: the code writes the data that plot_cql3d.py needs
@@ -130,23 +132,11 @@
 **    the run stops. See PLOT CONTROLS below.
 **    default: noplots="disabled" 
 **
-**  lnwidth is read, but not used any more.
-**
 **  nmlstout="enabled", prints namelists to stdout
 **           "trnscrib", transcribes the cqlinput nml file to stdout
 **            else,   suppress this output.
 **            default:  nmlstout="trnscrib"
 **
-**  special_calls is read, but not used any more.
-**
-**  nlwritf="ncdfdist" makes sure that the distribution function is in
-**               the mnemonic.nc file, for a restart: netcdfshort=
-**               "longer_f" or "lngshrtf" is reset to "disabled".
-**               Don't use netcdfshort="enabled", if going to 
-**               use nlrestrt.
-**         ="disabled", default
-**         ="enabled", acts as "ncdfdist", with a warning. The text
-**               file distrfunc is no longer written (SF261227).
 **  nlrestrt="disabled", default. Restart options are below.
 **               Not available for cqlpmod="enabled" (the run stops).
 **               "enabled", the restart from the text file distrfunc,
@@ -158,6 +148,10 @@
 **               netcdf file, 'distrfunc.nc'.  This file can be
 **               the mnemonic.nc file from a previous run.
 **               (Can change mnemonic in &setup0.)
+**               That run needs f at its last time step in the file:
+**               netcdfshort="disabled" (not "enabled", "longer_f" or 
+**               "lngshrtf"), and it needs chang="enabled" (not "noneg")
+**               and urfdmp="firstd" (not "secondd").
 **               BH181023: If ampfmod="enabled" then also read in prior 
 **               ending value of elecfld().
 **               BH+YuP191029: If iprozeff='curr_fit', then also restore 
@@ -182,14 +176,9 @@
 **           NB: The nlrestrt option is presently (181023) setup only
 **               for a single general species (ngen=1).
 **
-************************************************************************
-**  BH070414: Variables nlwritf and nlrestrt have been changed from   **
-**            logical to character*8. Check if old NL needs adjusting.**
-************************************************************************
 **
 **  This namelist section also contains:
-**  cqlpmod,ls,lsmax,lsdiff,lsindx,nlwritf,nlrestrt,
-**    lrz=1,lrzdiff,lrindx,  used for CQLP run (see below).
+**  cqlpmod,ls,lsmax,lsindx, used for CQLP run (see below).
 **
 **
 **    
@@ -362,25 +351,6 @@
 **    positive tfac above, with abs(tfac) values.  No added pts near t-p.
 **  There is also a tfac.lt.0./cqlpmod="enabled" option (see below).
 **
-**  yreset="enabled" means pack extra theta mesh points in some
-**    specified (below) region.
-**    default:yreset="disabled"
-**    [Not working at present, and if "enabled" will be reset to
-**     "disabled" in ainsetva.f90, for lrz>1.] 
-**
-**  numby is the number of packed theta mesh points
-**    numby should be significantly less than iy/2 (or resolution
-**    will be to coarse in the rest of pitch angle space).
-**    Recall that the y (theta) mesh is symmetric about pi/2.
-**    Only used if yreset="enabled".
-**    default: numby=20
-**
-**  ylower and yupper specify the radian spread of the packed region
-**    below pi/2. Avoid allowing [ylower,yupper] to include the p/t
-**    boundary region [y(itl-1),y(itl+1)].
-**    This option is automatically disabled if lrz > 1.
-**    Only used if yreset="enabled".
-**
 **  tfacz is the field line coordinate (z) mesh spacing parameter.
 **    default: tfacz=1.
 **    tfacz is not operational for eqsym="none", in which case the z-mesh
@@ -405,19 +375,15 @@
 **    magnetic axis.
 **    default: roveram=1.e-6
 **
-**  rzset="enabled" allows the user to specify the entire radial
-**    rya mesh as an array of values r(l)/radmin where r(l) is the
-**    radial coordinate and radmin in this case takes on
-**    the meaning of the radial coodinate at the LCFS.
-**    ="disabled", mesh follows rfacz directive, above.
-**    default: rzset="disabled"
-**
-**  rya(l),l=1,lrzmax is the normalized radial mesh referred to above in
-**    the rzset description. The user specifies rya(1)=.02, rya(2)=.05,...
-**    rya(23)=.95, for instance, if lrzmax=23
-**    Thus rya(l)=r(l)/radmin, and rya is a code array.
+**  rya(l),l=1,lrzmax is the normalized radial mesh, rya(l)=r(l)/radmin,
+**    where r(l) is the radial coordinate and radmin in this case takes on
+**    the meaning of the radial coordinate at the LCFS. 
+**    The user specifies rya(1)=.02, rya(2)=.05,... rya(23)=.95, for 
+**    instance, if lrzmax=23. All lrzmax values are needed, increasing.
 **    (Note: rya is dimensioned rya(0:lrza+1), so need to specify
 **    first namelist input value explicitly as rya(1)=....).
+**    default: not given; then the mesh follows roveram and rfacz, above
+**    (for lrzmax=1: rovera).
 **
 **  radcoord="sqtorflx" (default) use normalized radial coordinate (that is,
 **           flux surface label) proportional to sqrt of toroidal flux.
@@ -513,18 +479,6 @@
 **    For implct="enabled", the solver is chosen by soln_method and lu_method.
 **    default: implct="enabled"
 **
-**  manymat="enabled" allows all the factored matrices on all flux
-**    surfaces to live on disk and not disappear after the backsolve.
-**    This means that the next time step will NOT require a new 
-**    factorization IF THE RHS HAS NOT CHANGED. This saves lots
-**    of computer time and is the recommend operating mode. 
-**    manymat="disabled" does not save the factored matrices on disk
-**    and is useful for single flux surface calculations where the
-**    core space used for the factorization is not overwritten
-**    as the code moves from flux surface to flux surface.
-**      default: manymat="disabled".   Only implemented for
-**      soln_method="direct"
-**
 **  lu_method="auto"[default], solver for soln_method="direct": "grid"
 **               in the MPI version, "lapack" in the serial version, for
 **               the reference results.
@@ -570,10 +524,6 @@
 **               0.13 GB for each surface and general species.
 **               With ngen.gt.1 it needs colmodl.ne.4.
 **
-**  precond="auto"[default] or "lu", without effect: the preconditioner of
-**               the iterative solvers is always "lu". The other one,
-**               "ilut" (SPARSKIT), was removed on 2026-12-28.
-**
 **  gmres_tol= accuracy of the iterative solvers. If not set, it is 1.d-5, but
 **               for soln_method="it3drv" it is 1.d-3, or 1.d-7 if
 **               chang="noneg". The iterations stop when the
@@ -593,8 +543,6 @@
 **               1.d-3 gives 0.2 percent, for half the iterations.
 **               ineg="enabled" also reacts to the sign of f. This can
 **               change energies by up to 1 percent in single steps.
-**
-**  droptol, lfil: no longer used, only read. They were for precond="ilut".
 **
 **  lbdry(k)="conserv" means conservation boundary conditions used
 **    at v=0 for general species "k" (see species descriptors).
@@ -671,75 +619,50 @@
 **
 **************************************************************
 **
-**  machine="toroidal" or machine="mirror"
-**    Use of "mirror" makes available Gary Smith's B field option
-**    (see below). Use of "toroidal" allows a variety of magnetic
-**    field options (see below).
-**    machine="mirror" is disabled for lrz .gt. 1
-**    default: machine="toroidal"
-**
 **  psimodel determines the model used (or the method used) to determine
 **    the magnetic field variation in the poloidal direction, that
 **    is psi(z)=B(z)/B(0).
 **  psimodel="axitorus" means standard 1/R variation for circular cross
 **    sections is used. (Only slightly sensible for eqmod.ne."enabled";
 **    even with eqmod.ne."enabled", I recommend psimodel="spline"BH000416)
-**  psimodel="smith" means Gary Smith's model is used for mirror problems.
 **  psimodel="spline" means that if through the use of some other model,
 **    we have available on some arbitrary z (field line) grid an array
 **    psi(z), then we utilize splines to determine psi(z) on the
 **    computational z mesh. This option is generally used only when
 **    the "eq"uilibrium module is enabled and an MHD "eqdsk" file is
-**    available.  (Also works with eqmod.ne."enabled",machine="toroidal".)
+**    available.  (Also works with eqmod.ne."enabled".)
 **    default: psimodel="axitorus",
 **             But psimodel reset to "spline" if eqmod.NE."disabled".
 **
-**  Set gsla and gslb if machine="mirror" and psimodel="smith"
-**    gsla and gslb are field scale lengths such that:
-**    psi(s)=[1+(s/gsla)^2
-**              +gsb*(exp(-(s-gszb)^2/gslb^2)
-**              +gsb*(exp(-(s+gszb)^2/gslb^2)]/N
-**    Sets gsb and gszb so psi'(zmax)=0, psi(zmax)=rmirror
-**    N is chosen so psi(0)=1 and psi'(0)=0 by construction
-**    default: gsla=270. gslb=35.
-**
-**  ephicc is the throat potential jump in kV for machine="mirror"
-**    This is used to determine the loss cone.
+**  ephicc is the throat potential jump in kV of a mirror, for the loss cones 
+**    lossmode="mirrorcc", "mirrsnk", ...
 **    default:ephicc=0.
 **
-**  zmax(1) is the arclength along B from midplane to throat in 
-**    machine="mirror"
-**    YuP: Actually, zmax is found in eqfndpsi/eqorbit 
-**         as zmax(lr_)=zmax_=es_(lorbit_) (last point of field line)
-**  rmirror is the mirror ratio for machine="mirror"
-**    rmirror=2.
-**
-**  radmin is the torus minor radius (cm) for machine="toroidal"
+**  radmin is the torus minor radius (cm)
 **    default: radmin=50.   Not required, for eqmod='enabled'.
 **
-**  rovera(1) (for rzset.ne."enabled") is the (normalized) minor radius
+**  rovera(1) (if rya is not given) is the (normalized) minor radius
 **     of the toroidal flux surface
 **    (r/a=r/radmin) which also serves as the toroidal drift surface
-**    in the zero banana width approximation for machine="toroidal"
+**    in the zero banana width approximation
 **    For normal operation 1.e-8 < rovera < 1.
 **    If rovera is positive and less that 1.e-8, it will be reset to 1.e-8.
-**    Note the rovera input option is used only for cases where lrz=1, and
-**    rzset.ne."enabled".
+**    Note the rovera input option is used only for cases where lrz=1.
 **  rovera(1) < 0 can be utilized only if eqmod="enabled"
 **    In this case an input variable povdelp is utilized to determine
 **    the flux surface of interest. povdelp is described in the "eq"
 **    model input below.
 **    default: rovera=.1
 **
-**  radmaj is the torus major radius (cm) for machine="toroidal",
+**  radmaj is the torus major radius (cm),
 **    for the case that eqmod="disabled" and psimodel="axitorus"  
 **    default: radmaj=100.     Not required, for eqmod='enabled'.
 **
-**  btor is B(toroidal) (g) at the magnetic axis for machine="toroidal"
+**  btor is B(toroidal) (g) at the magnetic axis
 **    for the case that eqmod="disabled" and psimodel="axitorus"  
 **    default: btor=1.e+4     Not required, for eqmod='enabled'.
 **
-**  bth is B(poloidal) (g) at the plasma edge for machine="toroidal"
+**  bth is B(poloidal) (g) at the plasma edge
 **    for the case that eqmod="disabled" and psimodel="axitorus"  
 **    The poloidal coordinate at which bth is defined is pi/2.
 **    default: bth=1.e+3     Not required, for eqmod='enabled'.
@@ -864,11 +787,6 @@
 ** 
 **    njene must be less than njenea (= 256 is typ value) 
 **       default:  0 
-**
-**   (There are also namelist input variables njte, njti (but no
-**    njzeff) similar to ONETWO input, but for now these variables
-**    have no effect, since the spline values of te, ti, zeff
-**    are all assumed to be input on the same ryain(1:njene) mesh.)
 **
 **  iprote(or ti) (or ne) = "asdex"      
 **      In this case, the code has ASDEX-type exponential profiles
@@ -1240,22 +1158,22 @@
 **    so that temp_expt_tstart is the time when pellet reaches a given surface.
 **    Specifically, for the flux surface with major radius rpcon(ll),
 **    it is calculated as 
-**    temp_expt_tstart(ll)= pellet_tstart + (pellet_Rstart-rpcon(ll))/pellet_V
+**    temp_expt_tstart(ll)= tstart_imp + (pellet_Rstart-rpcon(ll))/pellet_V
 **
 **    The decay time ("tau" in the above equation) is set by namelist variable
 **  temp_expt_tau1=0.1d-3 [default value] [sec] fast decay time of T(t)
 **    (Suggestion: use a typical value for Thermal Quench)
 **
 **    Additionally, for imp_depos_method="pellet", 
-**    there is an option to add a slow decay of T, from t=pellet_tstart.
+**    there is an option to add a slow decay of T, from t=tstart_imp.
 *     The reason is that the temperature profile start collapsing
 **    as soon as the pellet is launched into plasma, 
 **    rather than at the instant when pellet reaches a given surface.
 **    Specify
 **  temp_expt_tau0=3.0d-3 [default value] [sec]slow decay time of T(t) 
 **    The temperature will be dropping at a rate
-**    expt= exp(-(t-pellet_tstart)/temp_expt_tau0)
-**    at t>pellet_tstart, simultaneously at all flux surfaces.
+**    expt= exp(-(t-tstart_imp)/temp_expt_tau0)
+**    at t>tstart_imp, simultaneously at all flux surfaces.
 **    Note: to skip such a "slow decay", simply set temp_expt_tau0 
 **    to a very large number.
 **    Thus, with the two values set (temp_expt_tau0 and temp_expt_tau1),
@@ -1338,9 +1256,8 @@
 **    For imp_depos_method="pellet", the profile of deposited impurity  
 **    is calculated during run, based on parameters of pellet 
 **    (mass, speed, ...;  see below). So, dens0_imp() is not needed.
-**    For imp_depos_method="pellet", there is no need to specify
-**    tstart_imp, it is obtained from tstart_imp=pellet_tstart 
-**    (launch time of the pellet).
+**    For imp_depos_method="pellet", tstart_imp is the time when the 
+**    pellet is launched.
 **
 **  imp_ne_method= Method of adjusting the electron or main-ion densities
 **    when an impurity is deposited, and densities of ionization states 
@@ -1375,13 +1292,13 @@
 **    
 **  pellet_Rstart= [cm] Major radius where pellet is launched.
 **      Default is 230. Suggestion: Set it to rpcon(lrz), or R_LCFS radius.
-**  pellet_tstart= [sec] Instant when pellet is launched, in code time.
+**  tstart_imp= [sec] Instant when pellet is launched, in code time.
 **      Default is 0.d0.  Can be .ge.0.
 **  pellet_V= [cm/s] Pellet speed. Typically 10000-900000cm/s
 **      Default is 30000.d0. Assumed constant all the way through plasma.
 **      Assumed that pellet travels along equatorial
 **      plane, going through magnetic axis.
-**  pellet_M0= [gram] Initial mass of pellet(at t=pellet_tstart)
+**  pellet_M0= [gram] Initial mass of pellet(at t=tstart_imp)
 **      Default is 30.d-3. If pellet is large, 
 **      it can make to the inner border of plasma.
 **      
@@ -1391,7 +1308,7 @@
 **      larger than the pellet itself.
 **      Allow for assymmetry between leading (front) 
 **      and trailing (back) side of the cloud.
-**  pellet_rp0= [cm] Pellet radius at t=pellet_tstart (plasma edge).
+**  pellet_rp0= [cm] Pellet radius at t=tstart_imp (plasma edge).
 **      Default is 0.5d0
 **  pellet_rcloud1= [cm] Radius of ablation cloud, leading (front) side.
 **      Default is 4.d0
@@ -1475,7 +1392,6 @@
 **    the above types, and also imp_type= 1(He), 7(Xe), 8(W, Tungsten), 9(B)
 **    Default is imp_type=6 (Argon).
 **    For ADPAK and ADCDO subroutines/tables, need values of neutral deuterium:
-**  model_dens_nD0=1  [Default value] Only one model so far for neutral D0. 
 **  dens_nD0_b=1.0d10 [Default value] [1/cm^3] Edge density of neutral D0
 **  dens_nD0_l=10.d0  [Default value] [cm] Scale length of exp-decay, as in  
 **                           dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
@@ -1806,18 +1722,13 @@
 **  trapredc= fractional reduction in magnetic well on each flux surface.
 **    default: trapredc=0.
 **
-**  scatmod="enabled" modifies the collisional "pitch angle scattering"
-**    F coefficient, according to scatfrac, below. 
-**    Setting mx=0 gives zero value to the 
-**    collisional C, D, and E coefficients (the Rosenbluth g and h
-**    functions become independent of pitch angle).  F is the only
-**    remaining coefficient of a pitch angle derivative term.
-**    F is multiplied by scatfrac, thus scatfrac=0. shuts off
-**    the collisional scattering.
-**    (default: scatmod="disabled").
 **  scatfrac= multiplier of collisional C,E,F coeff, for testing purposes.
-*     Also applied to rf coefficients.
-**    (default: scatfrac=1.  Also, reset to 1. if scatmod.eq."disabled:).
+**    Also applied to rf coefficients. (default: scatfrac=1.)
+**    scatfrac=0. shuts off the collisional pitch angle scattering, if
+**    mx=0 is set too: then the collisional C, D, and E coefficients are 
+**    zero (the Rosenbluth g and h functions become independent of pitch 
+**    angle), and F is the only remaining coefficient of a pitch angle 
+**    derivative term.
 **
 ********************************************************************
 **
@@ -1898,6 +1809,8 @@
 **  eparc(k,) and eperc(k,): see lossmode="electron" above.
 **   They are set in the same manner as reden is set, by specifying
 **   eparc(0,k) and if lrz.gt.1 eparc(1,k) also.  Similarly, eperc.
+**   ntorloss(k), mtorloss(k) are the powers for this profile, used as
+**   npwr and mpwr are for reden.   default: 0.
 **
 ** (2)The torloss(k) series provides a loss term -f/tloss,
 **    treated time-implicitly (for numerical stability).
@@ -1949,7 +1862,9 @@
 **                rfact*tauegy*gamma**gamegy/
 **                (abs(v_par,lr_)/vte)**paregy*(v_per/vte)**peregy
 **                            *(v/vte)**pegy),  v.gt.vte
-**            rfact is a radially dependent modifier, as below.
+**            rfact is a radially dependent modifier:
+**            1/(1-r/R) with regy(k)="enabled", else 1.
+**            default: regy(k)="disabled"
 **    tauegy(k,0), tauegy(k,1) are expanded out across lrzmax flux surfaces
 **      parabolically, according to
 **         (tauegy(k,0)-tauegy(k,1))*(1-(rho/a)**negy(k))**megy(k)+tauegy(k,1)
@@ -2115,7 +2030,7 @@
 **            (default: noncntrl=0).
 **
 **  elecfld(l_) is the (Ohmic) electric field (volts/cm) vs flux surface
-**              for machine="toroidal". Electric field values
+**              Electric field values
 **              are evaluated on each flux surface at the major radius
 **              of the magnetic axis, and field varies on a flux
 **              surface like 1/R.  That is E(R,Z)=elecfld(l_)*Rmag/R.
@@ -2220,12 +2135,8 @@
 **                     will be reset to jhirsh=99.
 **                     
 **  nampfmax=max number of iterations to achieve given accuracy
-**    across the torus (ampferr=max((E_l_iter+1-E_l_iter)/E_l_iter)),
-**    where max is found for l=1,lrz at each iteration iter.
+**    across the torus.
 **    (default: nampfmax=2).
-**
-**  ampferr= iteration error tolerace (default=1.d-3)  [Presently 140114
-**           remains to be implemented.  Use nampfmax.]
 **
 **  nonampf=turnon time-step for Ampere-Faraday solution.  That is,
 **    the next time step, n=nonampf+1, toroidal electric field will be
@@ -2305,12 +2216,9 @@
 **  last one. For the steps nplot, set also netcdfshort="lngshrtf" and
 **  nsave=nplot(1),nplot(2),...,nstop.
 **
-**  Read, but not used any more (range, axes and similar are options of
-**  plot_cql3d.py): pltlim and pltlimm (used only for netcdfvecc etc.), 
-**  contrmin, constr, ncont, veclnth, pltend, pltrst, pltvflu, pltpowe, 
-**  pltsig, xprpmax, plt3d, pltrdc, lnwidth. What pltend, pltrst, pltvflu, 
-**  pltpowe, pltsig, plt3d switched on is always in the file. For pltrdc,
-**  see rdc_netcdf.
+**  Range, axes and similar are options of plot_cql3d.py; pltlim and pltlimm
+**  are used only for netcdfvecc etc. For plots of the coefficients read in 
+**  with rdcmod see rdc_netcdf.
 **
 **  nchec is the # of time steps between sampling of data
 **    for time plots (for example energy(k) vs. time).
@@ -2617,7 +2525,7 @@
 **             the LCFS.  (default="disabled")
 **
 **             The ndeltarho feature is not setup to run with 
-**             lrzdiff.ne."disabled".
+**             lrzmax.gt.lrz.
 **
 **             ndeltarho can take on several values limiting the
 **             application of the 1st order shift in cql3d to specified
@@ -2949,7 +2857,7 @@
 **           See R.W.Harvey and G.Taylor, Electron Bernstein wave-bootstrap
 **           current synergy in the National Spherical Torus Experiment", 
 **           Physics of Plasmasa 12, 052509 (2005)
-**           Only use lrzdiff.eq."disabled" with this option.
+**           Needs lrzmax=lrz.
 **           [YuP: Just to be clear, "method1" or "method2" produce 
 **            a change in distribution function, so that the bootstrap
 **            current is 'naturally' added into computation of curr() array
@@ -3030,8 +2938,8 @@
 **      ITER type current drive. 
 **    partner="bramb" means that CQL3D will dump an eqdsk for
 **      use by a ray tracing code.
-**    partner="lsc" and lh="enabled",  then the  sign of n_parallel 
-**      is changed when input ray data is read in.
+**    partner="lsc": the sign of n_parallel is changed when input
+**      ray data is read in, for wave types with rftype="lh".
 **    partner="disabled" None of the above.
 **      default="disabled"
 **
@@ -3081,10 +2989,10 @@
 **  The following rank=3 source variables are dimensioned (ngena,nsoa,0:lrza).
 **
 **  szm1z(k,m,l) is the (z/zmax)-peak of local source(k,m)
-**    default:szm1z(k,m,0)=szm1z(k,m,1)=0.
+**    default: szm1z=0.
 **
 **  szm2z(k,m,l) is the (z/zmax) width of local source(k,m)
-**    default: szm2z(k,m,0)=szm2z(k,m,1)=.78
+**    default: szm2z=1., but 1.e+5 for sources 1 and 2 of species 1
 **    Note: for details, see the end of subr.soup.
 **    Peak position and dispersion are set through facz=exp(-(zl-zm1)**2/zm2)
 **    where zl==z(l), zm1=zmax*szm1z, zm2=(zmax*szm2z)^2, 
@@ -3099,35 +3007,38 @@
 **  The next four input variable arrays are used only for soucoord="polar"
 **
 **  sem1z(k,m,l) is the energy peak of source(k,m)
+**    default: 0., but sem1z(1,1,:)=1600.
 **
 **  sem2z(k,m,l) is the energy dispersion of source(k,m)
+**    default: 0., but sem2z(1,1,:)=.5, sem2z(1,2,:)=25.
 **
 **  sthm1z(k,m,l) is the pitch angle (deg) peak of source(k,m)
+**    default: 0., but sthm1z(1,1,:)=5.
 **
 **  scm2z(k,m,l) is the cos(pitch angle) dispersion of source(k,m)
+**    default: 0., but scm2z(1,1,:)=.001, scm2z(1,2,:)=10000.
 **
 **  The next four variable arrays are used only for soucoord="cart"
 **
 **  sellm1z(k,m,l) is the parallel energy of the peak of source(k,m)
-**    default: sellm1z(k,m,0)=sellm1z(k,m,1)=0.
+**    default: sellm1z=1.
 **
 **  seppm1z(k,m,l) is the perpendicular energy of the peak of source(k,m)
-**    default: seppm1z(k,m,0)=seppm1z(k,m,1)=0.
+**    default: seppm1z=0., but 1. for sources 1 and 2 of species 1
 **
 **  sellm2z(k,m,l) is the parallel energy dispersion of source(k,m)
-**    default: sellm2z(k,m,0)=sellm2z(k,m,1)=1.
+**    default: sellm2z=1.
 **
 **  seppm2z(k,m,l) is the perpendicular energy dispersion of source(k,m)
-**    default: seppm2z(k,m,0)=seppm2z(k,m,1)=1.
+**    default: seppm2z=1.
 **
 **  asorz(k,m,l) specified m'th current for general species k
 **    in particles/cc/sec
 **    default: asorz(k,m,0)=asorz(k,m,1)=0.
 **    Alternatively, if asorz(k,m,0)=-1., then input the source profile as 
 **       asorz(k,m,1:lrzmax)
-**    Note: In the above arrays, suffix 'z' is important.
-**          See subr. tdstin which makes a copy of sellm1z() to sellm1(),
-**          and other arrays with 'z' suffix.
+**    Note: older input files may also have these variables without the z at
+**          the end. They never had an effect, and were removed.
 **
 **  pltso="enabled" or "color": write the source (plt_source), at the steps
 **      nplot and the last one.
@@ -3153,13 +3064,11 @@
 **                for test of source (see sourceko.f90 and finit.f90),
 **                and another file "fpld_dsk2" containing only f.
 **                The run ends as with "fpld_dsk".
-**  komodel="mr", Marshall Rosenbluth mode, with primary electrons
+**  Knockon source: Marshall Rosenbluth model, with primary electrons
 **                approximated by pitch-angle averaged distribution,
 **                and source directly from MR expression, averaged
 **                over pitch angle and interpolated on to code u,theta grid,
 **                as suggested by SCChiu.
-**                Presently, this is the only choice, so komodel has
-**                no effect (bh: 980501).
 **  nonko=the on cycle for the source.
 **  noffko=the off cycle for the source.
 **  isoucof=0(mode for lower cutoff of source, per bh), 
@@ -3183,10 +3092,6 @@
 **         (from soffvte or faccof) giving absolute value of the parallel  
 **         momentum-per-mass below which the primary electron distribution 
 **         for the knockon process is set equal to zero. 
-**c  nkorfn=.ne.1, refined the theta grid calc of the knockon source.
-**c         It is the number of theta mesh points between the theta
-**c         grid points at which the knockon source is calculated.
-**c         (default: nkorfn=1).  Evidently, no longer used [BH071012].
 **  flemodel="pol" or "fsa" to invoke poloidally dependent, or flux
 **           surface average calc of the parallel distribution, 
 **           respectively (pltprpp).
@@ -3276,7 +3181,7 @@
 **    is not a standard choice for eqsource.
 **  eqsource="ellipse"  while eqmod="enabled" generates elliptical cross-
 **    section flux surfaces; this option requires, in addition, that
-**    that input variables ellptcty, eqmodel, eqpower, fpsimodl, and rmag
+**    that input variables ellptcty, eqpower, and rmag
 **    be set. The limiter position is assumed to be located at (R,Z)=
 **    (rmag,radmin). radmin is the minor radius.
 **    This is a fragile option, used only for the original debug
@@ -3348,19 +3253,11 @@
 **  rmag gives the R position of the magnetic axis for eqsource="ellipse"
 **    default: 100. (cm)
 **
-**  eqmodel chooses a model for the value of the poloidal flux function
-**    on the flux surface generated by use of option eqsource="ellipse":
+**  eqpower: the poloidal flux function for eqsource="ellipse" is
 **    psi(R,Z)=factor*E**eqpower where
 **    E=sqrt(Z**2+(R-rmag)**2/(1.-ellptcty**2)).
 **    The factor is determined from the choice of bth.
-**    default: eqmodel="power"
-**    No other models currently exist (4/15/88).
-**
-**  eqpower is described just above.
 **    default: eqpower=1.
-**
-**  fpsimodl="constant" means the f=R*btor is independent of psi.
-**    This is the only model currently available for eqsource="ellipse".
 **
 **  rbox and zbox define the R length and the Z height of the
 **    computational domain where the equilibrium is determined and
@@ -3548,9 +3445,6 @@
 **
 **  vlfmodes = number of wave-types of quasilinear excitation. (default=1.)
 **
-**  vlfbes = "enabled", use full Bessel functions in QL coeff.
-**    (only possiblity at moment.)
-**
 **  vlfnpvar= "1/R" gives 1/R variation to parallel refractive index vlfnp,
 **            "constant" gives constant vlfnp as function of position.
 **
@@ -3604,8 +3498,8 @@
 **    is the minimum parallel momemtum, units of vnorm.
 **    default=-1.e100
 **  vlfparmx()=Max parallel momentum. default=+1.e100
-**  vlfpermn()=Min perpendicular momentum. default=0.
-**  vlfpermx()=Max perpendicular momentum. default=+1.e100.
+**  vlfprpmn()=Min perpendicular momentum. default=0.
+**  vlfprpmx()=Max perpendicular momentum. default=+1.e100.
 **   
 **   
 **
@@ -3748,29 +3642,16 @@
 **          Thus nrfspecies(krfn(1:mrfn)) gives species index to which
 **          a mode is applied.  See nrfspecies() nml input below.
 **
-**  The wave types (old, less general, deprecated input method) are 
-**    indicated by:
-**    ech="enabled" (default="disabled")
-**    fw="enabled"   (default="disabled")
-**    lh="enabled"   (default="disabled")
-**    (If none of lh, ech, or fw are enabled, then urfmod will be
-**     reset to "disabled", except as more recently specified in the
-**     following paragraph.)  Alternatively, if urfmod="disabled" then
-**     calculations as in this section are turned off.)
-**     Each wave type can have a different wave frequency, however
-**     can have only one wave frequency for each wave type.
-**
-**  Alternatively, wave types can be input as rftype(1:mrf).
-**    [This is the more general, preferred input method for wave types.]
+**  The wave types are input as rftype(1:mrf). If rftype(1) is not set,
+**    urfmod is reset to "disabled". (If urfmod="disabled", calculations 
+**    as in this section are turned off.) Each wave type can have a 
+**    different wave frequency, but only one.
 **    Wave ray tracing data for each wave type is specified through a
 **    file format designator rfread, and file name rffile(1:mrf),
 **    as given below.
 **    The method can be used for inputing ray data for the same wave
 **    mode but at a different frequency, using a separate rffile.
 **    [Only put ray data for one wave frequency in each rffile.]
-**    The rftype(1:mrf) namelist input is a generalization of the above
-**    ech/fw/lh method;  the older method is retained for backward
-**    compatibility of namelist input.
 **  rftype(i,i=1:mrf): Input values for each i, are "ec",
 **    "fw", or "lh"  [==>> NOTE: not "ech" <<==].
 **    Only set consecutive values to be used, starting at rftype(1).
@@ -3779,24 +3660,17 @@
 **    This could be used for two fw sets of data at different frequencies.
 **    Each frequency would have its own rffile() ray data set.
 **
-**  The code will not handle mixed use of ech/fw/lh and rftype() type of
-**    input.  That is, either use the ech/fw/lh OR the rftype()
-**    specification with ech/fw/lh='disabled'.
-**
 **  Ray data for the above wave types is input in files,
 **    either in text or netcdf format, as specified by variable rfread:
-**  rfread="text", then all input ray data from ascii files named 
-**                rayech, if ech="enabled"
-**                rayfw,  if fw="enabled"
-**                raylh,  if lh="enabled"
-**        ="netcdf", then there are more options for naming netcdf input
-**                  files,a s given by rffile(1:mrf)
+**  rfread="text", then all input ray data is from ascii files.
+**        ="netcdf", from netcdf files.
 **        (default="text" for backward compatibility, but
 **         more usual since about 2000 is "netcdf")
-**  rffile(1:mrf)=names of input netcdf files (e.g., from genray or toray)
-**    Default values for up to first three of rffile(1:nmodsa)=
-**    "rayech.nc","rayfw.nc","raylh.nc".
-**    If rrfile(1)="mnemonic", then the value of the &setup0 namelist 
+**  rffile(1:mrf)=names of input files (e.g., from genray or toray)
+**    Default, by rftype: "rayech.nc" ("ec"), "rayfw.nc" ("fw") and 
+**    "raylh.nc" ("lh"), or the same without ".nc" for rfread="text".
+**    If two types have the same rftype, rffile is needed.
+**    If rffile(1)="mnemonic" (only with rfread="netcdf"), then the value of the &setup0 namelist 
 **                 variable mnemonic is used to generate the rffile() names:
 **                 rffile(1)=mnemonic//"_rf.nc"  [//=concatenate sign]
 **                       (2)=mnemonic//"_rf.1.nc"
@@ -3807,14 +3681,8 @@
 **                 The output file will contain updated data, and
 **                 file proliferation will be reduced.
 **    If rffile(1)=any name other than "mnemonic", then that name is
-**                 used for the netcdf input file.  Set the corresponding
+**                 used for the input file.  Set the corresponding
 **                 rffile(2:mrf) if .gt.1 wave types are used.
-**                 [User has to ensure that data files correspond
-**                  to the order of the enabled subset of the rffile()=
-**                  ech,fw,lh namelist variables above; for example,
-**                  if only fw and lh are enabled, rffile(1) would
-**                  give fw data, rffile(2) would give lh data.]
-**
 **  Note:  it is possible to apply the identical ray data files to
 **         separate plasma species (for ngen.ge.2 cases), by entering
 **         the identical path specs for sucessive rffile() entries.
@@ -3837,21 +3705,6 @@
 **
 **  nrfspecies(i=1,mrf)=general species which each wave type is
 **                      applied to.  default: nrfspecies(1:nmodsa)=1
-**
-**  Following call_ech/call_lh/call_fw not presently fully implemented.
-**    [BH060314].
-**  call_lh="enabled" means that CQL3D will call and utilize the Brambilla
-**    ray tracing code (xbr).  ="disabled" means that the ray tracing code
-**    will not be called, but that CQL3D will still expect the presence
-**    of a raylh file (output from Brambilla code)
-**    default: call_lh="disabled"
-**
-**  call_ech="enabled", call and utilize Toray code (toray). 
-**          ="disabled", then still may get data from rayech file.
-**
-**  call_fw="enabled", call and utilize Brambilla code (xbr) for
-**    fast waves. (Since polarizations come from the ray data file
-**    this option can also be used for lh.
 **
 **  plturfb (described under plot controls above) gives plots 
 **    of urfb diff coeff.
@@ -3903,7 +3756,7 @@
 **
 **  The following namelist control variables are used to determine the
 **    sequence of operations in the urf module:
-**    nrfstep1, nrfstep2, nrfpwr, nrfitr1, nrfitr2, nrfitr3, urfncoef.
+**    nrfpwr, nrfitr1, nrfitr2, nrfitr3, urfncoef.
 **    The purpose of these controls is to permit a "soft" turn-on
 **    of the RF, avoiding formation of pathalogical distributions
 **    during startup of the RF. In many situations, it is not
@@ -3921,8 +3774,7 @@
 **   increasing nurf.ge.0 at each call) is given by the following steps
 **   (after each diffusion coeff calc, control returns to the calling
 **    subroutine):
-**   1. For nurf=0, calc or read ray data for nrfstep1 spatial steps 
-**      along the ray [nrfstep1 presently is not used, i.e., read all data].
+**   1. For nurf=0, read ray data.
 **   2. Calc. damping of ray data, and then resulting quasilinear
 **      diffusion coeffs, using a fraction of the input power
 **      = (1/2)**nrfpwr.
@@ -3932,7 +3784,8 @@
 **      (This step is a no-op if nrfpwr=0). 
 **   4. Iterate step 2 with full input power for next nrfitr1 calls.
 **      (This step is a no-op if nrfitr1=0.  Usually want .gt.(nstop-nonrf)). 
-**   5. Extend extendable rays by nrfstep2 steps.
+**   5. Read the ray data again, with the present power along the rays 
+**      if the files are text files.
 **   6. Re-calc damping from ray data and then quasilinear diffusion 
 **      coeffs.  Iterate this step nrfitr2 additional calls.
 **   7. Steps 5 and 6 are carried out nrfitr3 times. 
@@ -3941,9 +3794,7 @@
 **        nstop= 
 **        (nrfpwr+1+nrfitr1+nrfitr3*(nrfitr2+1))*integer[urfncoef*ncoef]
 **   if the above sequence is to be completed.
-**   Default values:  [nrfstep1(:)=100 but presently not used], 
-**                    nrfstep2=50
-**                    nrfpwr=3
+**   Default values:  nrfpwr=3
 **                    nrfitr1=1, nrfitr2=1, nrfitr3=2
 **                    urfncoef=1.0                             
 **  
@@ -3990,14 +3841,6 @@
 **               usually will want this variable "enabled" only once.
 **        default(1:mrf):"disabled"
 **
-**
-**   ieqbrurf designates the source of equilibrium data to be used by xbr.
-**       Appropriate values are: 
-**       ieqbrulh=0, to use Brambilla analytic "equilibria",
-**               =3, to use standard eqdsk input.
-**               =4, to use extended eqdsk, including density, and
-**                   temperature profiles,...
-**       If eqsource="tsc", ieqbrulh is reset to = 4.
 **
 **  urfdmp="secondd" means utilize the "second derivative" damping
 **      diagnostic in computing the damping due to each ray as
@@ -4058,7 +3901,7 @@
 **    (3) soln_method='it3drv', as descibed above......
 **
 **  transp="enabled" allows for transport calculations,
-**          (lrzdiff.ne."disabled", i.e. lrz=lrzmax, for cql3d)
+**          (needs lrz=lrzmax, for cql3d)
 **        ="disabled" excludes transport
 **          default: "disabled"
 **
@@ -4572,6 +4415,12 @@
 **  inubpat          switch controlling 2-d beam deposition calculation
 **                   0, (default) bypass 2-d deposition
 **                   MUST BE = 0 FOR CQL RUNS
+**  npat(1:2)        modified (r,w) grid, only for inubpat.gt.0
+**  iborb            orbit effects of the beam ions in NFREYA
+**                   0, (default) no.  1, yes. MUST BE = 0 FOR CQL RUNS
+**  psicutoff        no beam ions outside of this value of psi (the units
+**                   and sign of equilpsi, which decreases outwards)
+**                   Default: 0.d0, no limit
 **  NOTE:  following namelist variable, eleccomp, must be set in 2nd /setup/
 **  eleccomp        If "enabled", then compute the analytic (Cordey-Start) 
 **                  electron current degradation factor for NBI type 
@@ -4708,14 +4557,12 @@ c ----------------------------------------------------------------------       @
 **  In first namelist &setup0:
 **  
 **    cqlpmod:  "enabled" run CQLP (default: "disabled")
-**    lsmax:    number of mesh points along s
+**    lsmax:    number of mesh points along s (default: ls)
 **    ls:       number of s-mesh points for which the FP eq. is solved
-**    lsdiff:   "enabled" allows for ls.ne.lsmax
-**    lsindx(0:ls): list of the ls indices at which the FP eq. is solved
+**    lsindx(1:ls): list of the ls indices at which the FP eq. is solved,
+**              increasing, from 1 to lsmax. Used if lsmax.gt.ls.
 **    nlrestrt: must be "disabled" (default). There is no restart with
 **               cqlpmod="enabled".
-**    BH070414:  Variables nlwritf and nlrestrt have been changed from
-**               logical to character*8.  Might need to adjust old NL.
 **    
 **  In namelist &setup:
 **  
@@ -4793,6 +4640,12 @@ c ----------------------------------------------------------------------       @
 **    lmidvel:  =0 (default) assumes velocity source term computed at s-nodes
 **              =1 assumes velsou(l)=source term at l+1/2
 **
+**    numixts:  for numindx=2 only: =1 (default) forward/backward, =-1
+**              backward/forward differences
+**
+**    updown:   ="symmetry" (default). Others are not possible with
+**              nummods=10 to 19
+**
 **    laddbnd:  =1 (default) extra boundary conditions are imposed for the
 **                 s-time-step, when sbdry="periodic"
 **              =0 No extra boundary conditions (if sbdry="periodic")
@@ -4800,10 +4653,6 @@ c ----------------------------------------------------------------------       @
 **    sbdry:    ="bounded" (default) assumes bounded s interval
 **              ="zeroslop" same as bounded, but impose zero df/ds at edges
 **              ="periodic" assumes s is periodic (ex: on flux surface)
-**
-**    eseswtch: ="disabled" (default). "enabled" (electrostatic field
-**               for constant electron flux) was removed (SF261227), and
-**               the run stops. cql3d-m has this option.
 **
 **    elpar0: coefficient of E_parallel(electrostatic)
 **            default=0.
@@ -4879,387 +4728,12 @@ c ----------------------------------------------------------------------       @
 **
 *******************************************************************
 **
-**    BEGIN NAMELIST INPUT
+**    EXAMPLES OF INPUT FILES
+**
+**    examples/iter/cqlinput          two species, RF diffusion from a
+**                                    full-wave code (rdcmod)
+**    examples/raytracing/cqlinput    beam ions, ray tracing data (urfmod)
+**    00_Cql3d_Regression_Tests/      others, described in 
+**                                    README_cql3d_tests
 **
 ********************************************************************
- $setup0
- ibox="box c08",
- iuser="mccoy",
- ioutput=6,
- lrz=1
- mnemonic="92_01_08"$
-**
- $setup
- acoefne=-1.80,-7.83,+051.57,-353.68
- acoefte=8.01,-13.60,+08.69,-114.59
- bnumb(1)=-1.,
- bnumb(2)=5.,
- bnumb(3)=-1.,
- bootst="disabled",
- bth=2.80e+3,
- btor=2.8e+4,
- chang="noneg",
- colmodl=3,
- contrmin=1.e-12,
- dtr=1.
- eegy(1,1,1)=0.,
- eegy(1,2,1)=2.,
- eegy(2,1,1)=0.,
- eegy(2,2,1)=6.,
- elecfld(0)=20.e-15,
- elecfld(1)=20.e-15,
- enein=1.53e13,1.50e13,1.43e13,1.20e13,.5e13,.01e13,
- enloss(1)=200.,
- enmax=400.,
- enmin=40.,
- enorm=1200.,
- eoved=.00,
- ephicc=1.,
- fds=.2,
- fmass(1)=9.1095e-28,
- fmass(2)=3.3433e-24,
- fmass(3)=9.1095e-28,
- gamaset=0.,
- gsla=270.,gslb=35.,
- iactst="enabled",
- idskf="dskout",
- implct="enabled",
- ineg="disabled",
- iprone="parabola",
- iprote="parabola",
- iproti="parabola",
- irzplt(1)=1,
- irzplt(2)=2,
- irzplt(3)=3,
- irzplt(4)=4,
- irzplt(5)=0,
- irzplt(6)=0,
- iy=100,
- izeff="backgrnd",
- jx=100,
- kfrsou=0,
- kpress(2)="enabled",
- kspeci(1,1)="e",kspeci(2,1)="general",
- kspeci(1,2)="d",kspeci(2,2)="maxwell",
- kspeci(1,3)="e",kspeci(2,3)="maxwell",
- lbdry(1)="conserv",
- locquas="disabled",
- lossmode(1)="disabled",
- lz=30,
- machine="toroidal",
- manymat="disabled"
- meshy="free",
- mpwr=.5,5.,5.,5.
- mx=3,
- nchec=1,
- ncoef=1,
- ncont=3,
- nen=30,
- ngen=1,
- njene=6,
- njte=6,
- njti=6,
- nmax=2,
- noffel=10000,
- nonel=10000,
- nplot=4,
- nplt3d=15,
- npwr=2.,2.,2.,2.,
- nrskip=0,
- nrstrt=1,
- nstop=4,
- numby=30,
- nv=9,
- partner="disabled",
- plt3d="enabled",
- pltd="enabled",
- pltdn="disabled",
- pltend="enabled",
- pltfvs="disabled",
- pltinput="disabled",
- pltmag=1.,
- pltpowe="last",
- pltprpp="enabled",
- pltrst="enabled",
- pltstrm="disabled",
- pltvecal="disabled",
- pltvecc="disabled",
- pltvece="disabled",
- pltvecrf="disabled",
- pltvflu="disabled",
- pltvs="rho",
- profpsi="disabled",
- psimodel="axitorus",
- qsineut="disabled",
- radmaj=170.,
- radmin=140.,
- rd=45.,
- reden(1,0)=1.5e+13
- reden(1,1)=1.5e+13
- reden(2,0)=.5e+13
- reden(2,1)=.5e+13
- reden(3,0)=1.5e+13
- reden(3,1)=1.5e+13
- relativ="enabled",
- rfacz=1.,
- rmirror=7.5,
- rovera=.05,
- roveram=.00,
- rya(1)=.050,.100,.150,.175,.200,.225,.250,
- rya(8)=.300,.35, .4,.5,.6,.7,.8,.9,
- ryain=0.,.2,.4,.6,.8,1.0,
- rzset="disabled",
- softxry="disabled",
- syncrad="disabled",
- tauloss(1,1)=.3,
- tauloss(2,1)=0.,
- tauloss(3,1)=0.,
- tbnd=.002,
- tein=1.5,1.1,.7,.4,.2,.1,
- temp(1,0)=6.,
- temp(1,1)=6.,
- temp(2,0)=1.,
- temp(2,1)=1.,
- temp(3,0)=6.
- temp(3,1)=6.
- tfac=1.25,
- tfacz=1.,
- thet1=0.,0.,0.,0.,0.,0.,0.,0.,0.,
- thet2=-1.1932,-1.0814,-.9894,-.9087,0.,.9087,.9894,1.0814,1.1932,
- tiin=1.5,1.1,.7,.4,.2,.1,
- torloss(1)="disabled",
- veclnth=1.5,
- xfac=.6,
- xlwr=.085,
- xmdl=.25,
- xpctlwr=.1,
- xpctmdl=.4,
- ylower=1.22,
- yreset="disabled",
- yupper=1.275,
- zmax=408.$
-**
- $trsetup
- difusr=2.e+17,
- pinch="simple",
- relaxden=1.,
- relaxtsp="enabled",
- transp="disabled",
- advectr=1.$
-**
- $sousetup
- asor(1,1,1)=0.0e+13,asor(1,2,1)=0.0e+13,
- noffso(1,1)=21,noffso(1,2)=21,
- nonso(1,1)=0,nonso(1,2)=0,
- nso=0,
- nsou=1000,
- pltso="enabled",
- scm2(1,1)=.001,scm2(1,2)=10000.,
- sellm1(1,1)=1.,sellm1(1,2)=1.,
- sellm2(1,1)=1.,sellm2(1,2)=1.,
- sem1(1,1)=1600.,sem1(1,2)=0.,
- sem2(1,1)=.5,sem2(1,2)=25.,
- seppm1(1,1)=1.,seppm1(1,2)=1.,
- seppm2(1,1)=1.,seppm2(1,2)=1.,
- soucoord="disabled",
- sthm1(1,1)=5.,sthm1(1,2)=0.,
- szm1(1,1)=0.,szm1(1,2)=0.,
- szm2(1,1)=1.e+5,szm2(1,2)=1.e+5,
- knockon="disabled",
- nonko=10000,
- noffko=10000
- $
-**
- $eqsetup
- atol=1.e-8,
- ellptcty=0.,
- eqmod="enabled",
- eqpower=2,
- eqsource="eqdsk",
- fpsimodl="constant",
- methflag=10,
- nconteq="psigrid",
- rbox=92.,
- rboxdst=120.,
- rmag=166.,
- rtol=1.e-8,
- zbox=92.$
-**
- $rfsetup
- call_lh="disabled",
- call_ech="disabled",
- call_fw="disabled",
- dlndau=2.
- iurfcoll="disabled",
- lh="enabled",
- ech="disabled",
- fw="disabled",
- iurfl="disabled",
- nbssltbl=8000,
- nrfitr1=100,
- nrfitr2=0,
- nrfitr3=0,
- nrfpwr=0,
- nrfstep1(1)=400,
- nrfstep1(2)=400,
- nrfstep1(3)=400,
- nrfstep2=000,
- noffrf(1)=100000,
- nonrf(1)=0,
- nrf=1,
- scaleurf="enabled",
- urfdmp="secondd",
- urfmod="disabled",
- vlfmod="disabled",
- vlhmod="enabled",
- vparmax=.45,
- vparmin=.2,
- vprprop="disabled"$
-**
- $frsetup
- aheigh(1,1)=250.,
- aheigh(1,2)=250.,
- aheigh(1,3)=250.,
- alen(1,1)=3650.,
- alen(1,2)=3650.,
- alen(1,3)=3650.,
- angleh(1)=39.3,
- angleh(2)=39.3,
- angleh(3)=39.3,
- anglev(1)=0.0,
- anglev(2)=0.0,
- anglev(3)=0.0,
- ashape(1,1)='s-rect',
- ashape(1,2)='s-rect',
- ashape(1,3)='s-rect',
- awidth(1,1)=60.,
- awidth(1,2)=60.,
- awidth(1,3)=60.,
- bcur(1)=110.,
- bcur(2)=110.,
- bcur(3)=110.,
- bhdiv(1)=.4,
- bhdiv(2)=.4,
- bhdiv(3)=.4,
- bheigh(1)=100.,
- bheigh(2)=100.,
- bheigh(3)=100.,
- bhfoc(1)=3650.,
- bhfoc(2)=3650.,
- bhfoc(3)=3650.,
- bhofset(1)=0.0,
- bhofset(2)=0.0,
- bhofset(3)=0.0,
- bleni(1)=3650.,
- bleni(2)=3650.,
- bleni(3)=3650.,
- blenp(1)=3650.,
- blenp(2)=3650.,
- blenp(3)=3650.,
- bmsprd=.1,
- bptor(1)=36.25e6,
- bptor(2)=36.25e6,
- bptor(3)=36.25e6,
- bshape(1)='rect',
- bshape(2)='rect',
- bshape(3)='rect',
- bvdiv(1)=.4,
- bvdiv(2)=.4,
- bvdiv(3)=.4,
- bvfoc(1)=3650.,
- bvfoc(2)=3650.,
- bvfoc(3)=3650.,
- bvofset(1)=0.0,
- bvofset(2)=0.0,
- bvofset(3)=0.0,
- bwidth(1)=20.,
- bwidth(2)=20.,
- bwidth(3)=20.,
- ebkev(1)=1300.,
- ebkev(2)=1300.,
- ebkev(3)=1300.,
- fbcur(1,1)=1.,
- fbcur(1,2)=1.,
- fbcur(1,3)=1.,
- fbcur(2,1)=00.,
- fbcur(2,2)=00.,
- fbcur(2,3)=00.,
- fbcur(3,1)=00.,
- fbcur(3,2)=00.,
- fbcur(3,3)=00.,
- frmod="disabled",
- frplt="enabled",
- ibcur=1
- iborb=0,
- iexcit=-1,
- inubpat=0,
- multiply="disabled",
- naptr=1,
- nbeams=3,
- nfrplt=400,
- nimp=1,
- npart=10000,
- nprim=2,
- npskip=1,
- nsourc=1,
- rpivot(1)=900.,
- rpivot(2)=900.,
- rpivot(3)=900.,
- sfrac1(1)=1.0,
- sfrac1(2)=1.0,
- sfrac1(3)=1.0,
- smooth=.125,
- zpivot(1)=0.0,
- zpivot(2)=100.,
- zpivot(3)=+200.$
-end
-end
-end
-LEAVE
-THESE
-HERE!
-
-
-c***********************************************************************
-c
-c   Copyright R.W. Harvey and Yu. V Petrov
-c   CompX company, Del Mar, California, USA
-c   1995-2011
-c   Below, "this program" refers to the CQL3D, alternatively designated
-c   as CQLP when used in cqlpmod='enabled' mode (and alternative 
-c   capitalizations), and associated source files and manuals.
-c
-c   The primary reference for the code is:
-c   ``The CQL3D Fokker-Planck Code'',  R.W. Harvey and M.G. McCoy, 
-c   Proc. of IAEA Technical Committee Meeting on Advances in Simulation 
-c   and Modeling of Thermonuclear Plasmas, Montreal, 1992, p. 489-526, 
-c   IAEA, Vienna (1993), available through NTIS/DOC (National Technical 
-c   Information Service, U.S. Dept. of Commerce), Order No. DE93002962.
-c   See also, http://www.compxco.com/cql3d.html, CQL3D Manual.
-c
-c                GNU Public License Distribution Only
-c   This program is free software; you can redistribute it and/or modify
-c   it under the terms of the GNU General Public License as published by
-c   the Free Software Foundation; either version 3 of the License, or
-c   any later version.
-c
-c   This program is distributed in the hope that it will be useful,
-c   but WITHOUT ANY WARRANTY; without even the implied warranty of
-c   MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-c   GNU General Public License for more details.
-c
-c   You should have received a copy of the GNU General Public License
-c   along with this program; if not, see <http://www.gnu.org/licenses/>.
-c
-c         --R.W. Harvey, CompX, Del Mar, CA, USA
-c
-c   E-mail:  rwharvey@compxco.com
-c   Address: CompX company
-c            P.O. Box 2672
-c            Del Mar, CA 92014-5672
-c
-c   It will be appreciated by CompX if useful additions to CQL3D can be
-c   transmitted to the authors, for inclusion in the source distribution.
-c
-c***********************************************************************
-

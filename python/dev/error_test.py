@@ -65,6 +65,11 @@ RUNS = {
     'no_group': ('1.0', [], cut('setup0'), ['no &setup0 namelist']),
     'no_group2': ('1.0', [], cut('trsetup'), ['no namelist &trsetup']),
     'misspelled': ('1.0', ['setup:gmres_tl=1.d-3'], NONE, ['namelist &setup', 'gmres_tl']),
+    # A file for an older version: all variables that were removed, in all groups
+    'old_input': ('1.0', ['setup:rzset="enabled",machine="toroidal"', 'rfsetup:ech="enabled"',
+                          'frsetup:beamon=1.'], NONE,
+                  ['rzset was removed', 'ech was removed: use rftype(k)="ec"', 'removed: machine, beamon',
+                   'update_cqlinput.py']),
     'three': ('1.0', ['setup:lbdry(1)="wrong",negyrg=9999', 'sousetup:nso=99'], NONE,
               ['lbdry(1)="wrong"', 'negyrg=9999', 'nso=99', '3 input error(s)']),
     'limit': ('1.0', ['setup:nmax=99'], NONE, ['nmax=99 must be from 0 to']),

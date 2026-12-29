@@ -1,3 +1,4 @@
+! cqlinput for CQL3D Turbo (update_cqlinput.py)
 ! Ray tracing: fast waves at 116 MHz, 18 rays from GENRAY (genrayfw_18rays.nc), and
 ! neutral beams, in DIII-D. General species H and D, 100 x 100 x 32. This is
 ! regression test 5 with all plots. run.sh runs it and makes the plots.
@@ -73,7 +74,6 @@
  fmass(6)=9.1094e-28,
  fpld(1,1)=0.0
  gamaset=17.,
- gsla=270.,gslb=35.,
  iactst='enabled',
  idskf='disabled',
  idskrf='disabled',
@@ -115,8 +115,6 @@
  locquas='disabled',
  lossmode(1)='simplban','simplban'  ! Need simplban(1:2) for ngen=2
  lz=32,
- machine='toroidal',
- manymat='disabled'
  meshy='fixed_y',
  mmsv=8
  mpwr=1.0, 4.00, 4.00, 4.00 4.00
@@ -130,8 +128,6 @@
  nfpld=10000,
  ngen=2,
  njene=51,
- njte=51,
- njti=51,
  nmax=4,
  noffel=10000,
  noffvphi=10000,
@@ -142,7 +138,6 @@
  npwrvphi=2.,
  npwrzeff=2.,
  nrstrt=1,
- numby=30,
  nv=7,
  partner='bramb',
  pltfvs='enabled',
@@ -170,7 +165,6 @@
  radmaj=85.,
  relativ='enabled',
  rfacz=1.,
- rmirror=7.5,
  rovera=1.e-6,
  roveram=.00,
  rya(1)=
@@ -186,7 +180,6 @@
               .855              .885           .915
               .945              .975
  ryain =      0.00000     0.267     0.530     0.800     1.000
- rzset='enabled',
  sigmamod='enabled',
  softxry='disabled',
  syncrad='disabled',
@@ -217,11 +210,7 @@
  xmdl=.25,
  xpctlwr=.1,
  xpctmdl=.4,
- ylower=1.22,
- yreset='disabled',
- yupper=1.275,
  zeffin(0)= 2., zeffin(1)=2.,
- zmax=408.
  ryain(1)=
       0.00000    0.0200000    0.0400000    0.0600000    0.0800000     0.100000
      0.120000     0.140000     0.160000     0.180000     0.200000     0.220000
@@ -301,28 +290,14 @@
  &sousetup
  pltso='enabled'          ! plots: source of the beam ions
  flemodel='fsa'           ! f against u_parallel: flux surface average
- asor(1,1,1)=0.0e+13,asor(1,2,1)=0.0e+13,
  noffso(1,1)=10000,noffso(1,2)=10000,  !1st index: species; 2nd, source index.
  !nonso(1,1)=0,!nonso(1,2)=0, ! default is 100000; no particle source for H
  nonso(2,1)=0,  !Turn on 2nd species for krfsou=2
  nso=1,  !Turn on 2nd species for krfsou=2  ! YuP: WHY NOT nso=0?
  nsou=10000,
- scm2(1,1)=.001,scm2(1,2)=10000.,
- sellm1(1,1)=1.,sellm1(1,2)=1.,
- sellm2(1,1)=1.,sellm2(1,2)=1.,
- sem1(1,1)=1600.,sem1(1,2)=0.,
- sem2(1,1)=.5,sem2(1,2)=25.,
- seppm1(1,1)=1.,seppm1(1,2)=1.,
- seppm2(1,1)=1.,seppm2(1,2)=1.,
  soucoord='polar',
- sthm1(1,1)=5.,sthm1(1,2)=0.,
- szm1(1,1)=0.,szm1(1,2)=0.,
- szm2(1,1)=1.e+5,
- szm2(1,2)=1.e+5
  knockon='disabled'
- komodel='th'
  jfl=150
- nkorfn=0,
  nonko=0
  noffko=10000
  soffvte=4.5
@@ -344,7 +319,6 @@
  eqsym='avg_zmag',
  eqpower=2,
  eqsource='eqdsk',
- fpsimodl='constant',
  methflag=10,
  nconteq='disabled',
  nconteqn=40
@@ -357,12 +331,6 @@
 
  &rfsetup
  rdcmod='disabled'
- call_lh='disabled',
- call_ech='disabled',
- call_fw='disabled',
- lh='disabled',
- ech='disabled',
- fw='disabled',
 ! iurfl(1)='enabled','disabled'   !so no double application of linear damping
  iurfl(1)='disabled','enabled'   !so no double application of linear damping
  iurfcoll(1)='damp_out','damp_out',
@@ -374,10 +342,6 @@
  nrfitr2=0,
  nrfitr3=1,
  nrfpwr=0,
- nrfstep1(1)=1000,
- nrfstep1(2)=1000,
- nrfstep1(3)=1000,
- nrfstep2=000,
  nondamp=0
  noffrf(1)=100000,  100000
  nonrf(1)=0, 0
@@ -471,7 +435,7 @@
  fbcur(3,2)=.1,
  frmod='enabled', !-----------------------------
  frplt='enabled',
- ibcur=1     iborb=0,
+ iborb=0,
  iexcit=0,   !Probably more accurate to use iexcit=5
  inubpat=0,
  multiply='disabled',

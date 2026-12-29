@@ -4,6 +4,8 @@ module mesh_m
   implicit none
 
   integer :: iyjxp1, iyp1jx, iyjx2, iyp1, jxp1, lrors, mxp1, mbet, mmx, mmxp1
+  logical :: lrzdiff, lsdiff  ! f only on lrz of lrzmax surfaces, ls of lsmax points (ainsetpa)
+  logical :: lrya             ! radial mesh rya from the input (ainsetva)
 
   !**********************************************************************
   !     The following variables have as their last dimension lrza.

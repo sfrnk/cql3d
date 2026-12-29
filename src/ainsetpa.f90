@@ -1,5 +1,5 @@
 module ainsetpa_mod
-  use error_m, only: input_check, input_error, txt, warn
+  use error_m, only: input_check, input_error, input_stop, txt, warn
   implicit none
   private
   public :: ainsetpa
@@ -23,12 +23,12 @@ subroutine ainsetpa
 !..................................................................
 !     This routine should be called after (first) namelist setup0 is read.
 !     Determines values of lrz, lrors, and ls according to model
-!     if lrzdiff.eq."enabled":
+!     if lrzmax > lrz:
 !     lrindx: index of radial surface on which equations are solved
 !     indxlr: index of array lrindx giving lr_=> indxlr(lrindx(l=1,lrz))=l.
 !     indxlr used to save space (arrays source, gone, egylosa,..)
 !     (indxlr labels the radial surfaces from 1 to lrz)
-!     if lsdiff.eq."enabled" (operative for cqlpmod="enabled"):
+!     if lsmax > ls (for cqlpmod="enabled"):
 !     lsindx: index of orbit position s on which equ. are solved
 !     indxls: index of array lsindx giving ls_=> indxls(lsindx(l=1,ls))=l.
 !     (indxls labels the orbit position from 1 to ls).
@@ -43,11 +43,6 @@ subroutine ainsetpa
 !l    0. Restart options
 !.......................................................................
 
-  if (nlwritf == "enabled") then
-    call warn('ainsetpa','nlwritf="enabled" is reset to "ncdfdist": the text file distrfunc is '// &
-      'not written any more. Use the .nc file for a restart')
-    nlwritf="ncdfdist"
-  endif
   if (nlrestrt /= "disabled" .and. nlrestrt /= "ncdfdist" .and. &
       nlrestrt /= "ncregrid") then
     call input_error('ainsetpa','nlrestrt="'//trim(nlrestrt)//'" should be "disabled", '// &
@@ -73,26 +68,24 @@ subroutine ainsetpa
     txt(lsa)//' in param_m.f90')
   call input_check  ! these are sizes of arrays
 
-  if (lrzdiff /= "enabled") lrzmax=lrz
-
-  if (lrzmax <= lrz) then
-    lrzdiff="disabled"
+!     lrzdiff and lsdiff: f is solved on some of the surfaces (or points along B) only
+  lrzdiff= lrzmax > lrz
+  if (.not.lrzdiff) then
     lrzmax=lrz
     do l=1,lrz
       lrindx(l)=l
     end do
   endif
 
-  if (lsdiff /= "enabled") lsmax=ls
-  if (lsmax <= ls) then
-    lsdiff="disabled"
+  lsdiff= lsmax > ls
+  if (.not.lsdiff) then
     lsmax=ls
     do l=1,ls
       lsindx(l)=l
     end do
   endif
 
-  if (lrzdiff == "enabled") then
+  if (lrzdiff) then
 
 !     shift lrindx if lrindx(0).ne.0
 !     (assume error in namelist:lrindx=... instead of lrindx(1)=...)
@@ -104,7 +97,22 @@ subroutine ainsetpa
       end do
       lrindx(0)=0
     endif
+    if (lrindx(1) < 1 .or. lrindx(lrz) > lrzmax .or. any(lrindx(2:lrz) <= lrindx(1:lrz-1))) &
+      call input_stop('ainsetpa','lrzmax='//txt(lrzmax)//' is larger than lrz='//txt(lrz)// &
+      ', so lrindx(1:lrz) must have the numbers of the surfaces with a solution, from 1 to '// &
+      'lrzmax, in increasing order')
   endif
+  if (lsdiff .and. cqlpmod == "enabled") then
+    if (lsindx(1) < 1 .or. lsindx(ls) > lsmax .or. any(lsindx(2:ls) <= lsindx(1:ls-1))) &
+      call input_stop('ainsetpa','lsmax='//txt(lsmax)//' is larger than ls='//txt(ls)// &
+      ', so lsindx(1:ls) must have the numbers of the points with a solution, from 1 to '// &
+      'lsmax, in increasing order')
+  endif
+  do l=0,lrorsa
+    indxlr(l)=l
+    if (lrzdiff) indxlr(l)=0  ! no solution on this surface, except for those below
+    indxls(l)=l
+  end do
   do l=1,lrz
     indxlr(lrindx(l))=l
   end do
@@ -118,7 +126,7 @@ subroutine ainsetpa
     lrors=lrz ! CQL3D (FPE radial grid)
     ls=1
     lsmax=1
-    lsdiff="disabled"
+    lsdiff=.false.
     lsindx(1)=1
 
   else ! (cqlpmod.eq."enabled")
@@ -130,7 +138,7 @@ subroutine ainsetpa
 300 continue
 
     lrors=ls ! CQLP (FPE grid along field line)
-    if (lsdiff /= "enabled") then
+    if (.not.lsdiff) then
       do ll=1,ls
         lsindx(ll)=ll
       end do
@@ -142,7 +150,7 @@ subroutine ainsetpa
 !     so far, CQLP can only treat one flux surface
 !     (need 4D storage arrays)
     lrz=1
-    if (lrzdiff == "disabled") then
+    if (.not.lrzdiff) then
       lrzmax=lrz
       lrindx(1)=1
       indxlr(1)=1

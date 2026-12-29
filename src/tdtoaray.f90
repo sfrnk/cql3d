@@ -8,6 +8,7 @@ contains
 subroutine tdtoaray
   use const_m
   use input_m
+  use source_m
   use mesh_m
   use species_m
   use surf_m

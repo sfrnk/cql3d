@@ -113,8 +113,6 @@ subroutine frinitl
 !     npat(1)=number of elements in 'r' (<=2*nnra)
 !     npat(2)=number of elements in 'z' (<=2*nnza)
 !     defaults, npat(1)=nnra, npat(2)=nnza
-!     mf not read in - ONETWO DIVERGENCE
-!     mf         Number of flux zones plus 1 (max = 81)
 !
 !     In the following list the index ib designates the beam injector,
 !     while ie refers to one of the three energy components.
@@ -221,17 +219,7 @@ subroutine frinitl
   machinei="iter"
   if (machinei == "iter") go to 1660
   do i=1,5
-    timbplt(i)=1000.
   end do
-  beamon = 1000.  ! Not used for anything
-  btime  = 0.     ! Not used for anything
-  ibcur = 1
-  itrapfi=0
-  ibcx = 1
-  ibslow = 1
-  fionx = 0.0
-  nameb = 'h'
-  relnub=.10 !Not used in CQL3D
 !NLremoved      tfusbb = 0.
 !NLremoved      iddcal = 3
 !NLremoved      fdbeam = 0.150e-3
@@ -240,20 +228,10 @@ subroutine frinitl
 !BH091020:  Adding above defaults which were skipped for some unknown
 !BH091020:  reason, for machinei='iter'
 !BH091020:  Simply zeroing.
-  beamon = 0.  ! Not used for anything
-  btime  = 0.  ! Not used for anything
-  ibcur = 0
-  itrapfi=0
-  ibcx = 0
-  ibslow = 0
-  fionx = 0.0
-  relnub=0. !Not used in CQL3D
 
-  nameb = 'd'
   ranseed=dble(7**7) !YuP[2021-01-10] Added dble
 !     ONETWO DIVERGENCE
   npart= 150000 ! YuP-101211: default value. Was: npart=nap
-  hdepsmth=-1.0
 !---smoothing is normally on by above line
   npskip = 1
 !     ONETWO DIVERGENCE BELOW
@@ -261,7 +239,6 @@ subroutine frinitl
   inubpat=0
   npat(1)=nnra
   npat(2)=nnza
-  mf = 41
   nbeams = 1
   ne_tk=0 !YuP[2022-12-15] Added initialization
 !     ne_tk= number of equi-width energy bins used in forming
@@ -403,22 +380,10 @@ subroutine frinitl
 !---
 !---following parms are used in subroutine hexnb
 !---
-  kdene=1
-  kdeni=1
-  kdenz=1
-  ksvi=0
-  ksvz=0
-  ksve=0
-  krad=1
-  ngh=10
-  ngl=10
   iexcit=0
-  ilorent=0
-  mstate=4
 
 !     note izstrp=0 implies coronal equilibrium for impurity j in hexnb
   do j=1,kimp
-    izstrp(j)=0
   end do
 
   frmod="disabled"
@@ -433,10 +398,6 @@ subroutine frinitl
   beamplse="disabled"
   beampon=0.d0
   beampoff=0.d0
-
-  !Not used in GitHub version (yet):
-  src_nbi_e="disabled" !YuP[2022-06-30]
-  ! Add source to e_general matching NBI sources
 
 !     defaults for reading NUBEAM particle birth pt list
   read_birth_pts="disabled"

@@ -172,11 +172,7 @@ subroutine micxiniz
     if (eqsym == "none") then
       pol(lz,lr_)=2*pi
     else
-      if(machine == "toroidal")then
-        pol(lz,lr_)=pi ! midplane inner point
-      else  ! mirror (only eqsym.ne."none" case, for now)
-        pol(lz,lr_)=thtpol(lorbit(lr_),lr_) ! supposed to be <pi/2
-      endif
+      pol(lz,lr_)=pi ! midplane inner point
     endif
     do l=2,lz-1
       call terp1(lorbit(lr_),es(1,lr_),thtpol(1,lr_),d2thtpol(1,lr_) &
@@ -228,34 +224,32 @@ subroutine micxiniz
     !where a cell is defined by lr+1/lr-1 and l+1/l-1 four points,
     !make all traces of surfaces to go towards positive Z,
     !for all lr indexes.
-    if(machine == "toroidal")then !(no need for mirror configuration?)
-      if(solzz(2,lr_) < solzz(1,lr_))then ! Z(2)<Z(1)
-        ! solz is traced towards smaller(negative) Z.
-        ! Make adjustment, depending on eqsym.
-        if(eqsym == 'none')then ! whole surface was traced.
-          ! Reverse l index, so that effectively
-          ! the trace of surface goes backward, from end to beginning
-          do l=1,lz
-            wk_z(l)=solzz(lz-l+1,lr_)
-            ! solzz(l=1)  is mapped to wk_z(lz)
-            ! solzz(l=lz) is mapped to wk_z(1)
-            wk_r(l)=solrz(lz-l+1,lr_)
-            wk_b(l)=bpolz(lz-l+1,lr_)
-          enddo
-          do l=1,lz
-            solzz(l,lr_)=wk_z(l)
-            solrz(l,lr_)=wk_r(l)
-            bpolz(l,lr_)=wk_b(l)
-          enddo ! Done - the line is reversed.
-        else ! half-surface (started from Z=0)
-          !In this case, simply take abs() value for solzz.
-          !No need to adjust solrz or bpolz because of up/dn symmetry.
-          do l=1,lz
-            solzz(l,lr_)=abs(solzz(l,lr_))
-          enddo
-        endif ! eqsym
-      endif ! Z(2)<Z(1)
-    endif ! machine
+    if(solzz(2,lr_) < solzz(1,lr_))then ! Z(2)<Z(1)
+      ! solz is traced towards smaller(negative) Z.
+      ! Make adjustment, depending on eqsym.
+      if(eqsym == 'none')then ! whole surface was traced.
+        ! Reverse l index, so that effectively
+        ! the trace of surface goes backward, from end to beginning
+        do l=1,lz
+          wk_z(l)=solzz(lz-l+1,lr_)
+          ! solzz(l=1)  is mapped to wk_z(lz)
+          ! solzz(l=lz) is mapped to wk_z(1)
+          wk_r(l)=solrz(lz-l+1,lr_)
+          wk_b(l)=bpolz(lz-l+1,lr_)
+        enddo
+        do l=1,lz
+          solzz(l,lr_)=wk_z(l)
+          solrz(l,lr_)=wk_r(l)
+          bpolz(l,lr_)=wk_b(l)
+        enddo ! Done - the line is reversed.
+      else ! half-surface (started from Z=0)
+        !In this case, simply take abs() value for solzz.
+        !No need to adjust solrz or bpolz because of up/dn symmetry.
+        do l=1,lz
+          solzz(l,lr_)=abs(solzz(l,lr_))
+        enddo
+      endif ! eqsym
+    endif ! Z(2)<Z(1)
     !YuP[2017-11-29] DONE Adjustment of solzz(), solrr(), bpolz()
 
   else if(psimodel == "axitorus") then

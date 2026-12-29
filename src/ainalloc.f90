@@ -444,7 +444,7 @@ subroutine ainalloc
 
   allocate(pefld(nonch,lrors))
   call bcast(pefld,zero,SIZE(pefld))
-  allocate(rovsp(nonch,lrors))
+  allocate(rovsp(nonch,max(lrors,lrzmax)))
   call bcast(rovsp,zero,SIZE(rovsp))
   allocate(restp(nonch,lrzmax))
   call bcast(restp,zero,SIZE(restp))
@@ -820,8 +820,8 @@ subroutine ainalloc
   allocate(xlndnz(ngen+1,max(negyrg,1)))
   !YuP[2021-04-12] changed negyrga-->max(negyrg,1) [default of negyrg is 0]
   call bcast(xlndnz,zero,size(xlndnz))
-  allocate(sounor(ngen,nso,lz,lrz)) !YuP[2021-04] nsoa-->nso
-  call bcast(sounor,zero,ngen*nso*lz*lrz)
+  allocate(sounor(ngen,nso,lz,lrzmax)) !YuP[2021-04] nsoa-->nso
+  call bcast(sounor,zero,SIZE(sounor))
 
   sgain=zero
   engain=zero
@@ -831,7 +831,7 @@ subroutine ainalloc
 
   !YuP[07-2016] added: for neutron flux diagnostics (along view lines)
 
-  !YuP[2019-09-18] For pellet='enabled' :
+  !YuP[2019-09-18] For imp_depos_method="pellet":
   dMpellet_dvol_sum=0.d0 ! initialize ! Mass density from pellet
 
 !     What each thread has for itself

@@ -14,6 +14,7 @@ contains
 subroutine sourcee
   use const_m
   use input_m
+  use equil_m, only: zmax
   use mesh_m
   use species_m
   use surf_m

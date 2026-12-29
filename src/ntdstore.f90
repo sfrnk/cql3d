@@ -31,13 +31,13 @@ subroutine ntdstore
 
       pdenm(nch(l_),k,l_)=reden(k,lr_)   !  n_midplane
       pengy(nch(l_),k,l_)=energy(k,lr_)   ! <energy>_FSA
-      pengym(nch(l_),k,l_)=energym(k,lr_) ! energy at midplane
+      pengym(nch(l_),k,l_)=energym(k,l_) ! energy at midplane
       if (efswtchn == "neo_hh".and.k == kelecg) then
         pcurr(nch(l_),k,l_)=currpar(lr_)
       else
         pcurr(nch(l_),k,l_)=curr(k,lr_)/3.e9 !A/cm2, <jpar>_FSA
       endif
-      pcurrm(nch(l_),k,l_)=currm(k,lr_)/3.e9 !A/cm2, jpar at midplane
+      pcurrm(nch(l_),k,l_)=currm(k,l_)/3.e9 !A/cm2, jpar at midplane
       pefld(nch(l_),l_)=elecfld(lr_)
     else ! (cqlpmod.eq."enabled")
       pdens(nch(l_),k,l_)=denpar(k,ls_)

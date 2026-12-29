@@ -22,11 +22,9 @@ subroutine eqindflt
   eqdskalt="disabled"
   eqdskin="eqdsk"
   eqmod="disabled"
-  eqmodel="power"
   eqpower=1.
   eqsource="eqdsk"
   eqsym="average"
-  fpsimodl="constant"
   lfield=250 !lfielda !YuP[2021-04] lfielda is not used anymore
              !Now all relevant arrays are pointers of size lfield
   methflag=10

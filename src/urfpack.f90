@@ -61,6 +61,13 @@ subroutine urfpack
     k=nrfspecies(krfn(krf))
     bcnst=abs(bnumb(k))*charge/(fmass(k)*clight)
 
+!       No damping on surfaces without a solution (lrzmax > lrz)
+    do iray=nray0,nray(krf)
+      do is=1,nrayelt(iray,krf)
+        if (indxlr(lloc(is,iray,krf)) == 0) jminray(is,iray,krf)=jx+1
+      enddo
+    enddo
+
     !$omp parallel private(l,icount_outside_er,icount_outside_ez,iold,ii1,ilwjx, &
     !$omp&  iray,is,iupjx,j,jmax,jmin,ll,locatn,omn,omn2,omomn,r1mn12,r1mn22,rad1, &
     !$omp&  rad2,rnpar1,rnpar2,rray,signn,signom,thetapol,upar01,upar02,upar11, &
@@ -204,7 +211,6 @@ subroutine urfpack
 !BH091012:  (and non-updown symmetry).
           if (eqsym /= "none") then  !up-down symmetrize: abs(zz-zmag)
             thetapol=atan2(abs(zray-zmag),rray-rmag) ! in [0,pi]
-            !but can be only [0; +pi/2) range in mirror machine
           else  !i.e., no up-down symmetrization
             thetapol=atan2(zray-zmag,rray-rmag)
             if (thetapol < zero) thetapol=thetapol+twopi !in [0,pi2)
@@ -222,27 +228,8 @@ subroutine urfpack
               ll=lz-1 ! YuP: or maybe ll=lz ?
               thetapol= pol(lz,lr_) !YuP: adjusted
             else
-              if(machine == "mirror")then
-                ! Field lines can only go from 0 to pi/2,
-                ! or (normally) less. Ray element can be between
-                ! this given lr surface and the lower lr-1.
-                ! Try lr-1
-                if(lr_ == 1)then !ray is inside 1st surface, near Z=Zmax
-                  ll=lz
-                  thetapol= pol(lz,lr_) !adjusted
-                else !(lr_.ge.2) then
-                   ! Or do same as for lr_=1 :
-                  ll=lz
-                  thetapol= pol(lz,lr_) !adjusted
-                endif
-                if(ll > lz) then ! still could not find: stop the run
-                  call run_error('urfpack','no poloidal angle found for a ray at R='//txt(rray)// &
-                    ', Z='//txt(zray))
-                endif
-              else ! tokamak
-                call run_error('urfpack','no poloidal angle found for ray '//txt(iray)// &
-                  ', element '//txt(is)//', wave '//txt(krf))
-              endif
+              call run_error('urfpack','no poloidal angle found for ray '//txt(iray)// &
+                ', element '//txt(is)//', wave '//txt(krf))
             endif
           endif ! ll>lz problem
 

@@ -10,6 +10,40 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.0"
+------------------------------
+c[438] The code is now CQL3D Turbo. Files moved: source in src, makefiles
+  in make, executables in exec, objects in obj, documents in docs, papers
+  in docs/papers, notes and inputs of before in archived_docs, scripts in
+  python and python/dev. One Makefile: make cql3d [BUILD=serial]
+  [DEBUG=1], make test. Removed: the old Python scripts for plots.
+  [SF, 2026-12-29]
+
+c[439] Namelist: 571 variables, before 696. Removed: variables that
+  nothing used, or that had only one possible value (machine, fow,
+  yreset, precond, ...), and those that another one decides:
+  lh, ech, fw       -> rftype(k)="lh", "ec", "fw", now also for text files
+  lrzdiff, lsdiff   -> on if lrzmax > lrz, lsmax > ls
+  rzset             -> rya is used if it is given
+  scatmod           -> scatfrac
+  pellet, pellet_tstart -> imp_depos_method="pellet", tstart_imp
+  asor, sem1, ...   -> asorz, sem1z, ... (without z they had no effect)
+  An old cqlinput stops the run with a list of what to change.
+  python/update_cqlinput.py converts it, so that results stay the same.
+  Also removed: the unfinished mirror option of machine, and urfrays,
+  which wrote input for ray tracing codes that nothing started.
+  [SF, 2026-12-29]
+
+c[440] Found while doing c[439]:
+  - lrzmax > lrz (f on some of the surfaces only) stopped in psiinv, since
+    aindflt1 overwrote indxlr. It works now, and f is the same as on these
+    surfaces in a run that solves all of them. Not possible with ampfmod
+    and imp_depos_method.
+  - partner="lsc" changed the sign of n_parallel for one undefined ray
+    instead of all rays.
+  [SF, 2026-12-29]
+
+------------------------------
 version="git_cql3d_261228.6"
 ------------------------------
 c[432] Error handling, new module error_m.f90. run_error(where,text) is

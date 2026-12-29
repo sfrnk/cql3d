@@ -9,7 +9,7 @@ module source_m
 
   real(dp), allocatable :: sgaint(:,:,:)  !!!(8,ngen,lrors)
   real(dp), allocatable :: xlndnz(:,:)  !!!(ngen+1,negyrg)
-  real(dp), allocatable :: sounor(:,:,:,:)  !!!(ngen,nso,lz,lrz)
+  real(dp), allocatable :: sounor(:,:,:,:)  !!!(ngen,nso,lz,lrzmax)
 
   !*****************************************************************
   !     BEGIN arrays for analytic ion source (sou..) routines
@@ -25,6 +25,12 @@ module source_m
     sxllm2(ngena,nsoa,lrza), sxppm1(ngena,nsoa,lrza), sxppm2(ngena,nsoa,lrza), &
     xem1(ngena,nsoa,lrza), xem2(ngena,nsoa,lrza), zm1(ngena,nsoa,lrza), &
     zm2(ngena,nsoa,lrza)
+
+  ! Source variables of cqlinput (with z at the end) for the present surface, from tdstin
+  real(dp) :: asor(ngena,nsoa,lrza)
+  real(dp) :: sellm1(ngena,nsoa), sellm2(ngena,nsoa), seppm1(ngena,nsoa), &
+    seppm2(ngena,nsoa), sem1(ngena,nsoa), sem2(ngena,nsoa), sthm1(ngena,nsoa), &
+    scm2(ngena,nsoa), szm1(ngena,nsoa), szm2(ngena,nsoa)
 
   integer :: isounor
 

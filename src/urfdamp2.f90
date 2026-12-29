@@ -124,12 +124,12 @@ subroutine urfdamp2(krf)
 
     do is=1,nrayelt(iray,krf)
 
+      jmin=jminray(is,iray,krf)
+      if(jmin > jx)  cycle
+
       lr_=lloc(is,iray,krf)
       l_=indxlr(lr_)
       call tdnflxs(lmdpln(l_)) !-> Determine itl,itu, etc.
-
-      jmin=jminray(is,iray,krf)
-      if(jmin > jx)  cycle
 
       jmax=jmaxray(is,iray,krf)
       jmax0=min0(jmax,jx-1)

@@ -7,6 +7,7 @@ contains
 
 subroutine tdstin
   use input_m
+  use source_m
   use mesh_m
   use surf_m
   integer :: k, m

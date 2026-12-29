@@ -207,8 +207,6 @@ subroutine tdinitl ! called only at n=0
   close(2)
   call mpi_sync
 
-  if (machine /= "toroidal") call input_error('tdinitl','machine="'//trim(machine)// &
-    '" should be "toroidal"')
   call input_check
   !YuP[2024-02-27] Here, frmodp is not set yet,
 
@@ -645,7 +643,7 @@ subroutine tdinitl ! called only at n=0
 !BH171014:  Enable calls for multiple beam species.
   ! nbeams,nbeamsp= 0,0   here
   call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp,beampoffp, &
-                nbeamsp,hibrzp,mfm1p,noplots,kfrsou,src_nbi_ep)
+                nbeamsp,hibrzp,mfm1p,noplots,kfrsou)
   !YuP[2024-02-27] Now frmodp is set,
   !(passed from freya_m.f90 to the data modules, as frmodp=frmod, etc).
   !nbeamsp is one of outputs: got value from nbeams (cqlinput variable)
@@ -656,8 +654,8 @@ subroutine tdinitl ! called only at n=0
   if (frmodp == "enabled") then !YuP[2025-12-12] added if
   !Note: frmodp is set in frnfreya(frmodp,....)
     if (lroot) then
-      write(*,*)'tdinitl/aft.frnfreya: mfm1, nbeamsp,src_nbi_ep=', &
-        mfm1p,nbeamsp,src_nbi_ep
+      write(*,*)'tdinitl/aft.frnfreya: mfm1, nbeamsp=', &
+        mfm1p,nbeamsp
       write(*,*)'tdinitl/aft.frnfreya: kfrsou(1:nbeamsp)=', &
         kfrsou(1:nbeamsp)
     endif
@@ -720,7 +718,7 @@ subroutine tdinitl ! called only at n=0
     if(imp_depos_method == 'pellet') then
       if (lserial) write(*,*)'--- CALLING set_get_pellet(kopt=0...) ---'
       kopt=0 ! to setup some arrays and calc. pellet_Cablation
-      pellet_rho=2.0 !For plots, will be found at t>pellet_tstart.
+      pellet_rho=2.0 !For plots, will be found at t>tstart_imp.
       pellet_Mrem=pellet_M0 !For plots, remaining mass; here: t=0
       temp_t0(kelecg,1:lrz)=temp(kelecg,1:lrz) ! before pellet starts
       reden_t0(kelecg,1:lrz)=reden(kelecg,1:lrz) ! before pellet starts
@@ -729,7 +727,7 @@ subroutine tdinitl ! called only at n=0
       call set_get_pellet(kopt, timet, lrz, rmag, &
             rpcon(1:lrz), rmcon(1:lrz), dvol(1:lrz), &
             temp_wk(1:lrz), reden_wk(1:lrz), &
-            pellet_V, pellet_M0, pellet_Rstart, pellet_tstart, &
+            pellet_V, pellet_M0, pellet_Rstart, tstart_imp, &
             pellet_rcloud1, pellet_rcloud2, pellet_rp0, &
             pellet_pn, pellet_pt, pellet_pm, &
             ipellet_method, pellet_fract_rem, &
@@ -745,10 +743,10 @@ subroutine tdinitl ! called only at n=0
         write(*,*)'pellet_Cablation=',pellet_Cablation
       endif
       ! Note: At given instant t=timet, pellet is at
-      ! Rpellet(t)= pellet_Rstart -pellet_V*(timet-pellet_tstart)
+      ! Rpellet(t)= pellet_Rstart -pellet_V*(timet-tstart_imp)
       ! It means that a given flux surface at R=rpcon(lr)
       ! is reached by pellet at instant
-      ! t= pellet_tstart +(pellet_Rstart-rpcon(lr))/pellet_V
+      ! t= tstart_imp +(pellet_Rstart-rpcon(lr))/pellet_V
       ! We use this t as the onset time for the
       ! exp(-(t-tstart)/tau) temperature drop,
       ! i.e. as the value for
@@ -756,7 +754,7 @@ subroutine tdinitl ! called only at n=0
       dtdelay= 0.d0 !1.0*((rpcon(lrz)-rmag)/lrz)/pellet_V
       do ll=1,lrz
         if(temp_expt_tstart(ll) == 0.d0)then
-          temp_expt_tstart(ll)= pellet_tstart +dtdelay+ &
+          temp_expt_tstart(ll)= tstart_imp +dtdelay+ &
                      (pellet_Rstart-rpcon(ll))/pellet_V
           temp_expt_T1(:,ll)=temp(:,ll) ! save the initial T
           !for the start of fast drop. It will be reset in profiles.f90

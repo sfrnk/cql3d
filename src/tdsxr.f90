@@ -60,18 +60,18 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
 
 !..................................................................
 !     Set up variables local to flux surface ll
-!     Special treatment if f not solved on ll (case lrzdiff=enabled)
+!     Special treatment if f not solved on ll (lrzdiff: lrzmax > lrz)
 !...................................................................
 
-  if (lrzdiff /= "enabled") then
-    illcal=1  ! No lrzdiff
+  if (.not.lrzdiff) then
+    illcal=1
     go to 1
   else
-    illcal=0  ! lrzdiff
+    illcal=0
   endif
 
   do il=1,lrz
-    if (lrindx(il) == ll) illcal=1  !No lrzdiff for this ll
+    if (lrindx(il) == ll) illcal=1  ! solved on this ll
     if (lrindx(il) > ll) go to 3
   end do
 3 if (illcal == 1) go to 1

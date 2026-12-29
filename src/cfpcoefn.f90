@@ -4,7 +4,6 @@ module cfpcoefn_mod
   use cfpleg_mod, only: cfplegm
   use cfpmodbe_mod, only: cfpmodbe
   use cfpsumlm_mod, only: cfpsumlm
-  use cfpsymt_mod, only: cfpsymt
   use diagescl_mod, only: diagescl
   use error_m, only: run_error
   implicit none
@@ -27,7 +26,7 @@ subroutine cfpcoefn
   use work_m
   use param_m, only: dp
   integer :: i, iei, ileff, iorbend, iorbstr, iswwflag, j, jj, jm, jp, k, ka, kbm, kion1, &
-    kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, madd, mu1, mu2, mu3, &
+    kk, kstate, ktable, l, ll1, ll2, llnd, llst, m, mu1, mu2, mu3, &
     nintg, nintg0, nlm
   real(dp) :: anr1, anr2, bavpd_imp, coulomb_log_ei, ebk1, ebk2, expon, fff, fmass_e, &
     fmmp1, fscal, gg, gg2, reltmp, rnorm, rstmss, sfac, temp_e_bound, temp_loc, ttta, &
@@ -572,10 +571,6 @@ subroutine cfpcoefn
 !     Calculate coefficients and their bounce-averages for a general species
 !..................................................................
 
-!     !SF[2026-12-28] Set before the jump: with colmodl=1 madd was undefined
-!     below, and coefficients could be symmetrized by accident.
-  madd=1
-  if (machine == "mirror") madd=2
   if (colmodl == 1) goto 700
   if (colmodl == 4 .and. n >= naccel) then !Undocumented option
                                   ! Kerbel
@@ -643,7 +638,7 @@ subroutine cfpcoefn
 
     mu1=0
     mu2=mx
-    mu3=madd
+    mu3=1
     if (colmodl == 3) then
       mu1=1  !Skipping P_0 term
       mu2=mx
@@ -815,7 +810,7 @@ subroutine cfpcoefn
     end do
 
 !     Sum over l and m, bounce average, and add to all gen. species
-    call cfpsumlm(k,madd,nlm,llm,mlm,jx,lz*(mx+1),tlm)
+    call cfpsumlm(k,nlm,llm,mlm,jx,lz*(mx+1),tlm)
 
 !     end of loop over gen. species k
   end do
@@ -839,7 +834,6 @@ subroutine cfpcoefn
     end do
   endif
 !..................................................................
-  if (madd == 2) call cfpsymt
 
   do k=1,ngen
     fscal= one/tnorm(k)  !tnorm=vnorm**3/(GAM1*one_), see ainvnorm.f90

@@ -55,7 +55,7 @@ subroutine netcdfrf(kopt,krf)
 !
 !     krf= wave-type number, presently for reading input files
 !            for up to 3 modes, with names specified by rffile(1:3);
-!            by default, rffile()=rayech.nc, and/or rayrfw.nc,
+!            by default, rffile()=rayech.nc, and/or rayfw.nc,
 !                                 and/or raylh.nc, depending on
 !                                 namelist values of ech,lh,fw
 !                                 See cqlinput for alternate namings.
@@ -642,7 +642,7 @@ subroutine netcdfrf(kopt,krf)
         do ll=1,lrz
           start1(3)=ll
           call ncvpt_doubl2(ncid,vid,start1,count1, &
-               urfb(1,1,lrindx(ll),irfn(krf)), istatus) !-YuP: (1)->(irfn(krf))
+               urfb(1,1,ll,irfn(krf)), istatus) !-YuP: (1)->(irfn(krf))
         enddo
       endif
 
@@ -675,7 +675,7 @@ subroutine netcdfrf(kopt,krf)
         do ll=1,lrz
           start1(3)=ll
           call ncvpt_doubl2(ncid,vid,start1,count1, &
-               urfb(1,1,lrindx(ll),irfn(krf)), istatus) !-YuP: (1)->(irfn(krf))
+               urfb(1,1,ll,irfn(krf)), istatus) !-YuP: (1)->(irfn(krf))
         enddo
       endif
 
@@ -708,7 +708,7 @@ subroutine netcdfrf(kopt,krf)
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
 !     (see urfwrite_.f90 and cqlinput_help)
-        if (eqsource == "eqdsk" .or. eqsource == 'mirror1')then
+        if (eqsource == "eqdsk") then
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
             if (iray == 1) then
@@ -753,13 +753,16 @@ subroutine netcdfrf(kopt,krf)
       call ncvpt_doubl2(ncid,vid,[1],[1],freqcy(irfn(krf)),istatus)
 
       call nc_outvar(ncid,'lh',vid)
-      call ncvptc2(ncid,vid,[1],[8],lh,8,istatus)
+      call ncvptc2(ncid,vid,[1],[8],merge('enabled ','disabled', &
+        rftype(krf) == 'lh'),8,istatus)
 
       call nc_outvar(ncid,'fw',vid)
-      call ncvptc2(ncid,vid,[1],[8],fw,8,istatus)
+      call ncvptc2(ncid,vid,[1],[8],merge('enabled ','disabled', &
+        rftype(krf) == 'fw'),8,istatus)
 
       call nc_outvar(ncid,'ech',vid)
-      call ncvptc2(ncid,vid,[1],[8],ech,8,istatus)
+      call ncvptc2(ncid,vid,[1],[8],merge('enabled ','disabled', &
+        rftype(krf) == 'ec'),8,istatus)
 
       call nc_outvar(ncid,'nharm1',vid)
       call ncvpt_int2(ncid,vid,[1],[1],nharm1(krf),istatus)
@@ -926,7 +929,7 @@ subroutine netcdfrf(kopt,krf)
         do ll=1,lrz
           start1(3)=ll
           call ncvpt_doubl2(ncid,vid,start1,count1, &
-               urfb(1,1,lrindx(ll),irfn(krf)),istatus) !-YuP: (1)->(krf)
+               urfb(1,1,ll,irfn(krf)),istatus) !-YuP: (1)->(krf)
         enddo
 
         if (netcdfshort == 'long_urf') then
@@ -934,7 +937,7 @@ subroutine netcdfrf(kopt,krf)
           do ll=1,lrz
             start1(3)=ll
             call ncvpt_doubl2(ncid,vid,start1,count1, &
-                 urfc(1,1,lrindx(ll),irfn(krf)),istatus) !-YuP: (1)->(krf)
+                 urfc(1,1,ll,irfn(krf)),istatus) !-YuP: (1)->(krf)
           enddo
 !YuP[03/18/2015] urfe,urff are expressed through urfb,urfc
 ! No need to save them.
@@ -959,7 +962,7 @@ subroutine netcdfrf(kopt,krf)
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
 !     (see cqlinput_help)
-        if (eqsource == "eqdsk" .or. eqsource == 'mirror1')then
+        if (eqsource == "eqdsk") then
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
             if (iray == 1) then
@@ -1250,7 +1253,7 @@ subroutine netcdfrf(kopt,krf)
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
 !     (see cqlinput_help and further explanation in urfread_.f90)
-      if (eqsource == "eqdsk" .or. eqsource == 'mirror1')then
+      if (eqsource == "eqdsk") then
         if (bsign < 0.d0) then
           sbsign=sign(one,bsign)
           if (iray == 1) then

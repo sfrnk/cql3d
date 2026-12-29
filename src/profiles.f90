@@ -238,7 +238,7 @@ subroutine profiles
        ! temp_expt_tau0= 3.0d-3  ![sec]slow decay time of Te(t)
        ! temp_expt_tau1= 0.1d-3  ![sec]fast decay time of Te(t)(for Thermal Quench)
        ! temp_expt_tstart(1:lrz)=0.d0  ![sec] tstart in the above Eqn.
-       ! In case of pellet='enabled', it will be calculated during run
+       ! In case of imp_depos_method="pellet", it will be calculated during run
        ! to match the pellet position.
         do ll=1,lrz
           if( timet >= temp_expt_tstart(ll) &
@@ -251,12 +251,12 @@ subroutine profiles
                        (temp_expt_T1(k,ll)-temp_expt_Tend)*expt
             !disable pitch-angle scattering when T starts dropping
           elseif(imp_depos_method == 'pellet' &
-            .and. timet > pellet_tstart ) then
+            .and. timet > tstart_imp ) then
             !Pellet did not reach surface ll. But pellet is launched.
             !Start a slow collapse of T profile (with tau=temp_expt_tau0).
             !Keep saving temp() until the "Fast drop" section is started:
             temp_expt_T1(k,ll)=temp(k,ll) !Save T for the start of fast drop
-            expt= exp(-(timet-pellet_tstart)/temp_expt_tau0)
+            expt= exp(-(timet-tstart_imp)/temp_expt_tau0)
             temp(k,ll)= temp_expt_Tend + &
                        (temp_expt_T0(k,ll)-temp_expt_Tend)*expt
           endif
@@ -285,7 +285,7 @@ subroutine profiles
        ! temp_expt_tau0= 3.0d-3  ![sec]slow decay time of Te(t)
        ! temp_expt_tau1= 0.1d-3  ![sec]fast decay time of Te(t)(for Thermal Quench)
        ! temp_expt_tstart(1:lrz)=0.d0  ![sec] tstart in the above Eqn.
-       ! In case of pellet='enabled', it will be calculated during run
+       ! In case of imp_depos_method="pellet", it will be calculated during run
        ! to match the pellet position.
         do ll=1,lrz
           if( timet >= temp_expt_tstart(ll) &
@@ -298,12 +298,12 @@ subroutine profiles
                        (temp_expt_T1(k,ll)-temp_expt_Tend)*expt
             !disable pitch-angle scattering when T starts dropping
           elseif(imp_depos_method == 'pellet' &
-            .and. timet > pellet_tstart ) then
+            .and. timet > tstart_imp ) then
             !Pellet did not reach surface ll. But pellet is launched.
             !Start a slow collapse of T profile (with tau=temp_expt_tau0).
             !Keep saving temp() until the "Fast drop" section is started:
             temp_expt_T1(k,ll)=temp(k,ll) !Save T for the start of fast drop
-            expt= exp(-(timet-pellet_tstart)/temp_expt_tau0)
+            expt= exp(-(timet-tstart_imp)/temp_expt_tau0)
             temp(k,ll)= temp_expt_Tend + &
                        (temp_expt_T0(k,ll)-temp_expt_Tend)*expt
           endif
@@ -1424,7 +1424,7 @@ subroutine profiles
         do ll=1,lrzmax
           qb_mc=bnumb(jk)*charge*bthr(ll)/(fmass(jk)*clight)
           ! Banana width (for v=vthermal, at t-p bndry):
-          ! BH171230: For lrzdiff=enabled, lrz<lrzmax, the default
+          ! BH171230: For lrz<lrzmax, the default
           ! values of itl_(ll>lrz) can cause out-of-bounds coss.
           if (ll <= lrz) then
             rban_vth(ll)= abs(vth(jk,ll)*coss(itl_(ll),ll)/qb_mc) ! cm

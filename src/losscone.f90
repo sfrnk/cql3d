@@ -20,6 +20,7 @@ subroutine losscone
   use param_m, only: dp
   integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, iunit, j, jc, jj, k, ll, &
       luf, n_psi, n_r, n_upar, n_uprp
+  real(dp) :: epar, eper
   real(dp) :: bmod0edge, bthr0avg, bthr0edge, dbmod00, dbmod01, delb_deltarho, &
     drpconz0, drpconz1, dupar, dupdup, duprp, enormc, gammac, gampar, gamper, gyrorad, &
     omcnst, r_loss, rpconz_max, upar_max, upar_min, uprp_max, uprp_min, v2, vc_cgs, &

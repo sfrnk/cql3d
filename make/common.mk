@@ -83,7 +83,7 @@ SOURCES   = \
 	aindflt1.f90 aindfpa.f90 aingeom.f90 ainitial.f90 ainpla.f90 ainsetpa.f90 \
 	ainsetva.f90 ainspec.f90 ainvnorm.f90 aminmx.f90 ampfar.f90 bavdens.f90 bavgmax.f90 \
 	baviorbt.f90 bcast.f90 bsl.f90 bsu.f90 cfpcoefc.f90 cfpcoefn.f90 cfpcoefr.f90 \
-	cfpgamma.f90 cfpleg.f90 cfpmodbe.f90 cfpsumlm.f90 cfpsymt.f90 coefefad.f90 \
+	cfpgamma.f90 cfpleg.f90 cfpmodbe.f90 cfpsumlm.f90 coefefad.f90 \
 	coefefld.f90 coefegad.f90 coeffpad.f90 coefload.f90 coefmidt.f90 coefmidv.f90 \
 	coefrfad.f90 coefstup.f90 coefsyad.f90 coefwti.f90 coefwtj.f90 diag.f90 \
 	diagcfac.f90 diagdens.f90 diagdenz.f90 diagentr.f90 diagescl.f90 diaggnde.f90 \
@@ -114,7 +114,7 @@ SOURCES   = \
 	tdxin33d.f90 tdxinitl.f90 timers.f90 urfalloc.f90 urfavg.f90 urfb0.f90 urfbes.f90 \
 	urfchief.f90 urfdamp0.f90 urfdamp1.f90 urfdamp2.f90 urfdampa.f90 urfedge.f90 \
 	urffflx.f90 urfindfl.f90 urfinitl.f90 urfmidv.f90 urfpack.f90 urfpackm.f90 \
-	urfrays.f90 urfread.f90 urfread_.f90 urfsetup.f90 urfwr0.f90 urfwr0c.f90 \
+	urfread.f90 urfread_.f90 urfsetup.f90 urfwr0.f90 urfwr0c.f90 \
 	urfwrite.f90 urfwrite_.f90 vlf.f90 vlfalloc.f90 vlfsetup.f90 vlh.f90 vlhd.f90 \
 	workalloc.f90 wpalloc.f90 wparsou.f90 wpavg.f90 wpbdry.f90 wpcheck.f90 wpchgdy.f90 \
 	wpelecf.f90 wpinitl.f90 wploweq.f90 wpmshchk.f90 wpsavf.f90 wptrafx.f90 wptramu.f90 \

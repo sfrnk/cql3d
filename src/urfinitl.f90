@@ -15,7 +15,7 @@ subroutine urfinitl
   use mpi_m
   use urf_m
   use work_m
-  integer :: i, k, krf
+  integer :: k, krf
 
 !..................................................................
 !     This routine does some post-namelist-read initialization
@@ -27,13 +27,6 @@ subroutine urfinitl
 !..................................................................
 
   if(urfmod == "disabled") return
-
-!..................................................................
-!     If eqsource="tsc", then ensure that xbr [Prior to genray]
-!     reads extended eqdsk:
-!..................................................................
-
-  if(eqsource == "tsc")  ieqbrurf=4
 
 !..................................................................
 !     Counter for calculation of urf-diffusion coefficients:
@@ -58,57 +51,18 @@ subroutine urfinitl
     ' is larger than nbctimea='//txt(nbctimea)//' in param_m.f90')
 
 !.......................................................................
-!     Check that rftype() or lh/fw/ech wave-type designators are used,
-!     but not both.
-!     irftype=0, older method, lh/fw/ech wage-type designation
-!             1, new method, via rftype(1:nmodsa).ne.'notset'
+!     The wave types: rftype(1:mrf)
 !.......................................................................
 
-  irftype=0
-  do i=1,nmodsa
-    if (rftype(i) /= "notset" .and. irftype == 0) irftype=1
-  enddo
-  if ( (lh == "enabled" .or. fw == "enabled" .or. &
-       ech == "enabled") .and. irftype == 1) then
-    call input_error('urfinitl','set either lh, fw, ech, or rftype, not both')
-  endif
-
-!.......................................................................
-!     If irftype=1, rfread="netcdf" is only choice
-!     (If irftype=0, rfread can be either "text" or "netcdf".)
-!.......................................................................
-
-  if (irftype == 1 .and. rfread /= "netcdf") then
-    call input_error('urfinitl','rftype needs rfread="netcdf"')
-  endif
-
-!.......................................................................
-!     Count the number of rf types, mrf
-!.......................................................................
-
+  if (rfread /= "netcdf" .and. rfread /= "text") call input_error('urfinitl','rfread="'// &
+    trim(rfread)//'" should be "netcdf" or "text"')
   mrf=0
-  if ( irftype == 0 ) then
-    if (lh == "enabled") then
-      mrf=mrf+1
-      rftype(mrf)="lh"
-    endif
-    if (ech == "enabled") then
-      mrf=mrf+1
-      rftype(mrf)="ec" !YuP[2020-12-22] Was "ech". See cqlinput_help
-    endif
-    if (fw == "enabled") then
-      mrf=mrf+1
-      rftype(mrf)="fw"
-    endif
-  endif
-
-  if ( irftype == 1 ) then
-    do k=1,nmodsa
-      if (rftype(k) /= "notset") mrf=mrf+1
-      if (rftype(k) == "notset") go to 5
-    enddo
-5   continue
-  endif
+  do k=1,nmodsa
+    if (rftype(k) == "notset") exit
+    if (all(rftype(k) /= ["ec","fw","lh"])) call input_error('urfinitl','rftype('//txt(k)// &
+      ')="'//trim(rftype(k))//'" should be "ec", "fw" or "lh"')
+    mrf=mrf+1
+  enddo
 
 !     Make sure not attempting to damp/ql diffuse species which
 !     is not present.
@@ -152,52 +106,27 @@ subroutine urfinitl
   endif
 
 !.......................................................................
-!     Set up URF module file names, for rfread="netcdf".
-!     rffile(1:nmodsa) are set by default to "notset",
-!     and may be set in the namelist input.
-
-!     If rffile(1)="mnemonic", rffile(1:3) is based
-!     on the namelist input character variable mnemonic.
+!     Names of the ray files. The defaults are rayech.nc, rayfw.nc and raylh.nc,
+!     or the same without .nc for rfread="text".
+!     If rffile(1)="mnemonic", they are based on the input variable mnemonic.
 !.......................................................................
 
-  if (rfread == "netcdf") then
-
-!     irftype=0 case:
-    krf=0
-    if (ech == "enabled") then
-      krf=krf+1
-      if (rffile(krf) == "notset") rffile(krf)="rayech.nc"
-    endif
-    if (fw == "enabled") then
-      krf=krf+1
-      if (rffile(krf) == "notset") rffile(krf)="rayfw.nc"
-    endif
-    if (lh == "enabled") then
-      krf=krf+1
-      if (rffile(krf) == "notset") rffile(krf)="raylh.nc"
-    endif
-
-    if (rffile(1) == "mnemonic") then
-      write(t_,110) mnemonic(1:length_char(mnemonic))
-110   format(a,"_rf.nc")
-      rffile(1)=t_
-
-!     Here we use achar(48+1)="1", etc., to name input files
-      do i=1,mrf-1
-        if (mrf > 10) then
-          call input_stop('urfinitl','the names of the ray files are set for up to 10 wave '// &
-            'types, not '//txt(mrf)//': set rffile')
-        endif
-        write(t_,111) mnemonic(1:length_char(mnemonic)),i
-111     format(a,"_rf.",i1,".nc")
-        rffile(i)=t_
-
-        if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          if (lserial) write(*,*)'urfinitl: i,rffile(i) =',i,rffile(i)
-        endif
-      enddo
-    endif
-  endif  !On rfread
+  if (rfread == "netcdf" .and. rffile(1) == "mnemonic") then
+    if (mrf > 10) call input_stop('urfinitl','the names of the ray files are set for up to '// &
+      '10 wave types, not '//txt(mrf)//': set rffile')
+    rffile(1)=mnemonic(1:length_char(mnemonic))//"_rf.nc"
+    do k=2,mrf
+      rffile(k)=mnemonic(1:length_char(mnemonic))//"_rf."//txt(k-1)//".nc"
+    enddo
+  endif
+  do k=1,mrf
+    if (rffile(k) /= "notset") cycle
+    rffile(k)="ray"//trim(rftype(k))
+    if (rftype(k) == "ec") rffile(k)="rayech"
+    if (rfread == "netcdf") rffile(k)=trim(rffile(k))//".nc"
+    if (any(rffile(1:k-1) == rffile(k))) call input_error('urfinitl','two wave types with '// &
+      'rftype="'//trim(rftype(k))//'": set rffile('//txt(k)//')')
+  enddo
 
   return
 end subroutine urfinitl

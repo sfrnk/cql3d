@@ -14,7 +14,6 @@ real(dp) function psifp(xz)
   use equil_m
   use param_m, only: dp
   real(dp) :: xz
-  real(dp) :: gsexm, gsexp, gszxm, gszxp
   real(dp) :: tab(3)
   integer :: itab(3)
 !-------------------------------------------------------------------
@@ -33,37 +32,16 @@ real(dp) function psifp(xz)
   itab(1)=0
   itab(2)=1
   itab(3)=0
-  if (machine == "toroidal") then
-    if (psimodel == "axitorus") then
-      psifp=psifpy(psif(xz))
-    else if (psimodel == "spline") then
-      call terp1(lorbit(lr_),es(1,lr_),bpsi(1,lr_),d2bpsi(1,lr_), &
-        xz,1,tab,itab)
-      psifp=tab(2)
-      if (trapmod == "enabled") then
+  if (psimodel == "axitorus") then
+    psifp=psifpy(psif(xz))
+  else if (psimodel == "spline") then
+    call terp1(lorbit(lr_),es(1,lr_),bpsi(1,lr_),d2bpsi(1,lr_), &
+      xz,1,tab,itab)
+    psifp=tab(2)
+    if (trapmod == "enabled") then
 !     Reduce B/B_min by the amount trapredc*(B/B_min-1.)
 !     This is for purposes of a heuristic check of trapping effects.
-        psifp=psifp-trapredc*psifp
-      endif
-    endif
-  else if (machine == "mirror") then
-    if (psimodel == "axitorus") then
-      psifp=psifpy(psif(xz))
-    else if (psimodel == "smith") then
-      gszxm=xz-gszb
-      gszxp=xz+gszb
-      gsexm=exp(-gszxm**2/gslb2)
-      gsexp=exp(-gszxp**2/gslb2)
-      psifp=2.*(xz/gsla2-gsb*(gszxm*gsexm+gszxp*gsexp)/gslb2)/gsnm
-    else if (psimodel == "spline") then
-      call terp1(lorbit(lr_),es(1,lr_),bpsi(1,lr_),d2bpsi(1,lr_), &
-           xz,1,tab,itab)
-      psifp=tab(2)
-      if (trapmod == "enabled") then
-!     Reduce B/B_min by the amount trapredc*(B/B_min-1.)
-!     This is for purposes of a heuristic check of trapping effects.
-        psifp=psifp-trapredc*psifp
-      endif
+      psifp=psifp-trapredc*psifp
     endif
   endif
   return
@@ -77,7 +55,7 @@ real(dp) function psifpy(yval)
   use param_m, only: dp
   real(dp) :: yval
   integer :: iupdown
-  real(dp) :: xt, xz
+  real(dp) :: xt
 
 !------------------------------------------------------------
 !
@@ -91,25 +69,12 @@ real(dp) function psifpy(yval)
 
   iupdown=1
 
-  if (machine == "toroidal") then
-    if (psimodel == "axitorus") then
-      psifpy=sqrt((yval-1.)*(1.-(yval/psimx(lr_))))*yval* &
-        pibzmax(lr_)
-    else if (psimodel == "spline") then !But only called with axitorus
-      xt=psiinv(yval,iupdown)
-      psifpy=psifp(xt)
-    endif
-  else if (machine == "mirror") then
-    if (psimodel == "axitorus") then
-      psifpy=sqrt((yval-1.)*(1.-(yval/psimx(lr_))))*yval* &
-        pibzmax(lr_)
-    else if (psimodel == "smith") then
-      xz=psiinv(yval,iupdown)
-      psifpy=psifp(xz)
-    else if (psimodel == "spline") then !But only called with axitorus
-      xt=psiinv(yval,iupdown) !BUG, missing iupdown. [2019-07-08]
-      psifpy=psifp(xt)
-    endif
+  if (psimodel == "axitorus") then
+    psifpy=sqrt((yval-1.)*(1.-(yval/psimx(lr_))))*yval* &
+      pibzmax(lr_)
+  else if (psimodel == "spline") then !But only called with axitorus
+    xt=psiinv(yval,iupdown)
+    psifpy=psifp(xt)
   endif
   return
 end function psifpy

@@ -13,6 +13,7 @@ module fr_m
     pbeam(ke,kb), zzi(kz,kion), zne(kz), zni(kz,kion), zte(kz), psivol(kz), &
     zeffctv(kz)
   integer :: ibion(kb), mfm1
+  integer :: mf     ! number of flux zones plus 1 (frstup)
 
   !................................................................
 

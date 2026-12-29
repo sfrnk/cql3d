@@ -18,7 +18,7 @@ subroutine urfsetup
   use surf_m
   use mpi_m
   use urf_m
-  integer :: i, iray, j, k, krf, l
+  integer :: i, iray, j, krf, l
 
 !..................................................................
 !     This routine sets up arrays unique to urf module
@@ -31,56 +31,9 @@ subroutine urfsetup
   if (urfmod /= "enabled") return
 
 !...................................................................
-!     mrf is the number of RF types  being calculated.
-!     nharms is the number of cyclotron harmonics calculated,
-!     starting at nharm1.
-!     (nharms.gt.1 .and. mrf.gt.1) is now permitted by  the
-!     storage scheme [BH060314].
+!     mrf, the number of wave types, and mrfn, the number of modes (sum of the
+!     harmonics of all types), are set by urfinitl.
 !...................................................................
-
-  mrf=0
-  mrfn=0
-
-!     Check rftype method of input, irftype [Set in urfinitl]
-!     irftype=0 is older wave type specification
-!     irftype=1 gives direct specification through rftype(1:nmodsa).
-!     Count number of wave types, mrf.
-  if ( irftype == 0 ) then
-    if (lh == "enabled") then
-      mrf=mrf+1
-      rftype(mrf)="lh"
-    endif
-    if (ech == "enabled") then
-      mrf=mrf+1
-      rftype(mrf)="ec" !YuP[2020-12-22] Was "ech". See cqlinput_help
-    endif
-    if (fw == "enabled") then
-      mrf=mrf+1
-      rftype(mrf)="fw"
-    endif
-  endif
-
-  if ( irftype == 1 ) then
-    do k=1,nmodsa
-      if (rftype(k) /= "notset") mrf=mrf+1
-      if (rftype(k) == "notset") go to 5
-    enddo
-5   continue
-  endif
-
-!     mrfn is the number of wave "modes", that is, the sum over
-!     wave types of the number of harmonics for each wave type
-  mrfn=0
-  do k=1,mrf
-    if (nharms(k) == 0) then
-      mrfn=mrfn+1
-    else
-      mrfn=mrfn+nharms(k)
-    endif
-  enddo
-
-  if (mrfn > nmodsa) print 100, mrfn,nmodsa
-100 format('urfsetup:   mrfn.gt.nmodsa',i5,'>',i3)
 
   if (lr_ == lrindx(lrz) .and. l_ == lrors) then
 
@@ -93,49 +46,15 @@ subroutine urfsetup
 1   format(2i5,1pe16.9)
 
     if (lroot) then
-      krf=0  !  Counter for wave types.
-!     irftype is determined in urfinitl.
-      if (irftype == 0) then    !Old type input of wave type
-        if (ech == "enabled") then
-          krf=krf+1
-          if (rfread == "netcdf") then
-            call netcdfrf(3,krf)
-          else
-            call open_old(23,'rayech','urfsetup')
-            !-YuP: Part of call urfread_(krf,23)
-            read(23,1) nray(krf),nharm(krf),freqcy(krf)
-            close(unit=23)
-          endif
-        endif ! ech
-        if (fw == "enabled") then
-          krf=krf+1
-          if (rfread == "netcdf") then
-            call netcdfrf(3,krf)
-          else
-            call open_old(24,'rayfw','urfsetup')
-            !-YuP: Part of call urfread_(krf,24)
-            read(24,1) nray(krf),nharm(krf),freqcy(krf)
-            close(unit=24)
-          endif
-        endif ! fw
-        if (lh == "enabled") then
-          krf=krf+1
-          if (rfread == "netcdf") then
-            call netcdfrf(3,krf)
-          else
-            call open_old(20,'raylh','urfsetup')
-            !-YuP: Part of call urfread_(krf,20)
-            read(20,1) nray(krf),nharm(krf),freqcy(krf)
-            close(unit=20)
-          endif
-        endif ! lh
-      endif   ! on irftype.eq.0
-
-      if (irftype == 1) then     !New, more general input of wave types.
-        do krf=1,mrf
-          call netcdfrf(3,krf) !get the value of nray(krf)
-        enddo
-      endif  ! on irftype.eq.1
+      do krf=1,mrf
+        if (rfread == "netcdf") then
+          call netcdfrf(3,krf)
+        else
+          call open_old(23,trim(rffile(krf)),'urfsetup')
+          read(23,1) nray(krf),nharm(krf),freqcy(krf)
+          close(unit=23)
+        endif
+      enddo
 
 ! Now the values of nray(krf),nharm(krf),freqcy(krf) are known.
 ! Check the largest nray(krf) and set nrayn=max(nray(1:mrf))
@@ -194,45 +113,15 @@ subroutine urfsetup
 
     if (lroot) then
 !---> Read rays data file again to get nrayelt(1:nrayn,1:mrfn)
-      krf=0  !  Counter for wave types.
-      if (irftype == 0) then    !Old type input of wave type
-        if (ech == "enabled") then
-          krf=krf+1
-          if (rfread == "netcdf") then
-            call netcdfrf(4,krf)
-          else
-            call open_old(23,'rayech','urfsetup')
-            call urfread_i(krf,23)
-            close(unit=23)
-          endif
-        endif ! ech
-        if (fw == "enabled") then
-          krf=krf+1
-          if (rfread == "netcdf") then
-            call netcdfrf(4,krf)
-          else
-            call open_old(24,'rayfw','urfsetup')
-            call urfread_i(krf,24)
-            close(unit=24)
-          endif
-        endif ! fw
-        if (lh == "enabled") then
-          krf=krf+1
-          if (rfread == "netcdf") then
-            call netcdfrf(4,krf)
-          else
-            call open_old(20,'raylh','urfsetup')
-            call urfread_i(krf,20)
-            close(unit=20)
-          endif
-        endif ! lh
-      endif   ! on irftype.eq.0
-
-      if (irftype == 1) then     !New, more general input of wave types.
-        do krf=1,mrf
-          call netcdfrf(4,krf) !get the values of nrayelt(:,krf)
-        enddo
-      endif  ! on irftype.eq.1
+      do krf=1,mrf
+        if (rfread == "netcdf") then
+          call netcdfrf(4,krf)
+        else
+          call open_old(23,trim(rffile(krf)),'urfsetup')
+          call urfread_i(krf,23)
+          close(unit=23)
+        endif
+      enddo
 
 ! Now the values of nrayelt(iray,krf) are also known.
 ! Check the largest nrayelt(:,:) and set nrayelts=max(nrayelt(:,:))

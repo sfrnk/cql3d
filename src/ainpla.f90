@@ -896,10 +896,10 @@ end subroutine get_distr_charge_states
 
 !=======================================================================
 !=======================================================================
-subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
+subroutine get_dens_nD0_ADPAK(dens_nD0_b,dens_nD0_l &
               ,rho, radmin, &
                 dens_nD0)
-!          INPUT:  model_dens_nD0,dens_nD0_b,dens_nD0_l, rho,radmin
+!          INPUT:  dens_nD0_b,dens_nD0_l, rho,radmin
 !          OUTPUT: dens_nD0
 !          Units: 1/cm^3, cm
 !YuP[2019-09-11]
@@ -912,21 +912,14 @@ subroutine get_dens_nD0_ADPAK(model_dens_nD0,dens_nD0_b,dens_nD0_l &
 ! values of nD0/ne. In other words, when nD0~0,
 ! we simply use the lowest values of nD0/ne that are available.
   use param_m, only: dp
-  integer :: model_dens_nD0 ! Only one model so far for neutral D0.
   real(dp) :: dens_nD0_b ! 1/cm^3 ! Edge density of neutral D0
   real(dp) :: dens_nD0_l !cm! Scale length, in  dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
   real(dp) :: rho    ! normalized to [0;1] range
   real(dp) :: radmin ! cm
   real(dp) :: dens_nD0
 
-  SELECT CASE (model_dens_nD0)
-  CASE(1) !
-    dens_nD0= dens_nD0_b*exp((rho-1.d0)*radmin/dens_nD0_l)
-    ! Could become very small~0 at small rho
-  CASE DEFAULT
-    dens_nD0=0.d0 ! just zero density of D0
-  END SELECT
-  ! Other (future) models: make it as a func. of time?
+  dens_nD0= dens_nD0_b*exp((rho-1.d0)*radmin/dens_nD0_l)
+  ! Could become very small~0 at small rho
 
   return
 end subroutine get_dens_nd0_adpak
@@ -935,7 +928,7 @@ end subroutine get_dens_nd0_adpak
 !=======================================================================
 subroutine set_get_pellet(kopt, timet, &
            lrz, Raxis, rpcon, rmcon, dvol, Te, ne, &
-           pellet_V, pellet_M0, pellet_Rstart, pellet_tstart, &
+           pellet_V, pellet_M0, pellet_Rstart, tstart_imp, &
            pellet_rcloud1, pellet_rcloud2, pellet_rp0, &
            pellet_pn, pellet_pt, pellet_pm, &
            ipellet_method, pellet_fract_rem, &
@@ -952,7 +945,7 @@ subroutine set_get_pellet(kopt, timet, &
 
   integer :: ipellet_method, ipellet_iter_max !INPUT, set in namelist
   !INPUT scalars, set in namelist:
-  real(dp) :: pellet_V, pellet_M0, pellet_Rstart, pellet_tstart, &
+  real(dp) :: pellet_V, pellet_M0, pellet_Rstart, tstart_imp, &
              pellet_rcloud1, pellet_rcloud2, pellet_rp0, &
              pellet_pn, pellet_pt, pellet_pm, &
              pellet_fract_rem, &
@@ -1008,23 +1001,23 @@ subroutine set_get_pellet(kopt, timet, &
 !   kopt=1 is to calculate the profile of mass density
 !          of ablated material dMdv_sum [gram/cm**3],
 !          accumulated during flight of pellet from launch time
-!          'pellet_tstart' up to the instant 'timet'
+!          'tstart_imp' up to the instant 'timet'
 !          when the subroutine is called.
 !          The pellet is propagating towards magnetic axis.
-!          It starts at R=pellet_Rstart at t=pellet_tstart
+!          It starts at R=pellet_Rstart at t=tstart_imp
 !          so that the position of pellet at t=timet is
-!          Rpellet= pellet_Rstart - pellet_V*(timet-pellet_tstart)
+!          Rpellet= pellet_Rstart - pellet_V*(timet-tstart_imp)
 ! -----------------------
 ! INPUT from namelist (typical values are given as an example):
 !   pellet_Rstart=230. ![cm] Major radius where pellet is launched.
 !          Suggestion: Set it to rpcon(lrz), or R_LCFS radius.
-!   pellet_tstart=0.0 ![sec] Instant when pellet is launched.
+!   tstart_imp=0.0 ![sec] Instant when pellet is launched.
 !          Not necessarily 0.0, but should be .ge.0.
 !   pellet_V=30000.0 ![cm/s] Pellet speed. Typically 10000--900000 cm/s.
 !          Assumed constant all the way through plasma.
 !          Assumed that pellet travels along equatorial
 !          plane, going through magnetic axis.
-!   pellet_M0=30.d-3 ![gram] Initial mass of pellet (at t=pellet_tstart)
+!   pellet_M0=30.d-3 ![gram] Initial mass of pellet (at t=tstart_imp)
 !          If pellet is large, it can make to the inner border of plasma.
 
 ! INPUTs from namelist related to pellet size and ablation cloud.
@@ -1033,7 +1026,7 @@ subroutine set_get_pellet(kopt, timet, &
 !          larger than the pellet itself.
 !          Allow for assymmetry between leading (front)
 !          and trailing (back) side of the cloud.
-!   pellet_rp0=    0.5 !cm! Pellet radius at t=pellet_tstart (plasma edge).
+!   pellet_rp0=    0.5 !cm! Pellet radius at t=tstart_imp (plasma edge).
 !   pellet_rcloud1=4.0 !cm! Radius of ablation cloud, leading (front) side.
 !   pellet_rcloud2=4.0 !cm! Radius of ablation cloud, trailing (back) side.
 !          Typically pellet_rp0== rp(0) = 0.2--0.5 cm.
@@ -1336,18 +1329,18 @@ subroutine set_get_pellet(kopt, timet, &
     !------  Pellet propagation ------------------------------------
     ! (with pellet_Cablation found in iterations or from estimate)
     ! The pellet is propagating towards magnetic axis.
-    ! It starts at R=pellet_Rstart at t=pellet_tstart
+    ! It starts at R=pellet_Rstart at t=tstart_imp
     ! so that the position of pellet at t=timet is
-    ! Rpellet= pellet_Rstart - pellet_V*(timet-pellet_tstart)
-    ! Check that timet=pellet_tstart or larger:
-    if(timet-pellet_tstart < 0.d0) return  ! Not launched yet.
+    ! Rpellet= pellet_Rstart - pellet_V*(timet-tstart_imp)
+    ! Check that timet=tstart_imp or larger:
+    if(timet-tstart_imp < 0.d0) return  ! Not launched yet.
 
     !If all pellet is ablated, no need to continue these calculations
     if(dMpellet_sum >= pellet_M0) return  ! All pellet is ablated.
 
-    ! When timet.ge.pellet_tstart,
+    ! When timet.ge.tstart_imp,
     ! find the nearest index in R radial grid:
-    Rpellet= pellet_Rstart - pellet_V*(timet-pellet_tstart)
+    Rpellet= pellet_Rstart - pellet_V*(timet-tstart_imp)
     Rnew=Rpellet
     ! INBOARD  |--|--|--|--|--|--|--|--|--|  OUTBOARD (R>Raxis)
     !          |                          |
@@ -1788,10 +1781,10 @@ subroutine impurity_update
     ! After temp() and reden() profiles are updated,
     ! find profile of impurity produced by pellet:
     if(imp_depos_method == 'pellet' &
-      .and. timet >= pellet_tstart) then
+      .and. timet >= tstart_imp) then
       if(dMpellet_sum < pellet_M0)then ! Not all pellet yet gone
         kopt=1 !propagate pellet; calc. dMpellet_dvol_sum(1:lrz)
-        Rpellet= pellet_Rstart -pellet_V*(timet-pellet_tstart)
+        Rpellet= pellet_Rstart -pellet_V*(timet-tstart_imp)
         if(Rpellet < rmag)then
          ! ablation rate is determined by ne and Te
          ! which are already affected by pellet deposition
@@ -1805,7 +1798,7 @@ subroutine impurity_update
         call set_get_pellet(kopt, timet, lrz, rmag, &
             rpcon(1:lrz), rmcon(1:lrz), dvol(1:lrz), &
             temp_wk(1:lrz), reden_wk(1:lrz), &
-            pellet_V, pellet_M0, pellet_Rstart, pellet_tstart, &
+            pellet_V, pellet_M0, pellet_Rstart, tstart_imp, &
             pellet_rcloud1, pellet_rcloud2, pellet_rp0, &
             pellet_pn, pellet_pt, pellet_pm, &
             ipellet_method, pellet_fract_rem, &
@@ -1830,10 +1823,10 @@ subroutine impurity_update
         ! THIS IS WHAT WE NEED FOR cfpcoefn.f90 (stored in the data modules):
         dens_imp_allstates(1:lrz)=dMpellet_dvol_sum(1:lrz)/fmass_imp
          ! Note: At given instant t=timet, pellet is at
-         ! Rpellet(t)= pellet_Rstart -pellet_V*(timet-pellet_tstart)
+         ! Rpellet(t)= pellet_Rstart -pellet_V*(timet-tstart_imp)
          ! It means that a given flux surface at R=rpcon(lr)
          ! is reached by pellet at instant
-         ! t= pellet_tstart +(pellet_Rstart-rpcon(lr))/pellet_V
+         ! t= tstart_imp +(pellet_Rstart-rpcon(lr))/pellet_V
          ! We use this t as the onset time for the
          ! exp(-(t-tstart)/tau) temperature drop,
          ! i.e. as the value for
@@ -1869,7 +1862,7 @@ subroutine impurity_update
       !YuP[2020-11-15] Moved call to get_dens_nD0_ADPAK() outside of if().
       ! It is not actually specific to ADPAK.
       ! It simply sets dens_nD0= dens_nD0_b*exp((rho-1.d0)*radmin/dens_nD0_l)
-      call get_dens_nD0_ADPAK(model_dens_nD0, dens_nD0_b, &
+      call get_dens_nD0_ADPAK(dens_nD0_b, &
            dens_nD0_l, rho, radmin, dens_nD0) !-> dens_nD0
       ![2020-11-15] This change affects results, but not strongly.
       ! Before this change the value of dens_nD0 was not defined

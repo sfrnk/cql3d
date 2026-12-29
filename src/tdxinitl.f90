@@ -19,6 +19,7 @@ subroutine tdxinitl
   use param_m
   use const_m
   use input_m
+  use source_m
   use mesh_m
   use species_m
   use surf_m
@@ -48,7 +49,7 @@ subroutine tdxinitl
 !     toroidal flux mesh.
 !..................................................................
 
-  if (rzset == "enabled") then
+  if (lrya) then
 
 !..................................................................
 !     use prespecified  rya() radial mesh in input deck...
@@ -66,7 +67,7 @@ subroutine tdxinitl
     rrz(lrzmax)=1.
     go to 21
 
-  elseif (roveram > 1.e-5) then ! (and rzset='disabled' case)
+  elseif (roveram > 1.e-5) then ! (and rya not given)
         ! default is 1.e-6
 
 !..................................................................
@@ -86,7 +87,7 @@ subroutine tdxinitl
       rrz(ll)=rrz(ll-1)+ram*(rrz(ll-1)-rrz(ll-2))
     end do
 
-  else  ! (roveram.le.1.e-5 and rzset='disabled' case)
+  else  ! (roveram.le.1.e-5 and rya not given)
 
 !..................................................................
 !     code generates radial (rho) mesh geometrically with no minimum
@@ -104,7 +105,7 @@ subroutine tdxinitl
       rrz(ll)=rrz(ll-1)+ram*(rrz(ll-1)-rrz(ll-2))
     end do
 
-  endif  ! On rzset.eq.'enabled' and two cases of roveram
+  endif  ! On lrya and two cases of roveram
 
   rya(0)=0.
   do ll=1,lrzmax
@@ -115,7 +116,7 @@ subroutine tdxinitl
   ! at first three points.
   ! To be sure rya grid is uniform, set roveram to a very small value
   ! like roveram=1.e-8 (any value lt.1.e-5).
-  ! Example: For roveram=1.e-8, lrz=50, rfacz=1.0 (rzset='disabled')
+  ! Example: For roveram=1.e-8, lrz=50, rfacz=1.0
   ! rya grid is uniform in range [0.01;0.99], with step = 0.02.
 
   if (lroot) then

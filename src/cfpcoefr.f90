@@ -4,7 +4,6 @@ module cfpcoefr_mod
   use cfpleg_mod, only: cfplegm
   use cfpmodbe_mod, only: cfpmodbe
   use cfpsumlm_mod, only: cfpsumlm
-  use cfpsymt_mod, only: cfpsymt
   use diagescl_mod, only: diagescl
   implicit none
   private
@@ -24,7 +23,7 @@ subroutine cfpcoefr
   use work_m
   use param_m, only: dp
   integer :: i, ia0, ia1, idd, ig0, ig1, ileff, iorbend, iorbstr, iswwflag, ivn, j, &
-    jj, jm, jp, k, kk, l, l1, l2, l3, l4, ll1, ll2, llnd, llst, m, madd, mu1, mu2, &
+    jj, jm, jp, k, kk, l, l1, l2, l3, l4, ll1, ll2, llnd, llst, m, mu1, mu2, &
     mu3, ng, nintg, nintg0, nlm
   real(dp) :: anr1, anr2, asalp, cons1, cons2, cons21, cons22, cons23, cons3, cons31, &
     cons32, cons41, cons42, delx, dgaswv, dgaswvv, dgawv, dgawvv, ebk1, ebk2, expn, &
@@ -336,9 +335,6 @@ subroutine cfpcoefr
 !     Calculate coefficients and their bounce-averages for a general species
 !..................................................................
 
-!     !SF[2026-12-28] madd is set before the jump, since it is used after 700
-  madd=1
-  if (machine == "mirror") madd=2
   if (colmodl == 1) goto 700
 
   if (colmodl == 4 .and. n >= naccel) then
@@ -391,7 +387,7 @@ subroutine cfpcoefr
 
     mu1=0
     mu2=mx
-    mu3=madd
+    mu3=1
     if (colmodl == 3) then
       mu1=1
       mu2=mx
@@ -755,7 +751,7 @@ subroutine cfpcoefr
     end do
 
 !     Sum over l and m, bounce average, and add to all gen. species
-    call cfpsumlm(k,madd,nlm,llm,mlm,jx,lz*(mx+1),tlm)
+    call cfpsumlm(k,nlm,llm,mlm,jx,lz*(mx+1),tlm)
 
 !     end of loop over gen. species k
   end do
@@ -778,7 +774,6 @@ subroutine cfpcoefr
     end do
   endif
 !..................................................................
-  if (madd == 2) call cfpsymt
 
   do k=1,ngen
     call dscal(iyjx,one/tnorm(k),cal(1,1,k,lcof_),1)

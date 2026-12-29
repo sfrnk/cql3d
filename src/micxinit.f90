@@ -23,9 +23,9 @@ subroutine micxinit
   use solver_m
   use urf_m
   use param_m, only: dp
-  integer :: i, ii, ilower, ilzhfs, inew, iotalim, itx, iupper, iy1, iyh1, j, &
-    j_thermal, jflh, jflwr, jj, jmdl1, k, ksingul, l, ll, ntot
-  real(dp) :: dypi, dyy, hm, htfg, hu, hx, hxfg, pctg, ram, sa, sb, taper, vth_l, xpi, &
+  integer :: i, ii, ilzhfs, inew, iotalim, itx, j, j_thermal, jflh, jflwr, jj, jmdl1, k, &
+    ksingul, l, ll
+  real(dp) :: dypi, hm, htfg, hu, hx, hxfg, pctg, ram, sa, sb, taper, vth_l, xpi, &
     zdy, zt
   save
 
@@ -80,7 +80,7 @@ subroutine micxinit
 !     The y mesh can be specified in a number of ways:
 !     If meshy="free" the various theta meshes on the flux surfaces
 !     are independent. A number of options are available on how
-!     to construct the mesh (see tfac, yreset, etc below).
+!     to construct the mesh (see tfac, etc below).
 !     If meshy="fixed_mu" or "fixed_y", then in the former case
 !     y(i,l_) for all i have the same adiabatic invariant mu (except
 !     for the complication caused by the p/t interface); in the latter
@@ -106,24 +106,18 @@ subroutine micxinit
 
 !..................................................................
 !     meshy=free and cqlpmod="disabled".
-!     Pack in theta mesh points if yreset="enabled".
-!**    [Not working at present, and if "enabled" will be reset to
-!**     "disabled" in ainsetva.f90, for lrz>1.]
 !..................................................................
 
-    iyh1=iyh
-    if (yreset == "enabled") iyh1=iyh-numby
-    iy1=2*iyh1
     xpi=half*pi
     thb(l_)=asin(sqrt(1./bbpsi(ilzhfs,lr_)))
     pctg=2.*thb(l_)/pi
-    itl=(.85*pctg+.15)*iyh1
+    itl=(.85*pctg+.15)*iyh
     inew=iy/2+itl-1
     if (inew == (inew/2)*2) itl=itl-1
-    if (itl >= iyh1-3) itl=iyh1-3
+    if (itl >= iyh-3) itl=iyh-3
     if (itl < 4) itl=4
     itx=itl-1
-    itu=iy1+1-itl
+    itu=iy+1-itl
     y(1,l_)=0.
     htfg=abs(tfac)*(thb(l_)/(itx-1))   ! ?? or abs(tfac) ??
     y(itx,l_)=thb(l_)
@@ -134,14 +128,14 @@ subroutine micxinit
     do i=itx-2,2,-1
       y(i,l_)=y(i+1,l_)+ram*(y(i+1,l_)-y(i+2,l_))
     end do
-    dypi=(xpi-thb(l_))*half/(iyh1-itl)
+    dypi=(xpi-thb(l_))*half/(iyh-itl)
     y(itl+1,l_)=thb(l_)
-    htfg=abs(tfac)*((xpi-dypi-thb(l_))/(iyh1-itl-1))   ! or abs(tfac) ??
+    htfg=abs(tfac)*((xpi-dypi-thb(l_))/(iyh-itl-1))   ! or abs(tfac) ??
     y(itl+2,l_)=htfg+thb(l_)
-    call micgetr(iyh1-itl,xpi-dypi-thb(l_),htfg,ram,ksingul)
+    call micgetr(iyh-itl,xpi-dypi-thb(l_),htfg,ram,ksingul)
     if (ksingul == 1) call run_error('micxinit','no mesh for trapped particles with tfac='// &
       txt(tfac)//', iy='//txt(iy))
-    do i=itl+3,iyh1
+    do i=itl+3,iyh
       y(i,l_)=y(i-1,l_)+ram*(y(i-1,l_)-y(i-2,l_))
     end do
     sa=y(itl+2,l_)-thb(l_)
@@ -152,44 +146,6 @@ subroutine micxinit
     y(itl,l_)=thb(l_)
     y(itl-1,l_)=thb(l_)-tbnd(l_)
     y(itl+1,l_)=thb(l_)+tbnd(l_)
-
-!DIR$ IVDEP
-    do i=1,iyh1
-      y(iy1+1-i,l_)=pi-y(i,l_)
-    end do
-    if (yreset == "enabled") then
-      do i=1,iyh1
-        if (y(i,l_) > ylower) go to 601
-      end do
-601   if(i > iyh1) call run_error('micxinit','yreset: ylower is beyond the pitch angle mesh')
-      ilower=i
-      do i=ilower,iyh
-        if (y(i,l_) >= yupper) go to 603
-      end do
-603   continue
-      if (y(i,l_) == yupper) yupper=yupper-1.e-6
-      iupper=i
-      if (ilower < itl-1 .and. iupper < itl-1) go to 620
-      if (ilower > itl+1 .and. iupper > itl+1) go to 620
-      if (yupper < y(iyh1,l_)) go to 620
-      call run_error('micxinit','yreset: the trapped-passing boundary is between ylower and yupper')
-620   continue
-      ntot=numby+(iupper-ilower)
-      dyy=(yupper-ylower)/(ntot-1)
-      if(iyh1 <= iupper) then
-        y(iyh,l_)=y(iyh1,l_)
-      else
-        do i=0,iyh1-iupper
-          y(iyh-i,l_)=y(iyh1-i,l_)
-        end do
-      endif
-      if(ilower /= (numby+iupper)) then
-        y(ilower,l_)=ylower
-        do i=ilower+1,ilower+ntot-1
-          y(i,l_)=y(i-1,l_)+dyy
-        end do
-      endif
-    endif  !On yreset.eq."enabled"
 
 !DIR$ IVDEP
     do i=1,iyh

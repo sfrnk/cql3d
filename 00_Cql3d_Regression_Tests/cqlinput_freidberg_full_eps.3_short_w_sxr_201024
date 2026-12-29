@@ -1,9 +1,7 @@
+! cqlinput for CQL3D Turbo (update_cqlinput.py)
 ** Nov. 18, 2002   Work with Yves Peysson
  &setup0
  noplots='enabled',
- lnwidth=3
- ibox='box c08',
- iuser='harvey',
  ioutput=0,
  lrz=11
  mnemonic='freidberg_full_eps.3_short_w_sxr_201023'
@@ -20,7 +18,6 @@
  btor=2.8e+4,
  chang='noneg',
  colmodl=3,
- contrmin=1.e-12,
  dtr=.2
  eegy(1,1,1,1)=0.,
  eegy(1,2,1,1)=2.,
@@ -40,7 +37,6 @@
  fmass(2)=3.3433e-24,
  fmass(3)=9.1095e-28,
  gamaset=17.98,
- gsla=270.,gslb=35.,
  iactst='enabled',
  idskf='dskout',
  implct='enabled',
@@ -66,22 +62,17 @@
  locquas='disabled',
  lossmode(1)='disabled',
  lz=80,
- machine='toroidal',
- manymat='disabled'
  meshy='free',
  mpwr=.5,5.,5.,5.
  msxr=10
  mx=5,
  nchec=1,
  ncoef=1,
- ncont=30,
  nen=30,
  netcdfnm='enabled',
  netcdfshort='enabled',
  ngen=1,
  njene=6,
- njte=6,
- njti=6,
  nmax=2,
  noffel=10000,
  nonel=0,
@@ -91,25 +82,18 @@
  nrskip=0,
  nrstrt=1,
  nstop=2,
- numby=30,
  nv=2,
  partner='disabled',
- plt3d='enabled',
  pltd='df',
  pltdn='enabled',
- pltend='enabled',
  pltfvs='enabled',
  pltinput='enabled',
- pltmag=1.,
- pltpowe='last',
  pltprpp='enabled',
- pltrst='enabled',
  pltstrm='enabled',
  pltvecal='enabled',
  pltvecc='enabled',
  pltvece='enabled',
  pltvecrf='disabled',
- pltvflu='disabled',
  pltvs='rho',
  profpsi='disabled',
  psimodel='axitorus',
@@ -126,12 +110,10 @@
  reden(3,1)=1.0e+13
  relativ='disabled',
  rfacz=1.,
- rmirror=7.5,
  rovera=.5,
  roveram=.00,
  rya(1)=1.e-6 .1 .2 .3 .4 .5 .6 .7 .8 .9 .95
  ryain=0.,.2,.4,.6,.8,1.0,
- rzset='enabled',
  softxry='enabled',
  syncrad='disabled',
  tauloss(1,1)=.3,
@@ -158,16 +140,11 @@
  thetd=0.d0 0.d0
  tiin=1.5,1.1,.7,.4,.2,.1,
  torloss(1)='disabled',
- veclnth=1.5,
  xfac=.6,
  xlwr=.085,
  xmdl=.25,
  xpctlwr=.1,
  xpctmdl=.4,
- ylower=1.22,
- yreset='disabled',
- yupper=1.275,
- zmax=408.,
  &end
 **
  &trsetup
@@ -180,23 +157,12 @@
  &end
 **
  &sousetup
- asor(1,1,1)=.25e+13,asor(1,2,1)=3.25e+13,
  noffso(1,1)=21,noffso(1,2)=21,
  nonso(1,1)=0,nonso(1,2)=0,
  nso=0,
  nsou=1000,
  pltso='enabled',
- scm2(1,1)=.001,scm2(1,2)=10000.,
- sellm1(1,1)=1.,sellm1(1,2)=1.,
- sellm2(1,1)=1.,sellm2(1,2)=1.,
- sem1(1,1)=1600.,sem1(1,2)=0.,
- sem2(1,1)=.5,sem2(1,2)=25.,
- seppm1(1,1)=1.,seppm1(1,2)=1.,
- seppm2(1,1)=1.,seppm2(1,2)=1.,
  soucoord='polar',
- sthm1(1,1)=5.,sthm1(1,2)=0.,
- szm1(1,1)=0.,szm1(1,2)=0.,
- szm2(1,1)=1.e+5,szm2(1,2)=1.e+5,
  &end
 **
  &eqsetup
@@ -206,7 +172,6 @@
  eqmod='enabled',
  eqpower=2,
  eqsource='eqdsk',
- fpsimodl='constant',
  methflag=10,
  nconteq='disabled'
  nconteqn=50
@@ -218,23 +183,15 @@
  &end
 **
  &rfsetup
- call_lh='disabled',
- call_ech='disabled',
- call_fw='disabled',
  dlndau=20.
  iurfcoll='disabled',
- lh='enabled',
- ech='disabled',
- fw='disabled',
+ rftype(1)='lh',
  iurfl='disabled',
  nbssltbl=8000,
  nrfitr1=100,
  nrfitr2=0,
  nrfitr3=0,
  nrfpwr=0,
- nrfstep1(1)=400,
- nrfstep1(2)=400,
- nrfstep2=000,
  noffrf(1)=100000,
  nonrf(1)=0,
  nrf=1,
@@ -343,7 +300,7 @@
  fbcur(3,3)=00.,
  frmod='disabled',
  frplt='enabled',
- ibcur=1     iborb=0,
+ iborb=0,
  iexcit=-1,
  inubpat=0,
  multiply='disabled',

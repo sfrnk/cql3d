@@ -1,5 +1,4 @@
 module flxfn_mod
-  use error_m, only: run_error
   implicit none
   private
   public :: flxfn
@@ -23,9 +22,6 @@ real(dp) function flxfn(ra)
 !mnt  gaussian current profile of specified width.
 
   data idata/0/
-!BH151202 Attempting to get code working with machine.eq.'mirror'
-  if (machine /= "toroidal".and.machine /= "mirror") call run_error('flxfn','machine="'// &
-    trim(machine)//'" should be "toroidal"')
   if (idata == 1) go to 10
   currwth=.5
   currnorm=1.-exp(-(1./currwth)**2)

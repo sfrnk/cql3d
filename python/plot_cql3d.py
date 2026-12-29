@@ -131,7 +131,6 @@ class Run:
             sys.exit(f'plot_cql3d.py: {name} is not the main output file of CQL3D')
         self.base = name[:-3] if name.endswith('.nc') else name
         self.cache = {}
-        self.mirror = getattr(self.file, 'machine', b'') == b'mirror'
         self.x = self.get('x')
         self.uoc = self.get('uoc')
         if self.uoc is None:
@@ -416,7 +415,7 @@ def some(a):
 # --------------------------------------------------------------- whole plasma
 
 def surfaces_panel(run, title=''):
-    p = Panel(title, 'X (cm)' if run.mirror else 'R (cm)', 'Z (cm)', equal=True)
+    p = Panel(title, 'R (cm)', 'Z (cm)', equal=True)
     m, r, z = run.get('plt_lorbit'), run.get('plt_solr'), run.get('plt_solz')
     if r is None:      # older files: the points of the mesh along the field
         r, z = run.get('solrz'), run.get('solzz')
@@ -438,9 +437,6 @@ def surfaces_panel(run, title=''):
     if run.get('plt_rlimiter') is not None:
         p.add(run.get('plt_rlimiter'), run.get('plt_zlimiter'), 'limiter', color=TEXT,
               linewidth=1., linestyle='--', reference=True)
-    if run.mirror:                     # the other side of the axis
-        for r, z, _, style in p.curves[:]:
-            p.add(-r, z, '', **style)
     return p
 
 
@@ -474,7 +470,7 @@ def beam(run, n):
         if not some(x):
             continue
         p = surfaces_panel(run, 'In the poloidal plane')
-        p.points.append((x if run.mirror else rb, z, 'birth points', 0))
+        p.points.append((rb, z, 'birth points', 0))
         q = Panel('From above', 'X (cm)', 'Y (cm)', equal=True)
         a = np.linspace(0., 2.*np.pi, 181)
         r = run.get('plt_rcontr')

@@ -5,7 +5,7 @@ module cfpsumlm_mod
 
 contains
 
-subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
+subroutine cfpsumlm(k,nlm,llm,mlm,ndj,ndlm,tt)
   use const_m
   use input_m
   use mesh_m
@@ -36,7 +36,6 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
 !     The coefficients for species kk differ by a constant factor only.
 !
 !     Input:
-!       madd=   2 for machine="mirror", else 1
 !       nlm=    number of (l,m) pairs
 !       llm(n),mlm(n)= l and m of the pair n. CQLP: llm=ls_
 !       ndj,ndlm= first two dimensions of tt (ndlm.ge.nlm)
@@ -48,7 +47,7 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
 !     cfpcoefn and cfpcoefr; same result to roundoff.
 !..................................................................
 
-  integer :: k,madd,nlm,ndj,ndlm,llm(ndlm),mlm(ndlm)
+  integer :: k,nlm,ndj,ndlm,llm(ndlm),mlm(ndlm)
   real(dp) :: tt(ndj,ndlm,6)
 
   real(dp), allocatable, save :: ww(:,:,:), bb(:,:,:)
@@ -69,7 +68,7 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
 !..................................................................
 !     Weights, W. ww(,,1): ca,cb; 2: cc; 3: cd,ce; 4,5: cf
 !..................................................................
-  lsymm= symtrap == "enabled" .and. madd /= 2
+  lsymm= symtrap == "enabled"
   do ilm=1,nlm
     l=llm(ilm)
     m=mlm(ilm)
@@ -143,13 +142,11 @@ subroutine cfpsumlm(k,madd,nlm,llm,mlm,ndj,ndlm,tt)
       ww(i,ilm,3)=a3*s3
       ww(i,ilm,4)=a4*s4
       ww(i,ilm,5)=a4*s5
-      if (madd /= 2 .or. cqlpmod == "enabled") then
-        ww(ii,ilm,1)=a1*s1i
-        ww(ii,ilm,2)=a2i*s2i
-        ww(ii,ilm,3)=a3*s3i
-        ww(ii,ilm,4)=a4*s4i
-        ww(ii,ilm,5)=a4*s5i
-      endif
+      ww(ii,ilm,1)=a1*s1i
+      ww(ii,ilm,2)=a2i*s2i
+      ww(ii,ilm,3)=a3*s3i
+      ww(ii,ilm,4)=a4*s4i
+      ww(ii,ilm,5)=a4*s5i
     end do
   end do
 

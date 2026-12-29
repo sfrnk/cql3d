@@ -8,9 +8,10 @@ contains
 subroutine aindflt
   use param_m
   use input_m
+  use equil_m, only: zmax
   use mpi_m
-  integer :: i, i1, i2, ib, ii, k, l, ll, m, nn
-  real(dp) :: drya, ep100, one, pi, zero
+  integer :: i, i1, i2, ib, ii, k, l, ll, nn
+  real(dp) :: ep100, one, pi, zero
 
 !..................................................................
 !     Set namelist input defaults for all namelist sections
@@ -44,7 +45,6 @@ subroutine aindflt
   ampfadd="neo+bscd" !YuP[2019-12-26] Added ampfadd;
                      !other values: "disabled","neosigma","add_bscd"
   nampfmax=2
-  ampferr=1.d-3
   nonampf=0
 
   bootst="disabled"   ! analytic (Hinton and Haseltine)
@@ -62,8 +62,6 @@ subroutine aindflt
   bth=1000.
   btor=10000.
   chang="enabled"
-  constr=1.d-3
-  contrmin=1.d-12
   curr_edge=0.
   currerr=0.1 !0.1
   deltabdb=0.
@@ -94,7 +92,6 @@ subroutine aindflt
   difus_vshape(2)=0.d0
   difus_vshape(3)=0.d0
   difus_vshape(4)=0.d0  !==c4, For 1/gamma^c4 dependence
-  droptol=0.001d0
   dtr=5.d0
   dtr0=dtr
   do i=1,ndtr1a
@@ -114,11 +111,8 @@ subroutine aindflt
   enorme=enorm
   enormi=enorm
   epsthet=0.1
-  eqmodel="power"
-  eseswtch="disabled"
   f4d_out="disabled"
   f3d_out="disabled"
-  f3d_format="ascii"
   gamaset=0.d0
   gamafac="disabled"
   !--------------------------------------------------------------
@@ -128,7 +122,6 @@ subroutine aindflt
   adpak='enabled' ! To use ADPAK tables (alternatively, use ADCDO)
   imp_type=6 !for gamafac="hesslow". 1-He,2-Be,3-C,4-N,5-Ne,6-Ar,7-Xe,8-W,9->B
   ! For ADPAK subroutines/tables, need values of neutral D0.
-  model_dens_nD0=1  ! Only one model so far for neutral D0.
   dens_nD0_b=1.0d10 ! 1/cm^3 ! Edge density of neutral D0
   dens_nD0_l=10.d0  !cm! Scale length of exp-decay, as in
   !                      dens_nD0_b*exp[(rho-1)*radmin/dens_nD0_l]
@@ -170,16 +163,14 @@ subroutine aindflt
   !    See profiles.f90, line~760.
   !--------------------------------------------------------------
   !---> For (imp_depos_method="pellet") pellet propagation/ablation model:
-  pellet='disabled' !enable to use a pellet as a source of impurities
   pellet_Rstart=230. ![cm] Major radius where pellet is launched.
   ! Suggestion: Set it to rpcon(lrz), or R_LCFS radius.
-  pellet_tstart=0.d0 ![sec] Instant when pellet is launched.
   ! Not necessarily 0.0, but should be .ge.0.
   pellet_V=30000.d0 ![cm/s] Pellet speed. Typically 10000-900000cm/s
   ! Assumed constant all the way through plasma.
   ! Assumed that pellet travels along equatorial
   ! plane, going through magnetic axis.
-  pellet_M0=30.d-3 ![gram] Initial mass of pellet(at t=pellet_tstart)
+  pellet_M0=30.d-3 ![gram] Initial mass of pellet(at t=tstart_imp)
   ! If pellet is large, it can make to the inner border of plasma.
   !.......
   ! Related to pellet size and ablation cloud:
@@ -188,7 +179,7 @@ subroutine aindflt
   ! larger than the pellet itself.
   ! Allow for assymmetry between leading (front)
   ! and trailing (back) side of the cloud.
-  pellet_rp0=0.5d0 !cm! Pellet radius at t=pellet_tstart (plasma edge).
+  pellet_rp0=0.5d0 !cm! Pellet radius at t=tstart_imp (plasma edge).
   pellet_rcloud1=4.d0 !cm! Radius of ablation cloud, leading (front) side.
   pellet_rcloud2=4.d0 !cm! Radius of ablation cloud, trailing (back) side.
   ! Typically pellet_rp0== rp(0) = 0.2--0.5 cm.
@@ -254,7 +245,7 @@ subroutine aindflt
   temp_expt_tau1=0.1d-3 ![sec]fast decay time of Te(t)(for Thermal Quench)
   do ll=1,lrza
     temp_expt_tstart(ll)=0.d0  ![sec] tstart in the above Eqn.
- ! In case of pellet='enabled', it will be calculated during run
+ ! In case of imp_depos_method="pellet", it will be calculated during run
  ! to match the pellet position.
   enddo
   ! Similarly in case of iproti='prb-expt' or 'spl-expt',
@@ -277,7 +268,7 @@ subroutine aindflt
   !Note: For imp_depos_method="pellet", this profile is calculated
   !during run, based on parameters of pellet (mass, speed, ...).
   tstart_imp=0.d0 ![sec] Instant when impurity is deposited.
-  !For imp_depos_method="pellet", tstart_imp=pellet_tstart (launch time)
+  !For imp_depos_method="pellet", this is the time when the pellet is launched
   !-----------------------------------------------------------------
 
   !-------------------------
@@ -318,9 +309,7 @@ subroutine aindflt
   elecfld_data= "jspitzer" ![2022-07]'jspitzer' or 'readdata'
   !-----------------------------------------------------------------
 
-  gsla=270.
   ephicc=0.
-  gslb=35.
   jhirsh=0
   do ib=1,kb  ! kb is max number of nbeams (parameter in param_m.f90)
     kfrsou(ib)=0
@@ -332,7 +321,6 @@ subroutine aindflt
   idrop="No-Op"
   idskf="disabled"
   idskrf="disabled"
-  ichkpnt="disabled"
   izeff="backgrnd"
   implct="enabled"
   ineg="disabled"
@@ -343,14 +331,10 @@ subroutine aindflt
   isigsgv1=0
   isigsgv2=0
   kenorm=1
-  lfil=30
-  lmidpln=1
   lmidvel=0
   laddbnd=1
   colmodl=1
   locquas="disabled"
-  machine="toroidal"
-  manymat="disabled"
   meshy="free"
   nummods=1
 !     if numixts= 1=>forw/back; -1=>back/forw for numindx=2
@@ -368,7 +352,6 @@ subroutine aindflt
   netcdfvecrf="disabled"
   netcdfvecs="all"
   ncoef=1
-  ncont=25
   nrstrt=1
 !     if ngauss.ge.1 => analegco=disabled
 !     good numbers are nlagran=4 and ngauss=4 or 6
@@ -397,7 +380,6 @@ subroutine aindflt
     noffrf(k)=10000
   enddo
   nrskip=10
-  numby=20
   do i=1,nplota
     nplot(i)=-10000
     nplt3d(i)=-10000
@@ -416,12 +398,10 @@ subroutine aindflt
   oldiag="enabled"
   partner="disabled"
   profpsi="disabled"
-  plt3d="enabled"
   pltd="enabled"
    !YuP[2018-02-07] New: pltd='color' and 'df_color'
    !for color contour plots
   pltdn="disabled"
-  pltend="enabled"
   pltfvs="disabled"
   pltinput="enabled"
   pltlim="disabled"
@@ -430,12 +410,8 @@ subroutine aindflt
   pltso="disabled"
    !YuP[2018-02-07] New: pltso='color' and 'first_cl'
    !for color contour plots
-  pltmag=1.  !YuP: Not used?
-  pltsig="enabled"
-  pltpowe="disabled"
   pltprpp="disabled"
   pltfofv="disabled"
-  pltrst="enabled"
   pltstrm="disabled"
   pltflux="disabled"
   do i=1,6
@@ -447,7 +423,6 @@ subroutine aindflt
   pltvece="disabled"
   pltvecrf="disabled"
   plturfb="enabled" !YuP[2018-02-07] New: 'color' for color contour plots
-  pltvflu="disabled"
   pltvs="rho"
   pltra="disabled"
   psimodel="axitorus"
@@ -484,8 +459,6 @@ subroutine aindflt
   relaxtsp="disabled"
   rfacz=.7
   roveram=1.e-6
-  rmirror=2.
-  rzset="disabled"
   sigmamod="disabled"
   sigvcx=0.
   sigvi=0.
@@ -495,7 +468,6 @@ subroutine aindflt
   softxry="disabled"
   soln_method="direct"
   lu_method="auto" !SF[2026-12-27] For soln_method="direct"
-  precond="auto"   !SF[2026-12-27] For the iterative soln_methods
   gmres_tol=0.d0  !SF[2026-12-28] Not set: ainsetva has the default
   tandem="disabled"
   taunew="disabled"
@@ -537,12 +509,10 @@ subroutine aindflt
 
   urfmod="disabled"
   urfmult=1.0
-  veclnth=1.0
   vdalp=.03
   vlfmod="disabled"
   vlfmodes=1.
   vlfnpvar="1/r"
-  vlfbes="enabled"
   do k=1,nmodsa
     vlfharms(k)=1.
     dlndau(k)=1.
@@ -589,10 +559,6 @@ subroutine aindflt
   xlwr=1./43.
   xsinkm=1.
   xmdl=.25
-  xprpmax=1.
-  ylower=1.22
-  yupper=1.275
-  yreset="disabled"
   npwrzeff=1.
   mpwrzeff=1.
   npwrvphi=2.
@@ -608,10 +574,9 @@ subroutine aindflt
 !.......................................................................
 !     lrza arrays
 !.......................................................................
-  drya=1.d0/dfloat(lrza)
   do ll=1,lrza
     rovera(ll)=.1
-    rya(ll)=(ll-0.5)*drya
+    rya(ll)=0.   ! not given: mesh from rovera, rfacz
     elecfld(ll)=0.0
     zmax(ll)=1000.
   end do
@@ -708,7 +673,6 @@ subroutine aindflt
   qsineut="disabled"
   trapmod="disabled"
   trapredc=0.
-  scatmod="disabled"
   scatfrac=1.
   do k=1,ngen+nmax
     reden(k,0)=1.
@@ -752,8 +716,6 @@ subroutine aindflt
   iprocur="parabola"
   tmdmeth="method1"
   njene=0
-  njte=njene !Not used
-  njti=njene !Not used
   enescal=1.
   tescal=1.
   tiscal=1.
@@ -880,78 +842,32 @@ subroutine aindflt
   pltso="enabled"
   flemodel="fsa"
   knockon="disabled"
-  komodel="mr"
-  nkorfn=1
   nonko=10000
   noffko=10000
   soffvte=3.
   soffpr=0.5
-  do k=1,ngena
-    do m=1,nsoa
-      nonso(k,m)=100000
-      noffso(k,m)=100000
-      do ll=1,lrza
-        asor(k,m,ll)=0.
-      enddo
-      sellm1(k,m)=1.
-      sellm2(k,m)=1.
-      seppm1(k,m)=0.
-      seppm2(k,m)=1.
-      sem1(k,m)=0.
-      sem2(k,m)=0.
-      sthm1(k,m)=0.
-      scm2(k,m)=0.
-      szm1(k,m)=0.
-      szm2(k,m)=1.
-    end do
-  end do
-
-!     Some specific settings from cqlinput_help
-
-!BH080125  DON'T reset this, as it conflicts with past
-!BH080125  usage of asor.
-
-  scm2(1,1)=.001
-  scm2(1,2)=10000.
-  sellm1(1,1)=1.
-  sellm1(1,2)=1.
-  sellm2(1,1)=1.
-  sellm2(1,2)=1.
-  sem1(1,1)=1600.
-  sem1(1,2)=0.
-  sem2(1,1)=.5
-  sem2(1,2)=25.
-  seppm1(1,1)=1.
-  seppm1(1,2)=1.
-  seppm2(1,1)=1.
-  seppm2(1,2)=1.
-  sthm1(1,1)=5.
-  sthm1(1,2)=0.
-  szm1(1,1)=0.
-  szm1(1,2)=0.
-  szm2(1,1)=1.e+5
-  szm2(1,2)=1.e+5
-
-  do k=1,ngena
-    do m=1,nsoa
-      do ll=0,lrza
-        sellm1z(k,m,ll)=sellm1(k,m)
-        sellm2z(k,m,ll)=sellm2(k,m)
-        seppm1z(k,m,ll)=seppm1(k,m)
-        sem1z(k,m,ll)=sem1(k,m)
-        sem2z(k,m,ll)=sem2(k,m)
-        sthm1z(k,m,ll)=sthm1(k,m)
-        scm2z(k,m,ll)=scm2(k,m)
-        szm1z(k,m,ll)=szm1(k,m)
-        seppm2z(k,m,ll)=seppm2(k,m)
-        szm2z(k,m,ll)=szm2(k,m)
-      enddo
-      asorz(k,m,0)=0.d0 !YuP[2022-12-13] was 0.
-      do ll=1,lrza
-        asorz(k,m,ll)=asor(k,m,ll)
-      enddo
-    enddo
-  enddo
+  nonso=100000
+  noffso=100000
+  asorz=0.
+  sellm1z=1.
+  sellm2z=1.
+  seppm1z=0.
+  seppm2z=1.
+  sem1z=0.
+  sem2z=0.
+  sthm1z=0.
+  scm2z=0.
+  szm1z=0.
+  szm2z=1.
+!     The first two sources of species 1
+  seppm1z(1,1:2,:)=1.
+  sem1z(1,1,:)=1600.
+  sem2z(1,1,:)=.5
+  sem2z(1,2,:)=25.
+  sthm1z(1,1,:)=5.
+  scm2z(1,1,:)=.001
+  scm2z(1,2,:)=10000.
+  szm2z(1,1:2,:)=1.e+5
 
 !.......................................................................
 !l    4. Output option arrays
@@ -959,9 +875,6 @@ subroutine aindflt
 
   do i=1,noutpta
     nlotp1(i)=.false.
-    nlotp2(i)=.false.
-    nlotp3(i)=.false.
-    nlotp4(i)=.false.
   end do
   nlotp1(4)=.true.
 
@@ -973,7 +886,6 @@ subroutine aindflt
 ! $$$c.......................................................................
 ! $$$c     6. Default values for finite orbit width (FOW) calculations
 ! $$$c.......................................................................
-  fow="disabled" ! "disabled" is to use ZOW model
                  ! as the main model in CQL3D
   return
 end subroutine aindflt

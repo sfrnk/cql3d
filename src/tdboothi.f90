@@ -451,7 +451,11 @@ subroutine starnue_sptz
 
   if(cqlpmod /= "enabled")then
     do l=1,lrzmax ! tauee,taueeh,starnue,vth are over full grid
-      call tdnflxs(lmdpln(l)) ! determine l_,lr_, etc.
+      if (lrzdiff) then
+        lr_=l  ! also surfaces without a solution, which have no l_. cfpgamma needs lr_ only
+      else
+        call tdnflxs(lmdpln(l)) ! determine l_,lr_, etc.
+      endif
       call cfpgamma !YuP[2020-01-07]Added, To get gama(k,kk) for each lr_
       !vth is the thermal velocity = sqrt(T/m)
       vth(kelec,l)=(temp(kelec,l)*ergtkev/fmass(kelec))**.5

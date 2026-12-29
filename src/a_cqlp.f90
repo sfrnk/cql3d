@@ -177,7 +177,7 @@ program a_cql3d
 !
 !     02/17/93
 !     CQL3D code with option of solving the FP equations for only
-!     a few flux surfaces in a given radial array (lrzdiff="enabled")
+!     a few flux surfaces in a given radial array (lrzmax > lrz)
 !     (valid only for CQL: transp="disabled", and tested only with
 !     electric field and RF contribution).
 !

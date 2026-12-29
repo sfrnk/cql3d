@@ -14,7 +14,8 @@
 ! nc_check(istatus,ncid,vid)   the same for a call with a variable of a file
 ! nc_var, nc_dim               find a variable, or the length of a dimension, in an input
 !                              file, or stop
-! nml_check(group,ios,msg)     stop if a namelist group of cqlinput could not be read
+! nml_check(group,ios,msg)     stop if a namelist group of cqlinput could not be read. If it
+!                              has variables that were removed, list them all.
 ! open_old(iunit,file,where)   open an existing file, or stop
 ! txt(x)                       a number, or some numbers, as text for a message
 module error_m
@@ -33,6 +34,30 @@ module error_m
   character(lwarn-1) :: twarn(mwarn) = ' '
   integer :: kwarn(mwarn) = 0          ! how often
   integer :: nwarn = 0, ninput = 0
+
+  ! Variables that were removed, for nml_old. The same names are in python/update_cqlinput.py
+  character(48), parameter :: told(2,9) = reshape([character(48) :: &
+    'lh', 'use rftype(k)="lh"', &
+    'ech', 'use rftype(k)="ec"', &
+    'fw', 'use rftype(k)="fw"', &
+    'lrzdiff', 'lrzmax > lrz switches this on', &
+    'lsdiff', 'lsmax > ls switches this on', &
+    'rzset', 'rya is used if it is given', &
+    'scatmod', 'scatfrac is always used, default 1.', &
+    'pellet', 'use imp_depos_method="pellet"', &
+    'pellet_tstart', 'use tstart_imp'], [2,9])
+  character(*), parameter :: tunused = ' ' // &
+    'a1rf a2rf ampferr asor b00_mirror beamon betalm btime call_ech call_fw ' // &
+    'call_lh constr contrmin droptol epar eper eqmodel eseswtch esfac f3d_format ' // &
+    'fionx fow fpsimodl gsla gslb hdepsmth i_orb_width ibcur ibcx ibox ibslow ' // &
+    'ichkpnt ichmod ieqbrurf ilorent ioutime ishot itime itrapfi iuser iyoka ' // &
+    'izstrp kdene kdeni kdenz komodel krad ksve ksvi ksvz lfil lmidpln lnwidth ' // &
+    'machine manymat mf model_dens_nd0 mstate nameb nbinject ncont ngh ngl njte ' // &
+    'njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npfi nptsorb nrfstep1 ' // &
+    'nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend pltmag pltpowe pltrdc ' // &
+    'pltrst pltsig pltvflu pltview precond relnub rfzone rmirror scm2 sellm1 ' // &
+    'sellm2 sem1 sem2 seppm1 seppm2 special_calls src_nbi_e sthm1 szm1 szm2 ' // &
+    'timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower yreset yupper zmax '
 
   interface txt
     module procedure txt_i, txt_r, txt_iv, txt_rv
@@ -219,6 +244,7 @@ subroutine nml_check(group,ios,msg)
   character(100) :: line
   integer :: ierr
   if (ios == 0) return
+  call nml_old
   if (ios == iostat_end) call stop_all('cqlinput','no namelist &'//trim(group)// &
     ', or its end (/ or &end) is missing',.false.)
   line=' '
@@ -228,6 +254,74 @@ subroutine nml_check(group,ios,msg)
   call stop_all('cqlinput','namelist &'//trim(group)//': '//trim(msg)// &
     '. Reading stopped in or before the line: '//trim(adjustl(line)),.false.)
 end subroutine nml_check
+
+subroutine nml_old
+! Look through cqlinput (unit 2) for variables that were removed, and stop if there are any
+  character(1000) :: line
+  character(32) :: name
+  character(1) :: quote, c
+  character(len(tunused)+100) :: list
+  integer :: i, j, k, nold, ierr
+  logical :: lgroup, lseen(size(told,2))
+  rewind(2,iostat=ierr)
+  if (ierr /= 0) return
+  nold=ninput
+  quote=' '
+  lgroup=.false.
+  lseen=.false.
+  list=' '
+  do
+    read(2,'(a)',iostat=ierr) line
+    if (ierr /= 0) exit
+    do i=1,len_trim(line)
+      c=line(i:i)
+      if (quote /= ' ') then
+        if (c == quote) quote=' '
+        line(i:i)=' '
+      elseif (c == '!') then
+        exit
+      elseif (lgroup .and. (c == '"' .or. c == "'")) then
+        quote=c
+      elseif (c == '&' .or. c == '$') then
+        j=i+scan(line(i+1:)//' ',' ,/')-1
+        lgroup= index(' setup0 setup trsetup sousetup eqsetup rfsetup frsetup fsetup ', &
+          ' '//lower(line(i+1:j))//' ') > 0
+      elseif (c == '/') then
+        lgroup=.false.
+      elseif (c == '=' .and. lgroup) then
+        k=len_trim(line(:i-1))                                  ! name, or name(...)
+        if (k > 0) then
+          if (line(k:k) == ')') k=len_trim(line(:index(line(:k),'(',back=.true.)-1))
+        endif
+        j=verify(line(:k),'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_', &
+          back=.true.)
+        name=lower(line(j+1:k))
+        if (name == ' ') cycle
+        do k=1,size(told,2)
+          if (told(1,k) /= name .or. lseen(k)) cycle
+          lseen(k)=.true.
+          call input_error('cqlinput',trim(name)//' was removed: '//trim(told(2,k)))
+        enddo
+        if (index(tunused,' '//trim(name)//' ') > 0 .and. &
+          index(list,' '//trim(name)//',') == 0) list=trim(list)//' '//trim(name)//','
+      endif
+    enddo
+  enddo
+  if (list /= ' ') call input_error('cqlinput','these variables had no effect, or only one '// &
+    'possible value, and were removed: '//list(2:len_trim(list)-1))
+  if (ninput > nold) call stop_all('cqlinput','this file is for an older version. '// &
+    'python/update_cqlinput.py converts it: update_cqlinput.py cqlinput cqlinput_new',.false.)
+end subroutine nml_old
+
+function lower(text)
+  character(*), intent(in) :: text
+  character(len(text)) :: lower
+  integer :: i
+  lower=text
+  do i=1,len(text)
+    if (text(i:i) >= 'A' .and. text(i:i) <= 'Z') lower(i:i)=achar(iachar(text(i:i))+32)
+  enddo
+end function lower
 
 subroutine open_old(iunit,file,where)
   integer, intent(in) :: iunit

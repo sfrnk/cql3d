@@ -27,7 +27,6 @@ module urf_m
   integer :: nurf
   integer :: mrf, mrfn
   integer :: nrayn, nrayelts  !-YuP 101122: added
-  integer :: irftype
   real(dp) :: powray, vnorm2, vnorm3, vnorm4
 
   complex(dp), allocatable :: cosz1(:), sinz1(:), sinz2(:)

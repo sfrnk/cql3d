@@ -253,7 +253,6 @@ subroutine pltf_def(id)
   character(60) :: tdim
   if (noplots == "enabled1") return
   ncid=id
-  i=nf_put_att_text(ncid,nf_global,'machine',len_trim(machine),machine)
   call psurfs
   call tlists
   call pltf_input(1)
@@ -726,7 +725,7 @@ subroutine pltf_prof
   call put('currv_',currv_(1:ngen,1:lr),[1,1,ip],[ngen,lr,1])
   call put('currtpz',currtpz(1:lr),[1,ip],[lr,1])
   call put('sorpw_nbi',sorpw_nbi(1:ngen,1:lr),[1,1,ip],[ngen,lr,1])
-  if (ldef('fuspwrm')) call put('fuspwrm',fuspwrm,[1,1,ip],[4,lrors,1])
+  if (ldef('fuspwrm')) call put('fuspwrm',fuspwrm(:,lrindx(1:lrors)),[1,1,ip],[4,lrors,1])
   return
 end subroutine pltf_prof
 
@@ -767,7 +766,7 @@ subroutine pltf_hist
 !       ntdstore has the index lr_ for rovsp, but l_ for CQLP
     lp=l
     if (cqlpmod /= "enabled") lp=lrindx(l)
-    if (lp <= lrors) call put('rovsp',rovsp(1:m,lp),[1,l],[m,1])
+    call put('rovsp',rovsp(1:m,lp),[1,l],[m,1])
     if (ldef('dens_t')) then
       do i=1,13
         call put('powers_t',pentr(1:m,1:ngen,ient(i),l),[1,i,1,l],[m,1,ngen,1])

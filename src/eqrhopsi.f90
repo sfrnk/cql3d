@@ -30,7 +30,6 @@ subroutine eqrhopsi(generate)
     psi2, psilocal, psimag_old, rmag_old, rstart, terp2, volum, z1, z2, zmag_old, &
     zmaxpsi_, zstart
   character(8) :: generate
-  character(8) :: eqmirror
 
   integer, parameter :: nworka = 3*nconteqa+1
   real(dp) :: workk(nworka)
@@ -81,21 +80,6 @@ subroutine eqrhopsi(generate)
     ibd(2)=4
     ibd(3)=4
     ibd(4)=4
-    eqmirror="disabled"
-    if( eqsource == "eqdsk".and.machine == "mirror") then
-      eqmirror="enabled"
-    else
-      eqmirror="disabled"
-    endif
-    if(eqsource == "mirror1" .or. eqmirror == "enabled") then
-       ! in this case er(nnr) grid starts from R=0, and rmag=0.
-       ! The pol.flux function has zero derivative at R=0,
-       !i.e. dPSI/dR=0 at any Z.
-      epsirr(1,1:nnza)=0.d0 ! at ir=1 (R=0) boundary, for all iz
-      ibd(1)=2 ! means:
-      !=2 the first derivative of f(x,y)==epsi(R,Z) with respect
-      !to x is given at (x(1),y(j)) and placed into fxx==epsirr(1,:)
-    endif
 
 !       2D bicubic spline coeffs of poloidal flux. epsi has sign change
 !       after reading eqdsk, so psimag is max psi, psilim is less.
@@ -129,15 +113,9 @@ subroutine eqrhopsi(generate)
       dzz=ez(2)-ez(1)
       imag=nint((rmag-er(1))/drr)+1  !nint() is nearest integer
       jmag=nint((zmag-ez(1))/dzz)+1
-      if(imag > 1)then
-        er1=er(imag-1)
-        er2=er(imag+1)
-        rmag=er(imag-1)
-      else ! imag=1 (could be for eqsource="mirror1"
-        er1=er(1)
-        er2=er(2)
-        rmag=er(1)
-      endif
+      er1=er(imag-1)
+      er2=er(imag+1)
+      rmag=er(imag-1)
       zmag=0.
       psi1=terp2(rmag,zmag,nnr,er,nnz,ez,epsi,epsirr,epsizz, &
            epsirz,nnra,0,0)
@@ -163,15 +141,9 @@ subroutine eqrhopsi(generate)
       imag=nint((rmag-er(1))/drr)+1  !nint() is nearest integer
       jmag=nint((zmag-ez(1))/dzz)+1
 !
-      if(imag > 1)then
-        er1=er(imag-1)
-        er2=er(imag+1)
-        rmag=er(imag-1)
-      else ! imag=1 (could be for eqsource="mirror1"
-        er1=er(1)
-        er2=er(2)
-        rmag=er(1)
-      endif
+      er1=er(imag-1)
+      er2=er(imag+1)
+      rmag=er(imag-1)
       zmag=ez(jmag-1)
       ez1=ez(jmag-1)
       ez2=ez(jmag+1)  ! YuP[2015/05/03] Bug fix: was imag+1
@@ -226,7 +198,7 @@ subroutine eqrhopsi(generate)
     if(eqsource == "ellipse") psilim=0.
     nrc=imag
     amax=epsi(nrc,nzc) ! =psimag
-    imag=nrc ! =1 in mirror machine
+    imag=nrc
 !       Find jpsimnr such that psi~psilim
     do j=nrc,nnr ! going from imag to larger R, along Z=zmag
       if (epsi(j,nzc) < psilim .and. amax > psilim) then
@@ -248,8 +220,7 @@ subroutine eqrhopsi(generate)
     endif
 !
 !       Find jpsimnl such that psi~psilim (at the inboard)
-    jpsimnl= jpsimnr ! will be over-written in  a tokamak machine
-    !(but in a mirror machine, the loop is skipped because nrc=1)
+    jpsimnl= jpsimnr
     do j=nrc-1,1,-1 !going from er(imag-1) to inner smaller er
       jpsimnl=j
       if(epsi(j,nzc) < psilim) go to 4
@@ -267,7 +238,7 @@ subroutine eqrhopsi(generate)
 !     between the value of psi at the magnetic axis and the value of
 !     psi for a flux surface that passes through:
 !     the point (R=rmag,Z=radmin) if eqsource="ellipse" or "miller",
-!     and psilim if eqsource = "topeol" or "eqdsk" or "mirror1".
+!     and psilim if eqsource = "topeol" or "eqdsk".
 !..................................................................
 
     if ( (eqsource == "ellipse")  ) then
@@ -288,9 +259,7 @@ subroutine eqrhopsi(generate)
     else if (eqsource == "miller") then
       eqpsimin=psilim !YuP[2020-07-09]
       eqpsimax=psimag !YuP[2020-07-09] (Was same as for eqsource.eq."ellipse")
-    else if ( (eqsource == "eqdsk")  .or. & !Includes eqmirror enabled
-              (eqsource == "tsc")    .or. &
-              (eqsource == "mirror1")     ) then
+    else if (eqsource == "eqdsk" .or. eqsource == "tsc") then
 !..................................................................
 !     If an eqdsk equilibrium or a ONETWO equilibrium is being used
 !     we already know psi at the limiter.
@@ -340,7 +309,6 @@ subroutine eqrhopsi(generate)
 !         This calc of eqpsi values chooses eqpsi(nconteqn) slightly
 !         inside the psilim flux surface.
       nconteqn=0
-      !for a mirror machine imag=1, so the whole range 1:nnr can be used
       do j=imag,nnr
         ! as soon as epsi(j,nzc) got outside of psilim, then:
         if (epsi(j,nzc) <= eqpsimin) then
@@ -417,20 +385,15 @@ subroutine eqrhopsi(generate)
     endif
     epsicon_=eqpsi(j)
 
-    if(machine == "toroidal")then
-
-      rstart=0.d0 ! OUTPUT, when kopt=1
-      zstart=zmag ! OUTPUT, when kopt=1
-      call eqorbit(1,epsicon_,rstart,zstart) ! kopt=1
-      !YuP[2020-06-30] Added kopt=2, which allows tracing surface
-      ! directly from point (rstart,zstart) when it is given in INPUT
-      ! (in this case value of epsicon_ is not needed).
-      ! For the original design, use kopt=1,
-      ! which means: find the starting point from knowledge of epsicon_
-      ! and zmag coordinate (stored in the data modules).
-    else
-      call run_error('eqrhopsi','machine="'//trim(machine)//'" should be "toroidal"')
-    endif
+    rstart=0.d0 ! OUTPUT, when kopt=1
+    zstart=zmag ! OUTPUT, when kopt=1
+    call eqorbit(1,epsicon_,rstart,zstart) ! kopt=1
+    !YuP[2020-06-30] Added kopt=2, which allows tracing surface
+    ! directly from point (rstart,zstart) when it is given in INPUT
+    ! (in this case value of epsicon_ is not needed).
+    ! For the original design, use kopt=1,
+    ! which means: find the starting point from knowledge of epsicon_
+    ! and zmag coordinate (stored in the data modules).
 
     eqfopsi(j)=fpsi_
     eqrpcon(j)=rpcon_
@@ -467,10 +430,8 @@ subroutine eqrhopsi(generate)
 
   eqrpcon(1)=rmag
   eqrmcon(1)=rmag
-  if(rmag > em8)then ! rmag=0 in a mirror machine
-    eqovrp(1,1)=1./rmag
-    eqovrp(1,2)=1./rmag**2
-  endif
+  eqovrp(1,1)=1./rmag
+  eqovrp(1,2)=1./rmag**2
   call eqfpsi(eqpsimax,fpsi_,fppsi_)
   eqfopsi(1)=fpsi_
 
@@ -485,9 +446,6 @@ subroutine eqrhopsi(generate)
 
   rmaxcon=rpcon_
   rmincon=rmcon_
-  if(machine == "mirror") rmincon=-rmaxcon ! YuP[03-2016] ok?
-  if(machine == "mirror") rmincon=0.1*er(2) ! YuP[03-2016] ok?
-  if(machine == "mirror") rmincon=0.d0 ! YuP[03-2016] ok?
 
 !..................................................................
 !     Determine the toroidal flux array, eqrho.
@@ -588,21 +546,14 @@ subroutine eqrhopsi(generate)
 !     left and right radius of psi=psilim surface at midplane
 !     assume magnetic axis is at the midplane of the eqdsk.
   izmag=jmag
-  if(machine == "mirror")then
-    rgeom1=rmag
-    rgeom2=rpcon_
-    rgeomp= rpcon_ !
-    r0geomp= er(2) ! Not relevant, just any number >0
-  else
-    rgeom1=exlin(er(jpsimnl),er(jpsimnl+1), &
-      epsi(jpsimnl,izmag),epsi(jpsimnl+1,izmag),eqpsimin)
-    rgeom2=exlin(er(jpsimnr),er(jpsimnr-1), &
-      epsi(jpsimnr,izmag),epsi(jpsimnr-1,izmag),eqpsimin)
+  rgeom1=exlin(er(jpsimnl),er(jpsimnl+1), &
+    epsi(jpsimnl,izmag),epsi(jpsimnl+1,izmag),eqpsimin)
+  rgeom2=exlin(er(jpsimnr),er(jpsimnr-1), &
+    epsi(jpsimnr,izmag),epsi(jpsimnr-1,izmag),eqpsimin)
 !       minor radius of plasma surface
-    rgeomp=0.5 * (rgeom2 - rgeom1)
+  rgeomp=0.5 * (rgeom2 - rgeom1)
 !       geometrical center of plasma surface
-    r0geomp=0.5 * (rgeom1 + rgeom2)
-  endif
+  r0geomp=0.5 * (rgeom1 + rgeom2)
 !
   irc=nnr/2 + 1
   do jz=izmag,nnz

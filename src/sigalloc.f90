@@ -49,13 +49,11 @@ subroutine sigalloc
   call bcast(tamm1,zero,SIZE(tamm1))
   call ibcast(iind,0,SIZE(iind))
 
-  !YuP[2021-03-18] Added more pointers over lrors FPE grid.
-  !(Previously, these were statically dimensioned in the data modules).
-  allocate(sigm(4,lrors))
-  allocate(sigf(4,lrors))
-  allocate(fuspwrv(4,lrors))
-  allocate(fuspwrm(4,lrors))
-  !YuP[2021-03-18] Need to check usage of these 4 arrays: change lr_ to l_ ?
+  ! These have the index lr_
+  allocate(sigm(4,max(lrors,lrzmax)))
+  allocate(sigf(4,max(lrors,lrzmax)))
+  allocate(fuspwrv(4,max(lrors,lrzmax)))
+  allocate(fuspwrm(4,max(lrors,lrzmax)))
 
   if (lserial) write(*,*)'sigalloc:  Leaving sigalloc'
 

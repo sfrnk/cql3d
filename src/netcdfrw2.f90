@@ -2676,7 +2676,8 @@ subroutine netcdfrw2(kopt)
     call nc_outvar(ncid,'gamafac',vid)
     call ncvptc2(ncid,vid,[1],[8],gamafac,8,istatus)
     call nc_outvar(ncid,'pellet',vid)
-    call ncvptc2(ncid,vid,[1],[8],pellet,8,istatus)
+    call ncvptc2(ncid,vid,[1],[8],merge('enabled ','disabled', &
+      imp_depos_method == 'pellet'),8,istatus)
     call nc_outvar(ncid,'imp_type',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[imp_type],istatus)
     call nc_outvar(ncid,'nstates',vid)
@@ -2818,8 +2819,9 @@ subroutine netcdfrw2(kopt)
 
     !YuP[07-31-2014] Added:
     call nc_outvar(ncid,'consn',vid) ! for k=1 only, for now
-    call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrors), &
-      istatus)
+    tr=zero
+    tr(lrindx(1:lrz))=consn(1:lrz)
+    call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
     !YuP[07-31-2014] Added:
     call nc_outvar(ncid,'bscurr_e_gen',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,1,2), &
@@ -2838,12 +2840,14 @@ subroutine netcdfrw2(kopt)
       istatus)
     !YuP[2019-12-23] Added:
     call nc_outvar(ncid,'currpar_starnue',vid)
-    call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
-      currpar_starnue_n(1:lrza),istatus)
+    tr=zero
+    tr(lrindx(1:lrz))=currpar_starnue_n(1:lrz)
+    call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
     !YuP[2019-12-23] Added:
     call nc_outvar(ncid,'currpar_starnue0',vid)
-    call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
-      currpar_starnue0_n(1:lrza),istatus)
+    tr=zero
+    tr(lrindx(1:lrz))=currpar_starnue0_n(1:lrz)
+    call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     call pack21(temp,1,ntotala,0,lrza,wkpack,ntotal,lrzmax)
     call nc_outvar(ncid,'temp',vid)
@@ -2854,11 +2858,11 @@ subroutine netcdfrw2(kopt)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
     if (ngen == 1) then
-      call pack21(wpar,1,ngena,1,lrza,wkpack,ngen,lrz)
+      wkpack(1:lrz)=wpar(1,lrindx(1:lrz))
       call nc_outvar(ncid,'wpar',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
-      call pack21(wperp,1,ngena,1,lrza,wkpack,ngen,lrz)
+      wkpack(1:lrz)=wperp(1,lrindx(1:lrz))
       call nc_outvar(ncid,'wperp',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
@@ -2890,7 +2894,7 @@ subroutine netcdfrw2(kopt)
 
     tr=zero
     do ll=1,lrz
-      tr(ll)=vfluxz(lrindx(ll))
+      tr(ll)=vfluxz(ll)
     enddo
     call nc_outvar(ncid,'runaway_rate',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
@@ -2923,18 +2927,18 @@ subroutine netcdfrw2(kopt)
 
       tr=zero
       do ll=1,lrz
-        tr(ll)=eoe0(1,ll) !YuP[2018-09-24]
+        tr(ll)=eoe0(1,lrindx(ll)) !YuP[2018-09-24]
       enddo
       call nc_outvar(ncid,'eoe0',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),tr(1:lrz), &
         istatus)
 
       call nc_outvar(ncid,'srckotot',vid)
-      call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),srckotot, &
+      call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),srckotot(lrindx(1:lrz)), &
         istatus)
 
       call nc_outvar(ncid,'denfl',vid)
-      call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),denfl, &
+      call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),denfl(lrindx(1:lrz)), &
         istatus)
 
     endif                     ! on knockon
@@ -3081,11 +3085,8 @@ subroutine netcdfrw2(kopt)
       call nc_outvar(ncid,'curr',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
       !YuP[07-31-2014] Added:
-      do ll=1,lrzmax
-        tr(ll)=energym(k,ll)
-      enddo
       call nc_outvar(ncid,'energym',vid)
-      call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
+      call ncvpt_doubl2(ncid,vid,start(3),r_count,energym(k,1:lrz),istatus)
 
     else  !  ngen.ge.2
       do k=1,ngen
@@ -3098,8 +3099,9 @@ subroutine netcdfrw2(kopt)
       call ncvpt_doubl2(ncid,vid,start_r0k,count_r0k,tem1,istatus)
       !YuP[07-2017] added
       do k=1,ngen
-        do ll=1,lrzmax
-          tem1(ll+(k-1)*lrzmax)=energym(k,ll) !YuP[07-31-2014] Added
+        tem1(1+(k-1)*lrzmax:k*lrzmax)=0.
+        do ll=1,lrz
+          tem1(lrindx(ll)+(k-1)*lrzmax)=energym(k,ll)
         enddo
       enddo
       call nc_outvar(ncid,'energym',vid)
@@ -3112,8 +3114,9 @@ subroutine netcdfrw2(kopt)
 
     kk=1
     if (kelecg /= 0) kk=kelecg
-    do ll=1,lrzmax
-      tr(ll)=currm(kk,ll)/3.e9  !Scaling statA/cm**2 ==> A/cm**2
+    tr=zero
+    do ll=1,lrz
+      tr(lrindx(ll))=currm(kk,ll)/3.e9  !Scaling statA/cm**2 ==> A/cm**2
     enddo
     if (kelecg /= 0) then ! e as gen.species
       call nc_outvar(ncid,'currm_e',vid)
@@ -3123,19 +3126,20 @@ subroutine netcdfrw2(kopt)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
-      tr(ll)=restp(nch(ll),ll)
+      tr(ll)=restp(nch(1),ll)
     enddo
     call nc_outvar(ncid,'restp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
-      tr(ll)=restnp(nch(ll),ll)
+      tr(ll)=restnp(nch(1),ll)
     enddo
     call nc_outvar(ncid,'restnp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
-    do ll=1,lrzmax
-      tr(ll)=sptzrp(nch(ll),ll)
+    tr=zero
+    do ll=1,lrz
+      tr(lrindx(ll))=sptzrp(nch(1),ll)
     enddo
     call nc_outvar(ncid,'sptzrp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
@@ -3267,8 +3271,8 @@ subroutine netcdfrw2(kopt)
         k=1
         do ll=1,lrz
           do j=1,jx
-            i=j+(lrindx(ll)-1)*jx
-            tem1(i)=currv(j,k,lrindx(ll))/3.e9
+            i=j+(ll-1)*jx
+            tem1(i)=currv(j,k,ll)/3.e9
           enddo
         enddo
         call nc_outvar(ncid,'currv',vid)
@@ -3277,8 +3281,8 @@ subroutine netcdfrw2(kopt)
 
         do ll=1,lrz
           do j=1,jx
-            i=j+(lrindx(ll)-1)*jx
-            tem1(i)=pwrrf(j,k,lrindx(ll))
+            i=j+(ll-1)*jx
+            tem1(i)=pwrrf(j,k,ll)
           enddo
         enddo
         call nc_outvar(ncid,'pwrrf',vid)
@@ -3321,8 +3325,8 @@ subroutine netcdfrw2(kopt)
         do k=1,ngen
           do ll=1,lrz
             do j=1,jx
-              i=j+(lrindx(ll)-1)*jx
-              tem1(i)=currv(j,k,lrindx(ll))/3.e9
+              i=j+(ll-1)*jx
+              tem1(i)=currv(j,k,ll)/3.e9
             enddo
           enddo
           start(4)=k ! and start(3) is not changed, it is 1
@@ -3334,8 +3338,8 @@ subroutine netcdfrw2(kopt)
 
           do ll=1,lrz
             do j=1,jx
-              i=j+(lrindx(ll)-1)*jx
-              tem1(i)=pwrrf(j,k,lrindx(ll))
+              i=j+(ll-1)*jx
+              tem1(i)=pwrrf(j,k,ll)
             enddo
           enddo
           start(4)=k ! and start(3) is not changed, it is 1
@@ -3633,8 +3637,9 @@ subroutine netcdfrw2(kopt)
 
     !YuP[07-31-2014] Added:
     call nc_outvar(ncid,'consn',vid) ! for k=1, for now
-    call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrors), &
-      istatus)
+    tr=zero
+    tr(lrindx(1:lrz))=consn(1:lrz)
+    call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
     !YuP[07-31-2014] Added:
     call nc_outvar(ncid,'bscurr_e_gen',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,1,2), &
@@ -3653,12 +3658,14 @@ subroutine netcdfrw2(kopt)
       istatus)
     !YuP[2019-12-23] Added:
     call nc_outvar(ncid,'currpar_starnue',vid)
-    call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
-      currpar_starnue_n(1:lrza),istatus)
+    tr=zero
+    tr(lrindx(1:lrz))=currpar_starnue_n(1:lrz)
+    call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
     !YuP[2019-12-23] Added:
     call nc_outvar(ncid,'currpar_starnue0',vid)
-    call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
-      currpar_starnue0_n(1:lrza),istatus)
+    tr=zero
+    tr(lrindx(1:lrz))=currpar_starnue0_n(1:lrz)
+    call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     call nc_outvar(ncid,'temp',vid)
     call pack21(temp,1,ntotala,0,lrza,wkpack,ntotal,lrzmax)
@@ -3669,11 +3676,11 @@ subroutine netcdfrw2(kopt)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
     if (ngen == 1) then
-      call pack21(wpar,1,ngena,1,lrza,wkpack,ngen,lrz)
+      wkpack(1:lrz)=wpar(1,lrindx(1:lrz))
       call nc_outvar(ncid,'wpar',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
-      call pack21(wperp,1,ngena,1,lrza,wkpack,ngen,lrz)
+      wkpack(1:lrz)=wperp(1,lrindx(1:lrz))
       call nc_outvar(ncid,'wperp',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
@@ -3705,7 +3712,7 @@ subroutine netcdfrw2(kopt)
 
     tr=zero
     do ll=1,lrz
-      tr(ll)=vfluxz(lrindx(ll))
+      tr(ll)=vfluxz(ll)
     enddo
     call nc_outvar(ncid,'runaway_rate',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
@@ -3735,17 +3742,17 @@ subroutine netcdfrw2(kopt)
 
       tr=zero
       do ll=1,lrz
-        tr(ll)=eoe0(1,ll) !YuP[2018-09-24]
+        tr(ll)=eoe0(1,lrindx(ll)) !YuP[2018-09-24]
       enddo
       call nc_outvar(ncid,'eoe0',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count,tr(1:lrz), &
         istatus)
 
       call nc_outvar(ncid,'srckotot',vid)
-      call ncvpt_doubl2(ncid,vid,start(3:4),r_count,srckotot,istatus)
+      call ncvpt_doubl2(ncid,vid,start(3:4),r_count,srckotot(lrindx(1:lrz)),istatus)
 
       call nc_outvar(ncid,'denfl',vid)
-      call ncvpt_doubl2(ncid,vid,start(3:4),r_count,denfl,istatus)
+      call ncvpt_doubl2(ncid,vid,start(3:4),r_count,denfl(lrindx(1:lrz)),istatus)
 
     endif                     ! on knockon
 
@@ -3887,11 +3894,8 @@ subroutine netcdfrw2(kopt)
       call nc_outvar(ncid,'curr',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
       !YuP[07-31-2014] Added:
-      do ll=1,lrzmax
-        tr(ll)=energym(k,ll)
-      enddo
       call nc_outvar(ncid,'energym',vid)
-      call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
+      call ncvpt_doubl2(ncid,vid,start(3),r_count,energym(k,1:lrz),istatus)
     else  !  ngen.ge.2
       do k=1,ngen
         do ll=1,lrzmax
@@ -3903,8 +3907,9 @@ subroutine netcdfrw2(kopt)
       !YuP[07-2017] added
       !YuP[07-2017] added
       do k=1,ngen
-        do ll=1,lrzmax
-          tem1(ll+(k-1)*lrzmax)=energym(k,ll)
+        tem1(1+(k-1)*lrzmax:k*lrzmax)=0.
+        do ll=1,lrz
+          tem1(lrindx(ll)+(k-1)*lrzmax)=energym(k,ll)
         enddo
       enddo
       call nc_outvar(ncid,'energym',vid)
@@ -3913,8 +3918,9 @@ subroutine netcdfrw2(kopt)
 
     kk=1
     if (kelecg /= 0) kk=kelecg
-    do ll=1,lrzmax
-      tr(ll)=currm(kk,ll)/3.e9
+    tr=zero
+    do ll=1,lrz
+      tr(lrindx(ll))=currm(kk,ll)/3.e9
     enddo
     if (kelecg /= 0) then ! e as gen.species
       call nc_outvar(ncid,'currm_e',vid)
@@ -3924,19 +3930,20 @@ subroutine netcdfrw2(kopt)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
-      tr(ll)=restp(nch(ll),ll)
+      tr(ll)=restp(nch(1),ll)
     enddo
     call nc_outvar(ncid,'restp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
-      tr(ll)=restnp(nch(ll),ll)
+      tr(ll)=restnp(nch(1),ll)
     enddo
     call nc_outvar(ncid,'restnp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
-    do ll=1,lrzmax
-      tr(ll)=sptzrp(nch(ll),ll)
+    tr=zero
+    do ll=1,lrz
+      tr(lrindx(ll))=sptzrp(nch(1),ll)
     enddo
     call nc_outvar(ncid,'sptzrp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
@@ -4181,16 +4188,16 @@ subroutine netcdfrw2(kopt)
         k=1
         do ll=1,lrz
           do j=1,jx
-            i=j+(lrindx(ll)-1)*jx
-            tem1(i)=currv(j,k,lrindx(ll))/3.e9
+            i=j+(ll-1)*jx
+            tem1(i)=currv(j,k,ll)/3.e9
           enddo
         enddo
         call nc_outvar(ncid,'currv',vid)
         call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1,istatus)
         do ll=1,lrz
           do j=1,jx
-            i=j+(lrindx(ll)-1)*jx
-            tem1(i)=pwrrf(j,k,lrindx(ll))
+            i=j+(ll-1)*jx
+            tem1(i)=pwrrf(j,k,ll)
           enddo
         enddo
         call nc_outvar(ncid,'pwrrf',vid)
@@ -4239,8 +4246,8 @@ subroutine netcdfrw2(kopt)
           !   currv_dimsg(1:4)={xdim,rdim,gdim,tdim }
           do ll=1,lrz
             do j=1,jx
-              i=j+(lrindx(ll)-1)*jx
-              tem1(i)=currv(j,k,lrindx(ll))/3.e9
+              i=j+(ll-1)*jx
+              tem1(i)=currv(j,k,ll)/3.e9
             enddo
           enddo
           call nc_outvar(ncid,'currv',vid)
@@ -4248,8 +4255,8 @@ subroutine netcdfrw2(kopt)
             istatus)
           do ll=1,lrz
             do j=1,jx
-              i=j+(lrindx(ll)-1)*jx
-              tem1(i)=pwrrf(j,k,lrindx(ll))
+              i=j+(ll-1)*jx
+              tem1(i)=pwrrf(j,k,ll)
             enddo
           enddo
           call nc_outvar(ncid,'pwrrf',vid)
@@ -4453,16 +4460,16 @@ subroutine netcdfrw2(kopt)
         k=1
         do ll=1,lrz
           do j=1,jx
-            i=j+(lrindx(ll)-1)*jx
-            tem1(i)=currv(j,k,lrindx(ll))/3.e9
+            i=j+(ll-1)*jx
+            tem1(i)=currv(j,k,ll)/3.e9
           enddo
         enddo
         call nc_outvar(ncid,'currv',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1,istatus)
         do ll=1,lrz
           do j=1,jx
-            i=j+(lrindx(ll)-1)*jx
-            tem1(i)=pwrrf(j,k,lrindx(ll))
+            i=j+(ll-1)*jx
+            tem1(i)=pwrrf(j,k,ll)
           enddo
         enddo
         call nc_outvar(ncid,'pwrrf',vid)
@@ -4504,8 +4511,8 @@ subroutine netcdfrw2(kopt)
         do k=1,ngen
           do ll=1,lrz
             do j=1,jx
-              i=j+(lrindx(ll)-1)*jx
-              tem1(i)=currv(j,k,lrindx(ll))/3.e9
+              i=j+(ll-1)*jx
+              tem1(i)=currv(j,k,ll)/3.e9
             enddo
           enddo
           start(4)=k ! and start(3) is not changed, it is 1
@@ -4516,8 +4523,8 @@ subroutine netcdfrw2(kopt)
             istatus)
           do ll=1,lrz
             do j=1,jx
-              i=j+(lrindx(ll)-1)*jx
-              tem1(i)=pwrrf(j,k,lrindx(ll))
+              i=j+(ll-1)*jx
+              tem1(i)=pwrrf(j,k,ll)
             enddo
           enddo
           start(4)=k ! and start(3) is not changed, it is 1
@@ -4759,8 +4766,8 @@ subroutine netcdfvec(lefct,igrid)
           llcount=llcount+1
           ll_netcdf(llcount)=ll
           rya_netcdf(llcount)=rya(lrindx(ll))
-          itl_netcdf(llcount)=itl_(lrindx(ll))
-          itu_netcdf(llcount)=itu_(lrindx(ll))
+          itl_netcdf(llcount)=itl_(ll)
+          itu_netcdf(llcount)=itu_(ll)
         endif
       enddo
     else
@@ -4768,8 +4775,8 @@ subroutine netcdfvec(lefct,igrid)
       do ll=1,lrz
         ll_netcdf(ll)=ll
         rya_netcdf(ll)=rya(lrindx(ll))
-        itl_netcdf(ll)=itl_(lrindx(ll))
-        itu_netcdf(ll)=itu_(lrindx(ll))
+        itl_netcdf(ll)=itl_(ll)
+        itu_netcdf(ll)=itu_(ll)
       enddo
     endif
 
@@ -5646,56 +5653,49 @@ subroutine f4dwrite
     call run_error('f4dwrite','f4d_out needs eqsource="eqdsk"')
   endif
 
-  if(fow == 'disabled')then
-
 !        Change sign of eqpsi, to get asceding order necessary
 !        for coeff1.  (Remember this when using the spline coeffs.)
-    do j=1,nconteqn
-      eqpsi(j)=-eqpsi(j)
-    enddo
-    itab(1)=1 ! can check rho value in tab(1) with debugger.
-    itab(2)=0
-    itab(3)=0
-    do ir=1,nr_f4d
-      rr=f4dr(ir)
-      do iz=1,nz_f4d
-        zz=f4dz(iz)
-        !epsi(,) has convention of being max at mag axis.
-        !eqpsi is sign reversed from this, giving min a mag axis.
-        !Therefore, ppsi value is sign reversed here.
-        ppsi=-terp2(rr,zz,nnr,er,nnz,ez,epsi,epsirr,epsizz, &
-          epsirz,nnra,0,0)
-        !(Check sign of ppsi and eqpsi with debugger)
-        call terp1(nconteqn,eqpsi,eqrho,d2eqrho,ppsi,1,tab,itab)
-        rhoin=tab(1)/rhomax
+  do j=1,nconteqn
+    eqpsi(j)=-eqpsi(j)
+  enddo
+  itab(1)=1 ! can check rho value in tab(1) with debugger.
+  itab(2)=0
+  itab(3)=0
+  do ir=1,nr_f4d
+    rr=f4dr(ir)
+    do iz=1,nz_f4d
+      zz=f4dz(iz)
+      !epsi(,) has convention of being max at mag axis.
+      !eqpsi is sign reversed from this, giving min a mag axis.
+      !Therefore, ppsi value is sign reversed here.
+      ppsi=-terp2(rr,zz,nnr,er,nnz,ez,epsi,epsirr,epsizz, &
+        epsirz,nnra,0,0)
+      !(Check sign of ppsi and eqpsi with debugger)
+      call terp1(nconteqn,eqpsi,eqrho,d2eqrho,ppsi,1,tab,itab)
+      rhoin=tab(1)/rhomax
 !              If rhoin.gt.1, point is outside the LCFS.  Leave f4d=0.
-        !  Poloidal angle (rmag is major radius of magnetic axis).
-        if (rhoin < one) then
-          arg1=zz
-          arg2=rr-rmag
-          if(arg1 == zero .and. arg2 == zero)  then
-            polang=0.
-          else
-            polang=atan2(arg1,arg2)
-            if (polang < zero) polang=polang+twopi
-          endif
-          do iv=1,nv_f4d
-            vn=f4dv(iv)*vnorm
-            do it=1,nt_f4d
-              pitch=f4dt(it)
-              call tdfinterp(vn,pitch,rhoin,polang, &
-                          f4d(ir,iz,iv,it)) !,tau_b)
-            enddo
+      !  Poloidal angle (rmag is major radius of magnetic axis).
+      if (rhoin < one) then
+        arg1=zz
+        arg2=rr-rmag
+        if(arg1 == zero .and. arg2 == zero)  then
+          polang=0.
+        else
+          polang=atan2(arg1,arg2)
+          if (polang < zero) polang=polang+twopi
+        endif
+        do iv=1,nv_f4d
+          vn=f4dv(iv)*vnorm
+          do it=1,nt_f4d
+            pitch=f4dt(it)
+            call tdfinterp(vn,pitch,rhoin,polang, &
+                        f4d(ir,iz,iv,it)) !,tau_b)
           enddo
-        endif  ! On rhoin
-      enddo ! iz
-    enddo ! ir
+        enddo
+      endif  ! On rhoin
+    enddo ! iz
+  enddo ! ir
 
-  elseif(fow == 'hybrid' .or. fow == 'full')then
-    call run_error('f4dwrite','f4d_out needs fow="disabled"')
-  else
-    call run_error('f4dwrite','f4d_out needs fow="disabled"')
-  endif ! fow
 
 !.......................................................................
 
@@ -5967,60 +5967,55 @@ subroutine f3dwrite
     call run_error('f3dwrite','f3d_out needs eqsource="eqdsk"')
   endif
 
-  if(fow == 'disabled')then ! .or. fow.eq.'hybrid')then
-
-     ! For tests only:
-    fpeak= f(2,1,1,ir) ! Peak value of distr.func, for reference.
-    dvpeak=0.01 ! Width of a peak in vel.space, norm-ed by vnorm
-    ! end test
-    do ipol=1,npol_f3d
-      polang=f3d_pol(ipol)
-      bmag=f3d_b(ipol)  ! |B| [gauss]
-      do ivpar=1,nvpar_f3d
-        v_par= f3d_vpar(ivpar)*bsign !to make Vpar=(V.b), for COGENT
-        !NOTE: v_par (or cospitch) definition is different in COGENT!
-        v_par2= v_par*v_par
-        do imu=1,nmu_f3d ! over adiabatic inv. 0.5*m*Vper^2/B [cgs]
-          umu= f3d_mu(imu)
-          v_per2= umu*2.0*bmag/fmass(k)
-          v_per=sqrt(v_per2)
-          vn=sqrt(v_par2+v_per2) !momentum-per-rest-mass (cm/sec)
-          cospitch= v_par/vn
-          cospitch=max(cospitch,-1.d0) ! to be sure cos>=-1
-          cospitch=min(cospitch,+1.d0) ! to be sure cos<=+1
-          pitch=acos(cospitch) !acos() is in [0,pi]
-          polang=f3d_pol(ipol)
-          call tdfinterp(vn,pitch,rhoin,polang, &
-               f3d(ipol,ivpar,imu)) !, f3d_tau(ipol,ivpar,imu) )
-          ! For tests only:
-          polang=f3d_pol(ipol)
-          if (abs(polang -280.*pi/180.) < (dpol*0.5) &
-             .and. abs(pitch-pi*0.45) < 0.02 ) then
-            write(*,*)'ipol,polang=', ipol,polang*180/pi
-           ! zero every pol.angle, except selected point (ipol=..)
-           ! In vel.space, set it as a ring distribution at high v
-           ! (no thermal part)
-            fsource=fpeak*exp( -((vn/vnorm -0.78)/dvpeak)**2 )
-            if (fsource >= fpeak*1e-8 )then
-              call tdfinterp(vn,pitch,rhoin,polang, &
-                   f3d(ipol,ivpar,imu)) !, f3d_tau(ipol,ivpar,imu) )
-              polang=f3d_pol(ipol)
-            else
-              f3d_tau(ipol,ivpar,imu)= 0.d0
-            endif
-            f3d(ipol,ivpar,imu)= fsource
+   ! For tests only:
+  fpeak= f(2,1,1,ir) ! Peak value of distr.func, for reference.
+  dvpeak=0.01 ! Width of a peak in vel.space, norm-ed by vnorm
+  ! end test
+  do ipol=1,npol_f3d
+    polang=f3d_pol(ipol)
+    bmag=f3d_b(ipol)  ! |B| [gauss]
+    do ivpar=1,nvpar_f3d
+      v_par= f3d_vpar(ivpar)*bsign !to make Vpar=(V.b), for COGENT
+      !NOTE: v_par (or cospitch) definition is different in COGENT!
+      v_par2= v_par*v_par
+      do imu=1,nmu_f3d ! over adiabatic inv. 0.5*m*Vper^2/B [cgs]
+        umu= f3d_mu(imu)
+        v_per2= umu*2.0*bmag/fmass(k)
+        v_per=sqrt(v_per2)
+        vn=sqrt(v_par2+v_per2) !momentum-per-rest-mass (cm/sec)
+        cospitch= v_par/vn
+        cospitch=max(cospitch,-1.d0) ! to be sure cos>=-1
+        cospitch=min(cospitch,+1.d0) ! to be sure cos<=+1
+        pitch=acos(cospitch) !acos() is in [0,pi]
+        polang=f3d_pol(ipol)
+        call tdfinterp(vn,pitch,rhoin,polang, &
+             f3d(ipol,ivpar,imu)) !, f3d_tau(ipol,ivpar,imu) )
+        ! For tests only:
+        polang=f3d_pol(ipol)
+        if (abs(polang -280.*pi/180.) < (dpol*0.5) &
+           .and. abs(pitch-pi*0.45) < 0.02 ) then
+          write(*,*)'ipol,polang=', ipol,polang*180/pi
+         ! zero every pol.angle, except selected point (ipol=..)
+         ! In vel.space, set it as a ring distribution at high v
+         ! (no thermal part)
+          fsource=fpeak*exp( -((vn/vnorm -0.78)/dvpeak)**2 )
+          if (fsource >= fpeak*1e-8 )then
+            call tdfinterp(vn,pitch,rhoin,polang, &
+                 f3d(ipol,ivpar,imu)) !, f3d_tau(ipol,ivpar,imu) )
+            polang=f3d_pol(ipol)
           else
-            f3d(ipol,ivpar,imu)= 0.d0
             f3d_tau(ipol,ivpar,imu)= 0.d0
           endif
-          ! end test
-        enddo
+          f3d(ipol,ivpar,imu)= fsource
+        else
+          f3d(ipol,ivpar,imu)= 0.d0
+          f3d_tau(ipol,ivpar,imu)= 0.d0
+        endif
+        ! end test
       enddo
-    enddo ! ipol
+    enddo
+  enddo ! ipol
 
-  else
-    call run_error('f3dwrite','f3d_out needs fow="disabled"')
-  endif ! fow
 
   if (eqsym == "none") then
     call warn('f3dwrite','f3d assumes up-down symmetry, but eqsym="none"')
@@ -6028,130 +6023,128 @@ subroutine f3dwrite
 
 !.......................................................................
 !     Write data into a file - normalization/units data for COGENT:
-  if(f3d_format == 'ascii') then
-    iunit=33
-    open(unit=iunit,file='cql3d_cogent_units.txt',STATUS='UNKNOWN')
-    write(iunit,'(A)')'--- Normalization/units data for COGENT ---'
-    write(iunit,'(A,1pe16.7)') &
-      'units_n== units.number_density [m^-3]=',units_n
-    write(iunit,'(A,1pe16.7)') &
-      'units_T== units.temperature    [eV]  =',units_T
-    write(iunit,'(A,1pe16.7)') &
-      'units_L== units.length         [m]   =',units_L
-    write(iunit,'(A,1pe16.7)') &
-      'units_m== units.mass           [amu] =',units_m
-    write(iunit,'(A,1pe16.7)') &
-      'units_B== units.magnetic_field [T]   =',units_B
-    write(iunit,'(A)')'  '
-    write(iunit,'(A)')'--- Derived reference values --------------'
+  iunit=33
+  open(unit=iunit,file='cql3d_cogent_units.txt',STATUS='UNKNOWN')
+  write(iunit,'(A)')'--- Normalization/units data for COGENT ---'
+  write(iunit,'(A,1pe16.7)') &
+    'units_n== units.number_density [m^-3]=',units_n
+  write(iunit,'(A,1pe16.7)') &
+    'units_T== units.temperature    [eV]  =',units_T
+  write(iunit,'(A,1pe16.7)') &
+    'units_L== units.length         [m]   =',units_L
+  write(iunit,'(A,1pe16.7)') &
+    'units_m== units.mass           [amu] =',units_m
+  write(iunit,'(A,1pe16.7)') &
+    'units_B== units.magnetic_field [T]   =',units_B
+  write(iunit,'(A)')'  '
+  write(iunit,'(A)')'--- Derived reference values --------------'
 
-    write(iunit,'(A,1pe16.7)') &
-      'ref_v [m/s] = sqrt(units_T*e[C]/(units_m*proton[kg])) =',ref_v
+  write(iunit,'(A,1pe16.7)') &
+    'ref_v [m/s] = sqrt(units_T*e[C]/(units_m*proton[kg])) =',ref_v
 
-    write(iunit,'(A,1pe16.7)') &
-      'Transit time [sec] = units_L/ref_v   =', ref_tau
+  write(iunit,'(A,1pe16.7)') &
+    'Transit time [sec] = units_L/ref_v   =', ref_tau
 
-    write(iunit,'(A,1pe16.7)') &
-      'Magn.moment [Joule/Tesla] = units_T*e[C]/(2*units_B) =',ref_mu
+  write(iunit,'(A,1pe16.7)') &
+    'Magn.moment [Joule/Tesla] = units_T*e[C]/(2*units_B) =',ref_mu
 
-    write(iunit,'(A,1pe16.7)') &
-      'Distr.func.[sec^3/m^6] = units_n/(pi*ref_v**3)=',ref_distfunc
+  write(iunit,'(A,1pe16.7)') &
+    'Distr.func.[sec^3/m^6] = units_n/(pi*ref_v**3)=',ref_distfunc
 
-    write(iunit,'(A,1pe16.7)') &
-      'Electric potential [V] = units_T=', ref_potential
+  write(iunit,'(A,1pe16.7)') &
+    'Electric potential [V] = units_T=', ref_potential
 
-    write(iunit,'(A,1pe16.7)') &
-      'Gyro-frequency [1/sec] = e[C]*units_B/(units_m*proton[kg])=', &
-      ref_gyrofreq
+  write(iunit,'(A,1pe16.7)') &
+    'Gyro-frequency [1/sec] = e[C]*units_B/(units_m*proton[kg])=', &
+    ref_gyrofreq
 
-    write(iunit,'(A,1pe16.7)') &
-      'Gyro-radius [m] = ref_v/ref_gyrofreq=', &
-      ref_v/ref_gyrofreq
+  write(iunit,'(A,1pe16.7)') &
+    'Gyro-radius [m] = ref_v/ref_gyrofreq=', &
+    ref_v/ref_gyrofreq
 
-    write(iunit,'(A,1pe16.7)') &
-      'Debye length [m] = sqrt(eps0*units_T/(units_n*e[C]))=', &
-      ref_debyelen
+  write(iunit,'(A,1pe16.7)') &
+    'Debye length [m] = sqrt(eps0*units_T/(units_n*e[C]))=', &
+    ref_debyelen
 
-    write(iunit,'(A,1pe16.7)') &
-      'Pol.flux [Wb] = units_B*(units_L)^2 =',ref_psi
+  write(iunit,'(A,1pe16.7)') &
+    'Pol.flux [Wb] = units_B*(units_L)^2 =',ref_psi
 
-    write(iunit,'(A)')'  '
-    write(iunit,'(A)')'--- CONSTANTS USED IN THE ABOVE ------------'
-    write(iunit,'(A)')'proton[kg]= 1.672621777e-27'
-    write(iunit,'(A)')'e[C]=       1.602176565e-19'
-    write(iunit,'(A)')'eps0[F/m]=  8.854187817e-12'
-    write(iunit,'(A)')'  '
-    write(iunit,'(A)')'--- INPUT values for Miller equilibrium ----'
-    !  Note conversion factors from cgs to mks
-    write(iunit,'(A,1pe16.7)')'rmag[m]/units_L =', rmag/100/units_L
-    write(iunit,'(A,1pe16.7)')'zmag[m]/units_L =', zmag/100/units_L
-    write(iunit,'(A,1pe16.7)') &
-      'major R at Geom.center of LCFS: radmaj[m]/units_L =', &
-      radmaj/100/units_L
-    write(iunit,'(A,1pe16.7)') &
-      'minor r at LCFS: radmin[m]/units_L =', radmin/100/units_L
-    write(iunit,'(A,1pe16.7)') &
-      'minor r at coupling surface: rcoupling[m]/units_L =', &
-      rcoupling/100/units_L
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      '|Btor*R|[T*m]/(units_B*units_L) =', &
-      fpsieq*1.e-6/(units_B*units_L)
-    write(iunit,'(A,f3.0)') &
-      'sign of Btor:  bsign=', bsign
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      '(d(psi)/dr)[Wb/m]/(units_B*units_L) at coupling surface', &
-      dpsidr0/1.e6/(units_B*units_L)
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      'Pol.flux at mag.axis: psimag[Wb]/ref_psi =',psimag/1.e8/ref_psi
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      'Pol.flux at LCFS:     psilim[Wb]/ref_psi =',psilim/1.e8/ref_psi
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,f3.0)') &
-      'sign of plasma current in tor.direction cursign=', cursign
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)')'Vertical Elongation kappa=', akappa
-    write(iunit,'(A,1pe16.7)')'S_kappa=', s_kappa
-    write(iunit,'(A,1pe16.7)') &
-      'Triangularity delta (at r=rcoupling):', delta_c
-    write(iunit,'(A,1pe16.7)')'S_delta=', s_delta
-    write(iunit,'(A,1pe16.7)')'dR0/dr for Shafranov shift:',drr0
-    write(iunit,'(A,1pe16.7)') &
-      'R at geom.center of coupling surf.                             &
-    &   Rc= Rmag+drr0*rcoupling [m]/units_L', &
-      (Rmag+drr0*rcoupling)/100/units_L
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      'Dist.func at polang=0,vpar=0,mu=0:                             &
-    &   (fcql/vnorm**3)*10^12/ref_distfunc =', &
-      (f3d(1,nvpar_f3d/2,1)/vnorm3)*1.e12/ref_distfunc
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      'v_parallel_max[m/s]/ref_v:', v_parallel_max/100/ref_v
-    write(iunit,'(A)')'  '
-    write(iunit,'(A,1pe16.7)') &
-      'mu_max[Joule/Tesla]/ref_mu:', amu_max*1.e-3/ref_mu
-    write(iunit,'(A)')'  '
+  write(iunit,'(A)')'  '
+  write(iunit,'(A)')'--- CONSTANTS USED IN THE ABOVE ------------'
+  write(iunit,'(A)')'proton[kg]= 1.672621777e-27'
+  write(iunit,'(A)')'e[C]=       1.602176565e-19'
+  write(iunit,'(A)')'eps0[F/m]=  8.854187817e-12'
+  write(iunit,'(A)')'  '
+  write(iunit,'(A)')'--- INPUT values for Miller equilibrium ----'
+  !  Note conversion factors from cgs to mks
+  write(iunit,'(A,1pe16.7)')'rmag[m]/units_L =', rmag/100/units_L
+  write(iunit,'(A,1pe16.7)')'zmag[m]/units_L =', zmag/100/units_L
+  write(iunit,'(A,1pe16.7)') &
+    'major R at Geom.center of LCFS: radmaj[m]/units_L =', &
+    radmaj/100/units_L
+  write(iunit,'(A,1pe16.7)') &
+    'minor r at LCFS: radmin[m]/units_L =', radmin/100/units_L
+  write(iunit,'(A,1pe16.7)') &
+    'minor r at coupling surface: rcoupling[m]/units_L =', &
+    rcoupling/100/units_L
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    '|Btor*R|[T*m]/(units_B*units_L) =', &
+    fpsieq*1.e-6/(units_B*units_L)
+  write(iunit,'(A,f3.0)') &
+    'sign of Btor:  bsign=', bsign
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    '(d(psi)/dr)[Wb/m]/(units_B*units_L) at coupling surface', &
+    dpsidr0/1.e6/(units_B*units_L)
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    'Pol.flux at mag.axis: psimag[Wb]/ref_psi =',psimag/1.e8/ref_psi
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    'Pol.flux at LCFS:     psilim[Wb]/ref_psi =',psilim/1.e8/ref_psi
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,f3.0)') &
+    'sign of plasma current in tor.direction cursign=', cursign
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)')'Vertical Elongation kappa=', akappa
+  write(iunit,'(A,1pe16.7)')'S_kappa=', s_kappa
+  write(iunit,'(A,1pe16.7)') &
+    'Triangularity delta (at r=rcoupling):', delta_c
+  write(iunit,'(A,1pe16.7)')'S_delta=', s_delta
+  write(iunit,'(A,1pe16.7)')'dR0/dr for Shafranov shift:',drr0
+  write(iunit,'(A,1pe16.7)') &
+    'R at geom.center of coupling surf.                             &
+  &   Rc= Rmag+drr0*rcoupling [m]/units_L', &
+    (Rmag+drr0*rcoupling)/100/units_L
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    'Dist.func at polang=0,vpar=0,mu=0:                             &
+  &   (fcql/vnorm**3)*10^12/ref_distfunc =', &
+    (f3d(1,nvpar_f3d/2,1)/vnorm3)*1.e12/ref_distfunc
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    'v_parallel_max[m/s]/ref_v:', v_parallel_max/100/ref_v
+  write(iunit,'(A)')'  '
+  write(iunit,'(A,1pe16.7)') &
+    'mu_max[Joule/Tesla]/ref_mu:', amu_max*1.e-3/ref_mu
+  write(iunit,'(A)')'  '
 
-    write(iunit,'(A)')'Species name,type  mass/proton[kg]  Charge   &
-    &         T[eV]/units_T  n[m^-3]/units_n'
-    do k=1,ntotal ! over all species
-      ! Local temperature and density:
-      temp_loc= rweightl*temp(k,ir) +rweightr*temp(k,ir+1)  ! keV
-      den_loc=  rweightl*reden(k,ir)+rweightr*reden(k,ir+1) ! cm^-3
-      write(iunit,'(2A, 2(1pe16.7), 2(1pe16.7))') &
-        kspeci(1,k),kspeci(2,k), &
-        fmass(k)*1.e-3/proton_kg/units_m,   bnumb(k), &
-        temp_loc*1.e3/units_T,    den_loc*1.e6/units_n
-    enddo
+  write(iunit,'(A)')'Species name,type  mass/proton[kg]  Charge   &
+  &         T[eV]/units_T  n[m^-3]/units_n'
+  do k=1,ntotal ! over all species
+    ! Local temperature and density:
+    temp_loc= rweightl*temp(k,ir) +rweightr*temp(k,ir+1)  ! keV
+    den_loc=  rweightl*reden(k,ir)+rweightr*reden(k,ir+1) ! cm^-3
+    write(iunit,'(2A, 2(1pe16.7), 2(1pe16.7))') &
+      kspeci(1,k),kspeci(2,k), &
+      fmass(k)*1.e-3/proton_kg/units_m,   bnumb(k), &
+      temp_loc*1.e3/units_T,    den_loc*1.e6/units_n
+  enddo
 
-    write(iunit,'(A)')'  '
-    close(iunit)
+  write(iunit,'(A)')'  '
+  close(iunit)
 
-  endif
 
   renorm= (1.e12/vnorm3)/ref_distfunc
   do ipol=1,npol_f3d
@@ -6165,95 +6158,90 @@ subroutine f3dwrite
   enddo
 
 !     Write data into a file
-  if(f3d_format == 'ascii') then
-    iunit=33
-    open(unit=iunit,file='cql3d_f3d.txt',STATUS='UNKNOWN')
+  iunit=33
+  open(unit=iunit,file='cql3d_f3d.txt',STATUS='UNKNOWN')
 
-    write(iunit,'(A)')'Contains distr.func. calculated by CQL3D:'
-    write(iunit,'(A)')'f(pol.angle,vpar,mu) at fixed rho==f3d_rho'
-    write(iunit,'(A)')'To be used as a boundary condition by COGENT'
-    write(iunit,'(A)')'Grids and distr.function are expressed  '
-    write(iunit,'(A)')'  in mks units and normalized by ref.values.'
-    write(iunit,'(A)')'Example for magnetic field: [Tesla]/units_B'
-    write(iunit,'(A)')'Example for f: [m^-3 (m/s)^-3]/ref_distfunc'
-    write(iunit,'(A)')'radcoord=',radcoord
-    write(iunit,'(A)') &
-      'See cql3d_cogent_units.txt for definition of                   &
-    &   units_B, ref_v, ref_mu, ref_distfunc'
-    write(iunit,'(A)')'  Scalars in this file:'
-    write(iunit,'(A)')'npol_f3d  = number of poloidal angle points'
-    write(iunit,'(A)')'nvpar_f3d = number of Vpar points'
-    write(iunit,'(A)')'nmu_f3d = number of mu=0.5*m*Vper^2/B points'
-    write(iunit,'(A)')'f3d_rho   = rho value'
-    write(iunit,'(A)')'(definition of rho is according to radcoord)'
-    write(iunit,'(A)')'vnorm= max.velocity of CQL3D v-grid [m/s]'
-    write(iunit,'(A)')'mass(1)/proton[kg] = Mass of species#1'
-    write(iunit,'(A)')'  1D grids [format: (1pe16.7)]:'
-    write(iunit,'(A)') &
-        'f3d_pol(ipol=1,npol_f3d)      [rad]'
-    write(iunit,'(A)') &
-        'f3d_vpar(ivpar=1,nvpar_f3d)   [m/s]/ref_v'
-    write(iunit,'(A)') &
-        'f3d_mu(imu=1,nmu_f3d)         [Joule/Tesla]/ref_mu'
-    write(iunit,'(A)')'  1D array magn.field [format: (1pe16.7)]:'
-    write(iunit,'(A)') &
-        'f3d_b(ipol=1,npol_f3d)        [T]/units_B'
-    write(iunit,'(A)')'  3D array dist.func. [format: 5(1pe16.7)]:'
-    write(iunit,'(A)') &
-        'f3d(ipol,ivpar,imu)           [m^-3 (m/s)^-3]/ref_distfunc'
-    write(iunit,'(A)')'--------------------------------------------'
-    write(iunit, '(i5)') npol_f3d   !number of poloidal angle points
-    write(iunit, '(i5)') nvpar_f3d  !number of Vpar points
-    write(iunit, '(i5)') nmu_f3d    !number of mu=0.5*m*Vper^2/B points
-    write(iunit, '(1pe16.7)') f3d_rho      ! rho value (rcoupling/a)
-    write(iunit, '(1pe16.7)') vnorm/100    ! [m/s]
-    write(iunit, '(1pe16.7)') fmass(k)*1.e-3/proton_kg ! Mass of species#1
-    ! Grids:
-    write(iunit,'(1pe16.7)') &
-         ( f3d_pol(ipol),              ipol= 1,npol_f3d )
-    write(iunit,'(1pe16.7)') &
-         ( f3d_vpar(ivpar)/100/ref_v,  ivpar=1,nvpar_f3d )
-    write(iunit,'(1pe16.7)') &
-         ( f3d_mu(imu)*1.e-3/ref_mu,   imu=  1,nmu_f3d )
-    ! Magnetic field at pol.angle grid points, [T]/units_B:
-    write(iunit,'(1pe16.7)') &
-         ( f3d_b(ipol)*1.e-4/units_B,  ipol= 1,npol_f3d )
-    ! 3D distribution function, [m^-3 (m/s)^-3]/ref_distfunc
-    write(iunit,1000) ( (( &
-           f3d(ipol,ivpar,imu), &
-                                       ipol= 1,npol_f3d  ), &
-                                       ivpar=1,nvpar_f3d ), &
-                                       imu=  1,nmu_f3d   )
+  write(iunit,'(A)')'Contains distr.func. calculated by CQL3D:'
+  write(iunit,'(A)')'f(pol.angle,vpar,mu) at fixed rho==f3d_rho'
+  write(iunit,'(A)')'To be used as a boundary condition by COGENT'
+  write(iunit,'(A)')'Grids and distr.function are expressed  '
+  write(iunit,'(A)')'  in mks units and normalized by ref.values.'
+  write(iunit,'(A)')'Example for magnetic field: [Tesla]/units_B'
+  write(iunit,'(A)')'Example for f: [m^-3 (m/s)^-3]/ref_distfunc'
+  write(iunit,'(A)')'radcoord=',radcoord
+  write(iunit,'(A)') &
+    'See cql3d_cogent_units.txt for definition of                   &
+  &   units_B, ref_v, ref_mu, ref_distfunc'
+  write(iunit,'(A)')'  Scalars in this file:'
+  write(iunit,'(A)')'npol_f3d  = number of poloidal angle points'
+  write(iunit,'(A)')'nvpar_f3d = number of Vpar points'
+  write(iunit,'(A)')'nmu_f3d = number of mu=0.5*m*Vper^2/B points'
+  write(iunit,'(A)')'f3d_rho   = rho value'
+  write(iunit,'(A)')'(definition of rho is according to radcoord)'
+  write(iunit,'(A)')'vnorm= max.velocity of CQL3D v-grid [m/s]'
+  write(iunit,'(A)')'mass(1)/proton[kg] = Mass of species#1'
+  write(iunit,'(A)')'  1D grids [format: (1pe16.7)]:'
+  write(iunit,'(A)') &
+      'f3d_pol(ipol=1,npol_f3d)      [rad]'
+  write(iunit,'(A)') &
+      'f3d_vpar(ivpar=1,nvpar_f3d)   [m/s]/ref_v'
+  write(iunit,'(A)') &
+      'f3d_mu(imu=1,nmu_f3d)         [Joule/Tesla]/ref_mu'
+  write(iunit,'(A)')'  1D array magn.field [format: (1pe16.7)]:'
+  write(iunit,'(A)') &
+      'f3d_b(ipol=1,npol_f3d)        [T]/units_B'
+  write(iunit,'(A)')'  3D array dist.func. [format: 5(1pe16.7)]:'
+  write(iunit,'(A)') &
+      'f3d(ipol,ivpar,imu)           [m^-3 (m/s)^-3]/ref_distfunc'
+  write(iunit,'(A)')'--------------------------------------------'
+  write(iunit, '(i5)') npol_f3d   !number of poloidal angle points
+  write(iunit, '(i5)') nvpar_f3d  !number of Vpar points
+  write(iunit, '(i5)') nmu_f3d    !number of mu=0.5*m*Vper^2/B points
+  write(iunit, '(1pe16.7)') f3d_rho      ! rho value (rcoupling/a)
+  write(iunit, '(1pe16.7)') vnorm/100    ! [m/s]
+  write(iunit, '(1pe16.7)') fmass(k)*1.e-3/proton_kg ! Mass of species#1
+  ! Grids:
+  write(iunit,'(1pe16.7)') &
+       ( f3d_pol(ipol),              ipol= 1,npol_f3d )
+  write(iunit,'(1pe16.7)') &
+       ( f3d_vpar(ivpar)/100/ref_v,  ivpar=1,nvpar_f3d )
+  write(iunit,'(1pe16.7)') &
+       ( f3d_mu(imu)*1.e-3/ref_mu,   imu=  1,nmu_f3d )
+  ! Magnetic field at pol.angle grid points, [T]/units_B:
+  write(iunit,'(1pe16.7)') &
+       ( f3d_b(ipol)*1.e-4/units_B,  ipol= 1,npol_f3d )
+  ! 3D distribution function, [m^-3 (m/s)^-3]/ref_distfunc
+  write(iunit,1000) ( (( &
+         f3d(ipol,ivpar,imu), &
+                                     ipol= 1,npol_f3d  ), &
+                                     ivpar=1,nvpar_f3d ), &
+                                     imu=  1,nmu_f3d   )
 
-    close(iunit)
+  close(iunit)
 
-    open(unit=iunit,file='cql3d_f3d_taub.txt',STATUS='UNKNOWN')
-    write(iunit,'(A)')'tau_bounce [sec] over (ipol,ivpar,imu) grid.'
-    write(iunit,'(A)')'Other data - in cql3d_f3d.txt (for COGENT)'
-    write(iunit,'(A)')'--------------------------------------------'
-    write(iunit, '(i5)') npol_f3d   !number of poloidal angle points
-    write(iunit, '(i5)') nvpar_f3d  !number of Vpar points
-    write(iunit, '(i5)') nmu_f3d    !number of mu=0.5*m*Vper^2/B points
-    write(iunit, '(1pe16.7)') f3d_rho      ! rho value (rcoupling/a)
-    write(iunit, '(1pe16.7)') vnorm/100    ! [m/s]
-    write(iunit, '(1pe16.7)') fmass(k)*1.e-3/proton_kg ! Mass of species#1
-    ! Grids:
-    write(iunit,'(1pe16.7)') &
-         ( f3d_pol(ipol),              ipol= 1,npol_f3d )
-    write(iunit,'(1pe16.7)') &
-         ( f3d_vpar(ivpar)/100/ref_v,  ivpar=1,nvpar_f3d )
-    write(iunit,'(1pe16.7)') &
-         ( f3d_mu(imu)*1.e-3/ref_mu,   imu=  1,nmu_f3d )
-    write(iunit,1000) ( (( &
-           f3d_tau(ipol,ivpar,imu), &
-                                       ipol= 1,npol_f3d  ), &
-                                       ivpar=1,nvpar_f3d ), &
-                                       imu=  1,nmu_f3d   )
-    close(iunit)
-
-  else
-    call run_error('f3dwrite','f3d_format="'//trim(f3d_format)//'" should be "ascii"')
-  endif
+  open(unit=iunit,file='cql3d_f3d_taub.txt',STATUS='UNKNOWN')
+  write(iunit,'(A)')'tau_bounce [sec] over (ipol,ivpar,imu) grid.'
+  write(iunit,'(A)')'Other data - in cql3d_f3d.txt (for COGENT)'
+  write(iunit,'(A)')'--------------------------------------------'
+  write(iunit, '(i5)') npol_f3d   !number of poloidal angle points
+  write(iunit, '(i5)') nvpar_f3d  !number of Vpar points
+  write(iunit, '(i5)') nmu_f3d    !number of mu=0.5*m*Vper^2/B points
+  write(iunit, '(1pe16.7)') f3d_rho      ! rho value (rcoupling/a)
+  write(iunit, '(1pe16.7)') vnorm/100    ! [m/s]
+  write(iunit, '(1pe16.7)') fmass(k)*1.e-3/proton_kg ! Mass of species#1
+  ! Grids:
+  write(iunit,'(1pe16.7)') &
+       ( f3d_pol(ipol),              ipol= 1,npol_f3d )
+  write(iunit,'(1pe16.7)') &
+       ( f3d_vpar(ivpar)/100/ref_v,  ivpar=1,nvpar_f3d )
+  write(iunit,'(1pe16.7)') &
+       ( f3d_mu(imu)*1.e-3/ref_mu,   imu=  1,nmu_f3d )
+  write(iunit,1000) ( (( &
+         f3d_tau(ipol,ivpar,imu), &
+                                     ipol= 1,npol_f3d  ), &
+                                     ivpar=1,nvpar_f3d ), &
+                                     imu=  1,nmu_f3d   )
+  close(iunit)
 
 1000 format(5(1pe16.7))
 

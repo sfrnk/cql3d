@@ -35,84 +35,26 @@ subroutine urfread
 
   if (lroot) then
 
-    krf=0  !  Counter for wave types.
-!     irftype (0 for old input method, 1 for new) is dtrmnd in urfinitl.
-
-    if (irftype == 0) then    !Old type input of wave type
-
-      if (ech == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(2,krf)
-        else
-          call open_old(23,'rayech','urfread')
-          call urfread_(krf,23)
-          close(unit=23)
-        endif
-        if (nharms(krf) == 0) then
-          nharms(krf)=1
-          nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
-                                   !This option is for backwards
-                                   !compatibility.
-        endif
+    do krf=1,mrf
+      if (rfread == "netcdf") then
+        call netcdfrf(2,krf)
+      else
+        call open_old(23,trim(rffile(krf)),'urfread')
+        call urfread_(krf,23)
+        close(unit=23)
       endif
-      if (fw == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(2,krf)
-        else
-          call open_old(24,'rayfw','urfread')
-          call urfread_(krf,24)
-          close(unit=24)
-        endif
-        if (nharms(krf) == 0) then
-          nharms(krf)=1
-          nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
-        endif
-      endif
-      if (lh == "enabled") then
-        krf=krf+1
-        if (rfread == "netcdf") then
-          call netcdfrf(2,krf)
-        else
-          call open_old(20,'raylh','urfread')
-          call urfread_(krf,20)
-          close(unit=20)
-        endif
-        if(partner == 'lsc') then
+      if (rftype(krf) == "lh" .and. partner == "lsc") then
+        do iray=1,nray(krf)
           do is=1,nrayelt(iray,krf)
             wnpar(is,iray,krf)=-wnpar(is,iray,krf)
           enddo
-        endif
-        if (nharms(krf) == 0) then
-          nharms(krf)=1
-          nharm1(krf)=nharm(krf)   !nharm(krf) read in from ray data.
-        endif
+        enddo
       endif
-
-    endif   ! on irftype.eq.0
-
-    if (irftype == 1) then     !New, more general input of wave types.
-
-      do krf=1,mrf
-        if (rftype(krf) == "ec") then
-!BH080911         Move krf down.
-          call netcdfrf(2,krf)
-        endif
-        if (rftype(krf) == "fw") then
-          call netcdfrf(2,krf)
-        endif
-        if (rftype(krf) == "lh") then
-          call netcdfrf(2,krf)
-          if(partner == 'lsc') then
-            do is=1,nrayelt(iray,krf)
-              wnpar(is,iray,krf)=-wnpar(is,iray,krf)
-            enddo
-          endif
-        endif
-      enddo
-
-    endif  ! on irftype.eq.1
+      if (nharms(krf) == 0) then  ! the harmonic number of the file
+        nharms(krf)=1
+        nharm1(krf)=nharm(krf)
+      endif
+    enddo
 
   endif
 
@@ -162,10 +104,7 @@ subroutine urfread
   call mpi_sync
 
 !.......................................................................
-!     irftype indicates old (=0) or new (=1) rf data input method.
-!     If this is a multispecies run, then irftype must .eq.1
-!     for input to more than the first species.
-!     For irftype.eq.1 .and .ngen.ge.2, determine if multiple
+!     For ngen.ge.2, determine if multiple
 !     ray types are to be applied separately to each species,
 !     or if they are the same rays applied simultaneously ("combined")
 !     to multiple species.

@@ -221,7 +221,7 @@ subroutine tdchief
       if (lroot) write(*,*)'tdchief/nonvphi: call frnfreya, n=',n,'time=',timet
       call tmr_start(kt_frstup)
       call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp,beampoffp, &
-                    nbeamsp,hibrzp,mfm1p,noplots,kfrsou,src_nbi_ep)
+                    nbeamsp,hibrzp,mfm1p,noplots,kfrsou)
       call tmr_stop(kt_frstup)
     endif
   endif !(frmodp.eq."enabled") !YuP[2025-12-12] added if
@@ -252,8 +252,7 @@ subroutine tdchief
               if (lserial) write(*,*)'tdchief/nbctime:frnfreya,n=',n,'time=',timet
               call tmr_start(kt_frstup)
               call frnfreya(frmodp,fr_gyrop,beamplsep,beamponp, &
-                  beampoffp,nbeamsp,hibrzp,mfm1p,noplots,kfrsou(1) &
-                  ,src_nbi_ep)
+                  beampoffp,nbeamsp,hibrzp,mfm1p,noplots,kfrsou(1))
               call tmr_stop(kt_frstup)
               ibeamponp=1
             endif

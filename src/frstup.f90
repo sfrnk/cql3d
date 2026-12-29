@@ -101,8 +101,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     !make a run with colmodl=3, with steady-state ne_maxwell,
     !update NBI at every time step, ==> confirm that NBI deposition
     !is unchanged. If we use general electrons in such test,
-    !their density may change if src_nbi_e= "enabled" or
-    !because of loss cone.)
+    !their density may change because of loss cone.)
     !However, for physics, it is still better to use kelecg
     !(general electrons, if available).
     !For tests: kel=kelecm !then, ne is not updated in time.

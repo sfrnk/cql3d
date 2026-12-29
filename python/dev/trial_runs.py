@@ -18,7 +18,7 @@ from run_cases import launcher
 
 RUN = os.path.join(HERE, 'run_cases.py')
 PLOT = os.path.join(HERE, '..', 'plot_cql3d.py')
-CQLP = ['--add', 'setup0:cqlpmod="enabled",lrz=1,lrzmax=1,ls=20,lsmax=20,nlwritf="ncdfdist"',
+CQLP = ['--add', 'setup0:cqlpmod="enabled",lrz=1,lrzmax=1,ls=20,lsmax=20',
         '--add', 'setup:taunew="disabled",rya(1)=0.4,netcdfshort="disabled",symtrap="disabled",'
         'nummods=14,sbdry="periodic",meshy="fixed_mu",tfac=-0.5,iy=80,jx=80,'
         + ','.join(f'denpar({k},{i})=2.e13,temppar({k},{i})=1.' for k in (1, 2, 3) for i in (0, 1))
@@ -63,6 +63,9 @@ RUNS = {                                     # the longest ones first
     'boot': ('2', ['--add', 'setup:bootcalc="method1"']),
     'iters': ('iter', ['--set', 'iy=60', '--set', 'jx=80']),
     'one': ('2', ['--add', 'setup0:lrz=1,lrzmax=1', '--add', 'setup:rya(1)=0.4']),    # one surface
+    # f on 4 of 8 surfaces: the same as on these surfaces in a run that solves all 8
+    'part': ('1.0', ['--add', 'setup0:lrz=4,lrzmax=8,lrindx(1)=1,3,5,8',
+                     '--add', 'setup:rya(1)=.1,.2,.3,.4,.5,.6,.75,.9']),
     'restart': ('1.0', []),
     'miller': ('4', ['--add', 'eqsetup:eqsource="miller",eq_miller_rmag=90.,eq_miller_zmag=0.,'
                      'eq_miller_btor=5.e3,eq_miller_radmin=55.,eq_miller_cursign=1.,eq_miller_psimag=1.e7,'

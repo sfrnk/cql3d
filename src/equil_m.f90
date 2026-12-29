@@ -11,8 +11,8 @@ module equil_m
     zmaxpsii(0:lrza), vphipl(lrza)
 
   real(dp) :: alm(0:mbeta,lrza), betta(0:mbeta,lrza), symm, eratio, eovsz, eovedd, fc, &
-    gszb, gsb, gsem, gsep, gszm, gszp, gseb, gszm2, gszp2, gszb2, gsla2, gslb2, gsnm, &
     r0geomp, rgeomp, zgeomp, rgeom1, rgeom2, psir, xconn, zstar
+  real(dp) :: zmax(0:lrza)  ! length of the field line, from the midplane to the end of the z mesh
   real(dp), allocatable :: solrz(:,:), solzz(:,:)
   real(dp), allocatable :: bpolz(:,:), btorz(:,:)  ! Equil.field at pol.angle grid (lz)  ! (lz,lrzmax)
 

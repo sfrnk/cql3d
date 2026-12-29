@@ -146,7 +146,7 @@ subroutine impavnc0(kopt)
 
 !     On first call to impanvc0, set up some max dimensions
   inewmax=inew
-  if (meshy == "fixed_mu".or. manymat == "enabled") then
+  if (meshy == "fixed_mu") then
     do ll=2,lrors
       inew1=iy_(ll)/2+itl_(ll)-1
       ![2021-03-04] for meshy="fixed_mu" iy_(l_) can be less than iy

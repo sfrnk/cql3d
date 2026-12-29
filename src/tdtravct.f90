@@ -75,7 +75,7 @@ subroutine tdtravct
   real(dp), allocatable :: fold(:,:,:)
 
   if (pinch == "disabled") return
-  if (lrz /= lrzmax) call run_error('tdtravct','a pinch needs lrzdiff="disabled"')
+  if (lrz /= lrzmax) call run_error('tdtravct','a pinch is not possible with lrzmax > lrz')
   if ((pinch == "simple" .or. pinch == "simplen" .or. pinch == "case1" .or. &
     pinch == "case1n") .and. any(difus_vshape(1:4) /= 0.)) call run_error('tdtravct', &
     'difus_vshape is not for pinch="'//trim(pinch)//'"')

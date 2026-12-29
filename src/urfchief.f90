@@ -7,7 +7,6 @@ module urfchief_mod
   use urfdamp0_mod, only: urfdamp0
   use urffflx_mod, only: urffflx
   use urfpack_mod, only: urfpack
-  use urfrays_mod, only: urfrays
   use urfread_mod, only: urfread
   use urfwrite_mod, only: urfwrite
   implicit none
@@ -24,8 +23,8 @@ subroutine urfchief
   use timers_m
   use urf_m
   use param_m, only: dp
-  integer :: initrf, iopt, iray, irfitr1, irfitr2, irfitr3, irfpwr, iurfncf, kk, krf, &
-    ll, nraypts1, nraypts2, nraypts3
+  integer :: iopt, iray, irfitr1, irfitr2, irfitr3, irfpwr, iurfncf, kk, krf, &
+    ll
   real(dp) :: t_urf1, t_urf2
   save
 
@@ -33,7 +32,7 @@ subroutine urfchief
 !     This routine controls the urf module
 !     The following control variables are used in determining the
 !     action of this subroutine:
-!     nrfstep1, nrfstep2, nrfpwr, nrfitr1, nrfitr2, nrfitr3, urfncoef
+!     nrfpwr, nrfitr1, nrfitr2, nrfitr3, urfncoef
 !
 !     nurf=a counter for the number of calls to urfchief which have
 !     resulted in calculation or recalculation of the diffusion
@@ -45,7 +44,7 @@ subroutine urfchief
 !     increasing nurf.ge.0 at each call) is given by the following steps
 !     (after each diffusion coeff calc, control returns to the calling
 !     subroutine):
-!     1. For nurf=0, calc or read ray data for nrfstep1 steps along ray.
+!     1. For nurf=0, read ray data.
 !     2. Calc. damping of ray data, and then resulting quasilinear
 !     diffusion coeffs, using a fraction of the input power
 !     = (1/2)**nrfpwr.
@@ -55,7 +54,7 @@ subroutine urfchief
 !     (This step is a no-op if nrfpwr=0).
 !     4. Iterate step 2 with full input power for next nrfitr1 calls.
 !     (This step is a no-op if nrfitr1=0).
-!     5. Extend extendable rays by nrfstep2 steps.
+!     5. Read the ray data again (text files are updated before).
 !     6. Re-calc damping from ray data and then quasilinear diffusion
 !     coeffs.  Iterate this step nrfitr2 additional calls.
 !     7. Steps 5 and 6 are carried out nrfitr3 times.
@@ -118,12 +117,6 @@ subroutine urfchief
     irfitr1=nrfitr1
     irfitr2=0
     irfitr3=nrfitr3
-
-!...................................................................
-!     Calculate the ray data, depending on call_lh,call_ech,call_fw
-!...................................................................
-
-    initrf=0
 
 !...................................................................
 !     Read in ray data
@@ -218,17 +211,12 @@ subroutine urfchief
     irfitr2=nrfitr2
 
 !...................................................................
-!     Extend rays
+!     Update text ray files, and read the ray data again
 !...................................................................
 
-    initrf=1
-    nraypts1=nraypts1+nrfstep2
-    nraypts2=nraypts2+nrfstep2
-    nraypts3=nraypts3+nrfstep2
     call tmr_start(kt_output)
     call urfwrite
     call tmr_stop(kt_output)
-    call urfrays(initrf,nraypts1,nraypts2,nraypts3)
     if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
       if (lserial) write(*,*)'call urfread: n, nurf,irfitr2,irfitr3=' &
           ,n,nurf,irfitr2,irfitr3

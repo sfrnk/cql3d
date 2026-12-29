@@ -1,5 +1,4 @@
 module eqfn_mod
-  use error_m, only: run_error
   implicit none
   private
   public :: eqfn
@@ -18,14 +17,10 @@ real(dp) function eqfn(e,scalfct)
 !     This routine returns ad-hoc psi as a function of e.
 !..................................................................
 
-  if (eqmodel == "power") then
-    if (e == zero) then
-      eqfn=one
-    else
-      eqfn=scalfct*e**eqpower
-    endif
+  if (e == zero) then
+    eqfn=one
   else
-    call run_error('eqfn','eqmodel="'//trim(eqmodel)//'" should be "power"')
+    eqfn=scalfct*e**eqpower
   endif
   return
 end function eqfn

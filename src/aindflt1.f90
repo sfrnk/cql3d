@@ -26,10 +26,6 @@ subroutine aindflt1
 !     namelist values (all sets except frsetup) or parameter values.
 !..................................................................
 
-  do ll=0,lrors
-    indxlr(ll)=ll
-    indxls(ll)=ll
-  enddo
   do ll=1,lrorsa
     mplot(ll)="disabled"
   enddo
@@ -41,7 +37,7 @@ subroutine aindflt1
 !     analegco="enabled" => ngauss should be .le. 0
   analegco="enabled"
   elpar0=0.d0
-  lmdpln_=lmidpln
+  lmdpln_=1
   ipxy=min(51,iy)
   jpxy=min(101,jx+1)
   if (mod(jpxy,2) == 0) jpxy=jpxy-1
@@ -85,8 +81,6 @@ subroutine aindflt1
   fr_gyrop="disabled"
   beamponp=zero
   beampoffp=zero
-
-  src_nbi_ep="disabled" !YuP[2022-06-30] !Not ready
 
   nnz=nnza
   nnr=nnra

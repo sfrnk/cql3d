@@ -373,8 +373,7 @@ subroutine fle_fsa(kinit)
             xll=x(j)*coss(i,ll)
             jbin=luf(xll,xlm(1),jfl)
             wt=(xlm(jbin)-xll)/(xlm(jbin)-xlm(jbin-1))
-            wta=vptb(i,ll)*cynt2(i,ll)*cint2(j)
-            !YuP[2021-02]: Should be using vptb(i,lrindx(ll))
+            wta=vptb(i,lrindx(ll))*cynt2(i,ll)*cint2(j)
             jflbin(i,j,ll)=jbin
             wtfl0(i,j,ll)=(1.-wt)*wta
             wtflm(i,j,ll)=wt*wta

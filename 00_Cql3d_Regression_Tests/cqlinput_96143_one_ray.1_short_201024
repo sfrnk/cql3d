@@ -1,6 +1,5 @@
+! cqlinput for CQL3D Turbo (update_cqlinput.py)
  &setup0
- ibox='box g35',
- iuser='harvey',
  ioutput=6,
  lrz=15
  noplots='enabled'
@@ -18,7 +17,6 @@
  btor=1.032e+4,
  chang='noneg',
  colmodl=3,
- contrmin=1.e-12,
  dtr=1.e-3
  eegy(1,1,1,1)=0.,
  eegy(1,2,1,1)=2.,
@@ -37,7 +35,6 @@
  fmass(2)=3.3433e-24,
  fmass(3)=9.1095e-28,
  gamaset=0.,
- gsla=270.,gslb=35.,
  iactst='enabled',
  idskf='disabled',
  idskrf='disabled',
@@ -66,14 +63,11 @@
  locquas='disabled',
  lossmode(1)='disabled',
  lz=80,
- machine='toroidal',
- manymat='disabled'
  meshy='fixed_y',
  mpwr=0.1, 1.00, 1.00, 1.00
  mx=3,
  nchec=1,
  ncoef=1,
- ncont=20,
  nen=30,
  netcdfnm='enabled'
  netcdfvece='enabled',
@@ -91,21 +85,15 @@
  nrskip=0,
  nrstrt=1,
  nstop=2,
- numby=30,
  nv=2,
  partner='bramb',
- plt3d='enabled',
  pltd='df_color',
  pltdn='disabled',
- pltend='enabled',
  pltfvs='enabled',
  pltinput='enabled',
  pltlim='x'
  pltlimm=0.2
- pltmag=1.,
- pltpowe='last',
  pltprpp='disabled',
- pltrst='disabled',
  pltstrm='disabled',
  plturfb='color',
  pltvecal='enabled',
@@ -114,7 +102,6 @@
  pltvecrf='enabled',
  ipxy=13
  jpxy=25
- pltvflu='disabled',
  pltvs='rho',
  profpsi='disabled',
  psimodel='spline',
@@ -130,13 +117,11 @@
  reden(3,1)=0.3e13
  relativ='enabled',
  rfacz=1.,
- rmirror=7.5,
  rovera=1.e-6,
  roveram=.00,
  rya(1)=.05 .200,.250,.275,.30,.325,.35,.375
  rya(8)=.4,.425,.45,.5,.75,.9,
  ryain =  0.0 .1 .2 .3 .4 .5 .6 .7 .8 .9 1.0
- rzset='enabled',
  softxry='enabled',
  syncrad='disabled',
  tauloss(1,1)=.3,
@@ -157,17 +142,12 @@
  thetd=0.0
  tiin= 3.29 2.67 2.08 1.71 1.47 1.29 1.06 .78 .45  .10
  torloss(1)='disabled',
- veclnth=1.0
  xfac=+.5,
  xlwr=.085,
  xmdl=.25,
  xpctlwr=.1,
  xpctmdl=.4,
- ylower=1.22,
- yreset='disabled',
- yupper=1.275,
  zeffin(1)=2.06 2.08 2.13 2.23 2.40 2.66 2.96 3.18 3.29 3.27 3.08
- zmax=408.
  iproelec='spline',
  iprone='spline',
  iprote='spline',
@@ -216,11 +196,9 @@
  nsou=1,
  pltso='enabled',
  soucoord='disabled',
- komodel='mr'
  flemodel='pol'
  knockon='enabled'
  jfl=350
- nkorfn=1,
  nonko=0
  noffko=10000
  soffvte=-3.
@@ -242,7 +220,6 @@
  eqpower=2,
  eqsource='eqdsk'
  eqdskin='g096143.01440',
- fpsimodl='constant',
  methflag=10,
  nconteq='disabled',
  nconteqn=50
@@ -254,12 +231,7 @@
  &end
 **
  &rfsetup
- call_lh='disabled',
- call_ech='disabled',
- call_fw='disabled',
- lh='disabled',
- ech='enabled',
- fw='disabled',
+ rftype(1)='ec',
  iurfl='disabled',
  iurfcoll='disabled',
  nbssltbl=2000,
@@ -269,9 +241,6 @@
  nrfitr2=0,
  nrfitr3=1,
  nrfpwr=0,
- nrfstep1(1)=600,
- nrfstep1(2)=600,
- nrfstep2=000,
  noffrf(1)=100000,
  nonrf(1)=0,
  nrf=0,

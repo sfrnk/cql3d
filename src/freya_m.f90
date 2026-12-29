@@ -9,7 +9,7 @@ module freya_m
   !.......................................................................
   !     variables transferred from freya
   !.......................................................................
-  character(8) :: frmodp, fr_gyrop, beamplsep, src_nbi_ep  !YuP[2022-06-30]
+  character(8) :: frmodp, fr_gyrop, beamplsep
 
   integer :: mfm1p, nbeamsp
   real(dp) :: beamponp, beampoffp

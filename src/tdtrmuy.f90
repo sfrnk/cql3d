@@ -45,7 +45,6 @@ subroutine tdtrmuy
   iymax=iy_(lrors)
   iyh_(lrors)=iy/2
   iyh=iyh_(lrors)
-  yreset="disabled"
 
 !..............................................................
 !     Determine a normalized mu mesh if radial derivatives are to

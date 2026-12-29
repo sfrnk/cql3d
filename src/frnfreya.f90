@@ -12,7 +12,7 @@ module frnfreya_mod
 contains
 
 subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
-     nbeams_,hibrz_,mfm1_,noplots,kfrsou,src_nbi_e_)
+     nbeams_,hibrz_,mfm1_,noplots,kfrsou)
   use param_m
   use fr_input_m
   use fr_m
@@ -28,7 +28,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !.................................................................
 
 !     ONETWO DIVERGENCE: SEE COMMENTS AT BEGINNING OF FREYA
-  character(8) :: frmod_,fr_gyro_,beamplse_,noplots,codeid,src_nbi_e_
+  character(8) :: frmod_,fr_gyro_,beamplse_,noplots,codeid
   real(dp), intent(out) :: hibrz_(kz,ke,kb)
   integer, intent(out) :: mfm1_,nbeams_
   integer, intent(in) :: kfrsou(*)
@@ -44,7 +44,6 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   beampon_=beampon
   beampoff_=beampoff
   nbeams_=nbeams
-  src_nbi_e_=src_nbi_e !->src_nbi_ep  [2022-06-30] Added variable [not ready]
 
 !..................................................................
 !     This routine controls all of the NFREYA routines.

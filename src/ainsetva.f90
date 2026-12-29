@@ -21,7 +21,7 @@ subroutine ainsetva(kopt)
   use plot_m
   use solver_m
   use trans_m
-  integer :: i, ib, ii, ikrf, ipresent, it, j, jtm, k, kbsp, kk, krf, ks, kss, l, ll, &
+  integer :: i, ib, ii, ipresent, it, j, jtm, k, kbsp, kk, krf, ks, kss, l, ll, &
     lu, n_files, ndif_bnumb, ny
   real(dp) :: t_data
   integer :: kopt !IN
@@ -33,7 +33,6 @@ subroutine ainsetva(kopt)
   !where the values of frmodp, etc., are defined.
   !This could result in wrong outcome.
   !Now it is called again, after frnfreya, with kopt=2.
-  character(8) :: eqmirror
 
   save
 
@@ -75,14 +74,18 @@ subroutine ainsetva(kopt)
 !.......................................................................
 
 !     cannot run CQL3D with lrzmax>lrz (only CQL or CQLP)
-  if (lrzdiff == "enabled" .and. transp == "enabled" .and. cqlpmod /= "enabled") &
+  if (lrzdiff .and. transp == "enabled" .and. cqlpmod /= "enabled") &
     call input_error('ainsetva', 'radial transport (transp="enabled") is not possible with '// &
-    'lrzdiff="enabled"')
-  if (lsdiff == "enabled" .and.  transp == "enabled" .and. cqlpmod == "enabled") &
+    'lrzmax > lrz')
+  if (lrzdiff .and. cqlpmod /= "enabled" .and. &
+    (ampfmod == "enabled" .or. imp_depos_method /= "disabled")) &
+    call input_error('ainsetva','ampfmod="enabled" and imp_depos_method need a solution on '// &
+    'all surfaces: set lrz=lrzmax')
+  if (lsdiff .and. transp == "enabled" .and. cqlpmod == "enabled") &
     call input_error('ainsetva', 'parallel transport (transp="enabled" with cqlpmod) is not '// &
-    'possible with lsdiff="enabled"')
-  if (lrzdiff == "enabled" .and. partner == "selene") call warn('ainsetva','partner="selene" '// &
-    'with lrzdiff="enabled" was not checked')
+    'possible with lsmax > ls')
+  if (lrzdiff .and. partner == "selene") call warn('ainsetva','partner="selene" '// &
+    'with lrzmax > lrz was not checked')
 
   if (urfmod /= "disabled" .and. meshy == "fixed_mu") call input_error('ainsetva', &
     'urfmod="enabled" is not possible with meshy="fixed_mu"')
@@ -129,8 +132,8 @@ subroutine ainsetva(kopt)
     call input_error('ainsetva','ndeltarho needs taunew="enabled"')
   endif
 
-  if (ndeltarho /= "disabled".and. lrzdiff /= "disabled") then
-    call input_error('ainsetva','ndeltarho needs lrzdiff="disabled"')
+  if (ndeltarho /= "disabled" .and. lrzdiff) then
+    call input_error('ainsetva','ndeltarho is not possible with lrzmax > lrz')
   endif
 
   if (ndeltarho /= "disabled".and. urfdmp == "secondd") then
@@ -216,13 +219,6 @@ subroutine ainsetva(kopt)
 
   !--------------------------------------------------------------
   ! For Method of deposition of impurity:
-  if(pellet == 'enabled')then !for backward compatibility
-    imp_depos_method='pellet' !YuP[2019-12-05]
-    tstart_imp= pellet_tstart
-    call warn('ainsetva','pellet="enabled" is old input: use imp_depos_method="pellet" and '// &
-      'tstart_imp instead of pellet_tstart. tstart_imp is set to '//txt(tstart_imp)// &
-      ', imp_ne_method is '//imp_ne_method)
-  endif
   !--------------------------------------------------------------
 
 !.......................................................................
@@ -680,11 +676,7 @@ subroutine ainsetva(kopt)
       !bndmats(jx,0:ls+1,nbanda,2)
       !YuP[2021-03-12] Changed jx--> max(jx,iymax)
     endif
-!     So far assumes lmidpln=1, otherwise, z, sz,psi, bmidpln, etc
-!     should be redefined
-!
-    if (lmidpln /= 1) call input_error('ainsetva','CQLP needs lmidpln=1')
-    lmdpln(:)=lmidpln !Here: CQLP case,  lmidpln=1
+    lmdpln(:)=1  ! CQLP: the midplane is the first point
 !     parallel transport related flags
     if (transp == "enabled") then
       if (nonelpr < nontran) nonelpr=nontran
@@ -718,15 +710,11 @@ subroutine ainsetva(kopt)
       eoved=0.d0 !CQLP case
     endif
     implct="enabled"
-    machine="toroidal"
     npa_diag="disabled"
     softxry="disabled"
     symtrap="disabled" !Here: CQLP
     urfmod="disabled"
     vlhmod="disabled"
-    lh="disabled"
-    ech="disabled"
-    fw="disabled"
     syncrad="disabled"
     bremsrad="disabled"
     qsineut="disabled"
@@ -757,14 +745,6 @@ subroutine ainsetva(kopt)
     call input_error('ainsetva','nstop='//txt(nstop)//' is larger than 99999, the largest time '// &
       'step that the output has room for')
   endif
-
-!     This is a zero-orbit-width version of cql3d. Thus, no
-!     finite-orbit-width FOW effects included.  We keep fow
-!     related namelist names for backward compatibility.
-  if (fow /= 'disabled') then
-    call warn('ainsetva','this version has no finite orbit width: fow reset to "disabled"')
-  endif
-  fow='disabled' ! just in case, reset anyway
 
   do k=1,ngen
     if(lossmode(k) == 'simplban' .or. &
@@ -818,10 +798,6 @@ subroutine ainsetva(kopt)
     !in case of eqmod="disabled" are only setup when psimodel="spline"
   endif !YuP[2020-01-29]
 
-  if (yreset == "enabled") then
-    call warn('ainsetva','yreset="enabled" needs recommissioning: reset to "disabled"')
-    yreset="disabled"
-  endif
   if (transp == "enabled" .and. soln_method /= "direct" .and. &
       tfac >= 0.) then
     call warn('ainsetva','transp="enabled" with an iterative soln_method needs tfac < 0: reset '// &
@@ -970,11 +946,6 @@ subroutine ainsetva(kopt)
 
   if (negyrga > jx) call input_error('ainsetva','jx must be at least negyrga='//txt(negyrga))
 
-  if (scatmod == "disabled".and.scatfrac /= 1.) then
-    scatfrac=1.
-    call warn('ainsetva','scatfrac is only for scatmod="enabled": reset to 1')
-  endif
-
   if (jfl > jx) then
     jfl=jx ! if jfl>jx, reset
     call warn('ainsetva','jfl is larger than jx: reset to jx (or jx-1)')
@@ -1121,24 +1092,8 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-  if (nlwritf /= "disabled") then
-    if (netcdfshort == "longer_f" .or. netcdfshort == "lngshrtf") then
-      call warn('ainsetva','nlwritf (for a restart) needs f at the last time step only: '// &
-        'netcdfshort reset to "disabled"')
-      netcdfshort="disabled"
-    endif
-    if (chang == "noneg") call warn('ainsetva','a restart from this run (nlwritf) needs '// &
-      'chang="enabled", not "noneg"')
-    if (urfdmp == "secondd") call warn('ainsetva','a restart from this run (nlwritf) needs '// &
-      'urfdmp="firstd", not "secondd"')
-  endif
-
-  if (eseswtch == "enabled") then
-    call input_error('ainsetva','eseswtch="enabled" is not in cql3d any more; cql3d-m has it')
-  endif
-
-  if (bootcalc /= "disabled".and.lrzdiff /= "disabled") then
-    call input_error('ainsetva','bootcalc needs lrzdiff="disabled"')
+  if (bootcalc /= "disabled" .and. lrzdiff) then
+    call input_error('ainsetva','bootcalc is not possible with lrzmax > lrz')
   endif
 
   if (efswtch == "method5") then
@@ -1168,10 +1123,6 @@ subroutine ainsetva(kopt)
 
     if(eqmod /= "enabled")then
       call input_error('ainsetva','eqsource="miller" needs eqmod="enabled"')
-    endif
-
-    if(fpsimodl /= "constant") then
-      call input_error('ainsetva','eqsource="miller" needs fpsimodl="constant"')
     endif
 
     if(eqsym /= "none") then
@@ -1228,17 +1179,6 @@ subroutine ainsetva(kopt)
   ! See subr. eq_miller() for definition of surfaces and fields.
   !------------------------------------------------------------------
 
-  eqmirror="disabled"
-  if( eqsource == "eqdsk".and.machine == "mirror") then
-    eqmirror="enabled"
-  else
-    eqmirror="disabled"
-  endif
-  if (eqsource == "mirror1" .or. eqmirror == "enabled") then ! YuP[03-2016]
-    call input_error('ainsetva','mirror machines (eqsource="mirror1", or machine="mirror" with '// &
-      '"eqdsk") are not available in this version')
-  endif ! (eqsource.eq."mirror1" .or. eqmirror.eq."enabled")
-
   if (nv > nva) then
     call input_stop('ainsetva','X-rays: nv='//txt(nv)//' is larger than nva='//txt(nva)// &
       ' in param_m.f90')
@@ -1252,20 +1192,22 @@ subroutine ainsetva(kopt)
     call warn('ainsetva','relaxden is not 1.: it is a multiplier since 2001-04-23, not a divisor')
   endif
 
-!     Checking rya input (rzset.ne."disabled"):
-  if (rzset /= "disabled") then
-    if (rya(0) /= zero) then
-      call input_error('ainsetva','rya(0) must not be set: the first surface is rya(1)')
-    endif
-    if (lrz > 1) then
-      do ll=2,lrz
-        if ( (rya(ll)-rya(ll-1)) <= 0. ) then
-          call input_error('ainsetva','rya must increase: rya('//txt(ll-1)//')='//txt(rya(ll-1))// &
-            ', rya('//txt(ll)//')='//txt(rya(ll)))
-          exit
-        endif
-      enddo
-    endif
+!     Radial mesh: rya, if given. Else from rovera and rfacz (tdxinitl)
+  if (rya(0) /= zero) call input_error('ainsetva','rya(0) must not be set: the first '// &
+    'surface is rya(1)')
+  lrya= any(rya(1:lrza) /= zero)
+  if (lrya) then
+    do ll=2,lrzmax
+      if (rya(ll) <= rya(ll-1)) then
+        call input_error('ainsetva','rya(1:lrzmax) must increase, with lrzmax='//txt(lrzmax)// &
+          ': rya('//txt(ll-1)//')='//txt(rya(ll-1))//', rya('//txt(ll)//')='//txt(rya(ll)))
+        exit
+      endif
+    enddo
+  else
+    do ll=1,lrza
+      rya(ll)=(ll-0.5)*(1.d0/dfloat(lrza))  ! for lrz=1
+    enddo
   endif
 
   !SF[2026-12-28] Transport equation for the last surface
@@ -1307,12 +1249,6 @@ subroutine ainsetva(kopt)
     endif
   endif
 
-!     Preconditioner for the iterative solvers: only "lu" is left (it3dlu.f90).
-!     !SF[2026-12-28]
-  if (precond /= "auto" .and. precond /= "lu") then
-    call input_error('ainsetva','precond="'//trim(precond)//'" should be "auto" or "lu" '// &
-      '("ilut" was removed)')
-  endif
 !     Default of gmres_tol. For it3drv the error from the time step is far
 !     larger than 1.d-3. But chang="noneg" changes the differencing where
 !     f <= 0, so small errors of f can have large effects with strong RF.
@@ -1381,21 +1317,8 @@ subroutine ainsetva(kopt)
   endif
 
 !     Check on consistency of urfmod
-  ikrf=0
-  if (urfmod /= "disabled" .and. lh == "disabled" .and. &
-      ech == "disabled" .and. fw == "disabled") then
-    ikrf=0
-  else
-    ikrf=1
-  endif
-  if (urfmod /= "disabled") then
-    do krf=1,nmodsa
-      if (rftype(krf) /= "notset") ikrf=ikrf+1
-    enddo
-  endif
-  if (ikrf == 0) then
-    call warn('ainsetva','urfmod is reset to "disabled", since lh, ech, fw are "disabled" and '// &
-      'rftype is not set')
+  if (urfmod /= "disabled" .and. rftype(1) == "notset") then
+    call warn('ainsetva','urfmod is reset to "disabled", since rftype(1) is not set')
     urfmod="disabled"
   endif
   do krf=1,nmodsa
@@ -1414,9 +1337,8 @@ subroutine ainsetva(kopt)
     call input_error('ainsetva','netcdfvecal, netcdfvecrf, netcdfvece and netcdfvecc must be '// &
     'the same, or "disabled"')
 
-!     Checking consistency of rdcmod and lrzdiff
-  if (rdcmod /= "disabled" .and. lrzdiff /= "disabled") then
-    call input_error('ainsetva','rdcmod needs lrzdiff="disabled"')
+  if (rdcmod /= "disabled" .and. lrzdiff) then
+    call input_error('ainsetva','rdcmod is not possible with lrzmax > lrz')
   endif
 
 !     Make sure nrdc is not too large.
