@@ -774,15 +774,9 @@ subroutine ainalloc
   allocate(mun(iy),STAT=istat)
   istat_tot=istat_tot+istat
   call bcast(mun,zero,SIZE(mun)) !real*8
-  allocate(fll(jpxy),STAT=istat)
-  istat_tot=istat_tot+istat
-  call bcast(fll,zero,SIZE(fll))
   allocate(xpar(jpxy),STAT=istat)
   istat_tot=istat_tot+istat
   call bcast(xpar,zero,SIZE(xpar))
-  allocate(rheads(jpxy),STAT=istat)
-  istat_tot=istat_tot+istat
-  call bcast(rheads,zero,SIZE(rheads))
   allocate(dfvlle(jpxy),STAT=istat)
   istat_tot=istat_tot+istat
   call bcast(dfvlle,zero,SIZE(dfvlle))
@@ -951,12 +945,6 @@ subroutine ainalloc
   allocate(xhead(jpxy,ipxy),STAT=istat)
   istat_tot=istat_tot+istat
   call bcast(xhead,zero,SIZE(xhead))
-  allocate(xtail(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
-  call bcast(xtail,zero,SIZE(xtail))
-  allocate(ytail(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
-  call bcast(ytail,zero,SIZE(ytail))
   allocate(yhead(jpxy,ipxy),STAT=istat)
   istat_tot=istat_tot+istat
   call bcast(yhead,zero,SIZE(yhead))

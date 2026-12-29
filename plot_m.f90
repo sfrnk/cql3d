@@ -1,9 +1,9 @@
-! Variables of the plot routines.
+! When to write data for plots (pltfile.f90), and the mesh of fl.
 module plot_m
   use param_m
   implicit none
 
-  integer :: ncplt, iplot, nplott, isave, nsavet, nirzplt
+  integer :: iplot, nplott, isave, nsavet, nirzplt
 
   character(8) :: mplot(lrorsa)
 
@@ -21,15 +21,4 @@ module plot_m
   !Similarly, hibrzp and mfmp1 are from freya
   !routines through frnfreya arguments.
   !Purpose is communication with cql3d.
-
-  !     Contour levels
-  real(dp) :: cont(nconta), tempcntr(nconta)
-
-  !     Type of axes: "linlin$", "linlog$", "loglin$" or "loglog$"
-  character(7) :: pgscale
-  character(8) :: textt(200)
-
-  !     Grid for PGFUNC1, which is called by PGPLOT: v and theta
-  real(sp), allocatable :: wxpg(:), wypg(:)
-  integer :: iypg, jxpg
 end module plot_m

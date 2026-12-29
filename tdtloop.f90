@@ -32,14 +32,6 @@ subroutine tdtloop
   call tdtscout
   call tdeqdsk
 
-  if (lroot) then
-    ! make plots on mpirank.eq.0 only
-    if (noplots /= "enabled1") then
-      call pgclos  ! PGCLOS
-      print *,'PGPLOT CLOSED at time step n=',n
-    endif
-  endif
-
 !..................................................................
 !     Check-point this job, if ichkpnt.ne."disabled" into file ichkpnt.
 !     This has been disabled, due to lack of generality of dropfile().

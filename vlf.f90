@@ -2,7 +2,6 @@ module vlf_mod
   use bcast_mod, only: bcast
   use urfedge_mod, only: urfedge
   use urfwrong_mod, only: urfwrong
-  use vlfbplt_mod, only: vlfbplt
   use vlfsetup_mod, only: vlfsetup
   implicit none
   private
@@ -880,12 +879,6 @@ subroutine vlf(action)
 !..................................................................
 
   end do !  krfmode=1,mrfn ! loop over wave modes.
-
-!..................................................................
-!     Plotting of cqlb diffusion coefficient
-!..................................................................
-
-  call vlfbplt
 
   return
 end subroutine vlf

@@ -18,7 +18,6 @@ module achiefn_mod
   use ntdstore_mod, only: ntdstore
   use ntloop_mod, only: ntloop
   use pltfile_mod, only: pltf_surf
-  use pltmain_mod, only: pltmain
   use restvty_mod, only: restvty
   use sourcee_mod, only: sourcee
   implicit none
@@ -247,31 +246,25 @@ subroutine achief_diag
     do i=1,nplott
       if(n == nplot(i)) then
         iplot=i
-        tplot(i)=timet ! to be printed in plots (sub.pltrun)
+        tplot(i)=timet ! printed in runaway.out
       endif
     enddo
   endif
 
 !..................................................
-!     plotting (and netcdf store) logic for 3-D code ..
+!     Data for plots, and netcdf store, for the 3-D code.
 !     Used if transp="disabled".
 !..................................................
-  if (transp == "disabled" .and. noplots /= "enabled1") then
-    if (n >= nstop) then
+  if (transp == "disabled") then
+    if (n >= nstop .or. iplot /= 0) then ! iplot>0 when n=nplot(i) for some i
       call tmr_start(kt_plots)
-      call pltmain ! nstop
       call pltf_surf
       call tmr_stop(kt_plots)
+    endif
+    if (n >= nstop) then
       call tmr_start(kt_netcdf)
       call netcdfmain
       call tmr_stop(kt_netcdf)
-      return
-    endif
-    if (iplot /= 0) then ! iplot>0 when n=nplot(i) for some i
-      call tmr_start(kt_plots)
-      call pltmain ! n<nstop
-      call pltf_surf
-      call tmr_stop(kt_plots)
     endif
   endif
 

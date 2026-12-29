@@ -5,7 +5,6 @@ module tdnpa0_mod
   use tdnpa_mod, only: tdnpa
   use tdnpalam_mod, only: lam
   use tdsetnpa_mod, only: tdsetnpa
-  use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
   use tdnflxs_mod, only: tdnflxs
   implicit none
   private
@@ -29,7 +28,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   use work_m
   integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, &
     iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, lsav, &
-    nenaa, nn
+    nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, den, dotprd, dpsidr, dpsidz, &
     ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, xcomp, xx, ycomp, &
     yy, zcomp, zz
@@ -833,35 +832,13 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   end do
 
 !.......................................................................
-!     Plot eflux_npa........
+!     Data for plots: NPA view cords in poloidal cross-section, if
+!     eqmod="enabled". iplt3d is set in tdchief.
 !.......................................................................
 
-  nenaa=nen_npa
-!BH100418:  copied following call here.  Probably should restore
-!BH100418:  icall logic for npa....
-
-!BH100418: Follwing call to tdsxrplt was commented out by VT
-
-!BH100418: Normalize nps flux
-
-!     iplt3d set in tdchief
-!YuP[2022-03-20] Removing iplotsxr.eq.'yes'
-!YuP Looks like it got here by mistake. No handle to iplotsxr
-  if (iplt3d /= 0 .or. n == 0 .or. n == nstop &
-       .and. (iplotnbi == 'yes')  ) then
-    call tdsxrplt(en_,eflux_npa,nen_npa,nenaa, &
-         efluxt,nv_npa,inegsxr,softxry,npa_diag,lnwidth)
-
-!.......................................................................
-!     Plot NPA view cords in poloidal cross-section, if eqmod="enabled"
-!.......................................................................
-
-    if (eqmod == "enabled") then
-      nv=nv_npa
-      call tdsxrvw(tempp4,tempp5,tempp6)
-      call pltf_view(2,tempp4,tempp5,tempp6,lensxr,nv_npa)
-    endif
-  endif ! On iplt3d, etc.
+  if (eqmod == "enabled" .and. (iplt3d /= 0 .or. n == 0 .or. n == nstop &
+    .and. iplotnbi == 'yes')) &
+    call pltf_view(2,tempp4,tempp5,tempp6,lensxr,nv_npa)
 
   deallocate(tempp4,tempp5,tempp6,STAT=istat1)
 

@@ -18,7 +18,5 @@ export OMP_PROC_BIND=spread
 
 cd $SLURM_SUBMIT_DIR
 
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/global/cfs/cdirs/m77/CompX/pgplot/pgplot.perl.gnu
-
 #run the application (Perlmutter has 128x2 cpucores per node)
 srun -n 128 -c 2 --cpu_bind=cores ./xcql3d_mpi_gnu.perl

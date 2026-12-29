@@ -9,7 +9,6 @@ module ainitial_mod
   use micxinim_mod, only: micxinim
   use ntdstore_mod, only: ntdstore
   use ownsurf_mod, only: own_diag
-  use pltmain_mod, only: pltmain
   use restvty_mod, only: restvty
   use sourcee_mod, only: sourcee
   use vlf_mod, only: vlf
@@ -157,14 +156,6 @@ subroutine ainitial
 !.....................................................................
 
   call ntdstore
-
-!.....................................................................
-!     Call plotting routine...
-!.....................................................................
-
-  call tmr_start(kt_plots)
-  call pltmain
-  call tmr_stop(kt_plots)
 
   return
 end subroutine ainitial

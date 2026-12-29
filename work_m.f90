@@ -26,14 +26,14 @@ module work_m
 
   character(8) :: text(4)
 
-  integer :: i1p(2), itab(3), imsh(20)
+  integer :: i1p(2), itab(3)
   real(dp) :: tab(3)
   real(dp), allocatable :: sg(:), sgx(:), sgxx(:), sh(:), shx(:), shxx(:), shxxx(:), &
     tam1(:), tam2(:), tam3(:), tam4(:), tam5(:), tam6(:), tam7(:), tam8(:), tam9(:), &
     tam10(:), tam11(:), tam12(:), tam13(:), tam14(:), tam15(:), tam16(:), tam17(:), &
     tam18(:), tam19(:), tam20(:), tam21(:), tam22(:), tam23(:), tam24(:), tam25(:), &
     tam26(:), tam27(:), tam28(:), tam29(:), tam30(:), temc1(:), temc2(:), temc3(:), &
-    temc4(:), fll(:), rheads(:), dfvlle(:), dfvlli(:)
+    temc4(:), dfvlle(:), dfvlli(:)
   integer, allocatable :: itemc1(:), itemc2(:)
   real(dp), allocatable :: fl(:,:)  ![2022-03-19] Added 2nd dim: 1:lrors
   real(dp), allocatable :: fl1(:), fl2(:), xm(:,:), dbb(:,:), dd(:,:), de(:,:), &
@@ -49,7 +49,7 @@ module work_m
 
   real(dp), allocatable :: egg(:,:), fgg(:,:)
 
-  real(dp), allocatable :: xhead(:,:), xtail(:,:), ytail(:,:), yhead(:,:)
+  real(dp), allocatable :: xhead(:,:), yhead(:,:)
 
   real(dp), allocatable :: fpn(:,:)
 

@@ -1,6 +1,5 @@
 module vlh_mod
   use bcast_mod, only: bcast
-  use vlhbplt_mod, only: vlhbplt
   use vlhd_mod, only: vlhd
   implicit none
   private
@@ -154,11 +153,6 @@ subroutine vlh(action)
       end do
     end do
   endif
-
-!.................................................................
-!     Plotting diffusion coefficient
-!.................................................................
-  call vlhbplt
 
   return
 end subroutine vlh

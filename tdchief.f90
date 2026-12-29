@@ -4,8 +4,6 @@ module tdchief_mod
   use aclear_mod, only: aclear
   use aindfpa_mod, only: aindfpa
   use ainpla_mod, only: impurity_update
-  use ainplt_mod, only: ainplt
-  use ainpltpa_mod, only: ainpltpa
   use ainsetpa_mod, only: ainsetpa
   use ampfar_mod, only: ampfdiff, ampfefldb, ampfinit, ampfsoln
   use cfpcoefn_mod, only: cfp_integrals_maxw
@@ -23,21 +21,16 @@ module tdchief_mod
   use netcdfrw2_mod, only: f3dwrite, f4dwrite, netcdfmain, netcdfrw2
   use ntdstore_mod, only: ntdstore
   use ownsurf_mod, only: own_diag, own_gthr
-  use pltendn_mod, only: plt_fow_cons
   use pltfile_mod, only: pltf_df, pltf_hist, pltf_init, pltf_prof, pltf_surf
-  use pltinit_mod, only: pltinit
-  use pltmain_mod, only: pltmain
-  use pltrun_mod, only: pltrun
   use profiles_mod, only: profiles
   use restvty_mod, only: restvty
+  use runaout_mod, only: runaout
   use sigv_mod, only: sigv
   use tddiag_mod, only: tddiag
   use tdinitl_mod, only: tdinitl
   use tdnflxs_mod, only: tdnflxs
   use tdnpadiag_mod, only: tdnpadiag
   use tdoutput_mod, only: tdoutput
-  use tdplteq_mod, only: tdplteq
-  use tdpltmne_mod, only: tdpltmne
   use tdsxray_mod, only: tdsxray
   use tdtloop_mod, only: tdtloop
   use tdtoaray_mod, only: tdtoaray
@@ -134,27 +127,10 @@ subroutine tdchief
 !.......................................................................
   call aclear
 
-  read(2,setup)  ! Gets pltinput variable, for ainplt routine.
+  read(2,setup)
   close(2)
 
   sumdtr=zero
-
-!.................................................................
-!     If noplots.ne."enabled1", initialize PGPLOT and plot
-!     namelist input and parameters which are set in code before
-!     compilation.
-!.................................................................
-  if (noplots /= "enabled1") then
-    call tmr_start(kt_plots)
-    call pltinit   ! Initiates PGPLOT
-    call ainplt
-    open(unit=2,file='cqlinput',status='old')
-    read(2,setup0)         !  re-read 1st (i.e., setup0) namelist
-    close(2)
-    call ainsetpa          !  re-set according to setup0 nml
-    call ainpltpa ! plots out the parameters
-    call tmr_stop(kt_plots)
-  endif
 
 !..................................................................
 !     call routine which controls array initialization
@@ -354,19 +330,6 @@ subroutine tdchief
       endif
     endif
     call cpu_time(t_urf3) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-    !YuP[03-2016] Repeat plotting surfaces, but now - with rays
-    if (noplots /= "enabled1" .and. eqmod == "enabled" &
-        .and. n == 0) then
-      if(mrf > 0)then ! just in case !YuP[2020-10-19] was mrfn
-         !(mrf is supposed to be >0 when urfmod.ne."disabled")
-        do krf=1,mrf !YuP[2020-10-19] was krf=1,mrfn
-         ! We only need to plot for each wave type, not each wave mode
-          call tmr_start(kt_plots)
-          call tdplteq(krf) ! separate page with rays for each krf type
-          call tmr_stop(kt_plots)
-        enddo
-      endif
-    endif
   endif ! urfmod.ne."disabled"
 
 !.......................................................................
@@ -1063,13 +1026,6 @@ subroutine tdchief
           call tdtrfcop(3)  !Restore f() [Copies all ngen species]
           call diaggnde     !Loops over all species
         endif !(soln_method.ne.'it3drv') !YuP[2024-07-25] added if()
-        if (noplots /= "enabled1" .and. &
-            (iplot /= 0 .or. n >= nstop) ) then
-            !YuP[2017-11-27] Added n.ge.nstop, similar to achiefn
-          call tmr_start(kt_plots)
-          call pltmain ! and only when transp.eq."enabled" here
-          call tmr_stop(kt_plots)
-        endif
       endif ! n.ge.nstop ...
       if (iplot /= 0 .or. n >= nstop) then
         call tmr_start(kt_plots)
@@ -1171,6 +1127,7 @@ subroutine tdchief
   if (npa_diag /= "disabled".and.niong /= 0) then
     if (n == nstop .or. npa_diag == 'ncdf_all') then
       call tmr_start(kt_npa)
+      icall="notfrst"
       call tdnpadiag(icall)
       call tmr_stop(kt_npa)
     endif
@@ -1182,18 +1139,6 @@ subroutine tdchief
 !     plot radial information
 !.......................................................................
 
-  if ((iplt3d /= 0 .or. n == nstop).and.lrzmax >= 3) then
-    icall="notfrst"
-    if (noplots /= "enabled1") then
-      call tmr_start(kt_plots)
-      call tdpltmne
-!         if equilibrium changed during run:
-        ! Plot the change in Total N of ptcles as a func of rho, for different time.
-      call plt_fow_cons ! Can be used for ZOW
-      call tmr_stop(kt_plots)
-    endif
-  endif
-
   if (lroot .and. (iplot /= 0 .or. iplt3d /= 0 .or. n >= nstop)) then
     call tmr_start(kt_plots)
     call pltf_prof
@@ -1203,7 +1148,7 @@ subroutine tdchief
 
   if (n == nstop.and.pltra == "enabled") then
     call tmr_start(kt_plots)
-    call pltrun
+    call runaout
     call tmr_stop(kt_plots)
   endif
 

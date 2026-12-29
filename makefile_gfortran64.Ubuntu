@@ -1,7 +1,6 @@
 # makefile for the serial version of CQL3D on Ubuntu (also WSL2) with gfortran
 #
-# Packages:  sudo apt install gfortran libnetcdf-dev libnetcdff-dev libx11-dev
-# PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
+# Packages:  sudo apt install gfortran libnetcdf-dev libnetcdff-dev
 # Build:     make -j8 -f makefile_gfortran64.Ubuntu
 # Run:       ./xcql3d_gfortran64
 # Options:   see makefile_common. BLAS=openblas OPTIMIZE=-O3, and

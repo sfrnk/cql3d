@@ -30,8 +30,6 @@ module tdinitl_mod
   use tdnflxs_mod, only: tdnflxs
   use tdnpadiag_mod, only: tdnpadiag
   use tdoutput_mod, only: tdoutput
-  use tdplteq_mod, only: tdplteq
-  use tdpltmne_mod, only: tdpltmne
   use tdreadf_mod, only: tdreadf
   use tdrmshst_mod, only: tdrmshst
   use tdstin_mod, only: tdstin
@@ -112,6 +110,7 @@ subroutine tdinitl ! called only at n=0
   read(2,eqsetup)
   read(2,rfsetup)
   close(2)
+  nonch=nstop+1 ! length of the time histories (ntdstore)  !SF[2026-12-28] was in ainsetpa
 
   if (partner == "selene") then
     open(unit=18,file='kcqlsel',status='old')
@@ -665,11 +664,6 @@ subroutine tdinitl ! called only at n=0
   endif
 
 !..................................................................
-!     Plot out initial radial profiles
-!..................................................................
-  if (noplots /= "enabled1") call tdpltmne
-
-!..................................................................
 !     Read RF diffusion coefficient data for multiple flux
 !     surfaces if rdcmod="format1" or "aorsa" or "format2"
 !..................................................................
@@ -683,20 +677,11 @@ subroutine tdinitl ! called only at n=0
   endif
 
 !..................................................................
-!     print initial output and plot equilibrium surfaces
+!     print initial output
 !..................................................................
   call tmr_start(kt_output)
   call tdoutput(1)
   call tmr_stop(kt_output)
-  if (noplots /= "enabled1") then
-    if((eqmod == "enabled") .or. &
-       (eqmod == "disabled" .and. psimodel == "spline") )then
-    !In case of eqmod='disabled', solr() and solz() can be empty,
-    ! so tdplteq would fail.
-    !Actually, with psimodel='spline', they are set now !YuP[2020-01-29]
-      call tdplteq(0) !'0' means no rays (Here, no data on rays yet)
-    endif
-  endif
 
 !------------------------- contribution from partially ionized ions -----
   if((imp_depos_method /= 'disabled').and.(kelecg == 1))then

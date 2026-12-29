@@ -27,6 +27,7 @@ Pages (--pages):
   fluxcuts      fluxes against u at some pitch angles
   orbit         density along the magnetic field line
   field_line    profiles along the magnetic field line (CQLP)
+  input         the text of cqlinput
 
 To add a page: write a generator that yields Page objects, and enter it in PAGES.
 Pages are built as plain data (Panel) first and drawn by draw_page, so the
@@ -34,8 +35,10 @@ numbers can be checked without looking at pictures.
 """
 import argparse
 import glob
+import itertools
 import os
 import sys
+import textwrap
 
 import numpy as np
 from scipy.io import netcdf_file
@@ -1165,11 +1168,14 @@ def field_line(run):
 
 PAGES = dict(geometry=geometry, beam=beam, density=density, energy=energy, current=current, power=power,
              fusion=fusion, conservation=conservation, runaway=runaway, spectra=spectra, field_line=field_line,
-             traces=traces, cuts=cuts, contours=contours, flux=flux, fluxcuts=fluxcuts, orbit=orbit)
+             traces=traces, cuts=cuts, contours=contours, flux=flux, fluxcuts=fluxcuts, orbit=orbit, input=None)
 
 
 def pages(run, names=None):
+    """The pages with plots. (The page 'input' is only text: draw_input.)"""
     for name in names or PAGES:
+        if name == 'input':
+            continue
         for page in PAGES[name](run):
             if page.panels:
                 yield page
@@ -1194,7 +1200,7 @@ def draw_field(ax, p, cmaps):
         return
     # not more decades than there are
     small = np.abs(z[z != 0.]).min()
-    d = min(f['decades'], max(1., np.ceil(np.log10(top/small))))
+    d = min(f['decades'], max(1., np.ceil(np.log10(top)-np.log10(small))))
     signed = f['kind'] == 'signed' or z.min() < -10.**(-d)*top
     with np.errstate(divide='ignore'):
         s = np.clip(1.+np.log10(np.abs(z)/top)/d, 0., 1.)
@@ -1260,7 +1266,7 @@ def draw_panel(ax, p, cmaps):
     elif p.log and p.curves:
         ax.set_yscale('log')
     lim = limits(p) if not p.equal else p.ylim
-    if lim:
+    if lim and lim[1] > lim[0]:
         ax.set_ylim(*lim)
     if p.xlim:
         ax.set_xlim(*p.xlim)
@@ -1320,6 +1326,25 @@ def draw_page(page, plt, cmaps, footer=''):
     return fig
 
 
+def draw_input(run, plt, footer='', rows=122, wide=100):
+    """The text of cqlinput, in two columns."""
+    if 'plt_input' not in run.vars:
+        return
+    text = run.vars['plt_input'].data.tobytes().decode('latin-1').replace('\r', '').expandtabs(8)
+    lines = [part for line in text.rstrip('\n').split('\n')
+             for part in textwrap.wrap(line, wide, drop_whitespace=False, subsequent_indent='    ') or ['']]
+    for i in range(0, len(lines), 2*rows):
+        fig = plt.figure(figsize=(9.5, 12.))
+        title = 'Input: cqlinput'+(', continued' if i else '')
+        fig.text(.01, .99, title, fontsize=9.5, color=TEXT, va='top')
+        fig.text(.01, .008, footer, fontsize=6, color=TEXT2)
+        for c in range(2):
+            part = '\n'.join(lines[i+c*rows:i+(c+1)*rows])
+            fig.text(.01+.5*c, .965, part, fontsize=5.4, family='monospace', color=TEXT, va='top',
+                     linespacing=1.45, parse_math=False)
+        yield fig
+
+
 def options(argv=None):
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument('file', help='main netCDF file of the run')
@@ -1355,16 +1380,18 @@ def main(argv=None):
     cmaps = (LinearSegmentedColormap.from_list('ramp', RAMP), LinearSegmentedColormap.from_list('signed', SIGNED))
     out = args.output or run.base+'.pdf'
     footer = f"{os.path.basename(run.base)}   {run.flag('version')}"
+    figures = (draw_page(page, plt, cmaps, footer) for page in pages(run, args.pages))
+    if not args.pages or 'input' in args.pages:
+        figures = itertools.chain(figures, draw_input(run, plt, footer))
+    first = next(figures, None)
+    if first is None:
+        sys.exit('plot_cql3d.py: the file has no data for these pages')
     count = 0
     with PdfPages(out) as pdf:
-        for page in pages(run, args.pages):
-            fig = draw_page(page, plt, cmaps, footer)
+        for fig in itertools.chain([first], figures):
             pdf.savefig(fig, dpi=160)
             plt.close(fig)
             count += 1
-    if not count:
-        os.remove(out)
-        sys.exit('plot_cql3d.py: the file has no data for these pages')
     if not run.fstep:
         print('No plots of f: the run did not save it (netcdfshort="enabled")')
     print(f'{out}: {count} pages')

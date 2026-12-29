@@ -509,7 +509,6 @@ subroutine sourceko ! must be called for k=kelecg only
 80    continue
         close(unit=iunit)
         call tdoutput(2)
-        call pgend
         stop 'Wrote disk file from subroutine souceko: fpld_dsk'
       endif
       if (knockon == "fpld_ds1") then
@@ -530,7 +529,6 @@ subroutine sourceko ! must be called for k=kelecg only
 82    continue
         close(unit=iunit)
         call tdoutput(2)
-        call pgend
         stop 'Wrote disk files from subroutine souceko: fpld_dskx'
       endif
     endif ! (n.eq.nstop)

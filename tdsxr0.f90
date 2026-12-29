@@ -4,7 +4,6 @@ module tdsxr0_mod
   use tdsetsxr_mod, only: tdsetsxr
   use pltfile_mod, only: pltf_view
   use tdsxr_mod, only: tdsxr
-  use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
   use tdnflxs_mod, only: tdnflxs
   implicit none
   private
@@ -26,7 +25,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   use sxr_m
   use work_m
   integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istat1, istat4, istat5, &
-    istat6, istep, itempp, j, l, lsav, nenaa, nn
+    istat6, istep, itempp, j, l, lsav, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, dedotee, dedotei, den, dotprd, &
     dpsidr, dpsidz, ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, &
     xcomp, xx, ycomp, yy, zcomp, zz
@@ -709,21 +708,11 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   end do ! nn=1,nv
 
 !.......................................................................
-!     Plot eflux........
-!.......................................................................
-
-  nenaa=nena
-  if (iplotsxr == 'yes') &
-      call tdsxrplt(en_,eflux,nen,nenaa, &
-              efluxt,nv,inegsxr,softxry,npa_diag,lnwidth)
-
-!.......................................................................
-!     Plot SXR view cords in poloidal cross-section, if eqmod="enabled"
+!     Data for plots: SXR view cords in poloidal cross-section, if eqmod="enabled"
 !.......................................................................
 
   if (eqmod == "enabled" .and. icalls == "first" .and. &
        iplotsxr == 'yes') then
-    call tdsxrvw(tempp4,tempp5,tempp6)
     call pltf_view(1,tempp4,tempp5,tempp6,lensxr,nv)
   endif
 

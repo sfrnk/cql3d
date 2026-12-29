@@ -21,7 +21,7 @@ CompX obtains support funds for instructions, applications,
 additions to CQL3D (and other CompX codes).
 
 CQL3D is written in fortran, and is compiled with the open 
-software libraries for netCDF, and pgplot.  The developers
+software library for netCDF.  The developers
 use the gfortran compiler, but several other compilers have
 also successfully been used.
 
@@ -39,12 +39,12 @@ required in some run modes, as specified in the
 cqlinput_help file.  For example, an input netCDF rf data
 file from the genray code is ofter used in rf simulations.
 
-A mnemonic.ps (or other name as specified by the mnemonic
-namelist input) postscript file is found very useful for
-a preliminary view of the code results.  In addition, much
-available data from the code is output to a netCDF file,
-mnemonic.nc, and this can be used for further plotting
-and analysis, for example, using python and matplotlib.
+The results are output to a netCDF file, mnemonic.nc (name as
+specified by the mnemonic namelist input).  The script
+plot_cql3d.py makes a PDF file with plots from it, which is found
+very useful for a preliminary view of the code results.  The file
+can be used for further plotting and analysis, for example, using
+python and matplotlib.
 Various netCDF file viewers are also available on the internet.
 
 You will also need an MPI library, if you want a parallelized

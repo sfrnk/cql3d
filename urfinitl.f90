@@ -16,27 +16,10 @@ subroutine urfinitl
   use work_m
   integer :: i, k, krf
 
-  real(sp) :: R47=7.,R48=8.,R49=9.,R40=0.
-
 !..................................................................
 !     This routine does some post-namelist-read initialization
 !     and checking of input.
 !..................................................................
-
-  if (lroot) then
-    ! make plots on mpirank.eq.0 only
-    if (noplots /= "enabled1") then
-      write(t_,1000)
-1000 format("Urf (lower hybrid, fast wave, ech, ebw...) parameters:")
-      CALL PGMTXT('T',-R47,R40,R40,t_)
-
-1001 format("====>NRAYn =",i5,"     ====>NRAYELTs = ",i5)
-
-      write(t_,1002) nmodsa
-1002 format("====>NMODSA = ", i3)
-      CALL PGMTXT('T',-R49,R40,R40,t_)
-    endif
-  endif
 
 !..................................................................
 !     Return if urfmod.eq."disabled"

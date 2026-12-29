@@ -102,6 +102,7 @@ subroutine pltf_init
     do i=1,ntl
       call puti(tname(i)//'_n',jtl(1:mtl(i),i),[1],[mtl(i)])
     enddo
+    call pltf_input(2)
     call puti('psurf',pack([(ll,ll=1,lrors)],ipsurf(1:lrors) > 0),[1],[npsurf])
     if (cqlpmod == "enabled") then
       call put('solrs',solrs(1:lrors),[1],[lrors])
@@ -251,6 +252,7 @@ subroutine pltf_def(id)
   i=nf_put_att_text(ncid,nf_global,'machine',len_trim(machine),machine)
   call psurfs
   call tlists
+  call pltf_input(1)
 
   call ddef('two',2,'twodim')
   call ddef('pitch',iymax,'ydimf')
@@ -420,6 +422,37 @@ subroutine pltf_def(id)
   enddo
   return
 end subroutine pltf_def
+
+subroutine pltf_input(iopt)
+!     Text of the input file cqlinput, as a record of the run: define the
+!     variable (iopt=1), write it (iopt=2).
+  use input_m, only: pltinput
+  include 'netcdf.inc'
+  integer :: iopt
+  integer :: ierr, iu, iv, m
+  character(:), allocatable :: tin
+  inquire(file='cqlinput',size=m)
+  if (pltinput == "disabled" .or. m < 1) return
+  if (iopt == 1) then
+    call ddef('chars',m)
+    ierr=nf_def_var(ncid,'plt_input',nf_char,1,[idim('chars')],iv)
+    ierr=nf_put_att_text(ncid,iv,'long_name',29,'text of the namelist cqlinput')
+  else
+    ierr=nf_inq_varid(ncid,'plt_input',iv)
+    if (ierr /= nf_noerr) return
+    allocate(character(m) :: tin)
+    open(newunit=iu,file='cqlinput',access='stream',form='unformatted', &
+      status='old',action='read',iostat=ierr)
+    if (ierr == 0) read(iu,iostat=ierr) tin
+    if (ierr == 0) then
+      ierr=nf_put_var_text(ncid,iv,tin)
+      close(iu)
+    else
+      write(*,*)'pltf_input: cannot read cqlinput'
+    endif
+  endif
+  return
+end subroutine pltf_input
 
 subroutine pltf_surf
 !     Arrays in velocity space for surface l_, if it is one to be plotted.

@@ -1,10 +1,9 @@
 # makefile for the MPI version of CQL3D on WSL2/Ubuntu with gfortran and OpenMPI
 #
 # Packages:  sudo apt install gfortran libopenmpi-dev openmpi-bin \
-#                             libnetcdf-dev libnetcdff-dev libx11-dev \
+#                             libnetcdf-dev libnetcdff-dev \
 #                             libopenblas-dev
 #            On AMD processors also possible: ./build_aocl.sh, then BLAS=aocl
-# PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     make -j8 -f makefile_mpi.wsl_gfortran
 # Run:       export OMP_NUM_THREADS=10
 #            mpirun.openmpi -np 1 --bind-to none ./xcql3d_mpi.wsl_gfortran

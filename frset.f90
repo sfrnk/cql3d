@@ -17,12 +17,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   integer :: ib, istat, j, k
   real(dp) :: dummy, fd
 
-  character(1024) :: t_
   character(8) :: noplots,nmlstout
-  real(sp) :: R40=0.,R45=5.
-
-  real(sp) :: RILIN
-
   integer :: kfrsou(kb)
 
 !..................................................................
@@ -169,28 +164,6 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 
 !     Reset npart, for nubeam list case
   if (read_birth_pts == "enabled") npart=nbirth_pts
-
-  if (lroot) then
-    ! make plots on mpirank.eq.0 only
-    if (noplots /= "enabled1") then
-    !YuP[2021-01-10] No need to call PGPAGE.
-    !Continue on same page as "PARAMETER VALUES"
-      write(t_,1000)
-1000 format("FR (freya beam deposition) model parameters:")
-      RILIN=11.
-      CALL PGMTXT('T',-RILIN,R40,R40,t_)
-
-      write(t_,1001)
-1001 format("npart is the number of ions launched")
-      RILIN=12.
-      CALL PGMTXT('T',-RILIN,R40,R40,t_)
-
-      write(t_,1002) npart
-1002 format("====>npart = ",i7)
-      RILIN=13.
-      CALL PGMTXT('T',-RILIN,R40,R40,t_)
-    endif
-  endif
 
 !..................................................................
 !     Set constants (for real*8)

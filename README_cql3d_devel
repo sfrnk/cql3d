@@ -50,17 +50,9 @@ To get a checkout version of cql3d in directory cql3d_swim_svn:
 rm -rf cql3d_swim_svn
 svn co https://cswim.org/svn/cswim/cql3d cql3d_cswim_svn
 
-The code uses open software libraries for MPI, netCDF, and 
-PGPLOT.  It can be run with just the netCDF library, as 
-controlled by various alternative makefiles, for example:
-makefile_gfortran64
-makefile_gfortran64_mpi
-makefile_gfortran64_noplots
-The latter option is rarely used, and, from time to time,
-the source list may need to be updated to conform with
-makefile_gfortran64, which is used directly by the authors.
-If noplots is used, plots are created directly from the
-netCDF output file, which contains a large set of output
+The code uses open software libraries for MPI, netCDF and BLAS/LAPACK.
+The serial version needs only netCDF.  Plots are made by plot_cql3d.py
+from the netCDF output file, which contains a large set of output
 data, as controlled by the namelist input file (see cqlinput_help).
 The MPI and serial versions have the same source, except for the
 module with the MPI calls: mpi_m.f90 or mpi_none.f90.

@@ -59,7 +59,7 @@ module timers_m
   integer, parameter :: kt_fusion = 44  ! sigv: fusion rates
   integer, parameter :: kt_sxr = 45  ! tdsxray: soft X-ray diagnostic
   integer, parameter :: kt_npa = 46  ! tdnpadiag: neutral particle diagnostic
-  integer, parameter :: kt_plots = 47  ! PGPLOT output
+  integer, parameter :: kt_plots = 47  ! data for plots
   integer, parameter :: kt_output = 48  ! tdoutput, dskout, f4dwrite and similar
   integer, parameter :: kt_netcdf = 49  ! netCDF output
   integer, parameter :: kt_mpibcast = 50  ! MPI broadcasts

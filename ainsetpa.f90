@@ -231,8 +231,6 @@ subroutine ainsetpa
     lmdpln(ll)=ll !radial index in CQL3D; For CQLP, it is reset to 1
   end do
 
-  nonch=nstop+1 !!! Before 101220: nonch=noncha (==2000)
-
   it_ampf=0
 
   return

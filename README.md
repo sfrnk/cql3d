@@ -19,27 +19,21 @@ wsl --install -d Ubuntu-24.04
 ```bash
 sudo apt update
 sudo apt install build-essential gfortran git python3 python3-numpy python3-scipy \
-    libopenmpi-dev openmpi-bin libnetcdf-dev libnetcdff-dev libx11-dev \
-    libopenblas-dev pgplot5
+    python3-matplotlib libopenmpi-dev openmpi-bin libnetcdf-dev libnetcdff-dev \
+    libopenblas-dev
 ```
 
 | Packages | Needed for |
 |---|---|
 | `build-essential`, `gfortran`, `git`, `python3` | all builds (`make` calls a Python script) |
-| `libnetcdf-dev`, `libnetcdff-dev`, `libx11-dev`, `pgplot5` | all builds: output files and plots |
+| `libnetcdf-dev`, `libnetcdff-dev` | all builds: output files |
 | `libopenmpi-dev`, `openmpi-bin`, `libopenblas-dev` | MPI version |
-| `python3-numpy`, `python3-scipy` | checking the test results |
+| `python3-numpy`, `python3-scipy` | checking the test results, plots |
+| `python3-matplotlib` | plots |
 
-If `pgplot5` is not found, run `sudo add-apt-repository multiverse` and `sudo apt update`.
+PGPLOT and X11 are not needed any more, nor is the variable `PGPLOT_DIR`.
 
-**2. PGPLOT directory.** `PGPLOT_DIR` must be the directory containing `libpgplot.so`, which is `/usr/lib` for the Ubuntu package:
-
-```bash
-echo 'export PGPLOT_DIR=/usr/lib' >> ~/.bashrc
-source ~/.bashrc
-```
-
-**3. Get the code and build it.** On WSL, keep it in the Linux file system (your home directory), not under `/mnt/c`, which is slow.
+**2. Get the code and build it.** On WSL, keep it in the Linux file system (your home directory), not under `/mnt/c`, which is slow.
 
 ```bash
 git clone https://github.com/sfrnk/cql3d.git
@@ -86,9 +80,21 @@ Ranks and threads beyond the number of flux surfaces have nothing to do. Which l
 python3 audit/layout_scan.py --exe ./xcql3d_mpi.wsl_gfortran --grid 300x600x60      # iy x jx x lrz of your runs
 ```
 
-The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes `<mnemonic>.nc` (results) and `<mnemonic>.ps` (plots) there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory. A complete run ends with `>>> END OF CQL3D PROGRAM <<<`.
+The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes the results to `<mnemonic>.nc` there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory. A complete run ends with `>>> END OF CQL3D PROGRAM <<<`.
 
 Files of RF diffusion coefficients from TORIC or AORSA (`rdcfile`) can be text or binary. Binary files are read about twice as fast: see [doc/rdc_binary_format.md](doc/rdc_binary_format.md).
+
+## Plots
+
+`plot_cql3d.py` makes all plots of a run from its `.nc` file, in one PDF:
+
+```bash
+python3 plot_cql3d.py <mnemonic>.nc                                    # all plots: <mnemonic>.pdf
+python3 plot_cql3d.py <mnemonic>.nc --pages density,current,contours --surfaces 1,10 --steps last
+python3 plot_cql3d.py -h                                               # all options and pages
+```
+
+The run needs `netcdfnm="enabled"` in `cqlinput`. The variables `plt*` choose what is written for plots, `nplot` and `nplt3d` at which time steps, and `noplots="enabled1"` leaves it out. By default the file has the distribution function `f` for the last step only; for other steps set `netcdfshort="lngshrtf"` and `nsave`. See [doc/plot_data.md](doc/plot_data.md).
 
 ## Test
 

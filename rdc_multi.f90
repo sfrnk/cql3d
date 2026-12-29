@@ -1,6 +1,5 @@
 module rdc_multi_mod
   use netcdfrf_mod, only: netcdf_rdcb
-  use rdc_bplt_mod, only: rdc_bplt
   use rdc_read_mod, only: rdc_read
   use tdnflxs_mod, only: tdnflxs
   implicit none
@@ -466,21 +465,7 @@ subroutine rdc_multi
     if (lserial) write(*,*)'rdc_multi: krf=',krf,' rdcbmax.2 =',rdcbmax0
     if (lserial) write(*,*)'rdc_multi: krf=',krf,' rdcbmax.3 =',rdcbmax
 
-!.................................................................
-!     Plotting diffusion coefficient
-!.................................................................
     mrfn=1
-
-    if (pltrdc /= "disabled") then
-      do ll=1,lrz
-        call tdnflxs(ll)
-        if (pltrdc == "one" .or. pltrdc == "enabled") then
-          call rdc_bplt(1)
-        else
-          call rdc_bplt(krf)
-        endif
-      enddo
-    endif
 
 !.................................................................
 !     Writing diffusion coefficient to netcdf file

@@ -19,7 +19,6 @@ export OMP_PROC_BIND=spread
 cd $SLURM_SUBMIT_DIR
 
 ##export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH
-export LD_LIBRARY_PATH=$LD_LIBRARY_PATH:/global/cfs/cdirs/m77/pgplot.perl.intel
 
 #run the application (Perlmutter has 128cpucores per node)
 srun -n 128 -c 1 --cpu_bind=cores ./xcql3d_mpi_intel.perl

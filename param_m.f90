@@ -12,9 +12,7 @@ module param_m
 
   !..................................................................
   !     version is simply a mnemonic printed out to indicate
-  !     the version of the source being run.  Further below, the non-
-  !     user set parameter precursr indicates from which author-released
-  !     version this source is descended.
+  !     the version of the source being run.
 
   !_cray machinea is =1 for 64-bit integers (e.g., Cray), and
   !_pc               =2 for 32-bit integers (e.g., PCs).
@@ -61,7 +59,6 @@ module param_m
   !     PARAMETERS CHOSEN BY USER FOLLOW
 
   character(64), parameter :: version = "git_cql3d_261228.4"
-  character(64), parameter :: precursr = "cql3d_git_230113.4"  !cql3d_git_201207.0, cql3d_git_200101.3
   integer, parameter :: machinea = 2
 
   !BH081218:  Present usage, machinea=2 works with 32- and 64-bit machines
@@ -303,6 +300,5 @@ module param_m
   !.......................................................................
   !     maximum number of options in tdoutput (for nlotp1,.. arrays)
   !.......................................................................
-  !     nconta is the maximum number of contours in a plot
-  integer, parameter :: nconta = 100, noutpta = 10
+  integer, parameter :: noutpta = 10
 end module param_m

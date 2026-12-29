@@ -3,7 +3,6 @@ module urfchief_mod
   use urfavg_mod, only: urfavg
   use urfb0_mod, only: urfb0
   use urfbes_mod, only: urfbes
-  use urfbplt_mod, only: urfbplt
   use urfdamp0_mod, only: urfdamp0
   use urffflx_mod, only: urffflx
   use urfpack_mod, only: urfpack
@@ -293,11 +292,6 @@ subroutine urfchief
       stop 'urfchief: error in defining l_,indxlr_,...'
     endif
 !%os
-!..................................................................
-!     Plot out diffusion coefficients
-!..................................................................
-    if (noplots /= "enabled1") call urfbplt !only when plturfb="enabled"
-                                            !or  plturfb='color'
   end do
 
   nurf=nurf+1

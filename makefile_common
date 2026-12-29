@@ -13,7 +13,7 @@
 #   clean              remove the objects and the executable
 #
 # The including makefile sets NAME, OBJDIR, MPI (yes or no), COMPILER, CSPECIAL,
-# OPTIMIZE, DEBUGFLAGS and, if needed, BLAS, INCLUDE, NETCDF, X11,
+# OPTIMIZE, DEBUGFLAGS and, if needed, BLAS, INCLUDE, NETCDF,
 # LDSPECIAL and EXTRALIBS.
 #
 # MPI=yes takes mpi_m.f90, and MPI=no the serial version of this module,
@@ -37,9 +37,6 @@ OPENMP   ?= $(if $(filter yes,$(MPI)),1,0)
 OMPFLAG   = $(if $(filter 1,$(OPENMP)),$(if $(findstring real-size,$(CSPECIAL)),-qopenmp,-fopenmp))
 
 ifneq ($(MAKECMDGOALS),clean)
-ifeq ($(PGPLOT_DIR),)
-$(error Set PGPLOT_DIR to the directory containing the PGPLOT library)
-endif
 ifeq ($(shell command -v $(COMPILER) 2>/dev/null),)
 $(error $(COMPILER) not found. See the notes at the top of $(firstword $(MAKEFILE_LIST)))
 endif
@@ -97,7 +94,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	adcset.f90  adcstd.f90  adctip.f90  adcxxs.f90  \
 	a_cqlp.f90  abchief.f90  achiefn.f90  aclear.f90  ainalloc.f90  \
 	aindflt.f90  aindflt1.f90 aindfpa.f90  aingeom.f90  ainitial.f90   \
-	ainpla.f90  ainplt.f90  ainpltpa.f90   \
+	ainpla.f90  \
 	ainsetpa.f90  ainsetva.f90  ainspec.f90  ainvnorm.f90 ampfar.f90 \
 	aminmx.f90 bavdens.f90  bavgmax.f90  baviorbt.f90   \
 	bcast.f90  bsl.f90  bsu.f90  cfpcoefc.f90  cfpcoefn.f90  \
@@ -118,32 +115,32 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	exsweepx.f90  finit.f90  firstdrv.f90  fle.f90 flxfn.f90  \
 	freya.f90  freyasou.f90    \
 	frinitl.f90  frinitz.f90  frnfreya.f90  \
-	frplteq.f90  frset.f90 frsmooth.f90  frsplft.f90   \
+	frset.f90 frsmooth.f90  frsplft.f90   \
 	frstup.f90  frsubs.f90  frwrong.f90  \
 	impavnc0.f90  impchk.f90  impnorm.f90  it3dcrs.f90 it3dlu.f90 \
 	lookup.f90  losscone.f90  lossegy.f90  lossorbm.f90  \
-	losstor.f90  micfrplt.f90  micgetr.f90   \
+	losstor.f90  micgetr.f90   \
 	micgmbnd.f90  micgnbnd.f90  micxinil.f90  micxinim.f90  micxinit.f90  \
 	micxiniz.f90  netcdfrf.f90  netcdfrw2.f90 ntdstore.f90   \
-	ntloop.f90  ownsurf.f90  pack21.f90  pltcont.f90  pltdf.f90  \
-	pltdnz.f90  pltelec.f90  pltendn.f90   \
-	pltends.f90  pltfile.f90  pltfluxs.f90 pltfofvv.f90 pltfvsv.f90  pltgpcv.f90  pltinit.f90  pltlosc.f90  \
-	pltmain.f90  pltpower.f90  pltprppr.f90   \
-	pltrstv.f90  pltrun.f90 pltstrml.f90  pltvec.f90  pltvectr.f90  \
-	pltvflux.f90  profaxis.f90  profiles.f90 prppr.f90   \
+	ntloop.f90  ownsurf.f90  pack21.f90  \
+	\
+	pltfile.f90  \
+	\
+	\
+	profaxis.f90  profiles.f90 prppr.f90   \
 	psif.f90  psifp.f90  \
-	r8lsode.f  r8subs.f $(BLASSRC) lusp.f90  lu_grid.f90  rdc_multi.f90 rdc_read.f90 rdc_bplt.f90 restcon.f90 resthks.f90  \
+	r8lsode.f  r8subs.f $(BLASSRC) lusp.f90  lu_grid.f90  rdc_multi.f90 rdc_read.f90 restcon.f90 resthks.f90  runaout.f90  \
 	restvty.f90  sigalloc.f90  sigmax.f90  sigsetup.f90  \
 	sigv5d.f90 sigfn.f90      sigv.f90  \
-	soucrit.f90 sounorm.f90  soup.f90  soup0.f90  souplt.f90   \
+	soucrit.f90 sounorm.f90  soup.f90  soup0.f90  \
 	sourc0.f90  sourcee.f90  sourcef.f90  sourceko.f90 sourcpwr.f90   \
 	synchrad.f90  timers.f90  tdbootst.f90 tdboothi.f90  tdchief.f90  tddiag.f90  \
 	tddsig.f90  tdeqdsk.f90  tdfinterp.f90  tdinitl.f90  tdinlegw.f90  \
 	tdinterp.f90  tdnflxs.f90  tdnpa.f90  tdnpadiag.f90  tdnpa0.f90  \
 	tdnpalam.f90  tdnpabscs.f90  tdoutput.f90   \
-	tdplteq.f90  tdpltjop.f90  tdpltmne.f90  tdpro.f90  \
+	tdpro.f90  \
 	tdreadf.f90  tdrmshst.f90  tdsetnpa.f90  tdsetsxr.f90   \
-	tdstin.f90  tdsxr.f90  tdsxr0.f90  tdsxray.f90  tdsxrplt.f90  \
+	tdstin.f90  tdsxr.f90  tdsxr0.f90  tdsxray.f90  \
 	tdtloop.f90  tdtoarad.f90   \
 	tdtoaray.f90  tdtraloc.f90  tdtransp.f90  tdtranspn.f90  tdtravct.f90  \
 	tdtrchk.f90  tdtrchkd.f90  tdtrcon.f90   \
@@ -155,13 +152,13 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	tdwrng.f90  tdxin13d.f90   \
 	tdxin23d.f90  tdxin33d.f90  tdxinitl.f90  urfalloc.f90  \
 	urfavg.f90  urfb0.f90  urfbes.f90   \
-	urfbplt.f90  urfchief.f90  urfdamp0.f90  urfdamp1.f90  \
+	urfchief.f90  urfdamp0.f90  urfdamp1.f90  \
 	urfdamp2.f90  urfdampa.f90 urfedge.f90   \
 	urffflx.f90  urfindfl.f90  urfinitl.f90  urfmidv.f90  \
 	urfpack.f90  urfpackm.f90  urfrays.f90  urfread.f90   \
 	urfread_.f90  urfsetup.f90  urfwrite.f90  urfwrite_.f90  \
 	urfwrong.f90  urfwr0.f90  urfwr0c.f90 \
-	vlf.f90 vlfalloc.f90 vlfbplt.f90 vlfsetup.f90 vlh.f90  vlhbplt.f90 vlhd.f90  \
+	vlf.f90 vlfalloc.f90 vlfsetup.f90 vlh.f90  vlhd.f90  \
 	wpalloc.f90  wparsou.f90  wpavg.f90  wpbdry.f90  \
 	wpcheck.f90  wpchgdy.f90 wpelecf.f90   \
 	wpinitl.f90  wploweq.f90  wpsavf.f90  wptrafx.f90  wptramu.f90  \
@@ -173,9 +170,7 @@ OBJECTS   = $(patsubst %.f,$(OBJDIR)/%.o,$(SOURCES:%.f90=%.f))
 # -I. finds the headers from OBJDIR; /usr/include has netcdf.inc.
 INCLUDE  ?= -I. -I/usr/include
 NETCDF   ?= -lnetcdff -lnetcdf
-X11      ?= -lX11
-LOCATION  = -L$(PGPLOT_DIR) -Wl,-rpath,$(PGPLOT_DIR)
-LIBS      = $(NETCDF) -lpgplot $(X11) $(BLASLIB) $(EXTRALIBS)
+LIBS      = $(NETCDF) $(BLASLIB) $(EXTRALIBS)
 # Module files go with the objects, so that builds do not mix them up.
 MODDIR    = $(if $(findstring real-size,$(CSPECIAL)),-module ,-J)$(OBJDIR)
 COMPILE   = $(COMPILER) -c $(CSPECIAL) $(OMPFLAG) $(OPTIMIZE) $(INCLUDE) $(MODDIR)
@@ -185,7 +180,7 @@ LOAD      = $(COMPILER) -o $(NAME) $(OMPFLAG) $(LDSPECIAL)
 .DELETE_ON_ERROR:
 
 $(NAME): $(OBJECTS)
-	$(LOAD) $(OBJECTS) $(LOCATION) $(LIBS)
+	$(LOAD) $(OBJECTS) $(LIBS)
 
 $(OBJDIR)/%.o: %.f | $(OBJDIR)
 	$(COMPILE) $< -o $@

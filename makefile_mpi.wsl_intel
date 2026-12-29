@@ -10,10 +10,8 @@
 #     | sudo tee /etc/apt/sources.list.d/oneAPI.list
 #   sudo apt update
 #   sudo apt install intel-oneapi-compiler-fortran-2026.1 intel-oneapi-mpi-devel-2021.18
-# Other packages:  sudo apt install gfortran libnetcdf-dev libnetcdff-dev libx11-dev \
-#                                   libopenblas-dev
+# Other packages:  sudo apt install libnetcdf-dev libnetcdff-dev libopenblas-dev
 #
-# PGPLOT:    set PGPLOT_DIR to the directory containing libpgplot
 # Build:     source /opt/intel/oneapi/setvars.sh
 #            make -j8 -f makefile_mpi.wsl_intel
 # Run:       mpirun -np 4 ./xcql3d_mpi.wsl_intel
@@ -33,8 +31,5 @@ COMPILER   = mpiifx
 CSPECIAL   = -real-size 64 -assume norealloc_lhs -fp-model precise -heap-arrays -nowarn -xHost
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -traceback -check bounds
-
-# libpgplot is built with gfortran and needs its runtime library.
-EXTRALIBS  = -L$(dir $(shell gfortran -print-file-name=libgfortran.so)) -lgfortran
 
 include makefile_common
