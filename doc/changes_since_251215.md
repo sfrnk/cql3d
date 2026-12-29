@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.3`. The c-numbers are entries in `a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.5`. The c-numbers are entries in `a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -47,16 +47,34 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | `rdc_clipping="enabled"` | Wrong window from the second surface on, also written outside of the array | Not measured | c[375] |
 | `ncoef>1` with several surfaces | Used the matrix of another surface | NaN after two steps | c[386] |
 | `implct="disabled"` with several MPI ranks | Wrong; not checked whether version 251215.2 had this error too | Powers 17% off in one run | c[391] |
+| One flux surface, `lrz=lrzmax=1` (not CQLP) | One step less than `nstop` was done, and results were given for a time one `dtr` too late; the last record in the .nc file was empty | Same values, now at the right times | c[425] |
 | `imp_type=7` (Xe) | Read beyond a list of values | Not measured | c[374] |
 | `eqsource="miller"` | Arguments missing in calls for the .nc output | Not measured | c[397] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
 
 Diagnostics only: the flux at the edge and the particle balance with a pinch had a wrong sign (c[376]); the file written with `difus_io="drrdrout"` often had no pinch in it (c[390]).
 
+## Plots
+
+**The code does not make plots any more, and needs neither PGPLOT nor X11.** There is no `.ps` file. It writes the data to the main `.nc` file, and a script makes all plots, in one PDF:
+
+```bash
+python3 plot_cql3d.py <mnemonic>.nc
+```
+
+- **`netcdfnm="enabled"` is needed.** An input without it, and without `noplots="enabled1"`, now stops with a message. Both are "disabled" by default, so this concerns inputs that set neither.
+- **`f` is plotted for the last step only**, unless the file has more: set `netcdfshort="lngshrtf"`, and `nsave` to the steps wanted, the last one included. The `.ps` file also had the steps `nplot`. The same is true for X-ray spectra and fusion power (first and last step), and the current and RF power against velocity (last step).
+- Other steps and surfaces are chosen as before, with `nplot`, `nplt3d`, `nrskip`, `irzplt`, and the arrays with the switches `plt*`. Axes and ranges are now options of the script.
+- The `.nc` file is larger if large arrays are switched on: 4·iy·jx bytes for each array, surface, species and step.
+
+See [plot_data.md](plot_data.md). It works on `.nc` files of older versions too, with fewer pages.
+
 ## Input that has to be changed
 
 | Input | Now |
 |---|---|
+| `noplots` and `netcdfnm` both not set | Stops. Set `netcdfnm="enabled"`, or `noplots="enabled1"` for no plots (c[426]) |
+| `soln_method="itsol1"`, or a value that does not exist | Stops. Use `"itsol"` (c[424]) |
 | Two `&setup` sections, or `&fsetup` | The first one must be called `&setup0` (c[384]) |
 | `nlrestrt="enabled"` (restart from a text file) | Stops. Use `"ncdfdist"` or `"ncregrid"`, which read the .nc file (c[384]) |
 | Restart with `cqlpmod="enabled"` | Not available (c[384]) |

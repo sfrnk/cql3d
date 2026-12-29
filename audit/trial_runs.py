@@ -17,20 +17,31 @@ from check_results import difference, variables
 from run_cases import launcher
 
 RUN = os.path.join(HERE, 'run_cases.py')
+PLOT = os.path.join(HERE, '..', 'plot_cql3d.py')
 CQLP = ['--add', 'setup0:cqlpmod="enabled",lrz=1,lrzmax=1,ls=20,lsmax=20,nlwritf="ncdfdist"',
         '--add', 'setup:taunew="disabled",rya(1)=0.4,netcdfshort="disabled",symtrap="disabled",'
         'nummods=14,sbdry="periodic",meshy="fixed_mu",tfac=-0.5,iy=80,jx=80,'
         + ','.join(f'denpar({k},{i})=2.e13,temppar({k},{i})=1.' for k in (1, 2, 3) for i in (0, 1))
         + ',softxry="disabled"',
         '--add', 'trsetup:transp="enabled",adimeth="enabled",nonadi=0,nontran=0,relaxtsp="enabled"']
+# All data for plots. For these runs (plot*) plot_cql3d.py must also work.
+PLOTS = ['--set', "noplots='disabled'", '--add',
+         'setup:pltd="df",pltvecal="enabled",pltvecc="enabled",pltvece="enabled",pltvecrf="enabled",'
+         'pltstrm="enabled",pltflux="enabled",pltfvs="enabled",pltprpp="enabled",pltlos="enabled",'
+         'pltdn="enabled",pltra="enabled",nplot(1)=1,nplt3d(1)=1',
+         '--add', 'sousetup:pltso="enabled"', '--add', 'trsetup:pltdrr="enabled"']
 # name: (case of run_cases.py, settings)
 RUNS = {
     't5': ('5', []), 't7': ('7', []), 'npa': ('5', ['--add', 'setup:npa_diag="enabled"']),
-    'plot5': ('5', ['--set', "noplots='disabled'"]), 'plot7': ('7', ['--set', "noplots='disabled'"]),
+    # two species: also distributions in u_par, and densities along the orbit
+    'plot5': ('5', PLOTS + ['--add', 'sousetup:flemodel="fsa"', '--add', 'setup:negyrg=2,eegy(1,1,1,1)=0.,'
+                            'eegy(1,2,1,1)=20.,eegy(1,1,2,1)=0.,eegy(1,2,2,1)=20.']),
+    'plot7': ('7', PLOTS),
     '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []), '5t': ('5t', []),
     't4': ('4', []), 't3': ('3', []), 't2': ('2', []), 't6': ('6', []),
     't1.0': ('1.0', []), 't1.1': ('1.1', []),
-    'plot2': ('2', ['--set', "noplots='disabled'"]), 'plot3': ('3', ['--set', "noplots='disabled'"]),
+    'plot2': ('2', PLOTS), 'plot3': ('3', PLOTS),
+    'noplot': ('3', ['--set', "noplots='enabled1'"]),
     'ampf': ('2', ['--add', 'setup:ampfmod="enabled"']),
     'efit': ('2', ['--add', 'setup:efswtch="method3",efiter="enabled",noncntrl=1,nstop=4,currerr=1.e-3,gamaset=0.']),
     'itsol': ('2', ['--add', 'setup:soln_method="itsol"']),
@@ -63,6 +74,13 @@ def run(name, a):
     r = subprocess.run([sys.executable, RUN, *par, '--out', d, '--cases', case, *extra],
                        capture_output=True, text=True)
     ok = r.returncode == 0
+    if name.startswith('plot') and ok:
+        nc = [f for f in outputs(d) if not any(s in f for s in ('_krf', '_flux_', '_rdc.', 'drrdrout'))]
+        r = subprocess.run([sys.executable, PLOT, os.path.join(d, nc[-1]), '-o', os.path.join(d, 'plots.pdf'),
+                            '--steps', 'last', '--surfaces', '1'], capture_output=True, text=True)
+        ok = r.returncode == 0
+        if not ok:
+            print(r.stderr[-1000:])
     if name == 'restart' and ok:            # second run starts from the .nc file of the first
         one, two = os.path.join(d, 'test1.0'), os.path.join(d, 'second')
         nc, = [f for f in os.listdir(one) if f.endswith('.nc')]

@@ -305,10 +305,10 @@ subroutine micxinit
 
 ![2022-03-19] Set up mesh for parallel momentum/mass.
 !     This is only needed for plots of F_par (reduced distr func)
-!     as a function of x_par; see subr.pltprppr.
+!     as a function of x_par; see pltf_fpar (pltfile).
 !     This setup of xl() and xlm() arrays is done in fle_*** subroutines,
 !     it is reproduced below.
-!     Why we need it here - because not always subr.pltprppr is called at n=0,
+!     Why we need it here - because not always pltf_fpar is called at n=0,
 !     but the 'xl'=xlm array is saved at n=0 only.
   jflh=(jfl+1)/2 !jfl is set in namelist, then adjusted to odd value
   if(xlfac >= 0.)then !xlfac can be 1(uniform), <1, >1, etc

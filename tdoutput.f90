@@ -474,7 +474,6 @@ subroutine tdoutput(kopt)
 
 !.......................................................................
 !l    2.1  density and energy at each time-step
-!     Same structure as in tdpltmne.f90
 !.......................................................................
   if (cqlpmod /= "enabled")then !YuP[2021-02-24]
     if (kelecg /= 0) then

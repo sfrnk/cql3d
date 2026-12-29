@@ -15,7 +15,7 @@ module fle_mod
 
 contains
 
-subroutine fle_pol(kinit,lp) !called by subr.pltprppr
+subroutine fle_pol(kinit,lp) !called by pltf_fpar
           ! for each lp=l_ (in CQLP run), or for lp=1 (CQL3D)
           !See below: this subr. has loop in l=pol.angle.index
   use const_m
@@ -71,7 +71,7 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
 !     initialize density diagnostic
       den_of_s2(:)=0.0 ! for all pol.angle points
       ll=1 ! YuP[2019-09] Why ll=1 ?
-      !This subr.fle_pol is called by subr.pltprppr for each lr_,
+      !This subr.fle_pol is called by pltf_fpar for each lr_,
       ! so I would use ll=lr_ here (or l_). [YuP]
       ll=l_ !YuP[2020-01] No effect from this change (but it matters for CQLP)
       denfl2(ll)=0.0
@@ -133,7 +133,7 @@ subroutine fle_pol(kinit,lp) !called by subr.pltprppr
 !          weight wtfl0(i,j,ll) and to bin jflbin(i,j,ll)-1 with
 !          weight wtflm(i,j,ll).
       ll=1 ! YuP[2019-09] Why ll=1 ? (This subr is called for lrz=1)
-      !This subr.fle_pol is called by subr.pltprppr for each lr_,
+      !This subr.fle_pol is called by pltf_fpar for each lr_,
       ! so I would use ll=lr_ here (or l_). [YuP]
       ll=l_ !YuP[2020-01] No effect from this change (matters for CQLP)
 

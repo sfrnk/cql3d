@@ -10,6 +10,48 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.5"
+------------------------------
+c[426] Data for plots in the main netCDF file (new file pltfile.f90),
+  in variables named plt_*: fluxes in velocity space, source, d_rr, 
+  density along the orbit, flux surfaces, beam birth points and others,
+  only what the file did not have. Large arrays only if switched on by 
+  the plt* variables, for the surfaces of nrskip or irzplt, at the steps
+  nplot and the last one. See doc/plot_data.md. The file has the format 
+  with 64-bit offsets if it has these data, so it can be larger than 2 
+  GB. noplots="enabled1": no such data, and the file is as before.
+  Plots without netCDF output (netcdfnm="disabled", the default) stop
+  the run now, with a message. [SF, 2026-12-28]
+
+c[427] New script plot_cql3d.py: all plots of a run in one PDF, made
+  from the netCDF files. Compared with every curve, contour array and 
+  arrow that the code gave to PGPLOT, in tests 2, 3, 4, 5, 7 and with 
+  beam, knock-on, CQLP, vlh and densities along the orbit. Different on
+  purpose: pltflux showed f for the five pitch angles, now the flux. 
+  f, X-ray spectra and fusion power only for steps which the file has,
+  see cqlinput_help. [SF, 2026-12-28]
+
+c[428] PGPLOT and X11 removed: 34 plot routines, and PGPLOT_DIR in the
+  makefiles. There is no file mnemonic.ps any more. runaway.out is
+  written by the new runaout.f90. Input files need no change, but these
+  variables have no effect now: contrmin, constr, ncont, veclnth, 
+  pltend, pltrst, pltvflu, pltpowe, pltsig, xprpmax, plt3d, pltrdc,
+  lnwidth, special_calls. ITER case, 1 step, with plots switched on by
+  default: 5.7 s, was 10.9 s; 1 MB of data, was a .ps file of 299 MB.
+  [SF, 2026-12-28]
+
+c[429] Found while doing this:
+  - noplots="enabled1": the time histories for printed output had only
+    one time (nonch was set before nstop was read).
+  - Without transport, the files _flux_N.nc (netcdfvecal etc.) were not 
+    written with noplots="enabled1".
+  - With X-ray and NPA diagnostics together, the plots set the number of
+    X-ray sight lines, nv, to that of NPA. 
+  - With tandem="enabled", pltflux changed pltlimm, which netcdfvecal
+    etc. also use.
+  Other results are the same, bit by bit. [SF, 2026-12-28]
+
+------------------------------
 version="git_cql3d_261228.4"
 ------------------------------
 c[424] soln_method="itsol1" removed; it was another name for "itsol".

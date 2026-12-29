@@ -50,7 +50,6 @@ subroutine diagimpd(k)
 !     8- density gained due to setting negative values of
 !     distribution to 0 after call to impadv (implicit).
 !BH180809: Should add calc of density change due to rescaling?
-!BH180809: Done elsewhere? Yuri added plot of added particles at .ps end
 
 !
 !     Further the normalized velocity flux at mesh point x(j+.5) is put

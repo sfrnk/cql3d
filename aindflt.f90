@@ -33,7 +33,7 @@ subroutine aindflt
 
   jfl=151  !!!min(201,jx)
   if (mod(jfl,2) == 0) jfl=jfl-1
-  ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f90
+  ! jfl needed to be odd because of jflh=(jfl+1)/2 in fle.f90
 
   nmods=nmodsa ! YuP-101220: should be mrfn, but not known yet
 

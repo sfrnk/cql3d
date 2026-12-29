@@ -1,23 +1,22 @@
 # Test coverage
 
 State of 2026-12-28. Two sets of runs exist:
-- **Regression tests** 1.0 to 7, with 7i, 3i and 5i for the iterative solvers. `check_results.py` compares them with reference results. They run 54% of the lines.
-- **Trial runs**, `trial_runs.py`: 38 runs, the 11 regression tests and 27 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
+- **Regression tests** 1.0 to 7, with 7i, 3i and 5i for the iterative solvers. `check_results.py` compares them with reference results. They run 52% of the lines.
+- **Trial runs**, `trial_runs.py`: 40 runs, the 11 regression tests and 29 other settings. They are compared with an earlier version, so they show changes, not whether results are right.
 
 A line that ran is not a line that was checked.
 
 ## What no run enters
 
-Measured on 2026-12-28 with c[423]: all trial runs with the serial version run 27,332 of 41,313 executable lines (66%). They do not enter 143 of 609 routines; 127 of these (5,493 lines) are in the code itself, the others in libraries. In the conversion to Fortran 90 only the first step was checked for routines that no run enters (same compiled code); after that the compiler checked the calls. Among the largest are:
+Measured on 2026-12-28 with c[429]: all trial runs with the serial version run 24,035 of 36,661 executable lines (66%). They do not enter 141 of 594 routines; 125 of these (4,912 lines) are in the code itself, the others in libraries. In the conversion to Fortran 90 only the first step was checked for routines that no run enters (same compiled code); after that the compiler checked the calls. Among the largest are:
 
 | Files | Lines | What |
 |---|---|---|
 | `adc*` | 874 | atomic data |
 | `ainpla.f90` | 612 | pellet and impurity ionization states |
 | `netcdfrw2.f90` | 528 | `f3dwrite`, `f4dwrite`, `ncwritef4d` |
-| `pltrun.f90`, `pltfluxs.f90`, `pltelec.f90`, `pltlosc.f90` | 497 | plots |
 | `eqelpse.f90`, `eqtopeol.f90` | 398 | Miller and other analytic equilibria |
-| `zfreya.f90`, `freya.f90`, `frsubs.f90` | 413 | beam orbit losses, reading of NUBEAM data |
+| `zfreya.f90`, `freya.f90`, `frsubs.f90` | 423 | beam orbit losses, reading of NUBEAM data |
 | `netcdfrf.f90`, `urfwrite*.f90`, `urfwr0*.f90` | 277 | output of RF data |
 | `wptrafx.f90`, `wpchgdy.f90` | 164 | CQLP with transport |
 | `tdinlegw.f90`, `tdtscinp.f90` | 283 | Legendre weights, input for TSC |
@@ -25,9 +24,8 @@ Measured on 2026-12-28 with c[423]: all trial runs with the serial version run 2
 | `dskout.f90`: `read_data_files` | 131 | NIMROD data |
 | `cfpcoefn.f90`: `cfp_integrals_*` | 129 | tables of collision integrals |
 | `baviorbt.f90`, `lossegy.f90`, `lossorbm.f90` | 205 | orbit shift and loss models |
-| `achief1.f90` | 106 | `lrzmax=1` |
 
-`python3 audit/coverage.py` has the full list. Large parts not run inside of routines that are: `ainsetva` (410 of 840 lines), `profiles` (344 of 590, time-dependent profiles), `tdreadf` (257 of 314, restart), `cfpcoefr` (214 of 369, more than one general species).
+`python3 audit/coverage.py` has the full list. Large parts not run inside of routines that are: `ainsetva` (408 of 859 lines), `profiles` (344 of 590, time-dependent profiles), `tdreadf` (257 of 314, restart), `cfpcoefr` (214 of 369, more than one general species).
 
 ## Gaps in the regression tests
 - **Knock-on electrons are not tested.** Tests 1 and 6 set `knockon="enabled"` with `nonko=10000`. Test 3 sets `nonko=0`, but also has `nso=0`, and `sourcee.f90` then returns before `sourceko` is called, without a warning.
@@ -39,11 +37,11 @@ Measured on 2026-12-28 with c[423]: all trial runs with the serial version run 2
 
 | Option | What happens |
 |---|---|
-| One surface, `lrz=lrzmax=1`, with ray tracing (test 3) | Division by zero in `urfchief`. Has never worked. Without RF (test 2) it runs |
+| One surface, `lrz=lrzmax=1`, with ray tracing (test 3) | Runs since c[425] (division by zero before). Its results were not checked |
 | `vlfmod="enabled"` for electron cyclotron waves | Stopped in every case I tried near resonance, `urfwrong(7)`, also in old versions. The lower-hybrid settings of test 2 run |
 | `cqlpmod="enabled"` with `lrzmax>1` | Stops in `tdrmshst`, since `lrz=1`. With `lrz=lrzmax=1`, `taunew="disabled"`, `rya(1)=0.4` test 2 runs. `cqlinput_help` was corrected on 2026-12-28 |
 | `implct="disabled"` | Runs, but in test 2 the current differs from the implicit solver by about its own size after 2 steps. Expected to some degree from operator splitting; not studied |
-| `jhirsh=0` with a surface on the axis | NaN there, and with plots the run never ends (S10 in `formulation.md`) |
+| `jhirsh=0` with a surface on the axis | NaN there (S10 in `formulation.md`) |
 | `frmod="enabled"`: `hibrz` (hot ion birth rate) | Missing in the netCDF output, without a message: `hibr_dims(1)` is never set in `netcdfrw2`, so the definition fails. Not changed, since it would add a variable to the output |
 | `npskip>1` with `iexcit=0` | `inject_old` uses `isol`, `tenter` and `texit` without a value for particles that follow the orbit of the one before. With `npskip=1`, the default, this is not reached |
 | `ngauss=9` without `cqlpmod="enabled"` | NaN. Use 1 to 6 or 20 |

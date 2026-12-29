@@ -46,12 +46,12 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 | S5 | `rdcscale(1)=1` is replaced by `pwrscale(1)`, for any `nrdc`, but not for the other files. In the help since 2026-12-28 | `ainsetva.f90:1618-1626` |
 | S6 | `freyasou` divides by `curnorm` with only a warning if it is 0 | `freyasou.f90:542-554` |
 | S9 | CQLP needs `lrzmax=1`: with more surfaces and `lrz=1`, `tdrmshst` stops ("requires lrz>3"). The recipe in the help was corrected on 2026-12-28 | `tdrmshst.f90` |
-| S10 | `jhirsh=0` with a surface on the axis (`rya(1)=1.e-6`, test 2) gives NaN there. With plots the run then never ends, because PGPLOT hangs on NaN. The old code did the same. `jhirsh=99` works | `tdbootst.f90` |
+| S10 | `jhirsh=0` with a surface on the axis (`rya(1)=1.e-6`, test 2) gives NaN there. The old code did the same. `jhirsh=99` works | `tdbootst.f90` |
 | S11 | `pause` if the search for a point fails with `eqsource="miller"`: a batch job would wait | `eqelpse.f90:528` |
-| S12 | `rovsc_hi` in the .nc file is only updated in steps with plots and in the last step, so it depends on `noplots` | `tdoutput.f90:762`, `tdchief.f90:1221` |
+| S12 | `rovsc_hi` in the .nc file is only updated in steps with plots and in the last step, so it depends on `noplots` | `tdoutput.f90:762`, `tdchief.f90` |
 | S13 | `restp` and `restnp` in the .nc file: the first value in time (n=0) means nothing, because the field is divided by a current that is zero up to rounding. In test 2 the serial and the MPI version differ there by up to a factor of 12, and by 5e-6 at later times | `restvty.f90:78`, `ntdstore.f90:71` |
 
-68 namelist variables are not in `cqlinput_help`; 48 of them are read but never used, like 26 others that are in it. The 20 that are used: `epar`, `eper`, `f3d_format`, `ichkpnt`, `itime`, `mf`, `mtorloss`, `nchgdy`, `nlotp1`, `nouthx`, `npat`, `ntorloss`, `numixts`, `pltlos`, `psicutoff`, `regy`, `src_nbi_e`, `updown`, `vlfprpmn`, `vlfprpmx`. `check_help.py` lists all. The differences in default values it still prints are only a matter of notation.
+67 namelist variables are not in `cqlinput_help`; 48 of them are read but never used, like 38 others that are in it. The 19 that are used: `epar`, `eper`, `f3d_format`, `ichkpnt`, `itime`, `mf`, `mtorloss`, `nchgdy`, `nlotp1`, `nouthx`, `npat`, `ntorloss`, `numixts`, `psicutoff`, `regy`, `src_nbi_e`, `updown`, `vlfprpmn`, `vlfprpmx`. `check_help.py` lists all. The differences in default values it still prints are only a matter of notation.
 
 ## Other open points
 - **Total pressure** (`tdtoaray.f90:85`, `tdtoarad.f90:81`) counts a species twice if it is both general and Maxwellian and `kpress` is not "disabled" for one of them. Automatically added copies have it disabled.

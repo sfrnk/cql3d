@@ -118,44 +118,20 @@
 **    (if lrz=lrzmax, i.e., all flux surfaces are to be FP'ed, 
 **    then it is unnecessary to specify lrzmax, lrindx, and lrzdiff).
 **  
-**  noplots="enabled1" inhibits all plots.
+**  noplots="enabled1": no data for plots are written.
+**    Any other value: the code writes the data that plot_cql3d.py needs
+**    to the netCDF file mnemonic.nc. This needs netcdfnm="enabled", else
+**    the run stops. See PLOT CONTROLS below.
 **    default: noplots="disabled" 
-**    [="enabled" inhibits old unimplemented graflib plots, and was
-**     necessary for code to run, but now all old graflib replaced.
-**     so it should have same effect as "disabled", BH and YuP, 120122]
-**    noplots="enabled1"  can be useful to load the code without 
-**    a pgplot library.
-**    The -Wl,-noinhibit-exec gnu loader (ld) option exists in gfortran
-**    which enables loading of the code in the presence of unsatisfied
-**    externals.  With noplots='enabled', the references to pgplot
-**    routines in the code will be avoided.  Similar options exist
-**    for several other compiler groups.
 **
-**  lnwidth=line-width attribute for plotting; affects lines, graph
-**          markers, and text.  Specified in units of 0.005 in, and
-**          must be an integer.  [default=3]
-**          [Smaller value may work better for vector plots.]
-**          Conversion from .ps to .pdf using ps2pdf improves the plot.
-**
+**  lnwidth is read, but not used any more.
 **
 **  nmlstout="enabled", prints namelists to stdout
 **           "trnscrib", transcribes the cqlinput nml file to stdout
 **            else,   suppress this output.
 **            default:  nmlstout="trnscrib"
 **
-**  special_calls="enabled", then code makes system calls to find
-**                name of system and pwd, for output.   This is not
-**                allowed on some systems.
-**               ="external", then files uname_output and pwd_output
-**                are used to printout.  These many be created with
-**                an external script containing
-**                uname -a > uname_output
-**                pwd > pwd_output
-**               ="disabled", then no system calls and no reference
-**                to uname_output and pwd_output files.
-**                This gets around lack of some special functions,
-**                e.g., second(), with some compilers.
-**               default="enabled"
+**  special_calls is read, but not used any more.
 **
 **  nlwritf="ncdfdist" makes sure that the distribution function is in
 **               the mnemonic.nc file, for a restart: netcdfshort=
@@ -253,14 +229,16 @@
 **    BH100517:  Defunct functionality.  Only possibility is
 **               default case, nrstrt=1.
 **
-**  nplot(1:nplota) gives time steps in increasing order for plotting 
-**    of data for individual flux surfaces.  nplot(1)=0 is OK.
-**    Also used for netcdfshort='lngshrtf' for output of distributions f.
+**  nplot(1:nplota) gives time steps in increasing order for which data
+**    for plots of individual flux surfaces are written. The last step is
+**    always added, and n=0 for one flux surface or CQLP (only then).
+**    The distribution f itself is saved according to netcdfshort.
 **    default: nplot(1:nplota)=-10000
 **
 **  nsave(1:nsavea) For netcdfshort='lngshrtf', gives time steps in 
 **    increasing order for saving the ngen particle distributions
-**    to the .nc output file.  nsave(1)=0 is OK.
+**    to the .nc output file.  nsave(1)=0 is OK. The last step is only
+**    saved if it is in the list.
 **    default: nsave(1:nsavea)=-10000
 **
 **  iactst="enabled" means certain debugging diagnostics are called:
@@ -2298,122 +2276,78 @@
 **
 **********************************************************************
 **
-**  Plotted output goes to file "mnemonic".ps
+**  Plots are made after the run, from the netCDF file, by
+**      python3 plot_cql3d.py mnemonic.nc
+**  which writes all plots to mnemonic.pdf (option -h lists the pages and
+**  options). It needs numpy, scipy and matplotlib. Until 2026-12-28 the
+**  code made the plots, with the PGPLOT library, in the file mnemonic.ps.
+**
+**  The variables below choose the data for plots that the code writes to
+**  mnemonic.nc, in addition to its other content. Their names there start
+**  with plt_, see doc/plot_data.md. Data for single flux surfaces are
+**  written for the surfaces given by nrskip or irzplt, at the steps nplot
+**  and the last one; radial profiles for n=0, the steps nplt3d and the
+**  last one. 
+**  Size of an array in velocity space, for each step, surface and 
+**  general species: 4*iy*jx bytes. pltflux and the vector plots have 2 of
+**  them for each kind of flux.
+**
+**  f is plotted for the steps for which the file has it: by default the 
+**  last one. For the steps nplot, set also netcdfshort="lngshrtf" and
+**  nsave=nplot(1),nplot(2),...,nstop.
+**
+**  Read, but not used any more (range, axes and similar are options of
+**  plot_cql3d.py): pltlim and pltlimm (used only for netcdfvecc etc.), 
+**  contrmin, constr, ncont, veclnth, pltend, pltrst, pltvflu, pltpowe, 
+**  pltsig, xprpmax, plt3d, pltrdc, lnwidth. What pltend, pltrst, pltvflu, 
+**  pltpowe, pltsig, plt3d switched on is always in the file. For pltrdc,
+**  see rdc_netcdf.
 **
 **  nchec is the # of time steps between sampling of data
 **    for time plots (for example energy(k) vs. time).
 **    default: nchec=1
 **
-**  pltd controls the plotting of the distributions:
-**    pltd="df" plot f(n+1)-f(n); f(n+1)
-**     (or "df_color" to plot in color) 
-**    pltd="enabled"  plot f(n+1)
-**     (or "color" to plot in color)
-**    pltd="disabled" do nothing.
-**    default: pltd="enabled"
+**  pltd="df" or "df_color": also write f(n+1)-f(n) (array plt_df)
+**    With transp="enabled", f(n+1) is after the transport step.
+**    default: pltd="enabled", without it
 **
-**  pltlim,pltlimm control plotting of velocity dependent quantities
-**    over a sub-portion of the mesh, and the form of the
-**    independent (velocity-like) variable:
-**    pltlim= "disabled",  plots versus x (u/vnorm) from
-**                    x=0. to 1. (default:pltlim="disabled",pltlimm=1.)
-**            "x",    plot 1d and 2d plots versus x 
-**                    from 0. to pltlimm.
-**            "u/c",  plot 1d and 2d plots versus u/c
-**                    from 0. to pltlimm.
-**            "energy", plot 1d and 2d plots verus energy (kev)
-**                    from 0. to pltlimm (kev).
+**  pltlim,pltlimm: range and form of the mesh for the flux vectors in 
+**    mnemonic//'_flux_N.nc', see netcdfvecc:
+**    pltlim= "disabled", x (u/vnorm) from 0. to 1. 
+**                    (default:pltlim="disabled",pltlimm=1.)
+**            "x",    x from 0. to pltlimm.
+**            "u/c",  u/c from 0. to pltlimm.
+**            "energy", energy from 0. to pltlimm (kev).
 **
-**  contrmin is the (normalized) smallest contour for contour plots
-**    Contours span approximately contrmin orders of magnitude.
-**    default: contrmin=1.e-12
-**
-**  constr is the (normalized) smallest streamline for the steady
-**    state phase flow plot.
-**    default:1.e-3  
-**
-**  ncont is the number of contours for contour plots
-**    default: ncont=25
-**
-**    Other control of contour plots [see subr.pltcont(k,pltcase,tt_,itype)]
-**    (these are hardwired, for now; see specific calls of pltcont())
-**    Input itype, to identify what is plotted:
-**    ! itype=1 for plots of f(),
-**    !      =2 for df
-**    !      =3 for source
-**    !      =4 for urfb
-**    !      =5 for vlfb
-**    !      =6 for vlhb
-**    !      =7 for rdcb
-**    !      =8 for loss region (from pltlosc)
-**    k is species index.
-**    pltcase=1: geometric progression of plot contours,
-**    pltcase>1: contours equispaced for max at temp(k,lr_).
-**      (pltcase=2 is used for plots of f())
-**    pltcase=0: equispaced, lin.scale from dmin to dmax [2023-03-09]
-**    tt_ is contour plot heading.
-** 
-**  pltvecc="enabled" means vector flux plot for collisions is desired,
-**    ="disabled" - not required. similarly for pltvece(electric field),
-**    pltvecrf(RF field), pltvecal (sum of all fields).
-**    It is necessary to use pltvecal=.ne."disabled", in order to get
-**    the other vector plots in this category.
+**  pltvecal=.ne."disabled": write the total flux in velocity space, for
+**    arrows and stream lines. Then also
+**    pltvecc="enabled": flux from collisions,
+**    pltvece="enabled": from the electric field,
+**    pltvecrf="enabled": from RF.
 **    default: all "disabled"
 **
-**    veclnth=normalized maximum vector length for vector flux plots.
-**      1.0=mesh scale size
-**      default: veclnth=1.0
-**
-**    ipxy=number of perp velocities, for which vectors plotted.
+**    ipxy=number of perp velocities, for the vectors of netcdfvecc etc.
 **       (default: min(51,iy)).  Can be set lower.
-**    jpxy=number of parallel velocities for which vectors are plotted.
+**    jpxy=number of parallel velocities for these vectors.
 **       (default: min(101,jx+1)).  Can be set lower.
 **
 **
-**  pltend ="enabled" means time plots for density
-**    energy, conservation constant, current as well as plots of
-**    the local current J(v) and the local RF power prf(v) are
-**    desired.
-**    = "notplts" means time plots are excluded.
-**    = "last" is like notplots if n .lt. nstop and is like "enabled"
-**      if n=nstop.
-**    = "tplts" means exclude J(v) and prf(v) plots.
-**    = "disabled" means plot none of the above.
-**    default: "enabled"
-**
-**  pltrst="enabled" means plot plasma resistivity and
-**     related quantities vs. time if electrons are a general species.
-**    default: pltrst="enabled"
-**
-**  pltvflu = "enabled" means plot normalized velocity flux (integrated
-**    over theta) This gives runaway rates.
-**    default: pltvflu="disabled"
-**
-**  pltra = "enabled" means plot runaway revelant output (<f>_theta) and
-**             also PRINT some data to runaway.out.
+**  pltra = "enabled" means write runaway data to runaway.out: density and
+**    current of runaways, and critical momentum, against time. For up to 5
+**    steps nplot also f averaged over pitch angle, if pltfvs or pltfofv
+**    is "enabled".
 **    default: pltra="disabled"
 **
-**  pltpowe = "enabled" means plot power vs time for physical energy
-**    sources and sinks.
-**    = "last" means do the plots only if n=nstop.
-**    default: pltpowe="disabled"
+**  pltfvs, pltfofv = "enabled": see pltra. (Plots of f against u are always
+**    made.)
+**    default: "disabled"
 **
-**  pltfvs = "enabled" means plot f vs. v for some select values of theta
-**           (at parallel, trapped-passing, perpendicular, anti-parallel,
-**            and a pitch-angle averaged f with sin(theta0) factor).
-**    default: pltfvs="disabled"
-**
-**  pltfofv = "enabled" means calculate f integrated over pitch angle, 
-**    weighted by v_par*tau_bounce/int(ds/psi), versus u. (default="disabled")
-**
-**  pltprpp= "enabled" means plot reduced distribution f-parallel
+**  pltprpp= "enabled" means calculate the reduced distribution f-parallel
+**    (fl in the file, for the last general species; plt_fpar for all of 
+**    them, if ngen > 1). See flemodel.
 **    default: pltprpp="disabled"
-**  xprpmax=max perp velocity used in calc of f-parallel, normalized to vnorm.
-**    (Also affects Besedin "knock-on" calculation; see below).
-**    (Used for tandem.ne."enabled" and xprpmax.ne.1.0, only).
-**    default: 1.
 **
-**  pltdn = "enabled" means plot density vs. poloidal angle for
+**  pltdn = "enabled" means write density vs. poloidal angle for
 **    various energy bins below (up to parameter negyrga bins)
 **    default: pltdn="disabled"
 **
@@ -2433,36 +2367,31 @@
 **    FP'd flux surfaces.
 **    (default: negyrg=0).
 **
-**  pltsig="enabled", then when sigmamod="enabled" give plots
-**    of radial distribution of fusion power, and time-dependent
-**    plots of total fusion reaction rates.
-**    default: pltsig="enabled"
-**
-**  pltstrm = "enabled" - plot streamlines of the steady state flow.
+**  pltstrm = "enabled": write the total flux, for stream lines.
 **    default: pltstrm="disabled"
 **
-****Following pltflux option still needs conversion to PGPLOT****
-****BH030829
-**  pltflux = .ne."disabled" - plot velocity and theta components of the
+**  pltflux = "enabled": write the velocity and theta components of the
 **     momentum-space flux, for several component terms: 
-**     pltflux1(1:7) = controls which fluxes are plotted:
+**     pltflux1(1:6) = controls which fluxes are written:
 **     pltflux1(1)=1. ==> sum of fluxes
 **              2         collisions
 **              3         parallel electric field
 **              4         rf
 **              5         synchrotron
 **              6         Bremssstrahlung (+ phenomenological energy loss)
-**              7         Krook operator slowing down
-**     (default: pltflux1(1:6)=1., pltflux1(7)=0.)
+**     (default: pltflux1(1:6)=1.)
+**     default: pltflux="disabled"
 **
-**  pltinput="enabled" means print out the input values
-**  pltinput="describe" means print out entire input-deck [defunct].
+**  pltlos = .ne."disabled": write the loss region (plt_gone).
+**    default: pltlos="disabled"
+**
+**  pltinput="enabled": write the text of the file cqlinput (plt_input).
 **    default: pltinput="enabled"
 **
 **  nrskip is a nonnegative integer. Given a Fokker-Planck'd flux surface
-**    label "l", if ((l-1)/nrskip)*nrskip=l-1, then all the plots
+**    label "l", if ((l-1)/nrskip)*nrskip=l-1, then all the data
 **    described above controlled by the plt... namelist directives will
-**    be plotted out for that flux surface. If nrskip=0, then the user
+**    be written for that flux surface. If nrskip=0, then the user
 **    has the power to designate the flux surfaces for which the plots
 **    are desired. See irzplt (below).
 **    default: nrskip=10
@@ -2473,39 +2402,20 @@
 **    plots are desired, and the plt... directives above will be obeyed.
 **    If irzplt(i)=0 for any i, irzplt(i) will be ignored.
 **
-**  plt3d="enabled" allows plotting of quantities (energy, current, etc)
-**    as a function of normalized radius or normalized psi (see pltvs
-**    below).
-**    plt3d="enabled"
-**
 **  pltvs="rho" (normalized radius, see above)
 **  pltvs="psi"
+**    radial variable of some printed output.
 **    default: pltvs="rho"
 **
-**  pltrdc=.ne."disabled", then
-**    rdcb diffusion coeffs are plotted for all flux surfaces.
-**          ="one", or "enabled", plots first of nrdc diff coeff sets.
-**          ="all", plot all diff coeff sets, 1:nrdc.
-**          ="onecolor" Same as "one" but color plots.
-**          ="allcolor" Same as "all" but color plots.
-**          (default="all")
-**
-**  plturfb.ne."disabled" give plotting of QL B coefficient when
-**          urfmod.ne."disabled" or rdcmod="enabled"
+**  plturfb.ne."disabled": write the QL B coefficient of the RF modes that
+**          are not in the files mnemonic//'_krfNNN.nc' (plt_urfb): those
+**          have the first harmonic of each wave type. At the last step, 
+**          or at all steps nplot for netcdfshort="longer_b".
 **          default:  plturfb="enabled"
-**          ![2018-02-07] New: plturfb='color' for color contour plots.
 **
-**  pltrays='enabled'  (ACTUALLY, not presently namelist, but automatic
-**                     when urfmod.eq.'enabled')
-**          rays will be plotted over cross-sectional view (R,Z)
-**          for urfmod.ne.'disabled' case.
-**          default:  pltrays='enabled'
-**
-**  nplt3d(1:nplota) gives time steps for plotting of quantities
-**      versus the radial variable.  
-**      (Also for plots of UrfB if plturfb.ne."disabled".)
-**    For such time steps,
-**    and plt3d="enabled", the quantity/radius plots will appear.
+**  nplt3d(1:nplota) gives time steps for which data for plots against the
+**      radius are written, that are not in the file for all steps anyway.
+**    n=0 and the last step are always added.
 **    default: nplt3d(1:nplota)=-10000
 **    Also gives print out (tdoutput) for these steps.
 **
@@ -2533,7 +2443,7 @@
 **    of code data (velocity and spatial arrays, equilibrium, 
 **    plasma parameters, electric field, final distribution
 **    function...,) to be used with auxiliary processing such as IDL
-**    or python/matplotlib.
+**    or python/matplotlib. Needed for plots, see noplots.
 **    if urfmod.ne."disabled", then also write a netCDF file
 **    mnemonic//'_rf.nc' containing ray data and the urfb QL coeff.
 **    [But, see further qualifications according to netcdfshort.]
@@ -2550,7 +2460,7 @@
 **                         NB: Presently (181023) code not set up for
 **                             restart with this setting.
 **             ="lngshrtf" (added in 2018) Save f at selected time steps
-**                         only; The steps are set by specifying nplot()
+**                         only; The steps are set by specifying nsave()
 **                         values in cqlinput.  The values of time
 **                         are recorded into 'time_select' array 
 **                         in the nc file.
@@ -3040,8 +2950,7 @@
 **            but only evaluates the bs current for general and Maxwellian
 **            species based on analytical formulas; 
 **            see subr.tdboothi for details, also arrays bscurm(lrz,ksp,ktype).
-**            These bscurm arrays are saved into mnemonic.nc,
-**            and also plotted in *.ps file (see subr.tdpltmne). Also, 
+**            These bscurm arrays are saved into mnemonic.nc. Also, 
 **            these arrays are used (optionally) for correction
 **            of Ampere-Faraday solution, see ampfadd="add_bscd" or "neo+bscd".]
 **  bootupdt="disabled" (default)
@@ -3210,12 +3119,11 @@
 **          See subr. tdstin which makes a copy of sellm1z() to sellm1(),
 **          and other arrays with 'z' suffix.
 **
-**  pltso="enabled" means plot contours of the source.
-**    ="first" plot contours only if n=nonso(1,1).
-**    Also, options to plot with colors are added [2018-02-07]
-**    ="color" means plot contours of the source in color,
-**    ="first_cl" plot contours in color only if n=nonso(1,1).
-**    Also plot source integrated over theta, in manner of pltfofv (above)
+**  pltso="enabled" or "color": write the source (plt_source), at the steps
+**      nplot and the last one.
+**    ="first" or "first_cl": only once, at the first of these steps
+**      with nonso(1,1) .le. n .le. noffso(1,1).
+**    ="disabled": do not.
 **    default: pltso="enabled"
 **
 *******************************************************
@@ -3270,7 +3178,7 @@
 **c         (default: nkorfn=1).  Evidently, no longer used [BH071012].
 **  flemodel="pol" or "fsa" to invoke poloidally dependent, or flux
 **           surface average calc of the parallel distribution, 
-**           respectively, for plotting purposes (pltprppr).
+**           respectively (pltprpp).
 **           (For knockon.ne."disabled", only a pitch angle averaged
 **           reduced distn is used, and plotting of this is presently
 **           "disabled" (bh: 980501).
@@ -3294,7 +3202,7 @@
 **    Need to have nso.ne.0 to turn it on.  nsou is as for the
 **    analytic sources. Need soucoord="disabled" to turn
 **    off above analytic sources, when nso.ne.0. 
-**    pltso controls plotting.  
+**    pltso controls the output for plots.  
 **    Also need nonso(1,1) and noffso(1,1) set so source 
 **      goes on.
 **
@@ -4410,18 +4318,11 @@
 ** 
 **  PLOTTING OPTIONS FOR RADIAL TRANSP
 **
-**  pltdrr="enabled" means plot contours of Drr == d_rr(i,j,k,lr)
-**      in momentum 2D space (v_par,v_perp) [normalized by vnorm or c]
-**      at time steps selected by nplot=*,
-**      and such that n.ge.nontran .and. n.le.nofftran
-**    ="first" plot contours (black lines), only if n=nontran
-**      (or first time the subr.pltmain is called at n.ge.nontran)
-**    Also, options to plot with colors :
-**    ="color" means plot contours of the Drr in color,
-**      at time steps selected by nplot=*,
-**      and such that n.ge.nontran .and. n.le.nofftran
-**    ="first_cl" plot contours in color, only if n=nontran
-**      (or first time the subr.pltmain is called at n.ge.nontran)
+**  pltdrr="enabled" or "color": write the diffusion coefficient
+**      Drr == d_rr(i,j,k,lr) in velocity space (plt_d_rr), at the steps
+**      nplot and the last one with n.ge.nontran .and. n.le.nofftran
+**    ="first" or "first_cl": only once, at the first of these steps
+**    ="disabled": do not.
 **    default: pltdrr="first"            Added: YuP[2021-08]
 **         
 **
@@ -4481,16 +4382,15 @@
 **                               are assumed grouped together in kfrsou())
 **                               Prior to 20171016, only one beam species
 **                               could be specified, and kfrsou was a scalar.
-**  frplt           ="enabled" allows a plot of a selected number of
-**                    birth points on a cross-sectional tokamak 
-**                    background.
-**                  ="plotwrit" plots the nfrplt points and also
-**                    outputs points to ascii file, freya_points.txt
-**                  ="write_op" gives no plotting, but output points
-**                    to ascii file, freya_points.txt
+**  frplt           ="enabled": write a selected number of birth points
+**                    of the beam for plots to the netCDF file (plt_birth)
+**                  ="plotwrit": the same, and also output points
+**                    to ascii file, freya_points_species<k>.txt
+**                  ="write_op": only this ascii file
+**                  ="disabled": none
 **                  default:frplt="enabled"
 **  nfrplt          The approx number of birth points selected for 
-**                    the plot (.le. npart, below).
+**                    plots (.le. npart, below).
 **  smooth          smooth greater than .005 calls a source
 **                    smoothing function (sub. frsmooth) which weights
 **                    the FREYA generated source current by a Gaussian

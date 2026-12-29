@@ -1033,7 +1033,7 @@ subroutine tdchief
         call tmr_stop(kt_plots)
       endif
 !.......................................................................
-!     write some radially dependent netcdf output, similar to pltmain.
+!     write some radially dependent netcdf output.
 !.......................................................................
       call tmr_start(kt_netcdf)
       call netcdfmain

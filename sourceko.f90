@@ -536,7 +536,7 @@ subroutine sourceko ! must be called for k=kelecg only
 1000 format(5(1pe16.7))
 
 !..................................................................
-!     As passed to subroutine souplt:
+!     Critical momentum, for the output:
 !..................................................................
   xlncur(1,l_)=s1*zmaxpsi(lr_) !YuP[2022-02-11] now l_ (was lr_)
 

@@ -37,9 +37,9 @@ subroutine sourcpwr(k)
         !The consequence of adding if(gone..) condition is
         !the drop of NBI power profile at plasma edge
         !(if lossmode is not disabled) because of banana+Larm.rad losses;
-        !see tdpltjop, plot 'FSA SOURCE POWER DEN: ...';
+        !see the page with powers against radius of plot_cql3d.py;
         !Also, 'Power from NBI', and 'Power integrated over radius'
-        !become smaller (values are printed in *.ps file).
+        !become smaller (values are printed).
       endif
     end do
   end do

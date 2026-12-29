@@ -1106,7 +1106,7 @@ subroutine ainsetva(kopt)
   endif
   !YuP[2020-12-22] Moved adjustment of jfl to odd value here:
   if (mod(jfl,2) == 0) jfl=jfl-1
-  ! jfl needed to be odd because of jpxyh=(jfl+1)/2 in pltprppr.f90
+  ! jfl needed to be odd because of jflh=(jfl+1)/2 in fle.f90
   if (lroot) write(*,*)'ainsetva: jfl=', jfl
 
   if (pltra /= "disabled" .and. knockon /= "enabled") then

@@ -197,7 +197,7 @@ Nothing large that is simple. The LU is 38% of the time.
 |---|---|---|---|
 | 1 | LU of an earlier step as preconditioner, also for `itsol` | none with 1 step | Saves most factorizations in runs with many steps, but needs memory for all factors |
 | 2 | Several threads for one surface | none on 10 cores | For machines with more cores than surfaces, and faster memory |
-| 3 | Plots | none with `noplots` | Not studied. Up to 7.8 s in the log of the 2023 ITER run |
+| 3 | Plots | none with `noplots` | Since c[428] the code only writes data: 0.7 s with default switches, of which 0.65 s for `pltprpp`, 1.4 s with everything on for 6 surfaces, 4.8 s for 60. Before: 0.9 s and 3.1 s for 6 surfaces, and about 5 s more outside of the timer |
 | 4 | Assembled coefficients straight into the fronts of `lu_grid` | not measured, at most a part of the 0.15 s | Saves the sparse format in between |
 
 Tried and dropped: keeping the coefficients of the solve for the power diagnostics (at most 0.11 s, for 25 MB per species and thread), and faster netCDF output (it is written once, without extra copies).

@@ -211,8 +211,8 @@ program a_cql3d
 !     Instructions are given in a_notes for adjusting the code
 !     to run in the 64-bit Cray environment.
 !
-!     The freely available and widerly ported netCDF and PGPLOT
-!     fortran libraries are required for data output and plotting.
+!     The freely available and widely ported netCDF fortran library
+!     is required for data output. plot_cql3d.py makes the plots.
 !     The free LAPACK/BLAS libraries are used for linear algebra.
 !
 !     For certain operating scenarios, this code requires input

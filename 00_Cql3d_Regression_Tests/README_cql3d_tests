@@ -169,7 +169,8 @@ Frame    r/R      RE rate      RE rate reduction vs eps
 46       0.5 	 2.4469e-5     2.4469e-5/2.1978e-4=0.1113
 58       0.9     5.5318e-7     5.5318e-7/2.1978e-4=.002517
 
-These rate are given in frames 22, 34, 46, and 58 of the .ps o/p file,
+These rate were given in frames 22, 34, 46, and 58 of the former .ps o/p
+file (now: plot_cql3d.py, panel "Net flux in u" of the page cuts),
 based on the asymtotic normalized electron flux through a sphere, as a 
 function of the electron velocity.
 

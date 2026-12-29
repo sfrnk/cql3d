@@ -1,8 +1,8 @@
 # Unused code
 
-`python3 audit/dead_code.py` finds nothing left that could be deleted safely: all routines of the code can be reached, and all variables of the data modules are used. The three routines it lists, `ddot`, `dlamc3` and `iparmq`, are in the library file `r8blas.f`. Its count of commented-out lines, about 850, is formulas and notes that look like code.
+`python3 audit/dead_code.py` finds nothing left that could be deleted safely: all routines of the code can be reached, and all variables of the data modules are used. The three routines it lists, `ddot`, `dlamc3` and `iparmq`, are in the library file `r8blas.f`. Its count of commented-out lines, about 800, is formulas and notes that look like code.
 
-What was removed in December 2026 is in c[382]-c[385] of `a_change.h`. The last commit that has it is 599bf14; `git show 599bf14:FILE` prints a removed file.
+What was removed in December 2026 is in c[382]-c[385], c[424], c[425] and c[428] of `a_change.h`. `git show 599bf14:FILE` prints a file removed in c[382]-c[385], and `git show e2efc6b:FILE` one removed later (plots, `achief1`).
 
 ## Must stay, although it looks unused
 - **`for_lsode` in `r8lsode.f`.** Nothing calls it, but it is a `BLOCK DATA` unit that sets the starting values of the ODE solver. Without it the build would still link, and `lsode` would start from undefined counters.
@@ -15,10 +15,7 @@ What was removed in December 2026 is in c[382]-c[385] of `a_change.h`. The last 
 
 | Item | Question |
 |---|---|
-| `soln_method="itsol1"` | Now only another name for `itsol`. Remove? |
-| `achief1.f90` for `lrzmax=1` | Duplicates the initialization in `tdinitl`, and no test runs it. Fold it into `tdinitl`? |
-| `noplots="enabled1"` and PGPLOT | Keep plotting in the code, or move plots to a script reading the .nc file? |
-| 74 namelist variables that are read but not used | `check_help.py` lists them. Removing them breaks old input files |
+| 86 namelist variables that are read but not used | `check_help.py` lists them. Removing them breaks old input files |
 | Restart for CQLP | There is none. `tdreadf.f90` would have to read all `ls` points; the .nc file has them |
 
 For another round: one group per commit, and require bitwise identical serial output with `compare_nc.py --ignore version`.
