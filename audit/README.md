@@ -1,6 +1,6 @@
 # CQL3D audit
 
-State of 2026-12-28, branch `f90-openmp`. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[410]. The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
+State of 2026-12-28, branch `f90-openmp`. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[422]. The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
 
 | Report | Content |
 |---|---|
@@ -16,6 +16,8 @@ State of 2026-12-28, branch `f90-openmp`. These reports list only what is still 
 python3 audit/run_cases.py --help                      # stage and run cases; ITER needs sample_data/iter_sn2
 python3 00_Cql3d_Regression_Tests/check_results.py DIR # pass/fail against the reference results
 python3 audit/trial_runs.py --help                     # tests and untested options at once, compared with an earlier run
+python3 audit/diffusion_test.py --exe EXE              # radial transport against a 1D equation, and the pinch; PASSED or FAILED
+python3 audit/tolerance_test.py --exe EXE              # it3drv at its default gmres_tol against 1.d-12; PASSED or FAILED
 python3 audit/compare_nc.py A.nc B.nc                  # compare two outputs
 python3 audit/shared_writes.py                         # data that threads would share by mistake; must print 0 items
 python3 audit/timing_report.py RUN_timing.csv          # timer table

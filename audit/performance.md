@@ -141,7 +141,7 @@ ITER, 100 x 200 x 60, two species, D = 1 m2/s, RF, `lbdry="conserv"`, error afte
 | 2.5 | 2.1e-2 | 6.5e-4 | 6% | 1% |
 | 0.6 | 1.1e-2 | | | |
 
-Splitting converges to the same result, but slowly, most of all near the axis. So `it3drv` with steps of 20 ms is better than splitting with 2.5 ms in `f`, but not in the current. With steps of 5 ms, `gmres_tol` of 1e-2, 1e-3, 1e-4 and 1e-5 changes the current by 9e-4, 7e-5, 1e-6 and 4e-8, with 37, 62, 97 and 136 iterations in 8 steps for both species: 1e-3 is far below the error of the time step.
+Splitting converges to the same result, but slowly, most of all near the axis. So `it3drv` with steps of 20 ms is better than splitting with 2.5 ms in `f`, but not in the current. With steps of 5 ms, `gmres_tol` of 1e-2, 1e-3, 1e-4 and 1e-5 changes the current by 9e-4, 7e-5, 1e-6 and 4e-8, with 37, 62, 97 and 136 iterations in 8 steps for both species: 1e-3 is far below the error of the time step, and since c[422] it is the default, except with `chang="noneg"`, which needs 1e-7 with strong RF (`gmres_tol` in `cqlinput_help`). In the table of c[420] above, `gmres_tol=1e-7` takes 32.5 s, with 11-15 iterations.
 
 A new LU takes the time of 2 to 5 iterations (15 surfaces of 200 x 300: 2; 32 of 300 x 600: 5). The rule in c[417] uses 4.
 

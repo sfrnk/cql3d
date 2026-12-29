@@ -496,7 +496,7 @@ subroutine aindflt
   soln_method="direct"
   lu_method="auto" !SF[2026-12-27] For soln_method="direct"
   precond="auto"   !SF[2026-12-27] For the iterative soln_methods
-  gmres_tol=1.d-5  !SF[2026-12-27] Same
+  gmres_tol=0.d0  !SF[2026-12-28] Not set: ainsetva has the default
   tandem="disabled"
   taunew="disabled"
   tavg="disabled"

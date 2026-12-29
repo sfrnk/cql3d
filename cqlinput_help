@@ -606,19 +606,30 @@
 **               "it3drv" are done by MPI rank 0 alone. Slow and often 
 **               without convergence for large iy,jx.
 **
-**  gmres_tol=1.d-5[default], accuracy of the iterative solvers.
-**               With precond="lu" the iterations stop when the 
+**  gmres_tol= accuracy of the iterative solvers. If not set, it is 1.d-5, but
+**               for soln_method="it3drv" with precond="lu" it is 1.d-3,
+**               or 1.d-7 if chang="noneg".
+**               With precond="lu" the iterations stop when the
 **               estimated error of the new f is this small, relative to
-**               its change in the time step. Currents have about this
-**               accuracy too. For "it3drv" 1.d-3 is enough in most runs, 
-**               with half the iterations: ITER with difusr=1.e4 and steps
-**               of 5 ms, error of the current 7.e-5, and 2.e-2 from the
-**               time step. Use 1.d-5 or less if f matters where it is 
+**               its change in the time step and to f itself at each
+**               surface. Currents have about this accuracy too.
+**               1.d-3 with "it3drv": ITER with difusr=1.e4 and steps of
+**               5 ms, error of the current 8.e-5, and 2.e-2 from the time
+**               step. Use 1.d-5 or less if f matters where it is
 **               below 1.d-8 of its maximum.
-**               With precond="ilut" they stop when the residual of the
-**               equations has fallen by this factor.
+**               With strong RF, f can become negative. chang="noneg"
+**               changes the differencing where f<=0, however small f is.
+**               So small errors of f have large effects: in regression
+**               test 5 with difusr=1.e4 and steps of 5 ms, energies were
+**               wrong by 10 percent with 1.d-3, 2 percent with 1.d-5,
+**               and 0.1 percent with 1.d-7. With chang="enabled",
+**               1.d-3 gives 0.2 percent, for half the iterations.
+**               ineg="enabled" also reacts to the sign of f. This can
+**               change energies by up to 1 percent in single steps.
+**               With precond="ilut" the iterations stop when the residual
+**               of the equations has fallen by this factor.
 **               Use 1.d-10 then: in regression test 3 with
-**               the default, the current was wrong by 50 percent.
+**               1.d-5, the current was wrong by 50 percent.
 **
 **  droptol=drop tolerance for the itsol preconditioner,
 **          1.d-3 [default].  Off-diagonal elements smaller than

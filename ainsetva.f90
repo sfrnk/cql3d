@@ -1498,6 +1498,17 @@ subroutine ainsetva(kopt)
     if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
       soln_method == 'it3drv')) precond="lu" ! ilut is for one species
   endif
+!     Default of gmres_tol. For it3drv the error from the time step is far
+!     larger than 1.d-3. But chang="noneg" changes the differencing where
+!     f <= 0, so small errors of f can have large effects with strong RF. For
+!     ilut it is not an error of f, see cqlinput_help. !SF[2026-12-28]
+  if (gmres_tol <= zero) then
+    gmres_tol=1.d-5
+    if (soln_method == 'it3drv' .and. precond == "lu") then
+      gmres_tol=1.d-3
+      if (chang == "noneg") gmres_tol=1.d-7
+    endif
+  endif
 !     Several general species with it3dv, it3drv !SF[2026-12-28]
   if (ngen > 1 .and. (soln_method == 'it3dv' .or. &
       soln_method == 'it3drv')) then

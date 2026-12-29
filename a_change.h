@@ -130,6 +130,35 @@ c[421] Radial pinch (pinch.ne."disabled"): new tdtravct, for all general
   the last surface. An unknown value of pinch stops the run.
   [SF, 2026-12-28]
 
+c[422] Iterative solver with precond="lu" (it3dlu.f90):
+  (a) Default of gmres_tol for soln_method="it3drv": 1.d-3, or 1.d-7 with
+    chang="noneg". It was 1.d-5. That option changes the differencing
+    where f<=0, so small errors of f have large effects with strong RF:
+    test 5 with difusr=1.e4, dtr=5 ms: energies wrong by 10% with 1.d-3,
+    2% with 1.d-5, 0.1% with 1.d-7. With chang="enabled" 0.2% with 1.d-3.
+    Other solvers, and precond="ilut", keep 1.d-5.
+  (b) BUG FIX. After a restart (50 iterations, or fewer with an old LU) the
+    allowed error was relative to the largest change of f during the
+    iterations. With the coarse solution of c[420] f can be far off for
+    a while, and then a wrong f was accepted: test 5 with difusr=1.e4,
+    without RF, ineg="enabled", gmres_tol=1.d-10: 31 keV for the bulk
+    ions instead of 1.9. Now it is the change since the start of the step.
+  (c) The coarse solution is given up after 8 iterations if the error is
+    above 1.d-2 then, and later if 4 iterations gain less than a factor
+    of 3. It is of no use if f changes its shape much in the step (RF or
+    beam starts), or if parts of f are zero (ineg="enabled"). It was
+    given up after 100 iterations. Test 5 without RF: single steps took
+    up to 160 iterations, now 26 with gmres_tol=1.d-7.
+  (d) The error is relative to f at each surface. It was relative to the
+    norm over all surfaces, so the cold edge could be wrong: test 5 had
+    63 keV instead of 0.34 for D at surface 31, with gmres_tol=1.d-3.
+  Because of (b) and (d), runs 5t and pinch5 of audit/trial_runs.py change:
+  energies were wrong by up to 50% with gmres_tol=1.d-7. Now they agree
+  with 1.d-12 to 1.d-6.
+  New test audit/tolerance_test.py. ITER takes as long as before with
+  the same gmres_tol.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.2"
 ------------------------------

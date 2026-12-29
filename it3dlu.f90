@@ -109,7 +109,7 @@ subroutine it3dslv(k,la,lb,lall)
   use it3dlu_m
   integer :: k, la, lb
   integer :: i, ie0, istat, j, ksp, kk, kr, ll, m, mm, nold, nr, ntot
-  real(dp) :: amp, amp0, beta, chg, chg0, hnew, resid, t, toler, xnrm
+  real(dp) :: amp, amp0, beta, chg, chg0, errold, hnew, resid, t, toler, xnrm
   logical :: lall,lcrs,lnew
   type(krywrk), pointer :: q
   integer, parameter :: maxits=400 !iterations with a new LU, as for ilut
@@ -121,6 +121,15 @@ subroutine it3dslv(k,la,lb,lall)
 !     before the next try.
 !     !SF[2026-12-28] (was: after 30 iterations)
   integer, parameter :: nlucost=4
+!     The coarse solution (lcrs) can be useless, if f changes its shape much in
+!     this step, for example when strong RF or a beam starts, or if parts of f
+!     are zero (ineg="enabled"). Then the error is still large after ncrstry
+!     iterations, while it is below 1.d-3 if it is of use. So begin again
+!     without it. The error can also stop falling later: go on without the
+!     coarse solution if 4 iterations gain less than a factor of 3.
+!     !SF[2026-12-28]
+  integer, parameter :: ncrstry=8
+  real(dp), parameter :: errtry=1.d-2
   integer :: maxold
   real(dp) :: hh(mkry+1,mkry),gcs(mkry),gsn(mkry),gg(mkry+1), &
     hc(mkry+1),zz(mkry)
@@ -178,7 +187,9 @@ subroutine it3dslv(k,la,lb,lall)
   endif
 
 !     Weights for scalar products: velocity-space volume times
-!     velocity, so that errors are measured by the flow they give.
+!     velocity, so that errors are measured by the flow they give, and
+!     relative to f at each surface. Else a cold surface at the edge
+!     can be wrong if RF makes f in the center large. !SF[2026-12-28]
   if (allocated(q%x)) then
     if (lbound(q%x,1) /= neh1 .or. ubound(q%x,1) /= max(neh1,neh2)) then
       deallocate(q%x,q%r,q%w,q%vwgt)
@@ -191,13 +202,19 @@ subroutine it3dslv(k,la,lb,lall)
     i=max(neh1,neh2)  !at least one element
     allocate(q%x(neh1:i),q%r(neh1:i),q%w(neh1:i),q%vwgt(neq1:neq2))
   endif
-  !$omp parallel do if(lall) private(ll,j,ie0) schedule(dynamic)
+  !$omp parallel do if(lall) private(ll,j,ie0,i,t) schedule(dynamic)
   do ll=la,lb
     do j=1,jx
       ie0=ieq_(ll)-1+(j-1)*inew_(ll)
       q%vwgt(ie0+1:ie0+inew_(ll))=(cint2(j)*max(x(j),x(2)))**2
     enddo
     call impvec(1,k,ll,q%x(ieq_(ll)))
+    ie0=ieq_(ll)-1
+    t=zero
+    do i=ie0+1,ie0+inewjx_(ll)
+      t=t+q%vwgt(i)*q%x(i)**2
+    enddo
+    if (t > zero) q%vwgt(ie0+1:ie0+inewjx_(ll))=q%vwgt(ie0+1:ie0+inewjx_(ll))/t
   enddo
   !$omp end parallel do
 
@@ -277,9 +294,24 @@ subroutine it3dslv(k,la,lb,lall)
     call it3derr(hh,gg,m,zz,amp,chg)
     amp=max(amp,amp0)
     chg=max(chg,chg0)
-    toler=max(gmres_tol*chg/amp,1.d-13*xnrm)
+    toler=max(gmres_tol*min(chg,one)/amp,1.d-13*xnrm)
     mm=m
     if (resid <= toler) go to 30
+    if (lcrs .and. ntot == ncrstry .and. resid*amp > errtry*min(chg,one)) then
+      lcrs=.false.
+      amp=one
+      chg=zero
+      chg0=zero
+      amp0=one
+      go to 20
+    endif
+    if (lcrs .and. mod(m,4) == 0) then
+      if (m > 4 .and. 3.d0*resid*amp > errold) then
+        lcrs=.false.
+        go to 30
+      endif
+      errold=resid*amp
+    endif
     if (lnew .and. ntot-nold >= maxits) go to 30
     if (.not.lnew .and. ntot >= maxold) go to 30
     if (m < mkry) then
@@ -301,11 +333,26 @@ subroutine it3dslv(k,la,lb,lall)
     call it3dvec(2,hc(i),q%vk(i)%v,q%x(neq1))
   enddo
   amp0=amp
-  chg0=chg
+!     The change of x since the start of the step, for the next cycle. Not
+!     the largest one of all cycles: x can be far off for a while.
+!     After the first cycle it is chg. !SF[2026-12-28]
+  if (mm == ntot) then
+    chg0=chg
+  else
+    !$omp parallel do if(lall) private(ll) schedule(dynamic)
+    do ll=la,lb
+      call impvec(1,k,ll,q%w(ieq_(ll)))  !x at the start, from f
+    enddo
+    !$omp end parallel do
+    call it3dvec(3,zero,q%x(neq1),q%w(neq1))
+    call it3dnrm(q%w,q%vwgt,chg0)
+    chg=chg0
+    toler=max(gmres_tol*min(chg,one)/amp,1.d-13*xnrm)
+  endif
   if (resid > toler) then
     if (lnew .and. ntot-nold >= maxits) then
       if (lroot) write(*,*)'it3dslv: no convergence. n,iterations,error=', &
-        n,ntot,resid*amp/chg
+        n,ntot,resid*amp/min(chg,one)
       STOP 'it3dslv: no convergence, see gmres_tol'
     endif
     if (.not.lnew .and. ntot >= maxold) then
@@ -313,10 +360,6 @@ subroutine it3dslv(k,la,lb,lall)
       nold=ntot
       call tmr_stop(kt_gmres)
       go to 10
-    endif
-    if (lcrs .and. ntot >= 2*mkry) then
-      lcrs=.false.  !it does not help
-      if (lroot) write(*,*)'it3dslv: go on without coarse solution. n,species=',n,k
     endif
     go to 20
   endif
@@ -326,7 +369,7 @@ subroutine it3dslv(k,la,lb,lall)
   if (lall) then
     if (lroot) write(*,'(a,3i5,1pe10.2,l3,i3)') &
       'it3dslv: n,iterations,with old LU,error,new LU,species=', &
-      n,ntot,nold,resid*amp/max(chg,em90),lnew,k
+      n,ntot,nold,resid*amp/max(min(chg,one),em90),lnew,k
     if (lnew) then
       niter1(k)=ntot-nold
       nextra(k)=0
