@@ -746,7 +746,11 @@ subroutine ainsetva(kopt)
       'step that the output has room for')
   endif
 
+  if (partner == "lsc") call input_error('ainsetva','partner="lsc" (rays from LSC) was removed')
+
   do k=1,ngen
+    if (lossmode(k) == "frm_file") call input_error('ainsetva','lossmode="frm_file" (losses '// &
+      'from a file) was removed, it never worked')
     if(lossmode(k) == 'simplban' .or. &
        lossmode(k) == 'simplbn1' .or. &
        lossmode(k) == 'simplbn2'     ) then
@@ -1213,6 +1217,8 @@ subroutine ainsetva(kopt)
   !SF[2026-12-29] One surface: aingeom uses rovera
   if (lrzmax == 1 .and. lrya) call warn('ainsetva','rya is not used with lrzmax=1: the surface '// &
     'is rovera(1)','('//txt(rovera(1))//')')
+  !For rovera(1) < 0, eqfndpsi finds the radius and sets both
+  if (lrzmax == 1 .and. rovera(1) >= zero) rya(1)=rovera(1)
 
   !SF[2026-12-28] Transport equation for the last surface
   if (transp == "enabled" .and. f_bc_out >= zero) then
@@ -1261,7 +1267,7 @@ subroutine ainsetva(kopt)
     gmres_tol=1.d-5
     if (soln_method == 'it3drv') then
       gmres_tol=1.d-3
-      if (chang == "noneg") gmres_tol=1.d-7
+      if (chang == "noneg") gmres_tol=1.d-9  !SF[2026-12-29] was 1.d-7
     endif
   endif
 !     Several general species with it3dv, it3drv !SF[2026-12-28]

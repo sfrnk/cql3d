@@ -1,6 +1,4 @@
 module losscone_mod
-  use bcast_mod, only: bcast, ibcast
-  use error_m, only: open_old, run_error, txt
   use lossorbm_mod, only: lossorbm
   implicit none
   private
@@ -16,15 +14,10 @@ subroutine losscone
   use surf_m
   use equil_m
   use source_m
-  use mpi_m
   use param_m, only: dp
-  integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, iunit, j, jc, jj, k, ll, &
-      luf, n_psi, n_r, n_upar, n_uprp
-  real(dp) :: epar, eper
-  real(dp) :: bmod0edge, bthr0avg, bthr0edge, dbmod00, dbmod01, delb_deltarho, &
-    drpconz0, drpconz1, dupar, dupdup, duprp, enormc, gammac, gampar, gamper, gyrorad, &
-    omcnst, r_loss, rpconz_max, upar_max, upar_min, uprp_max, uprp_min, v2, vc_cgs, &
-    vc_cgs2, w00, w01, w10, w11, wsum, x_loss, xmul, xupar, xuprp
+  integer :: i, j, jj, k
+  real(dp) :: bmod0edge, bthr0avg, bthr0edge, dbmod00, dbmod01, delb_deltarho, drpconz0, &
+    drpconz1, epar, eper, gampar, gamper, gyrorad, omcnst, r_loss, rpconz_max, v2, x_loss, xmul
   save
 
 !..................................................................
@@ -51,11 +44,6 @@ subroutine losscone
 !     determines suitable Krook operator loss times, depending on the
 !     local value of gone.
 !..................................................................
-
-!     Pointers for dynamic memory allocation, local usage:
-  real(dp), dimension(:), pointer :: upar,uprp,rho_a
-  integer, dimension(:,:,:), pointer :: notlost
-  real(dp), dimension(:,:,:), pointer :: dnotlost
 
   do k=1,ngen  !Loops down to end of the subroutine
 
@@ -215,204 +203,6 @@ subroutine losscone
     else if (lossmode(k) == "mirrorcc") then
 
       call lossorbm(ephicc,k)
-
-!..................................................................
-!     Now for file specification of prompt losses
-!..................................................................
-
-    else if (lossmode(k) == "frm_file") then
-
-      ! n_psi and the size of the arrays are not known here, and rho_a is not read
-      call run_error('losscone','lossmode="frm_file" does not work at present')
-
-!     Allocate local pointered memory for reading lossfile(k)
-      allocate(uprp(n_uprp))
-      call bcast(uprp,zero,SIZE(uprp))
-
-      allocate(upar(n_upar))
-      call bcast(upar,zero,SIZE(upar))
-
-      allocate(rho_a(n_psi))
-      call bcast(rho_a,zero,SIZE(rho_a))
-
-      allocate(notlost(n_uprp, n_upar, n_psi))
-      call ibcast(notlost,1,SIZE(notlost))
-
-      allocate(dnotlost(n_uprp, n_upar, n_psi))
-      call bcast(dnotlost,one,SIZE(notlost))
-
-! Open file to read lost regions, specified on an equispaced
-! uprp,upar grid at each radial flux surface.
-
-      iunit=14
-      call open_old(iunit,lossfile(k),'losscone')
-      read(iunit,309) n_uprp !number of uprp points
-      read(iunit,309) n_upar !number of upar points
-      read(iunit,309) n_R !number of radial (PSI) points
-      read(iunit, 3310) vc_cgs !Max vel on the grid
-      read(iunit, 3310) upar_min,upar_max !Generally, -1. +1.
-                                          ! Max uprp is assumed
-                                          ! to = max upar.
-                                          ! min uprp=0.
-      read(iunit,310) (((notlost(i_prp, i_par, i_psi), &
-            i_prp =0,n_uprp-1), i_par =0,n_upar-1), i_psi =1,n_R)
-! notlost=0 for loss cone (if at least one i_phase or i_posn is lost),
-! notlost=1 otherwise
-      close(iunit)        ! Close file
-!-----------------------------------------------------------------
-3310  format(1p6e18.10)
-309   format(10i10)
-! BH remove 1p descriptor for gfortran 4..5.1 (20101208)
-![Nonsense for i decriptor].
-310   format(6i2)
-
-      uprp_min=0.d0
-      uprp_max=upar_max
-
-!     Check enorm for notlost data:
-
-      vc_cgs2=vc_cgs*vc_cgs
-      gammac=sqrt(1.d0+vc_cgs2/clite2)
-      if ((gammac-1.d0) < 1.e-6) then
-        enormc=0.5d0*fmass(1)*(vc_cgs)**2/ergtkev
-      else
-        enormc=(gammac-1.d0)*fmass(1)*clite2/ergtkev
-      endif
-      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        if (lserial) write(*,*)'Enorm in losscone, gammac =',enormc,gammac
-      endif
-
-!.................................................................
-!     The rho_a radial mesh and associated coeffc will be reduced
-!     by a factor of 2, if lrz.eq.n_psi/2, enabling cql3d to run
-!     on half the number of flux surfaces used in the full-wave code.
-!     Check if n_psi.eq.lrz.
-!     If not, check n_psi/2.eq.lrz.  If so, omit every 2nd radial point
-!       of the diffusion coeff grid and coeffs, and reset n_psi.
-!       This enables factor of 2 reduction of the cql3d radial mesh.
-!       The cql3d and du0u0_input radial meshes are assumed to be
-!         the same (or close).
-!       Future modification:  Interpolate the du0u0_input radial mesh
-!                             to the cql3d radial mesh.
-!     Check if n_psi.eq.lrz:  if not, STOP
-
-      if (n_psi /= lrz .and. &
-          int((n_psi+1.1)/2) == lrz) then
-
-!.................................................................
-!     Adjust the radial mesh to use every second one ==> 32 radial
-!     points from 64, or 64 radial points from 128.
-!.................................................................
-
-        n_psi=n_psi/2
-        if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          if (lserial) write(*,*)'losscone: n_psi,lrz=',n_psi,lrz
-        endif
-        do i_psi=1,n_psi
-          rho_a(i_psi)=rho_a(2*i_psi)
-          do i_upar=1,n_upar
-            do i_uprp=1,n_uprp
-              notlost(i_uprp,i_upar,i_psi)= &
-                  notlost(i_uprp,i_upar,2*i_psi)
-            enddo
-          enddo
-        enddo
-
-        if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-          if (lserial) write(*,*)'losscone: rho_a, no. elements/2:', &
-               (rho_a(i),i=1,n_psi)
-        endif
-
-      endif
-
-      if (n_psi /= lrz) then
-        call run_error('losscone','the file has '//txt(n_psi)//' surfaces, not lrz='//txt(lrz))
-      endif
-
-!.................................................................
-!  The velocity grids are assumed to be equi-spaced.  Renormalize
-!  to account for possible vc_cgs.ne.vnorm
-
-!  Setup arrays of initial upar0,uprp0, momentum-per-rest-mass at the
-!  minimum B-field point.
-!.................................................................
-
-      dupar=(upar_max-upar_min)/(n_upar-1)*vc_cgs/vnorm
-      do i=1,n_upar-1
-        upar(i)=upar_min+(i-1)*dupar
-      enddo
-
-      duprp=(uprp_max-uprp_min)/(n_uprp-1)*vc_cgs/vnorm
-      do i=1,n_uprp-1
-        uprp(i)=uprp_min+(i-1)*duprp
-      enddo
-      dupdup=dupar*duprp
-
-!.................................................................
-!  Bilinear interpolate notlost onto the cql3d gone(i,j,k,ll) grid.
-!  [Coding modified from rdc_multi.]
-!  If any quantity remains on the grid which is less than 1.d0
-!  then set it to zero.
-!  If vc_cgs.lt.vnorm, and values of gone(i,j=jc,k,ll)=0.d0, then
-!  set gone (i,j=jc+1:jx,k,ll)=0.d0.
-!.................................................................
-
-      do i_psi=1,n_psi
-        do i_upar=1,n_upar
-          do i_uprp=1,n_uprp
-            if (notlost(i_uprp,i_upar,i_psi) == 0) then
-              dnotlost(i_uprp,i_upar,i_psi)=-one !i.e.,
-                                                 !gone-like lost
-            else
-              dnotlost(i_uprp,i_upar,i_psi)=zero !i.e.,
-                                                 !gone-like not lost
-            endif
-          enddo
-        enddo
-      enddo
-
-      do ll=1,lrz
-        do j=1,jx
-          do i=1,iy
-            xupar=x(j)*coss(i,ll)
-            xuprp=x(j)*sinn(i,ll)
-            if (xupar < upar_max .and. xupar > upar_min) then
-              if (xuprp < uprp_max .and. xuprp >= uprp_min) then
-                ipar=(xupar-upar_min)/dupar+1
-                iprp=(xuprp-uprp_min)/duprp+1
-                w00=(upar(ipar+1)-xupar)*(uprp(iprp+1)-xuprp)/dupdup
-                w01=(upar(ipar+1)-xupar)*(xuprp-uprp(iprp))/dupdup
-                w10=(xupar-upar(ipar))*(uprp(iprp+1)-xuprp)/dupdup
-                w11=(xupar-upar(ipar))*(xuprp-uprp(iprp))/dupdup
-                wsum=w00+w01+w10+w11
-                gone(i,j,k,ll)=(w00*dnotlost(iprp,ipar,ll) &
-                         +w01*dnotlost(iprp+1,ipar,ll) &
-                         +w10*dnotlost(iprp,ipar+1,ll) &
-                         +w11*dnotlost(iprp+1,ipar+1,ll))
-                if (gone(i,j,k,ll) /= zero) gone(i,j,k,ll)=-one
-              endif
-            endif
-          enddo
-        enddo
-      enddo
-
-!  If vc_cgs.lt.vnorm, haven't covered the whole iy,jx grid.
-!  If last point ga vc_cgs indicates prompt loss, then extend
-!    this at constant pitch angle to the jx edge of the mesh.
-      jc=luf(vc_cgs/vnorm,x,jx)-1 !Will be less than jx if
-                               !vc_cgs/vnorm.lt.x(jx-1)
-
-      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        if (lserial) write(*,*)'losscone: jx,jc=',jx,jc
-      endif
-
-      do i=1,iy
-        if (jc < jx .and. gone(i,jc,k,ll) == -one) then
-          do j=jc,jx
-            gone(i,j,k,ll)=-one
-          enddo
-        endif
-      enddo
 
     endif      ! on lossmode(k)
     !===========================================================

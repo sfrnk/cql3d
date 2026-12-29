@@ -55,8 +55,6 @@ module input_m
   character(8) :: kpress(ntotala), kfield(ntotala), lbdry(ngena), &
     lossmode(ngena), regy(ngena), torloss(ngena), difus_type(ngena), difus_io(ngena)
 
-  character(256) :: lossfile(ngena)
-
   real(dp) :: bnumb(ntotala), fmass(ntotala), pltflux1(7), enloss(ngena), &
     gamegy(ngena), paregy(ngena), peregy(ngena), pegy(ngena), zeffin(0:njenea), &
     vphiplin(0:njenea), ennl(npaproca), ennb(npaproca), ennscal(npaproca), &
@@ -347,7 +345,7 @@ module input_m
     iy, &
     jx, &
     kenorm,kfrsou,kpress,kfield,kspeci,fpld, &
-    locquas,lbdry,lbdry0,lossfile,lossmode,lmidvel,laddbnd, &
+    locquas,lbdry,lbdry0,lossmode,lmidvel,laddbnd, &
     lz, &
     meshy,netcdfnm,netcdfshort, &
     netcdfvecal,netcdfvecc,netcdfvece,netcdfvecrf,netcdfvecs, &

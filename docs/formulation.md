@@ -42,7 +42,6 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 | ID | What | Where |
 |---|---|---|
 | S1 | **Knock-on source is off if `nso=0`**, even with `knockon="enabled"` (test 3). There is a warning since c[435] | `sourcee.f90`, "Return if the number of sources" |
-| S4 | `lossmode="frm_file"` cannot work: the sizes of the arrays are not known when they are allocated, and `rho_a` is not read. It stops with an error since c[436] | `losscone.f90:222-260` |
 | S5 | `rdcscale(1)=1` is replaced by `pwrscale(1)`, for any `nrdc`, but not for the other files. In the help since 2026-12-28 | `ainsetva.f90:1618-1626` |
 | S9 | CQLP needs `lrzmax=1`: with more surfaces and `lrz=1`, `tdrmshst` stops ("requires lrz>3"). The recipe in the help was corrected on 2026-12-28 | `tdrmshst.f90` |
 | S10 | `jhirsh=0` with a surface on the axis (`rya(1)=1.e-6`, test 2) gives NaN there. The old code did the same. `jhirsh=99` works | `tdbootst.f90` |

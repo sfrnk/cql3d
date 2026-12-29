@@ -4,7 +4,7 @@
   python3 python/update_cqlinput.py OLD          show what would change
   python3 python/update_cqlinput.py OLD NEW      write the new file (NEW may be OLD)
 
-137 namelist variables were removed on 2026-12-29: those that had no effect, those
+138 namelist variables were removed on 2026-12-29: those that had no effect, those
 with only one possible value, and those that another variable decides. This takes them
 out, or sets what replaces them, and also takes out values that the old code ignored but
 the new one uses (for example rya without rzset="enabled"). The results stay the same.
@@ -24,7 +24,7 @@ UNUSED = set("""
     constr contrmin droptol ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk fionx fow fpsimodl
     gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf ilorent inubpat
     ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz komodel krad ksve ksvi ksvz lfil
-    lmidpln lnwidth machine manymat mf model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files
+    lmidpln lnwidth lossfile machine manymat mf model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files
     ncont ne_tk ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi npskip
     nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend pltmag pltpowe pltrdc pltrst
     pltsig pltvflu pltview precond relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2
@@ -122,6 +122,11 @@ def remove(its, change, log):
     if 'iexcit' in given:
         log.append(f'iexcit={last_value(its, "iexcit", "0")} removed: the stopping of beams is now always from the '
                    'cross sections of Janev, with a factor for ionization in steps. Results change a little')
+
+    if last_value(its, 'partner', '') == 'lsc':
+        log.append('CHECK: partner="lsc" (rays from LSC, n_parallel with the other sign) was removed: the code stops')
+    if any('frm_file' in it.words() for it in its if it.name == 'lossmode'):
+        log.append('CHECK: lossmode="frm_file" (losses from a file) was removed, it never worked: the code stops')
 
     gone = [it for it in its if it.name in UNUSED | REPLACED and it not in change]
     change.update({it: '' for it in gone})

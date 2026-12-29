@@ -392,6 +392,12 @@ subroutine pltf_def(id)
     if (sigmamod == "enabled") then
       call ddef('reaction',4,'fourdim')
       call vdef('fuspwrm','reaction surf prof','fusion power, Maxwellian','W/cm**3')
+!         The main file has it for the last step: fuspwrv, fuspwrvt
+      if (any(jtl(1:mtl(ltprof),ltprof) > 0 .and. jtl(1:mtl(ltprof),ltprof) < nstop)) then
+        call vdef('fuspwrv','reaction surf prof', &
+          'fusion power of the distributions, before the last step','W/cm**3')
+        call vdef('fuspwrvt','reaction prof','its volume integral','W')
+      endif
     endif
   else
 !       The main file has only the radial index
@@ -419,7 +425,16 @@ subroutine pltf_def(id)
       'some birth points of the beam: x,y,z,R (cm), vx,vy,vz (cm/s)','')
   endif
   call ddef('chord',nchord)
-  if (softxry /= "disabled" .and. kelecg > 0) call ddef('sxr_view',nv)
+  if (softxry /= "disabled" .and. kelecg > 0) then
+    call ddef('sxr_view',nv)
+!       The main file has the spectra of the first and the last step, or of all
+    if (softxry /= "ncdf_all" .and. lrzmax >= 3 .and. &
+      any(jtl(1:mtl(ltprof),ltprof) > 0 .and. jtl(1:mtl(ltprof),ltprof) < nstop)) then
+      call ddef('sxr_en',nen,'nendim')
+      call vdef('eflux','sxr_en sxr_view prof', &
+        'X-ray spectra between the first and the last step','ergs/cm**2/sec/ster/eV')
+    endif
+  endif
   if (npa_diag /= "disabled") call ddef('npa_view',nv_npa)
   do i=1,2
     call vdef(tview(i)//'_r','chord '//tview(i)//'_view','R along the sight line','cm')
@@ -697,6 +712,7 @@ subroutine pltf_prof
   use sigma_m
   use solver_m
   use source_m
+  use sxr_m
   integer :: ip, k, l, lr
   real(dp) :: wk(ngen,max(lrzmax,lrors))
   if (ncid < 0) return
@@ -726,6 +742,13 @@ subroutine pltf_prof
   call put('currtpz',currtpz(1:lr),[1,ip],[lr,1])
   call put('sorpw_nbi',sorpw_nbi(1:ngen,1:lr),[1,1,ip],[ngen,lr,1])
   if (ldef('fuspwrm')) call put('fuspwrm',fuspwrm(:,lrindx(1:lrors)),[1,1,ip],[4,lrors,1])
+  if (n < nstop) then
+    if (ldef('fuspwrv')) then
+      call put('fuspwrv',fuspwrv(:,lrindx(1:lrors)),[1,1,ip],[4,lrors,1])
+      call put('fuspwrvt',fuspwrvt,[1,ip],[4,1])
+    endif
+    if (ldef('eflux')) call put('eflux',eflux(1:nen,1:nv),[1,1,ip],[nen,nv,1])
+  endif
   return
 end subroutine pltf_prof
 

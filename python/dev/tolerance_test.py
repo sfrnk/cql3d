@@ -4,13 +4,15 @@
   python3 python/dev/tolerance_test.py --exe exec/xcql3d_mpi [--out DIR]
 
 Runs tests 3, 5 and 7 with radial diffusion and soln_method="it3drv", with the default
-gmres_tol (1.d-3, or 1.d-7 for chang="noneg") and with 1.d-12, and compares energy and
+gmres_tol (1.d-3, or 1.d-9 for chang="noneg") and with 1.d-12, and compares energy and
 current of the general species after the last step. Test 5 is the hard one: strong RF and a
 beam start in the first step, f has negative values, and chang="noneg" and ineg="enabled"
-react to their sign. The energy is compared at each surface, the current with its largest
+react to their sign. It also runs with two other seeds of the beam: a wrong solution that
+the solver took as converged showed only with some of them (c[448]). The energy is
+compared at each surface, the current with its largest
 value. An error that is the same with any gmres_tol is not seen here: for that, compare
 tests 3i, 5i and 7i with the references (check_results.py), which come from another solver.
-Takes 30 s.
+Takes 45 s.
 """
 import argparse, concurrent.futures, glob, os, subprocess, sys, tempfile
 import numpy as np
@@ -22,6 +24,8 @@ DIFF = ["transp='enabled'", "pinch='disabled'", 'difusr=1.e4', 'dtr=0.005']
 CASES = [('test 3', '3', DIFF + ['nstop=8'], 1e-4, 1e-4),
          ('test 3, chang=enabled', '3', DIFF + ['nstop=8', "chang='enabled'"], 1e-4, 1e-3),
          ('test 5', '5', DIFF + ['nstop=5'], 5e-3, 2e-3),
+         ('test 5, ranseed=8', '5', DIFF + ['nstop=5', 'frsetup:ranseed=8'], 5e-3, 2e-3),
+         ('test 5, ranseed=16', '5', DIFF + ['nstop=5', 'frsetup:ranseed=16'], 5e-3, 2e-3),
          ('test 5, chang=enabled', '5', DIFF + ['nstop=5', "chang='enabled'"], 5e-3, 2e-3),
          ('test 5, no RF', '5', DIFF + ['nstop=5', "urfmod='disabled'", "chang='enabled'"], 1e-3, 1e-3),
          ('test 7', '7', [], 1e-4, 1e-4),
@@ -43,7 +47,7 @@ def run(job):
     c = [sys.executable, os.path.join(REPO, 'python/dev/run_cases.py'), '--exe', a.exe, '--out', out, '--cases', test,
          '--first', '--np', '1', '--threads', str(a.threads)]
     for s in changes:
-        c += ['--set', s]
+        c += ['--add' if ':' in s else '--set', s]
     c += ['--add', 'setup:soln_method="it3drv"' + (f',gmres_tol={tol}' if tol else '')]
     r = subprocess.run(c, cwd=REPO, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
     nc = [f for f in glob.glob(f'{out}/test{test}/*.nc') if 'krf' not in f and '_flux_' not in f and

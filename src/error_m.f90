@@ -54,7 +54,7 @@ module error_m
     'eseswtch esfac f3d_format fe_tk fionx fow fpsimodl gsla gslb hdepsmth ' // &
     'i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf ilorent ' // &
     'inubpat ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz ' // &
-    'komodel krad ksve ksvi ksvz lfil lmidpln lnwidth machine manymat mf ' // &
+    'komodel krad ksve ksvi ksvz lfil lmidpln lnwidth lossfile machine manymat mf ' // &
     'model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files ncont ne_tk ' // &
     'ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi ' // &
     'npskip nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend ' // &

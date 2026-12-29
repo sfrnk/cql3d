@@ -2445,7 +2445,7 @@ subroutine netcdfrw2(kopt)
     call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
     call nc_outvar(ncid,'xl',vid)  ![2022-03-19] for saving fl()
-    call ncvpt_doubl2(ncid,vid,[1],[jfl],xlm,istatus)
+    call ncvpt_doubl2(ncid,vid,[1],[jfl],xlm(1),istatus)  !SF[2026-12-29] was xlm(0)
 
     call nc_outvar(ncid,'enerkev',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],enerkev(1:jx,1),istatus) ![2020-10-20] For k=1 species

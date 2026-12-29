@@ -43,13 +43,6 @@ subroutine urfread
         call urfread_(krf,23)
         close(unit=23)
       endif
-      if (rftype(krf) == "lh" .and. partner == "lsc") then
-        do iray=1,nray(krf)
-          do is=1,nrayelt(iray,krf)
-            wnpar(is,iray,krf)=-wnpar(is,iray,krf)
-          enddo
-        enddo
-      endif
       if (nharms(krf) == 0) then  ! the harmonic number of the file
         nharms(krf)=1
         nharm1(krf)=nharm(krf)

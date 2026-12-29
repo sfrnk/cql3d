@@ -261,7 +261,16 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           call run_error('equilib','Btor in the eqdsk file is negative, so bsign must be -1.')
         endif
       endif
-!
+
+!     F=R*B_phi all of the other sign than Btor: the file contradicts itself.
+!     Btor counts, since bsign confirms it. An F that changes its sign inside
+!     of the plasma (reversed field pinch) stays as it is. !SF[2026-12-29]
+      if (btor > 0. .and. all(fpsiar(1:nnv) < 0.)) then
+        fpsiar(1:nnv)=-fpsiar(1:nnv)
+        call warn('equilib','F=R*B_phi and Btor in the eqdsk file have different signs: '// &
+          'the sign of Btor is used for both')
+      endif
+
       close(unit=10)
 
 !.......................................................................
@@ -552,8 +561,6 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           epsi(i,j)=-epsi(i,j)*1.e8  ! reversed !
         end do ! now psimag > psilim;  epsi has min. at edge !
       end do
-      call warn('equilib','the eqdsk file has the largest psi on the magnetic axis: sign of '// &
-        'psi reversed')
 
       btor=btor*1.e+4
       rbox=rbox*1.e+2

@@ -110,7 +110,6 @@ def files(inp):
         out += [(str(f), 'RF coefficients') for f in inp.rdcfile.data[:inp.nrdc] if on(f)]
     if inp.transp == 'enabled' and str(inp.difus_io[1]).startswith('drrdrin') or inp.difus_io[1] == 'drrin':
         out.append((inp.difus_io_file, 'transport coefficients'))
-    out += [(str(inp.lossfile[k]), 'losses') for k in range(1, inp.ngen + 1) if inp.lossmode[k] == 'frm_file']
     if on(inp.nlrestrt):
         out.append(('distrfunc.nc', 'f for the restart'))
     if on(inp.read_data):

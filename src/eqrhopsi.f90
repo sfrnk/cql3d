@@ -460,6 +460,11 @@ subroutine eqrhopsi(generate)
       eqfh=(eqfopsi(j)+eqfopsi(j-1))*.5
       eqrho(j)=eqrho(j-1)+eqrph*dvolum*eqfh/pi*0.5
     end do
+    if (any(eqrho(2:nconteqn)/btor < 0.)) then  !SF[2026-12-29] was NaN
+      call run_error('eqrhopsi','the toroidal flux and Btor have different signs, so '// &
+        'radcoord="sqtorflx" is not possible: check F=R*B_phi in the equilibrium, or use '// &
+        'radcoord="sqpolflx", "sqarea" or "sqvol"')
+    endif
     do j=2,nconteqn
       eqrho(j)=sqrt(eqrho(j)/pi/btor)
     end do

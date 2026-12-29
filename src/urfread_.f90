@@ -70,8 +70,7 @@ subroutine urfread_(krf,i_)
 !     wr - R    (major radius)
 !     wphi - toroidal angle phi (radians, used for plotting).
 !     wz - Z     (height above midplane)
-!     wnpar - n_parallel (sign changed below,
-!                         if partner="lsc" or bsign.lt.0.)
+!     wnpar - n_parallel (sign changed below, if bsign.lt.0.)
 !     wnper - n_perp
 !     delpwr - power flowing in the ray channel (ergs/sec).
 !     (For EC, Initial value, then 0.'s, is good).

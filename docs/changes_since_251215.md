@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.3`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.4`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -23,6 +23,7 @@ If you have results that depend on one of these, decide whether to repeat the ru
 |---|---|---|---|
 | Runs with 3 or more surfaces | Volume and area of the outermost radial bin too small, in versions from 2021-02-26 on | 4-10% of that bin, 1% in tests 2 and 3; integrated powers up to 8% too small | c[366] |
 | `lbdry="conserv"` (the default), `"consscal"`, `"conscalm"` | Density was not exactly conserved at v=0 | Powers 1.3% in test 7, current 0.7% in test 5, below 1e-4 in the other tests | c[415] |
+| Scripts that plot `fl` against `xl` from the .nc file | `xl` was shifted by one point: value i of `fl` belonged to `xl[i+1]`. `plot_cql3d.py` corrects old files | One mesh point in u_parallel | c[449] |
 | Scripts that read `pol`, `z`, `bbpsi` from the .nc file | Values scrambled for all surfaces but the first, in versions from 2021-04-09 on | Not usable | c[367] |
 
 ### Certain options
@@ -54,7 +55,8 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | One flux surface, `lrz=lrzmax=1` (not CQLP) | One step less than `nstop` was done, and results were given for a time one `dtr` too late; the last record in the .nc file was empty | Same values, now at the right times | c[425] |
 | `imp_type=7` (Xe) | Read beyond a list of values | Not measured | c[374] |
 | `eqsource="miller"` | Arguments missing in calls for the .nc output | Not measured | c[397] |
-| `partner="lsc"` (rays from LSC) | n_parallel had its sign changed for one undefined ray instead of all rays | Not measured | c[440] |
+| `soln_method="it3drv"` with `chang="noneg"`, versions `cql3d_turbo` before 261229.4 | `gmres_tol` was too large by default, and in some runs a wrong solution was accepted, because the preconditioner was almost singular | Test 5 with diffusion: energy of one surface 1% off, in a few runs 30 to 80% | c[448] |
+| One flux surface, `lrzmax=1`, `rya` in the .nc file | The file had the input variable `rya`, while the code uses `rovera(1)` | Only this variable | c[449] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
 
 Missing in the `.nc` file before (c[436]): `mnemonic` and `eqdskin` with more than 64 characters, `hibrz` (hot ion birth rate), and for `npa_diag="enabled"` the energies `en_` if `nen_npa > nen` and the spectra of the last step.
@@ -70,7 +72,7 @@ python3 python/plot_cql3d.py <mnemonic>.nc
 ```
 
 - **`netcdfnm="enabled"` is needed.** An input without it, and without `noplots="enabled1"`, now stops with a message. Both are "disabled" by default, so this concerns inputs that set neither.
-- **`f` is plotted for the last step only**, unless the file has more: set `netcdfshort="lngshrtf"`, and `nsave` to the steps wanted, the last one included. The `.ps` file also had the steps `nplot`. The same is true for X-ray spectra and fusion power (first and last step), and the current and RF power against velocity (last step).
+- **`f` is plotted for the last step only**, unless the file has more: set `netcdfshort="lngshrtf"`, and `nsave` to the steps wanted, the last one included. The `.ps` file also had the steps `nplot`. The same is true for the current and RF power against velocity (last step).
 - Other steps and surfaces are chosen as before, with `nplot`, `nplt3d`, `nrskip`, `irzplt`, and the arrays with the switches `plt*`. Axes and ranges are now options of the script.
 - The `.nc` file is larger if large arrays are switched on: 4·iy·jx bytes for each array, surface, species and step.
 
@@ -104,7 +106,7 @@ Runs that got through before, and stop now:
 
 ## Input that has to be changed
 
-**Convert old files first.** On 2026-12-29, 137 of the 696 namelist variables were removed (c[439], c[444]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
+**Convert old files first.** On 2026-12-29, 138 of the 696 namelist variables were removed (c[439], c[444], c[452]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
 
 ```bash
 python3 python/update_cqlinput.py cqlinput cqlinput_new
@@ -137,7 +139,9 @@ Other changes:
 | Two `&setup` sections, or `&fsetup` | The first one must be called `&setup0` (c[384]) |
 | `nlrestrt="enabled"` (restart from a text file) | Stops. Use `"ncdfdist"` or `"ncregrid"`, which read the .nc file (c[384]) |
 | Restart with `cqlpmod="enabled"` | Not available (c[384]) |
-| `lossmode="frm_file"` | Stops with a message. It has never worked (c[436]) |
+| `lossmode="frm_file"`, `lossfile` (losses from a file) | Removed: it has never worked. Such an input stops with a message (c[452]) |
+| `partner="lsc"` (rays from LSC) | Removed. Such an input stops with a message (c[452]) |
+| Eqdsk file with `F=R*B_phi` and `btor` of different sign | Runs, with the sign of `btor` for both, and a warning. It stopped with a message about psi=NaN (c[451]) |
 | `pinch` with an unknown value | Stops (c[421]) |
 | `adimeth="enabled"` together with `it3dv` or `it3drv` | Stops (c[395]) |
 

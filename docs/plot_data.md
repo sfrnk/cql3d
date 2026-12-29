@@ -38,7 +38,7 @@ Species are labelled general, Maxwellian or impurity (Z > 2). `power` gives the 
 
 The run prints a warning if `nplot` has steps for which `f` is not saved. The switches `plt*` choose the large arrays. All are described in `cqlinput_help`, section PLOT.
 
-**Only at the first and last step:** X-ray spectra (all steps with `softxry="ncdf_all"`) and fusion power of the distributions. **Only at the last step:** `f`, the current and RF power against u (all steps with `netcdfshort="long_jp"`), and RF diffusion coefficients (`"longer_b"`).
+X-ray spectra and fusion power of the distributions are in the main variables `eflux` (first and last step, or all with `softxry="ncdf_all"`) and `fuspwrv`, `fuspwrvt` (last step). For the steps `nplt3d` in between there are `plt_` variables, since c[450]. **Only at the last step:** `f`, the current and RF power against u (all steps with `netcdfshort="long_jp"`), and RF diffusion coefficients (`"longer_b"`).
 
 ## Variables
 
@@ -87,6 +87,8 @@ K is `total`, `coll`, `efld`, `rf`, `sync` or `rad` (bremsstrahlung and other en
 | `currtpz` | rho prof | Current of the general ions with electron screening, A/cm2 (only without general electrons) |
 | `sorpw_nbi` | gen rho prof | Power of beam or knock-on source, W/cm3 (only with one of them) |
 | `fuspwrm` | reaction surf prof | Fusion power with Maxwellians, W/cm3 (only with `sigmamod`) |
+| `fuspwrv`, `fuspwrvt` | reaction surf prof; reaction prof | Fusion power of the distributions, W/cm3, and its volume integral, W. Only for steps before the last one, else a fill value: that is in `fuspwrv`, `fuspwrvt` |
+| `eflux` | sxr_en sxr_view prof | X-ray spectra, ergs/cm2/s/ster/eV, at the energies `en_`. Only for steps between the first and the last one, else a fill value: these are in `eflux`. Not with `softxry="ncdf_all"` |
 | `power_dfdt` | hist gen surf | Power density from df/dt |
 | `rovsp` | hist surf | Resistivity/Spitzer |
 
@@ -107,7 +109,7 @@ K is `total`, `coll`, `efld`, `rf`, `sync` or `rad` (bremsstrahlung and other en
 
 ## Notes
 
-- **`xl` is shifted by one point** relative to `fl` and `plt_fpar`: value i of `fl` belongs to `xl[i+1]`. The script corrects this. Not changed in the code, since the reference results have `xl`.
+- **`xl` was shifted by one point** relative to `fl` and `plt_fpar` in files of versions before `cql3d_turbo_261229.4` (c[449]): there, value i of `fl` belongs to `xl[i+1]`. The script recognizes these files and corrects them.
 - With `tavg` on, `f` is the average over time. The script says so.
 - `pltflux`: the old plots showed `f` instead of the flux for the five pitch angles. The new ones show the flux.
 - **To add data:** define the variable in `pltf_def` (`pltfile.f90`) and write it with `put` in `pltf_surf` (single surfaces), `pltf_prof` (profiles), `pltf_hist` (time) or `pltf_init` (once). **To add a page:** see the text at the top of `plot_cql3d.py`.

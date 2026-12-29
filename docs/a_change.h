@@ -10,6 +10,39 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.4"
+------------------------------
+c[452] Removed: lossmode="frm_file" with lossfile (losses from a file; it
+  never worked), and partner="lsc" (sign of n_parallel for rays of LSC).
+  An input with one of them stops with a message, and
+  update_cqlinput.py takes out lossfile. [SF, 2026-12-29]
+c[451] equilib: eqdsk files in which F=R*B_phi is all of the other sign
+  than Btor: the sign of Btor is used for both, with a warning. Before,
+  the run stopped with psi=NaN. With radcoord="sqtorflx" and a toroidal
+  flux of the other sign than Btor (reversed field pinch), eqrhopsi stops
+  with a clear message. The warning "sign of psi reversed" came for every
+  file, now only if it is true. [SF, 2026-12-29]
+c[450] pltfile: X-ray spectra and fusion power at steps nplt3d between
+  the first and the last one, in plt_eflux, plt_fuspwrv, plt_fuspwrvt.
+  plot_cql3d.py draws them. [SF, 2026-12-29]
+c[449] .nc file: xl was shifted by one point relative to fl. With one
+  flux surface, rya is now the radius that is used, rovera(1). No other
+  result changes. xl was replaced in the reference results.
+  [SF, 2026-12-29]
+c[448] it3drv: the coarse solution (it3dcrs) can make the preconditioner
+  almost singular. The residual then does not show an error in that
+  direction, and f was wrong by up to 7.e-4 of its maximum in some steps
+  (test 5 with diffusion and chang="noneg", 3 of 16 values of ranseed,
+  one with NaN). Now convergence is confirmed without the coarse
+  solution, and iterations go on if it is not true. A residual that is
+  NaN does not count as converged any more.
+  gmres_tol is 1.d-9 by default for chang="noneg" (was 1.d-7): errors of
+  the energy 1.d-8 instead of 1.2 percent. The solver takes 3.35 s before,
+  4.58 s now in this test (10 threads), and 10 percent more in ITER, which
+  has chang="enabled". tolerance_test.py has two more values of ranseed.
+  [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.3"
 ------------------------------
 c[447] Link-time optimization of c[442] removed: the option LTO, the test

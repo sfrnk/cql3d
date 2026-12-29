@@ -35,6 +35,20 @@ def cut(group):
     return change
 
 
+def reversed_field(d):
+    """F of the eqdsk file negative, but for the last value: the toroidal flux is negative, and Btor is not"""
+    p = os.path.join(d, 'eqdsk_freidberg_full_eps')
+    lines = open(p).read().split('\n')
+    os.remove(p)                                                      # a link to the repository
+    i, left = 5, int(lines[0][52:56])
+    while left > 0:
+        v = [lines[i][16*m:16*m + 16] for m in range(min(5, left))]
+        left -= len(v)
+        lines[i] = ''.join(x if left == 0 and m == len(v) - 1 else f'{-float(x):16.9e}' for m, x in enumerate(v))
+        i += 1
+    open(p, 'w').write('\n'.join(lines))
+
+
 def restart(without_f=False):
     """distrfunc.nc from the run 'first'; its variable f can get another name"""
     def change(d):
@@ -72,6 +86,14 @@ RUNS = {
                    'update_cqlinput.py']),
     'old_beam': ('5', ['frsetup:iexcit=5,read_birth_pts="disabled",npskip=1'], NONE,
                  ['iexcit was removed', 'read_birth_pts was removed', 'removed: npskip', 'update_cqlinput.py']),
+    'old_values': ('1.0', ['setup:lossmode(1)="frm_file",partner="lsc"'], NONE,
+                   ['lossmode="frm_file" (losses from a file) was removed', 'partner="lsc" (rays from LSC) was removed',
+                    '2 input error(s)']),
+    'old_lossfile': ('1.0', ['setup:lossfile(1)="./prompt_loss.txt"'], NONE,
+                     ['removed: lossfile', 'update_cqlinput.py']),
+    # F=R*B_phi negative and Btor positive is corrected, but not an F of both signs with this radius
+    'reversed_field': ('2', ['setup:radcoord="sqtorflx"'], reversed_field,
+                       ['the toroidal flux and Btor have different signs', 'sqpolflx']),
     'aperture': ('5', ['frsetup:ashape(2,1)="s-oval",multiply="enabled",multiplyn=0'], NONE,
                  ['ashape(2,1)="s-oval" is not known', 'multiply needs multiplyn', '2 input error(s)']),
     'three': ('1.0', ['setup:lbdry(1)="wrong",negyrg=9999', 'sousetup:nso=99'], NONE,

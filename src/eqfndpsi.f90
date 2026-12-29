@@ -426,6 +426,7 @@ subroutine eqfndpsi(psides,areades,volum)
     psinew=psides
     erhocon(lr_)=rhonew
     rovera(lr_)=erhocon(lr_)/rhomax
+    rya(lr_)=rovera(lr_)
 
     fppsi(lr_)=fppsi_
     call eqppsi(epsicon(lr_),ppsi_,pppsi_)

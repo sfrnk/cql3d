@@ -194,7 +194,7 @@ class Run:
         return g if abs(e-(g[-1]-1.)) < abs(e-.5*self.uoc[-1]**2) else np.ones_like(g)
 
     def upar(self):
-        """Mesh in u_par of fl. In the file, xl starts one point too early"""
+        """Mesh in u_par of fl. In files from before 2026-12-29, xl starts one point too early"""
         a = self.get('xl')
         return np.append(a[1:], np.nan) if abs(a[0]) > abs(a[-1]) else a
 
@@ -491,10 +491,12 @@ def spectra(run, n):
             continue
         if run.dims(name)[0] == 'tdim':
             i = n
-        elif n in (0, run.nlast):                 # the file has the first and last step
+        elif n in (0, run.nlast):                 # the first and last step
             i = 0 if n == 0 else len(a)-1
-        else:
-            continue
+        else:                                     # steps nplt3d between them
+            a, i = run.get(f'plt_{name}'), run.prof_n.get(n)
+            if a is None or i is None:
+                continue
         p = Panel('Spectrum', 'energy (keV)', f"flux ({unit or 'particles'}/cm$^2$/s/ster/eV)", log=True, decades=6)
         for m in range(min(a.shape[1], 8)):
             if some(a[i, m]):
@@ -702,18 +704,21 @@ def power(run, n):
 
 def fusion(run, n):
     r, _ = run.radius()
-    p, q, rate = run.get('fuspwrv'), run.get('plt_fuspwrm'), run.get('sigftt')
-    if n != run.nlast:                # the file has the profiles for the last step only
-        return
+    p, total, q, rate = (run.get(name) for name in ('fuspwrv', 'fuspwrvt', 'plt_fuspwrm', 'sigftt'))
+    if n != run.nlast:                # before the last step: only for the steps nplt3d
+        p, total, i, rate = run.get('plt_fuspwrv'), run.get('plt_fuspwrvt'), run.prof_n.get(n), None
+        if n == 0 or p is None or i is None:
+            return
+        r, p, total = r[run.lrindx], p[i].T, total[i]
     panels = []
     for m in range(4):
         if p is not None and some(p[m]) and len(r) > 2:
-            a = radial(run, f"{FUSION[m]}. Total: {watts(float(run.get('fuspwrvt')[m]))}",
+            a = radial(run, f"{FUSION[m]}. Total: {watts(float(total[m]))}",
                        'fusion power density (W/cm$^3$)')
             a.add(r, p[m], 'from the distributions')
             i = run.prof_n.get(n)
             if q is not None and i is not None:
-                a.add(r[run.lrindx], q[i, :, m], 'Maxwellians of the same energy')
+                a.add(run.radius()[0][run.lrindx], q[i, :, m], 'Maxwellians of the same energy')
             panels.append(a)
     if some(rate):
         a = Panel('Reaction rates', 'time (s)', 'reactions per second', zero=True)

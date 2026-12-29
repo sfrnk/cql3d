@@ -1,8 +1,8 @@
 # Handoff: what is left to do
 
-State of 2026-12-29: version `cql3d_turbo_261229.3`, up to c[447], all on `master`. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo), and the beams. Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
+State of 2026-12-29: version `cql3d_turbo_261229.4`, up to c[452]. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo), and the beams. Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
 
-**Checked on this version, 2026-12-29:** regression tests, serial and MPI (2 ranks x 4 threads): PASSED, with new references for tests 5 and 5i. `freya_test.py`, `diffusion_test.py`, `error_test.py` and `terminal_test.py`: PASSED. **`tolerance_test.py`: FAILED in one of 7 rows, see 21 below.** All 42 trial runs end normally, and those without a beam give the same `.nc` files as before c[443], bit by bit, except for the copy of the input (`plt_input`). Not repeated on the AMD desktop since c[443]. `shared_writes.py` and `error_sites.py`: 0 items. Not run: reading of NIMROD data, `eqsource="topeol"` and `"tsc"`, `wptrafx` (CQLP), the Intel and Perlmutter builds, and the batch scripts for Perlmutter.
+**Checked on this version, 2026-12-29:** regression tests, serial and MPI (2 ranks x 4 threads): PASSED. In their references only `xl` was replaced (c[449]). `tolerance_test.py`, `diffusion_test.py`, `error_test.py`, `terminal_test.py` and `freya_test.py`: PASSED. All 42 trial runs end normally, and give the same `.nc` files as before c[448], bit by bit, serial and MPI, except for `xl`, `rya` with one surface, and the run with `it3drv` (3i). One and ten threads give the same files. `shared_writes.py` and `error_sites.py`: 0 items. Not repeated on the AMD desktop since c[443]. Not run: reading of NIMROD data, `eqsource="topeol"` and `"tsc"`, `wptrafx` (CQLP), the Intel and Perlmutter builds, and the batch scripts for Perlmutter.
 
 What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
@@ -20,22 +20,17 @@ What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
 ## For anyone
 
+Numbers that are missing were done.
+
 | # | What | Details |
 |---|---|---|
 | 8 | **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13). The first is ready to run. Knock-on electrons, Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"` and restart are in no test with a reference | [coverage.md](coverage.md) |
-| 9 | **`lossmode="frm_file"`** (S4) stops with an error, since it has never worked. Read the sizes from the file first, or remove the option | [formulation.md](formulation.md) |
 | 10 | **Options that do not work:** `vlfmod` for electron cyclotron waves, `ngauss=9`, `jhirsh=0` with a surface on the axis | [coverage.md](coverage.md) |
 | 11 | **`adimeth="enabled"`** gives negative densities in test 3 with D=1 m2/s and steps of 5 ms, with and without a pinch, also before c[421]. It runs with D=0.01 m2/s. Not studied | |
 | 12 | **CQLP:** find out why it is so sensitive to rounding. Until then its trial run cannot be a reference. It has no restart either | [formulation.md](formulation.md) |
-| 13 | **`chang="noneg"`** depends on the sign of `f`, however small it is, so with strong RF it needs `gmres_tol=1.d-7` (the default then) and about twice the iterations. If it ignored very small values, 1.d-3 might be enough, but results would change, also with `direct` | c[422], `coefwti.f90` |
-| 14 | **One flux surface** (`lrzmax=1`): the code uses the radius `rovera(1)`, but `rya` in the `.nc` file has the value of the input variable `rya`, which is not used. Correcting it changes the file | `ainsetva.f90`, `netcdfrw2.f90` |
+| 13 | **`chang="noneg"`** depends on the sign of `f`, however small it is, so with strong RF it needs `gmres_tol=1.d-9` (the default then) and about twice the iterations. If it ignored very small values, 1.d-3 might be enough, but results would change, also with `direct` | c[422], `coefwti.f90` |
 | 15 | **Intel:** build with `BUILD=intel` and run the regression tests | not tried since the conversion |
 | 16 | **Speed:** nothing large that is simple is left. Runs with many steps could keep the LU, and machines with more than about 10 cores would gain from threads in the parts that now use one. Small routines of other files that `impavnc0` calls (probably `bsl` and `bsu`) could be moved into it: inlining them by link-time optimization saved 5-8% in test 3 with 10 steps on AMD | [performance.md](performance.md) |
-| 17 | **`xl` in the .nc file is shifted by one point** relative to `fl`: `netcdfrw2` writes `xlm` from index 0, `fl` starts at 1. `plot_cql3d.py` corrects it. Other scripts that plot `fl` against `xl` are wrong by one mesh point. Correcting it changes the file, so also the reference results | `netcdfrw2.f90`, search `'xl'` |
-| 18 | **Plots of X-ray spectra and fusion power at steps `nplt3d`:** the file has them for the first and last step only. The `.ps` file had them | [plot_data.md](plot_data.md) |
-| 19 | **Wrong warning from `equilib`:** "the eqdsk file has the largest psi on the magnetic axis: sign of psi reversed" is printed for every eqdsk file. The second of the two calls is only the change to the convention of the code, and should not warn | `equilib.f90`, after `epsi(i,j)=-epsi(i,j)*1.e8` |
-| 20 | **Eqdsk files with `F=R*B_phi` and `btor` of different sign** stop with an error about psi=NaN, since `eqrhopsi` takes the root of a negative flux. The ITER file of TORIC is one. A clear message, or the sign of `btor` for `F`, would help | `equilib.f90` |
-| 21 | **`it3drv` with `chang="noneg"`:** in test 5 with diffusion the energy of one surface is 1.2% wrong with the default `gmres_tol=1.d-7`, and 6e-10 with 1.d-9. This is not new: before c[443] it was wrong for 5 of 7 values of `ranseed` (once by 27%), and `tolerance_test.py` passed only since the default one was lucky. Perhaps the default should be 1.d-9; time not measured | `it3dlu.f90` |
 
 ## Needed from B. Harvey and Yu. Petrov
 Also noted in `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
@@ -62,4 +57,4 @@ Also noted in `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
 - **Do not push or merge from a clone made before 2026-12-29, 13:05,** unless it was reset to the new `master` afterwards. The history was rewritten without `adas_dir` (ADAS data, which may not be passed on), so all commits since 2018 have other hashes. Such a clone would bring the files back: make a new one. The hashes in these documents are the new ones.
 - `CLAUDE.md` has the build, the checks, and the rules for MPI and threads.
 - **Make a baseline first:** build the present commit and keep the output of `trial_runs.py`. No such output is stored.
-- **Not in git:** the ITER input, `sample_data/iter_sn2` (6.6 GB, in `.gitignore`; it can be made from TORIC's `sample_data/toric_iter_maxwellian`: the files `du0u0_input_1` and `_2`, and `ips-eqdsk.geq` as `eqdsk` with the sign of `F` changed to positive. `run_cases.py` then uses `examples/iter/cqlinput`), and the equilibrium that stands in for `g128742.00335`, `~/codes/plasma_state/geq2ps/g104403.nstx`. Without them the trial runs `iters` and `beam` fail.
+- **Not in git:** the ITER input, `sample_data/iter_sn2` (6.6 GB, in `.gitignore`; it can be made from TORIC's `sample_data/toric_iter_maxwellian`: the files `du0u0_input_1` and `_2`, and `ips-eqdsk.geq` as `eqdsk`. Since c[451] the sign of `F` in it does not have to be changed. `run_cases.py` then uses `examples/iter/cqlinput`), and the equilibrium that stands in for `g128742.00335`, `~/codes/plasma_state/geq2ps/g104403.nstx`. Without them the trial runs `iters` and `beam` fail.

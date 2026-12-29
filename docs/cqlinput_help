@@ -530,7 +530,7 @@
 **               With ngen.gt.1 it needs colmodl.ne.4.
 **
 **  gmres_tol= accuracy of the iterative solvers. If not set, it is 1.d-5, but
-**               for soln_method="it3drv" it is 1.d-3, or 1.d-7 if
+**               for soln_method="it3drv" it is 1.d-3, or 1.d-9 if
 **               chang="noneg". The iterations stop when the
 **               estimated error of the new f is this small, relative to
 **               its change in the time step and to f itself at each
@@ -542,10 +542,11 @@
 **               With strong RF, f can become negative. chang="noneg"
 **               changes the differencing where f<=0, however small f is.
 **               So small errors of f have large effects: in regression
-**               test 5 with difusr=1.e4 and steps of 5 ms, energies were
-**               wrong by 10 percent with 1.d-3, 2 percent with 1.d-5,
-**               and 0.1 percent with 1.d-7. With chang="enabled",
-**               1.d-3 gives 0.2 percent, for half the iterations.
+**               test 5 with difusr=1.e4 and steps of 5 ms, energies are
+**               wrong by about 1 percent with 1.d-5 and 1.d-7, 0.01
+**               percent with 1.d-8, and 1.d-8 of their value with 1.d-9.
+**               With chang="enabled", 1.d-3 gives 0.1 percent, for half
+**               the iterations.
 **               ineg="enabled" also reacts to the sign of f. This can
 **               change energies by up to 1 percent in single steps.
 **
@@ -1794,25 +1795,7 @@
 **    For example, 1.05 increases the radius by 5%.  (The physical 
 **    distance will depend somewhat on the value of radcoord.)
 **    default: simpbfct=1.0
-**  "frm_file"==> then read lossfile, specified as below. Does not work at
-**     present: the run stops with an error message (SF261229).
-**     [future options could be "file1",  etc. for different formats].
 **  default: lossmode(k)="disabled"
-**
-**  lossfile(k) for lossmode(k)="frm_file", gives the
-**    character*256 ascii path to a file specifying
-**    region of prompt particle loss (integer 0 as function of
-**    u_par,u_perp).  See file format in subroutine losscone.
-**    The file gives loss-regions versus upar-uperp on a radial set
-**    of flux surfaces (presently to be same as cql3d rya(1:lrz) grid).
-**    Max velocity (vc_cgs) for u_par (=max(u_perp)) is specified 
-**    in the file and may be different than given by enorm (for cql3d).
-**    If vc_cgs.lt.vnorm, then loss regions at vc_cgs are extended
-**    to vnorm at constant pitch angle.
-**    Except, if data is given on twice as many flux surfaces as
-**    specified by lrz, then the data set is reduced by omitting
-**    data for every second flux surface.
-**    default: "./prompt_loss.txt"
 **
 **  eparc(k,) and eperc(k,): see lossmode="electron" above.
 **   They are set in the same manner as reden is set, by specifying
@@ -2575,7 +2558,7 @@
 **            Ions are treated as single species of charge Zeff,
 **            density n_e.
 **            X-ray spectra are added to the .nc file at the first
-**            and last steps.
+**            and last steps, and for plots at the steps nplt3d.
 **          "ncdf_all" same as "enabled" except spectra for all
 **            time steps is stored in the netCDF file (rather than
 *             just the first and last time steps).
@@ -2949,8 +2932,6 @@
 **      ITER type current drive. 
 **    partner="bramb" means that CQL3D will dump an eqdsk for
 **      use by a ray tracing code.
-**    partner="lsc": the sign of n_parallel is changed when input
-**      ray data is read in, for wave types with rftype="lh".
 **    partner="disabled" None of the above.
 **      default="disabled"
 **

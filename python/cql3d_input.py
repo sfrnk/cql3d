@@ -702,7 +702,8 @@ class Equilibrium:
             raise ValueError(f'no magnetic axis near R = {100 * g["raxis"]:.1f} cm in {v.eqdskin}')
         self.raxis, self.zaxis = float(r0), float(z0)
         self.psimag, self.psilim = float(self.psi.ev(z0, r0)), g['psilim'] * 1e8
-        self.f = CubicSpline(np.linspace(0, 1, len(g['fpol'])), np.abs(g['fpol']) * 1e6)
+        f = g['fpol'] * (1. if g['btor'] > 0. else -1.)              # equilib: the sign of btor for both
+        self.f = CubicSpline(np.linspace(0, 1, len(f)), (-f if (f < 0.).all() else f) * 1e6)
         self.btor, self.qfile = abs(g['btor']) * 1e4, g['q']
         self.box = (r[0], r[-1], z[0], z[-1])
         self.trace = self._trace_mesh
@@ -780,6 +781,9 @@ class Equilibrium:
         f, coord = self.f(x), v.radcoord
         if coord == 'sqtorflx':
             tor = np.cumsum(np.diff(volume) * .5 * (over[1:] + over[:-1]) * .5 * (f[1:] + f[:-1])) / (2 * np.pi)
+            if (tor < 0.).any():
+                raise ValueError('the toroidal flux and Btor have different signs, so radcoord="sqtorflx" '
+                                 'is not possible')
             rho = np.sqrt(np.append(0., tor) / np.pi / self.btor)
         elif coord == 'sqarea':
             rho = np.sqrt(area / np.pi)

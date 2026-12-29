@@ -617,7 +617,6 @@ subroutine aindflt
   do k=1,ngena
     torloss(k)="disabled"
     lbdry(k)="conserv"
-    lossfile(k)="./prompt_loss.txt"
     lossmode(k)="disabled"
     enloss(k)=200.
     tauegy(k,0)=-1.

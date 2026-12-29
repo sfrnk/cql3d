@@ -300,7 +300,9 @@ subroutine it3dslv(k,la,lb,lall)
     toler=max(gmres_tol*min(chg,one)/amp,1.d-13*xnrm)
     mm=m
     if (resid <= toler) go to 30
-    if (lcrs .and. ntot == ncrstry .and. resid*amp > errtry*min(chg,one)) then
+!       (.not. x <= y is also true for NaN, from an overflow in the coarse solution)
+    if (lcrs .and. (.not.resid < huge(one) .or. &
+      ntot == ncrstry .and. .not.resid*amp <= errtry*min(chg,one))) then
       lcrs=.false.
       amp=one
       chg=zero
@@ -352,7 +354,7 @@ subroutine it3dslv(k,la,lb,lall)
     chg=chg0
     toler=max(gmres_tol*min(chg,one)/amp,1.d-13*xnrm)
   endif
-  if (resid > toler) then
+  if (.not.resid <= toler) then
     if (lnew .and. ntot-nold >= maxits) then
       call run_error('it3dslv','no convergence after '//txt(ntot)//' iterations: the error is '// &
         txt(resid*amp/min(chg,one))//', gmres_tol='//txt(gmres_tol))
@@ -363,6 +365,15 @@ subroutine it3dslv(k,la,lb,lall)
       call tmr_stop(kt_gmres)
       go to 10
     endif
+    go to 20
+  endif
+  if (lcrs) then
+!       The coarse solution can make the preconditioner almost singular, for
+!       instance where f is zero at some surfaces. Then the residual does not
+!       show an error in this direction, and f was wrong by up to 1.d-3 of
+!       its maximum. So look at it without the coarse solution, and go on if
+!       it is too large. !SF[2026-12-29]
+    lcrs=.false.
     go to 20
   endif
 80 continue
