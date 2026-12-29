@@ -1476,8 +1476,15 @@ subroutine ainsetva(kopt)
                     'radcoord.ne.sqtorflx'
   endif
 
-  if (soln_method == 'itsol'.or. soln_method == 'itsol1' .or. &
-      soln_method == 'it3dv'.or. soln_method == 'it3drv') then
+!     An unknown name was taken as "itsol", without a message. "itsol1" was
+!     another name for it. !SF[2026-12-28]
+  if (soln_method /= "direct" .and. soln_method /= "itsol" .and. &
+      soln_method /= "it3dv" .and. soln_method /= "it3drv") then
+    if (lroot) write(*,*)'ainsetva: soln_method should be direct, itsol,'// &
+              ' it3dv or it3drv. itsol1 was removed: use itsol'
+    STOP 'ainsetva: wrong soln_method'
+  endif
+  if (soln_method /= "direct") then
     if (cqlpmod == 'enabled' .or. &
         symtrap /= 'enabled' ) then
       if (lroot) write(*,*)'ainsetva: Check/re-configure itsol storage'// &
@@ -1537,7 +1544,7 @@ subroutine ainsetva(kopt)
   if (transp == "disabled" .and. soln_method == 'it3drv') then
     if (lroot) then
       write(*,*)'ainsetva: If transp.eq.disabled, then soln_method'
-      write(*,*)'ainsetva: should eq direct,itsol,itsol1, or it3dv'
+      write(*,*)'ainsetva: should eq direct,itsol, or it3dv'
       write(*,*)'ainsetva: Resetting soln_method it3drv ==> it3dv'
     endif
     soln_method='it3dv'

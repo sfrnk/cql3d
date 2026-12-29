@@ -1,5 +1,5 @@
 !     it3dlu.f90: iterative solver with an LU preconditioner, for
-!     soln_method="itsol", "itsol1" (the same), "it3dv", "it3drv".
+!     soln_method="itsol", "it3dv", "it3drv".
 !     !SF[2026-12-27]
 !
 !     The equations of one surface, which impavnc0 sets up as for

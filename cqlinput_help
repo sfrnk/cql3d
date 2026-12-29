@@ -568,7 +568,6 @@
 **             ="itsol", each flux surface on its own.
 **               In radial transport case (transp.eq."enabled") will
 **               also retain the splitting method, for this setting.
-**             ="itsol1", the same as "itsol".
 **             ="it3dv", all flux surfaces together, but without the
 **               terms of radial transport, which is done by splitting.
 **             ="it3drv", is full 3D-implicit solve including radial
@@ -2200,7 +2199,7 @@
 **                     General species must include electrons.
 **                     (Presently, only commissioned for 1st gnrl species.)
 **                     Presently, only implemented for soln_method='direct'
-**                     'itsol', and 'itsol1'.  Implement for it3drv later.
+**                     'itsol'.  Implement for it3drv later.
 **                     For the Amp-Far solution, use elecfld(lrz),
 **                     elecin(), or elecb(time), depending on the value
 **                     of iprone='parabola','spline', or 'spline-t'.
