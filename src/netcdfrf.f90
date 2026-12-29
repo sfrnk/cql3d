@@ -707,7 +707,7 @@ subroutine netcdfrf(kopt,krf)
         enddo
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see urfwrite_.f90 and cqlinput_help)
+!     (see urfread_.f90)
         if (eqsource == "eqdsk") then
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
@@ -961,7 +961,7 @@ subroutine netcdfrf(kopt,krf)
         enddo
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see cqlinput_help)
+!     (see urfread_.f90)
         if (eqsource == "eqdsk") then
           if (bsign < 0.d0) then
             sbsign=sign(one,bsign)
@@ -1252,7 +1252,7 @@ subroutine netcdfrf(kopt,krf)
       wdnpar_new_max=maxval(wdnpar(1:nrayelt(iray,krf),iray,krf))
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see cqlinput_help and further explanation in urfread_.f90)
+!     (see urfread_.f90)
       if (eqsource == "eqdsk") then
         if (bsign < 0.d0) then
           sbsign=sign(one,bsign)

@@ -12,14 +12,6 @@ module solver_m
   real(dp), allocatable :: ar_csr(:)
   integer, allocatable :: jar_csr(:), iar_csr(:), ipofi(:,:)
 
-  !..................................................................
-
-  real(dp) :: anecc(nrada), tekev(nrada), tikev(nint1a,nrada), anicc(nint1a,nrada), &
-    amass(nint1a), achrg(nint1a), elecf(nrada), rho_(nrada), psiar_(nrada), &
-    fpsiar_(nrada), pary(nrada), ppary(nrada), gpary(nrada), ztop_, zbot_, rleft, &
-    rright
-  integer :: names(10), nspc, nx, nz, npsitm
-
   !-----------------------------------------------------------------------
   !     BEGIN variables for WP... modules for CQLP case
   !-----------------------------------------------------------------------

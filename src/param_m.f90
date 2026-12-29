@@ -58,7 +58,7 @@ module param_m
 
   !     PARAMETERS CHOSEN BY USER FOLLOW
 
-  character(64), parameter :: version = "cql3d_turbo_261229.4"
+  character(64), parameter :: version = "cql3d_turbo_261229.5"
   integer, parameter :: machinea = 2
 
   !BH081218:  Present usage, machinea=2 works with 32- and 64-bit machines
@@ -274,8 +274,6 @@ module param_m
   !     It is used for packing data for urf subroutines.
   !     jjxa is 1st multiple of 8 greater than jxa.
   integer, parameter :: ibytes = 8/machinea
-
-  integer, parameter :: nrada = nnra, ninta = 8, nint1a = ninta+1
 
   !.......................................................................
   !     maximum number of options in tdoutput (for nlotp1,.. arrays)

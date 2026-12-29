@@ -51,7 +51,6 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 All namelist variables are in `cqlinput_help`; `check_help.py` checks this. The differences in default values it still prints are only a matter of notation.
 
 ## Other open points
-- **Total pressure** (`tdtoaray.f90:85`, `tdtoarad.f90:81`) counts a species twice if it is both general and Maxwellian and `kpress` is not "disabled" for one of them. Automatically added copies have it disabled.
 - **The CQLP trial run is sensitive to rounding:** compiling only `cfpcoefn` of the old code with FMA changes its current by a factor of 2 and f by 3%. The cause is not known. It cannot serve as a reference until this is understood.
 - **Test 3, `nuestar` and `taueeh`** differ by 14% from the 2020 archive. Not explained.
 - **cql3d-m, FREYA fix 04851e3:** `freya.f:1794` and `zfreya.f:4799,5029` there read `nconteq` through `common/params/ nconteq,nconteqn`, but that block starts with `iy,jx`. The test `nconteq.ne."psigrid"` is then always true, which is wrong for `nconteq="psigrid"`. This code does not have the error; its authors should know.

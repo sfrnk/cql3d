@@ -1,7 +1,5 @@
 module tdtloop_mod
   use error_m, only: warn_report
-  use tdeqdsk_mod, only: tdeqdsk
-  use tdtscout_mod, only: tdtscout
   implicit none
   private
   public :: tdtloop
@@ -29,8 +27,6 @@ subroutine tdtloop
 
 10 itloop=1
 20 continue
-  call tdtscout
-  call tdeqdsk
 
 !.......................................................................
 !     cputime, STOP

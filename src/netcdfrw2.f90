@@ -5924,9 +5924,7 @@ subroutine f3dwrite
        eq_miller_psi_n,eq_miller_psi_m, &
          delta_e, akappa, drr0, fpsieq, &
          dpsidr, Rs,Zs, PSI_tmp, BR0, BPHI0, BZ0)
-    if (eqsource == "eqdsk"   .or. &
-            eqsource == "topeol"  .or. &
-            eqsource == "tsc"   ) then
+    if (eqsource == "eqdsk") then
       if(eqmod == "enabled")then
         call equilib(rloc,zloc,1,PSI_tmpe,BRe,BPHIe,BZe)
         ! Call with index=1 for PSI,BR,BPHI,BZ return (cgs units)

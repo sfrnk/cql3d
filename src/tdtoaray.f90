@@ -16,7 +16,6 @@ subroutine tdtoaray
   use equil_m
   use param_m, only: dp
   integer :: k, m, numsrce
-  real(dp) :: phot
 
 !     Storing values on limited lrz mesh and time-dependent quantities
 !     recall:
@@ -74,26 +73,6 @@ subroutine tdtoaray
   currtz(lr_)=currt(lr_)/3.e+9
   currtpz(lr_)=currtp(lr_)/3.e+9
 
-!..................................................................
-!     Compute the plasma pressure (cgs)
-!     if (kpress(k).ne. "enabled") this species is not used
-!     in calculation of total pressure.
-!..................................................................
-
-  if (eqmod == "enabled") then
-    phot=0.
-    do k=1,ngen
-      if (kpress(k) == "disabled") cycle
-      phot=phot+reden(k,lr_)*energy(k,lr_)*2./3.*ergtkev
-    end do
-    prest(lr_)=phot
-    do k=ngen+1,ntotal
-      if (kpress(k) == "disabled") cycle
-      prest(lr_)=prest(lr_)+reden(k,lr_)*energy(k,lr_)*2./3.* &
-        ergtkev
-    end do
-30  continue
-  endif
   return
 end subroutine tdtoaray
 

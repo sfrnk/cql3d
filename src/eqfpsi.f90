@@ -19,8 +19,7 @@ subroutine eqfpsi(psval,fpsi__,fppsi__)
 !     magnetic field. For cases that eqsource="ellipse"
 !     or "miller" f is constant. In the case that eqsource="eqdsk", then a file
 !     (eqdskin) exists on disk which provides f(psi) and the
-!     equilibrium psi. As of 9/21/88 eqsource=eqdsk or topeol.
-!     As if March/2016, eqsource has five possible values.
+!     equilibrium psi.
 !     Also provided is the derivative df/dpsi, fppsi.
 !..................................................................
 
@@ -50,9 +49,8 @@ subroutine eqppsi(psval,ppsi__,pppsi__)
 !..................................................................
 !     This routine provides p(psi) to model the plasma
 !     pressure. For cases that eqsource="ellipse"
-!     the p i zero. In the case that eqsource="filename", then
-!     a file exists on disk which provides f and the equilibrium
-!     psi. As of 9/21/88 filename=eqdsk or topeol.
+!     or "miller" p is zero. In the case that eqsource="eqdsk", then
+!     a file exists on disk which provides p and the equilibrium psi.
 !     Also provided is the derivative dp/dpsi, pppsi.
 !..................................................................
 

@@ -294,15 +294,6 @@ subroutine aindflt
   !(Initial purpose - coupling with NIMROD.
   ! Can be extended to coupling with other codes.)
   read_data="disabled" !Other possible values: 'nimrod', for now.
-  ! Set default names for data files. They are declared as
-  !character*128, dimension(1000) :: read_data_filenames !list of files
-  ! Max number of files is 1000, for now.
-  ! For coupling with NIMROD, each file contains data at one time slice.
-  ! Therefore, it is recommended to match the max number of files
-  ! with value of nbctimea [set in param_m.f90]
-  do i=1,size(read_data_filenames)
-    read_data_filenames(i)="notset"
-  enddo
   read_data_filenames_prefix="notset" !YuP[2021-04-06]
   read_data_filenames_suffix="notset" !YuP[2021-04-06]
   temp_min_data=5.d-3 ![keV] Lower limit, to adjust Te and Ti data
@@ -396,7 +387,6 @@ subroutine aindflt
   nstps=100
 !     old way of integrating dens,cur in diaggnde
   oldiag="enabled"
-  partner="disabled"
   profpsi="disabled"
   pltd="enabled"
    !YuP[2018-02-07] New: pltd='color' and 'df_color'
@@ -666,7 +656,6 @@ subroutine aindflt
     npwr(k)=2.
   end do
   do k=1,ngen+nmax
-    kpress(k)="enabled"
     kfield(k)="enabled"
   end do
   qsineut="disabled"

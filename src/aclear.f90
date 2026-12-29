@@ -68,12 +68,6 @@ subroutine aclear
     h_r(l)=0.0
     totcurzi(l)=0.0
     totcurz(l)=0.0
-    fpsiz2(l)=0.0
-    jparb(l)=0.0
-    jparbt(l)=0.0
-    jparbp(l)=0.0
-    prestp(l)=0.0
-    prest(l)=0.0
     dvol(l)=0.0
     darea(l)=0.0
     psyncz(l)=0.0

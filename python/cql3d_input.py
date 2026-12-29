@@ -386,8 +386,6 @@ class Plasma:
 
     def _profiles(self):
         v, n = self.inp, self.n
-        if v.eqsource == 'tsc' and v.eqmod == 'enabled':
-            raise NotCovered('profiles from TSC (eqsource="tsc")')
         if v.read_data != 'disabled':
             raise NotCovered(f'profiles from data files (read_data="{v.read_data}")')
         if 'asdex' in (v.iprone, v.iprote, v.iproti):

@@ -68,16 +68,13 @@ subroutine aingeom
     call eqelpse ! Set er(ir),ez(iz) grids and epsi(ir,iz)
   elseif (eqsource == "miller") then
     call eq_miller_set ! Set er(ir),ez(iz) grids and epsi(ir,iz)
-  elseif (eqsource == "eqdsk"   .or. &
-          eqsource == "topeol"  .or. &
-          eqsource == "tsc"   ) then
-    ! Set Equilibrium by reading corresponding data file:
+  elseif (eqsource == "eqdsk") then
     dum=0.d0
     call equilib(dum,dum,0,dum,dum,dum,dum) ! setup
     ! Called with index=0 for setup.
   else
-    call run_error('aingeom','eqsource="'//trim(eqsource)//'" should be "ellipse", "miller", '// &
-      '"eqdsk", "topeol" or "tsc"')
+    call run_error('aingeom','eqsource="'//trim(eqsource)//'" should be "eqdsk", "miller" '// &
+      'or "ellipse"')
   endif
 
   call eqcoord !-> eqfndpsi -> eqorbit -> trace flux surface

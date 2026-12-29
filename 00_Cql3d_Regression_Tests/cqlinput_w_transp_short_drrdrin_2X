@@ -129,7 +129,6 @@ isigsgv2 = 0
  izeff='backgrnd',
  jx=300,
  kfrsou=0,
- kpress(2)='enabled',
  kspeci(1,1)='d',kspeci(2,1)='general',
  kspeci(1,2)='d',kspeci(2,2)='maxwell',
  kspeci(1,3)='al',kspeci(2,3)='maxwell',
@@ -166,7 +165,6 @@ isigsgv2 = 0
 ! nstop=135,
  nstop=3,
  nv=3,
- partner='bramb',
  pltd='enabled',
  pltdn='disabled',
  pltfofv='enabled'
@@ -258,7 +256,6 @@ isigsgv2 = 0
  &end
  
  &eqsetup
- bsign=-1.0
  atol=1.e-8,
  ellptcty=0.,
  eqmod='enabled',

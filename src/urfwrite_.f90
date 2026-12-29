@@ -94,7 +94,7 @@ subroutine urfwrite_(krf,i_)
     enddo
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see cqlinput_help)
+!     (see urfread_.f90)
     if (eqsource == "eqdsk" .and. bsign < 0.) then
       sbsign=sign(one,bsign)
       do is=1,nrayelt(iray,krf)
@@ -168,7 +168,7 @@ subroutine urfwrite_(krf,i_)
     enddo
 
 !     Change sign of sbtot and wnpar, if bsign.lt.0.
-!     (see cqlinput_help)
+!     (see urfread_.f90)
     if (eqsource == "eqdsk" .and. bsign < 0.) then
       sbsign=sign(one,bsign)
       do is=1,nrayelt(iray,krf)

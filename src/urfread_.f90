@@ -183,8 +183,7 @@ subroutine urfread_(krf,i_)
 !     =================
 !     CQL3D RF routines have not been set up to use negative sbtot.
 !     (btor and f=R*B_phi are also made positive in subroutine equilib).
-!     (For negative toroidal field in the eqdsk, bsign must be < 0.
-!      in the namelist input for CQL3D to successfully execute).
+!     (bsign is -1. for negative toroidal field in the eqdsk.)
 !
 !     n_parallel/k_parallel in CQL3D is understood to be positive if it
 !       has a component in the positive (counter-clockwise from above)

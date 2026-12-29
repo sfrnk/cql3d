@@ -248,8 +248,7 @@ subroutine ainspec_addmaxw
 !     user had to add it to the namelist.  Now, if a general species has
 !     no such Maxwellian species in the namelist, it is added here, with
 !     all namelist data (density, temperature,..) of the general
-!     species. This gives the same run as if it were in the namelist
-!     [with kpress(k)="disabled", to count its pressure once].
+!     species. This gives the same run as if it were in the namelist.
 !     If there is one in the namelist, it is used and nothing is added,
 !     also when its density is different from the general species.
 !
@@ -313,7 +312,6 @@ subroutine ainspec_addmaxw
     ntotal=ntotal+1
     call ainspec_cpnml(kg,knew)
     kspeci(2,knew)="maxwell"
-    kpress(knew)="disabled" !Pressure is counted in general species
     if (lroot) then
       write(*,*)
       write(*,*)'ainspec: colmodl=3. Added Maxwellian species k=',knew
@@ -345,7 +343,6 @@ subroutine ainspec_cpnml(k1,k2)
   fmass(k2)=fmass(k1)
   kspeci(1,k2)=kspeci(1,k1)
   kspeci(2,k2)=kspeci(2,k1)
-  kpress(k2)=kpress(k1)
   kfield(k2)=kfield(k1)
   npwr(k2)=npwr(k1)
   mpwr(k2)=mpwr(k1)

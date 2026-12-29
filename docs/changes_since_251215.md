@@ -106,7 +106,7 @@ Runs that got through before, and stop now:
 
 ## Input that has to be changed
 
-**Convert old files first.** On 2026-12-29, 138 of the 696 namelist variables were removed (c[439], c[444], c[452]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
+**Convert old files first.** On 2026-12-29, 143 of the 696 namelist variables were removed (c[439], c[444], c[452]-c[454]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
 
 ```bash
 python3 python/update_cqlinput.py cqlinput cqlinput_new
@@ -125,6 +125,8 @@ python3 python/update_cqlinput.py cqlinput cqlinput_new
 | `rmirror`, `gsla`, `gslb`, `zmax` | Nothing. They belonged to `machine="mirror"`, which stopped. CQL3D-m has mirrors |
 | `iexcit`, `ne_tk`, `ds_tk`, `fe_tk` | Nothing. There is one model of the beam stopping, without data files: fits of Janev, with a factor for ionization in steps. It is within about 10% of ADAS, see [formulation.md](formulation.md) |
 | `read_birth_pts`, `birth_pts_files`, `nbirth_pts_files`, `nbirth_pts` | Nothing. Birth points from NUBEAM cannot be read any more |
+| `bsign` | Nothing. The sign of Btor is taken from the eqdsk file (c[454]). A value other than 1 or -1 multiplied a negative field without a message: `bsign=-2.` doubled it |
+| `partner`, `eqdskalt`, `kpress`, `read_data_filenames` | Nothing. `partner` and `kpress` changed no result, `eqdskalt` wrote an eqdsk file with q=0, and the names of NIMROD files come from `read_data_filenames_prefix` and `_suffix` (c[453]) |
 | `iborb`, `inubpat`, `npat`, `npskip` | Nothing. They did not work, or were set back to their defaults |
 | 80 others, for example `plt3d`, `timbplt`, `veclnth`, `iuser`, `epar`, `eper` | Nothing. They were not used. The list is in `src/error_m.f90` |
 
@@ -140,7 +142,8 @@ Other changes:
 | `nlrestrt="enabled"` (restart from a text file) | Stops. Use `"ncdfdist"` or `"ncregrid"`, which read the .nc file (c[384]) |
 | Restart with `cqlpmod="enabled"` | Not available (c[384]) |
 | `lossmode="frm_file"`, `lossfile` (losses from a file) | Removed: it has never worked. Such an input stops with a message (c[452]) |
-| `partner="lsc"` (rays from LSC) | Removed. Such an input stops with a message (c[452]) |
+| `partner="lsc"` (rays from LSC) | Removed, now with `partner` itself (c[452], c[453]). Their n_parallel has the other sign, so do not use such files |
+| `eqsource="topeol"`, `"tsc"` | Removed: `"tsc"` could not work since 2007, `"topeol"` was in no test. Such an input stops with a message (c[453]) |
 | Eqdsk file with `F=R*B_phi` and `btor` of different sign | Runs, with the sign of `btor` for both, and a warning. It stopped with a message about psi=NaN (c[451]) |
 | `pinch` with an unknown value | Stops (c[421]) |
 | `adimeth="enabled"` together with `it3dv` or `it3drv` | Stops (c[395]) |

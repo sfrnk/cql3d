@@ -5,7 +5,6 @@ module tdxinitl_mod
   use profaxis_mod, only: profaxis1
   use tdinterp_mod, only: tdinterp
   use tdpro_mod, only: tdpro
-  use tdtscinp_mod, only: tdtscinp
   use tdxin13d_mod, only: tdxin13d
   use tdxin23d_mod, only: tdxin23d
   use tdxin33d_mod, only: tdxin33d
@@ -28,8 +27,8 @@ subroutine tdxinitl
   use mpi_m
   use solver_m
   use work_m
-  integer :: ij, it, itme, itme1, j, jtm, k, k1, k2, kk, kkk, ksingul, ku, l, l1, ll, &
-    lrzp, m, melec, ndif_bnumb, nga, nsame_bnumb, nsame_bnumb1
+  integer :: ij, it, itme, itme1, jtm, k, k1, k2, kk, kkk, ksingul, l, ll, &
+    ndif_bnumb, nga, nsame_bnumb, nsame_bnumb1
   real(dp) :: dsum, e0, e1, e_out, fmaxx, fminn, hrz, hrz1, ram, roveramp, rrmax
   save
 !..................................................................
@@ -37,7 +36,6 @@ subroutine tdxinitl
 !     computes the normalized radial mesh.
 !..................................................................
 
-  real(dp) :: titmp(250),detmp(250)
   real(dp) :: tmpt(njene)  !Temporary array, as in profiles.f90
 
 !.......................................................................
@@ -147,82 +145,7 @@ subroutine tdxinitl
 !     and temperatures are to be specified as functions of psi
 !     poloidal flux coordinate these arrays will be overwritten
 !     in subroutine eqcoord
-!     If eqsource="tsc" (running with tsc):
-!     iprone=iprote=iproti="disabled" (set in tdtscinp).
 !..................................................................
-
-!..................................................................
-!     If running with TSC code...
-!..................................................................
-
-  if (eqsource == "tsc") then
-    call tdtscinp
-    lrzp=lrzmax+1
-    melec=2
-    if (colmodl == 0 .or. colmodl == 2) melec=1
-    !YuP[05-2017] Looks like in this case only ngen=1 is allowed
-    call tdinterp("free","free",rho_,anecc,npsitm,rya(0),tr(0),lrzp)
-    call tdinterp("free","free",rho_,tekev,npsitm,rya(0),tr1(0), &
-      lrzp)
-    call tdinterp("free","free",rho_,elecf,npsitm,rya(0),tr2(0), &
-      lrzp)
-    ngen=1
-    if (melec == 2) nmax=nspc+1
-    if (melec == 1) nmax=nspc
-    ntotal=nmax+ngen
-    kspeci(1,1)="e"
-    kspeci(2,1)="general"
-    fmass(1)=9.1095e-28
-    bnumb(1)=-1.
-    if (melec == 2) then
-      nmax=nspc+1
-      kspeci(1,2)="e"
-      kspeci(2,2)="maxwl"
-      fmass(2)=9.1095e-28
-      bnumb(2)=-1.
-    endif
-    do m=1,melec
-      do l=0,lrzmax
-        reden(m,l)=tr(l)
-        temp(m,l)=tr1(l)
-        elecfld(l)=tr2(l)
-      end do
-    end do
-
-!     If nspc.eq.1 then present tscout file does not specify the
-!     impurity charge.  For the time being, specify the nspc=1-case
-!     throught the cqlinput for species melec+1.
-
-    if (nspc /= 1)  then
-      do k=1,nspc
-        kspeci(1,melec+k)="ion"
-        kspeci(2,melec+k)="maxwell"
-        fmass(melec+k)=amass(k)
-        bnumb(melec+k)=achrg(k)
-      end do
-    endif  ! On nspc.ne.1
-    do k=melec+1,melec+1+nspc
-      ku=k-melec
-      do l1=1,npsitm
-        titmp(l1)=tikev(ku,l1)
-        detmp(l1)=anicc(ku,l1)
-      end do
-      call tdinterp("free","free",rho_,titmp,npsitm,rya(0),tr1(0), &
-        lrzp)
-      if (nspc /= 1)  then
-        call tdinterp("free","free",rho_,detmp,npsitm,rya(0) &
-          ,tr(0),lrzp)
-      else
-        do j=0,lrzmax
-          reden(melec+1,j)=reden(1,j)/bnumb(melec+1)
-        end do
-      endif
-      do l=0,lrzmax
-        reden(k,l)=tr(l)
-        temp(k,l)=tr1(l)
-      end do
-    end do
-  endif  ! On eqsource.eq."tsc"
 
 !......................................................................
 !     Profiles can be entered with "parabola", "spline",
@@ -793,8 +716,7 @@ subroutine tdxinitl
   end do
 
 !     electric field profile
-  if (eqsource /= "tsc" .and. &
-      .not.(ampfmod == "enabled" .and. nlrestrt /= "disabled")) then
+  if (.not.(ampfmod == "enabled" .and. nlrestrt /= "disabled")) then
       !For ampfmod and nlrestrt, then restore elecfld (and f)
       !from distrfunc.nc in subroutine tdreadf.
 

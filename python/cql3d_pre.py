@@ -12,7 +12,7 @@ profiles  density and temperature of all species, Zeff and electric field
 mesh      radial, momentum and pitch angle mesh, and how well it resolves the thermal particles
 
 Mesh, equilibrium and profiles are built like in the code (cql3d_input.py). What cannot be
-built before a run is said, for example profiles from TSC or NIMROD files.
+built before a run is said, for example profiles from NIMROD files.
 
 Needs numpy, scipy and plotext 5.3 (python3 -m pip install --user 'plotext>=5.3,<6').
 """
@@ -101,8 +101,6 @@ def files(inp):
     out = []
     if inp.eqmod == 'enabled' and inp.eqsource == 'eqdsk':
         out.append((inp.eqdskin, 'equilibrium'))
-    if inp.eqmod == 'enabled' and inp.eqsource in ('topeol', 'tsc'):
-        out.append(({'topeol': 'topeol', 'tsc': 'tscinp'}[inp.eqsource], 'equilibrium'))
     if inp.urfmod == 'enabled':
         types, names = rf_files(inp)
         out += [(f, f'rays, {t}') for t, f in zip(types, names)]
@@ -113,7 +111,7 @@ def files(inp):
     if on(inp.nlrestrt):
         out.append(('distrfunc.nc', 'f for the restart'))
     if on(inp.read_data):
-        out += [(str(f), 'data') for f in inp.read_data_filenames.data if on(f)]
+        out.append((f'{inp.read_data_filenames_prefix}000{inp.read_data_filenames_suffix}, ...', 'data'))
     return list(dict.fromkeys(out))
 
 

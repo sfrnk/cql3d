@@ -52,7 +52,7 @@ subroutine eqrhopsi(generate)
 
 !......................................................................
 !     General, non-circular flux-surface psi values, epsi, have been
-!     set up from eqdsk, topeol, or elliptical plasma models, depending
+!     set up from eqdsk, Miller, or elliptical plasma models, depending
 !     on eqmod.ne.'disabled' and eqsource.  epsi, at this point is an
 !     decreasing function from the magnetic axis to the plasam edge.
 !     For eqmod.ne.'disabled', namelist eqsource gives the source of
@@ -238,7 +238,7 @@ subroutine eqrhopsi(generate)
 !     between the value of psi at the magnetic axis and the value of
 !     psi for a flux surface that passes through:
 !     the point (R=rmag,Z=radmin) if eqsource="ellipse" or "miller",
-!     and psilim if eqsource = "topeol" or "eqdsk".
+!     and psilim if eqsource="eqdsk".
 !..................................................................
 
     if ( (eqsource == "ellipse")  ) then
@@ -259,25 +259,12 @@ subroutine eqrhopsi(generate)
     else if (eqsource == "miller") then
       eqpsimin=psilim !YuP[2020-07-09]
       eqpsimax=psimag !YuP[2020-07-09] (Was same as for eqsource.eq."ellipse")
-    else if (eqsource == "eqdsk" .or. eqsource == "tsc") then
+    else if (eqsource == "eqdsk") then
 !..................................................................
 !     If an eqdsk equilibrium or a ONETWO equilibrium is being used
 !     we already know psi at the limiter.
 !..................................................................
       eqpsimin=psilim
-      eqpsimax=psimag
-    else if (eqsource == "topeol") then
-!         Prior to moving calc of 2D spline of epsi to beginning of
-!         this subroutine, following call appears to be a bug (BH091016).
-!         [There must have been some prior rearrangement.]
-      if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-        if (lserial) write(*,*)'eqrhopsi: rmaxcon,zmag,rmag =',rmaxcon,zmag,rmag
-      endif
-      psilim=terp2  (rmaxcon,zmag,nnr,er,nnz,ez,epsi,epsirr, &
-        epsizz,epsirz,nnra,0,0)
-      eqpsimin=psilim
-      psimag=terp2(rmag   ,zmag,nnr,er,nnz,ez,epsi,epsirr, &
-        epsizz,epsirz,nnra,0,0)
       eqpsimax=psimag
     endif
 

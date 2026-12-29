@@ -86,9 +86,11 @@ RUNS = {
                    'update_cqlinput.py']),
     'old_beam': ('5', ['frsetup:iexcit=5,read_birth_pts="disabled",npskip=1'], NONE,
                  ['iexcit was removed', 'read_birth_pts was removed', 'removed: npskip', 'update_cqlinput.py']),
-    'old_values': ('1.0', ['setup:lossmode(1)="frm_file",partner="lsc"'], NONE,
-                   ['lossmode="frm_file" (losses from a file) was removed', 'partner="lsc" (rays from LSC) was removed',
+    'old_values': ('1.0', ['setup:lossmode(1)="frm_file"', 'eqsetup:eqsource="topeol"'], NONE,
+                   ['lossmode="frm_file" (losses from a file) was removed', 'eqsource="topeol" should be "eqdsk"',
                     '2 input error(s)']),
+    'old_eq': ('5', ['setup:partner="bramb",kpress(1)="enabled"', 'eqsetup:bsign=-1.,eqdskalt="disabled"'], NONE,
+               ['bsign was removed', 'eqdskalt was removed', 'removed: partner, kpress', 'update_cqlinput.py']),
     'old_lossfile': ('1.0', ['setup:lossfile(1)="./prompt_loss.txt"'], NONE,
                      ['removed: lossfile', 'update_cqlinput.py']),
     # F=R*B_phi negative and Btor positive is corrected, but not an F of both signs with this radius

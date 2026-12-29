@@ -15,10 +15,10 @@ Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial
 | `adc*` | 874 | atomic data |
 | `ainpla.f90` | 612 | pellet and impurity ionization states |
 | `netcdfrw2.f90` | 528 | `f3dwrite`, `f4dwrite`, `ncwritef4d` |
-| `eqelpse.f90`, `eqtopeol.f90` | 398 | analytic equilibria; Miller is in a trial run now |
+| `eqelpse.f90` | about 270 | analytic equilibria; Miller is in a trial run now |
 | `netcdfrf.f90`, `urfwrite*.f90`, `urfwr0*.f90` | 277 | output of RF data |
 | `wptrafx.f90`, `wpchgdy.f90` | 164 | CQLP with transport |
-| `tdinlegw.f90`, `tdtscinp.f90` | 283 | Legendre weights, input for TSC |
+| `tdinlegw.f90` | about 140 | Legendre weights |
 | `diaggnde2.f90` | 184 | moments of `f` with `oldiag="disabled"` |
 | `dskout.f90`: `read_data_files` | 131 | NIMROD data |
 | `cfpcoefn.f90`: `cfp_integrals_*` | 129 | tables of collision integrals |

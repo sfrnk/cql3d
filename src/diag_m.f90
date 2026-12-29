@@ -72,8 +72,6 @@ module diag_m
   !     all arrays used only in CQL3D
   !..................................................................
 
-  real(dp) :: jparb(lrza), jparbt(lrza), jparbp(lrza)
-
   !YuP[2021-03] Rearranged, to collect lrorsa arrays together
   !(those are used in both CQL3D and CQLP,
   !but with different meaning of l_ index)

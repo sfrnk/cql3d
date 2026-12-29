@@ -1479,8 +1479,6 @@
       may have gaps, like in this sequence:
       rycq020000.dat, rycq020500.dat, rycq021500.dat,
       so that not all rycq0***00.dat are present.
-      The code will save the names of the above files into 
-      character array read_data_filenames(1:3) [in this example].
       The data files from NIMROD contain
       FSA (or outboard-midplane) values of E field, Te, Ti, density of D+,
       densities of all ionization states of impurity (e.g., Neon), etc.
@@ -2888,8 +2886,7 @@
 **
 **  bootst="enabled" means compute the bootstrap contribution to
 **    the total driven current according to Hinton and Haseltine
-**    formula, and add it in; It will be used
-**    to update the "eqdsk" file if eqdskalt="enabled"
+**    formula, and add it in
 **    default: bootst="disabled"
 **
 **  jhirsh=0, use Hinton and Haseltine bootstrap model,
@@ -2913,27 +2910,6 @@
 **        jhirsh=88/99 give calc of bscurm for electrons and/or
 **               ions,  based upon thermal or nonthermal 
 **               energies.      
-**
-**  kpress(k)="enabled" means that species "k" is represented
-**    in computing the total plasma pressure. This quantity is
-**    used as output to the "eqdsk" file if eqdskalt="enabled".
-**    default: kpress(k)="enabled" for k=1,..., ntotal
-**
-**************************************************************
-**
-**  INTERACTION WITH OTHER CODES
-**
-**************************************************************
-**
-**    partner="selene" means that CQL3D will call the SELENE 
-**      JAERI MHD equilibrium code to generate new geometry.
-**      This code has not yet been ported to UNICOS. Typically
-**      this option has been used with the "FR" routines for
-**      ITER type current drive. 
-**    partner="bramb" means that CQL3D will dump an eqdsk for
-**      use by a ray tracing code.
-**    partner="disabled" None of the above.
-**      default="disabled"
 **
 *******************************************************
 **
@@ -3168,9 +3144,12 @@
 **    rboxdst rbox zbox radmaj radmin bth and btor are reset from eqdsk
 **    data. This file, which must reside on the user's disk space, is
 **    named eqdsk by default but can be reset using eqdskin below.
-**  eqsource="topeol"  indicates the existence of a disk file called
-**    topeol which is the output from a Culham equilibrium code. This
-**    is not a standard choice for eqsource.
+**    Btor in the file may have either sign. The code works with
+**    positive Btor and F=R*B_phi, and keeps the sign (bsign in the
+**    code) for the direction of B in beam, X-ray and NPA routines and
+**    for n_parallel of rays. There is nothing to set for this.
+**    v_parallel is positive in the positive toroidal direction
+**    (counter-clockwise from above), whatever the sign of Btor.
 **  eqsource="ellipse"  while eqmod="enabled" generates elliptical cross-
 **    section flux surfaces; this option requires, in addition, that
 **    that input variables ellptcty, eqpower, and rmag
@@ -3179,11 +3158,6 @@
 **    This is a fragile option, used only for the original debug
 **    and is not recommended for use in general.
 **    default: eqsource="eqdsk"
-**  eqsource="tsc" implies that the code will utilize a file generated
-**    by the Princeton (S. Jardin) TSC transport code...this file
-**    provides more than magnetic geometry information. Density and
-**    temperature profiles for species are also provided by this
-**    file. This file is called 'tscinp'. (Must have lrzmax.gt.1).  
 **  eqsource="miller"    !New option added in 2020
 **    Analytically defined equilibrium, D-shape. 
 **    REF: R.L. Miller et al., "Noncircular, finite aspect ratio, local
@@ -3217,17 +3191,6 @@
 **  For file-based eqsource, set:
 **  
 **  eqdskin= character*512 name of input eqdsk file.  Default="eqdsk".
-**
-**  bsign=Multiplier of toroidal B-field terms read from eqdsk(btor,f,ff'),
-**    and of the total B-field plus sign of npar in URFREAD_ input files.  
-**    This is a  fix of neg. B-field problems in the URF routine
-**    and possible elsewhere.  See urfread_.f90 (BobH, 980611). 
-**    This is only for eqsource="eqdsk", btor.lt.0.  (default: bsign=1.0)
-**
-**  eqdskalt="enabled" means that once the current is computed
-**    it is utilized to compute p' and ff'. These quantities are
-**    then used to update the "eqdsk" file if eqmod="eqdsk".
-**    eqdskalt="disabled"
 **
 **  povdelp determines the flux surface at which the calculation
 **    takes place if rovera < 0. The value of psi (poloidal flux

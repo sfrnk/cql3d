@@ -27,7 +27,6 @@ module tdinitl_mod
   use rdc_multi_mod, only: rdc_multi
   use sigv_mod, only: sigv
   use tddiag_mod, only: tddiag
-  use tdeqdsk_mod, only: tdeqdsk
   use tdnflxs_mod, only: tdnflxs
   use tdnpadiag_mod, only: tdnpadiag
   use tdoutput_mod, only: tdoutput
@@ -118,14 +117,6 @@ subroutine tdinitl ! called only at n=0
   call nml_check('rfsetup',ios,msg)
   close(2)
   nonch=nstop+1 ! length of the time histories (ntdstore)  !SF[2026-12-28] was in ainsetpa
-
-  if (partner == "selene") then
-    call open_old(18,'kcqlsel','tdinitl')
-    read(18,2) ncount,noplots
-    eqdskalt="enabled"
-    close(unit=18)
-  endif
-2 format(i5,a8)
 
 !..................................................................
 !     Call routine which finds electron and ion species indices.
@@ -533,15 +524,6 @@ subroutine tdinitl ! called only at n=0
   call mpi_sync
 
 !----------------------------------------------------------------------
-
-!..................................................................
-!     If running with the Brambilla code, create and dump and eqdsk
-!     file for Brambilla ray tracing code to read in.
-!..................................................................
-
-  if (partner == "bramb") then
-    call tdeqdsk
-  endif
 
 !....................................................................
 !     Set some more radial mesh quantities.

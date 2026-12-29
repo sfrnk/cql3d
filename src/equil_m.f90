@@ -23,14 +23,13 @@ module equil_m
     d2solrz(:,:), d2solzz(:,:), d2bpolz(:,:), d2btorz(:,:), d2thtpol(:,:), d2es(:,:), &
     thtpol(:,:), waa(:,:,:), wbb(:,:,:)
   real(dp) :: toteqd, cursign
+  real(dp) :: bsign=1.  ! sign of Btor in the eqdsk file (equilib) or of eq_miller_btor
 
   real(dp) :: rrz(0:lrza), drp5(0:lrza), dpsi(0:lrza), dpsidrho(lrza), h_r(0:lrza), &
     area(0:lrza), equilpsp(0:lrza), equilpsi(0:lrza), areamid(0:lrza), volmid(0:lrza), &
     psivalm(lrza), rpconz(lrza), rmconz(lrza), rpmconz(0:lrza), bpolsqaz(0:lrza), &
-    aspin(lrza), trapfrac(lrza), fpsiz2(0:lrza), fpsiz(lrza), ffpsiz(lrza), &
-    prestp(lrza), prest(lrza), d2prest(lrza), d2fpsiz(lrza), d2ffpsiz(lrza), &
-    bmdplne(lrza), d2bmdpl(lrza), dvol(lrza), darea(lrza), rz(0:lrza), vol(0:lrza), &
-    onovrpz(lrza,2)
+    aspin(lrza), trapfrac(lrza), bmdplne(lrza), d2bmdpl(lrza), dvol(lrza), &
+    darea(lrza), rz(0:lrza), vol(0:lrza), onovrpz(lrza,2)
 
   !******************************************************************
   !     BEGIN arrays for EQUILIBRIUM MODEL (eq..) (NON-CIRCULAR CROSS
@@ -103,8 +102,5 @@ module equil_m
   ! Setup by call equilib()
 
   real(dp) :: ermin, ermax, ezmin, ezmax  ! Limits of equilibrium
-
-  !     psimag, psilim before they are changed in tdtscinp
-  real(dp) :: psimago, psilimo
   !$omp threadprivate(zstar)
 end module equil_m

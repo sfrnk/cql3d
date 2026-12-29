@@ -84,8 +84,6 @@ subroutine ainsetva(kopt)
   if (lsdiff .and. transp == "enabled" .and. cqlpmod == "enabled") &
     call input_error('ainsetva', 'parallel transport (transp="enabled" with cqlpmod) is not '// &
     'possible with lsmax > ls')
-  if (lrzdiff .and. partner == "selene") call warn('ainsetva','partner="selene" '// &
-    'with lrzmax > lrz was not checked')
 
   if (urfmod /= "disabled" .and. meshy == "fixed_mu") call input_error('ainsetva', &
     'urfmod="enabled" is not possible with meshy="fixed_mu"')
@@ -478,23 +476,18 @@ subroutine ainsetva(kopt)
       read_data_filenames(i)= &
         TRIM(read_data_filenames_prefix) //TRIM(cdum)// &
         TRIM(read_data_filenames_suffix)  ! Filename is formed
-      !Now try to read it:
-      if(read_data_filenames(i) /= "notset")then
-        !Try to read this file:
-        call read_data_files(read_data_filenames(i),i, &
-                                ipresent,t_data,0)
-        !Note that the numbers in sequence of data files
-        !may have gaps, like
-        !  rycq020000.dat, rycq020500.dat, rycq021500.dat, ...
-        !so that not all rycq0***00.dat will be present.
-        if(ipresent == 0)then !could not find the file
-          continue
-        else ! ipresent=1, which means: file is found
-          n_files= n_files+1 ! Counter of data files.
-          !Re-numerate this file, to have the list of only those
-          !files that are present on disk :
-          read_data_filenames(n_files)=read_data_filenames(i)
-        endif
+      !Try to read this file:
+      call read_data_files(read_data_filenames(i),i, &
+                              ipresent,t_data,0)
+      !Note that the numbers in sequence of data files
+      !may have gaps, like
+      !  rycq020000.dat, rycq020500.dat, rycq021500.dat, ...
+      !so that not all rycq0***00.dat will be present.
+      if(ipresent == 1)then ! file is found
+        n_files= n_files+1 ! Counter of data files.
+        !Re-numerate this file, to have the list of only those
+        !files that are present on disk :
+        read_data_filenames(n_files)=read_data_filenames(i)
       endif
     enddo ! i
     if(n_files == 0)then
@@ -746,7 +739,8 @@ subroutine ainsetva(kopt)
       'step that the output has room for')
   endif
 
-  if (partner == "lsc") call input_error('ainsetva','partner="lsc" (rays from LSC) was removed')
+  if (all(eqsource /= [character(8) :: 'eqdsk','ellipse','miller'])) call input_error('ainsetva', &
+    'eqsource="'//trim(eqsource)//'" should be "eqdsk", "miller" or "ellipse"')
 
   do k=1,ngen
     if (lossmode(k) == "frm_file") call input_error('ainsetva','lossmode="frm_file" (losses '// &

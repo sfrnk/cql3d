@@ -15,11 +15,9 @@ subroutine eqindflt
 !..................................................................
 
   atol=1.e-8
-  bsign=+1.0
   scalebt=+1.0d0
   scalebp=+1.0d0
   ellptcty=0.
-  eqdskalt="disabled"
   eqdskin="eqdsk"
   eqmod="disabled"
   eqpower=1.

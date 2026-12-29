@@ -94,7 +94,6 @@
  izeff='ion',
  jx=100,
  kfrsou=2,         !Species number of beam source
- kpress(2)='enabled',
  kspeci(1,2)='d',kspeci(2,1)='general',
  kspeci(1,1)='h',kspeci(2,2)='general',
  kspeci(1,4)='d',kspeci(2,3)='maxwell',
@@ -139,7 +138,6 @@
  npwrzeff=2.,
  nrstrt=1,
  nv=7,
- partner='bramb',
  pltfvs='enabled',
  pltlim='disabled',
  pltlimm=1000.,
@@ -312,7 +310,6 @@
 
  &eqsetup
  atol=1.e-8,
- bsign=-1.0,
  ellptcty=0.,
  eqdskin='g122080.03100'
  eqmod='enabled',

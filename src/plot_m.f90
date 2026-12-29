@@ -11,7 +11,7 @@ module plot_m
   real(dp), allocatable :: vpov(:,:), xpar(:), xperp(:), xl(:), xlm(:), dxl(:), &
     ppars(:,:), pprps(:,:), faci(:,:), pparea(:,:), wtfl0(:,:,:), wtflm(:,:,:)
   integer, allocatable :: jmaxxl(:), jflbin(:,:,:)
-  integer :: ncount, iplt3d, ipacktp
+  integer :: iplt3d, ipacktp
 
   !These variables are set to frmod,fr_gyro,
   !beamplse,beampon,beampoff,nbeams

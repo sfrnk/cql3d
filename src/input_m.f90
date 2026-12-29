@@ -52,7 +52,7 @@ module input_m
   !     VECTOR DIMENSIONED NAMELIST SETUP.....
   !..................................................................
 
-  character(8) :: kpress(ntotala), kfield(ntotala), lbdry(ngena), &
+  character(8) :: kfield(ntotala), lbdry(ngena), &
     lossmode(ngena), regy(ngena), torloss(ngena), difus_type(ngena), difus_io(ngena)
 
   real(dp) :: bnumb(ntotala), fmass(ntotala), pltflux1(7), enloss(ngena), &
@@ -172,7 +172,7 @@ module input_m
   !..................................................................
 
   character(8) :: bootst, bootcalc, bootupdt, iprone, iprote, iproti, iprozeff, &
-    iprovphi, iproelec, ipronn, iprocur, tmdmeth, partner, pinch, pltvs, &
+    iprovphi, iproelec, ipronn, iprocur, tmdmeth, pinch, pltvs, &
     radcoord, relaxtsp, ndeltarho, softxry, npa_diag, atten_npa, transp, &
     pltdrr, adimeth, efswtch, efswtchn, efiter, efflag, npa_process(npaproca)
 
@@ -200,12 +200,12 @@ module input_m
 
   integer :: nconteqn
 
-  character(8) :: eqsym, eqdskalt, eqsource
+  character(8) :: eqsym, eqsource
 
   !     ONETWO uses character*60 for eqdskin.
   character(256) :: eqdskin
 
-  real(dp) :: atol, ellptcty, eqpower, bsign, povdelp, rtol, rmag, rbox, rboxdst, &
+  real(dp) :: atol, ellptcty, eqpower, povdelp, rtol, rmag, rbox, rboxdst, &
     zbox, eq_miller_rmag, eq_miller_zmag, eq_miller_btor, eq_miller_radmin, &
     eq_miller_cursign, eq_miller_psimag, eq_miller_psilim, eq_miller_psi_n, &
     eq_miller_psi_m, eq_miller_deltaedge, eq_miller_kappa, eq_miller_drr0
@@ -293,7 +293,7 @@ module input_m
   !     (Initial purpose - coupling with NIMROD.
   !      Can be extended to coupling with other codes.)
   character(8) :: read_data  ! 'disabled' or 'nimrod', for now.
-  character(128) :: read_data_filenames(1000)  !list of files
+  character(128) :: read_data_filenames(1000)  !list of files, set in ainsetva
   character(8) :: read_data_filenames_prefix, read_data_filenames_suffix  !YuP[2021-04-06]
 
   ! Max number of files is 1000, for now.
@@ -344,7 +344,7 @@ module input_m
     irzplt,izeff, &
     iy, &
     jx, &
-    kenorm,kfrsou,kpress,kfield,kspeci,fpld, &
+    kenorm,kfrsou,kfield,kspeci,fpld, &
     locquas,lbdry,lbdry0,lossmode,lmidvel,laddbnd, &
     lz, &
     meshy,netcdfnm,netcdfshort, &
@@ -363,7 +363,7 @@ module input_m
     nonloss,noffloss,nummods,numixts, &
     negyrg, &
     oldiag, &
-    pltvs,partner,paregy,peregy,pegy, &
+    pltvs,paregy,peregy,pegy, &
     zeffin,zeffin_t,zeffscal,zrelax,zrelax_exp, &
     vphiplin,vphiplin_t,vphiscal, &
     pltdn,pltvecal,pltvecc,pltvecrf,pltvece, &
@@ -393,7 +393,7 @@ module input_m
     vphic,vphib,xjc,xjb,xjin_t,totcrt,efswtch,efswtchn, &
     efiter,efflag,curr_edge,efrelax,efrelax1,efrelax_exp,currerr, &
     bctime,nbctime, &
-    read_data, read_data_filenames, & !BH,YuP[2021-01-21] namelist variables to read data files
+    read_data, & !BH,YuP[2021-01-21] namelist variables to read data files
     read_data_filenames_prefix, read_data_filenames_suffix, & !YuP[2021-04-06]
     temp_min_data, & ![keV] Lower limit, to adjust Te and Ti data
     elecfld_data, & ![2022-07] 'jspitzer' or 'readdata'
@@ -447,8 +447,8 @@ module input_m
   !..................................................................
   namelist/eqsetup/ &
     atol, &
-    ellptcty,eqpower,eqsource,eqdskin,bsign,eqmod, &
-    eqsym,eqdskalt, &
+    ellptcty,eqpower,eqsource,eqdskin,eqmod, &
+    eqsym, &
     lfield, &
     methflag, &
     nconteq,nconteqn, &

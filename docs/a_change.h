@@ -10,6 +10,26 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.5"
+------------------------------
+c[454] bsign removed from the namelist: equilib sets it, 1. or -1., from
+  the sign of Btor in the eqdsk file. Before, a wrong sign stopped the
+  run, and any other value multiplied a negative Btor and F without a
+  message (bsign=-2. doubled the field). Results are the same for
+  bsign=1. or -1. The variable is in equil_m now. [SF, 2026-12-29]
+c[453] Links to other codes that were broken or without effect removed:
+  partner (Brambilla, SELENE, LSC), eqdskalt (eqdsk file at the end of a
+  run, with q=0), kpress (pressure for that file), eqsource="tsc" (did
+  not work since 2007) and "topeol", and read_data_filenames as input
+  (it is made from the prefix and suffix). Files removed: tdeqdsk,
+  tdtscinp, tdtscout, eqtopeol, firstdrv. tests and examples converted.
+  With partner="bramb" the equilibrium was converted to MKS and back
+  during initialization. Without this, results change by roundoff, and
+  for eqsource="miller" by 3.e-7 in the volume of the last surface. They
+  are the same, bit by bit, as before with partner="disabled".
+  [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.4"
 ------------------------------
 c[452] Removed: lossmode="frm_file" with lossfile (losses from a file; it

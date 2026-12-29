@@ -15,7 +15,6 @@ subroutine tdtoarad
   use equil_m
   use param_m, only: dp
   integer :: k, m, numsrce
-  real(dp) :: phot
 
 !     Storing values on whole mesh lrzmax and equilibrium quantities
 !     recall:
@@ -68,27 +67,7 @@ subroutine tdtoarad
     aspin(lr_)=(rpcon(lr_)-rmcon(lr_))/(rpcon(lr_)+rmcon(lr_))
     rmconz(lr_)=rmcon(lr_)
     rpconz(lr_)=rpcon(lr_)
-    fpsiz(lr_)=fpsi(lr_)
     bpolsqaz(lr_)=bpolsqa(lr_)
-
-!..................................................................
-!     Compute the plasma pressure (cgs)
-!     if (kpress(k).ne. "enabled") this species is not used
-!     in calculation of total pressure.
-!..................................................................
-
-    phot=0.
-    do k=1,ngen
-      if (kpress(k) == "disabled") cycle
-      phot=phot+reden(k,lr_)*energy(k,lr_)*2./3.*ergtkev
-    end do
-    prest(lr_)=phot
-    do k=ngen+1,ntotal
-      if (kpress(k) == "disabled") cycle
-      prest(lr_)=prest(lr_)+reden(k,lr_)*energy(k,lr_)*2./3.* &
-        ergtkev
-    end do
-30  continue
   endif ! (eqmod.eq."enabled")
 
   !YuP[2020-01-29] Make these arrays available in general case

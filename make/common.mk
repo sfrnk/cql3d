@@ -90,8 +90,8 @@ SOURCES   = \
 	diaggnde2.f90 diagimpd.f90 diagscal.f90 diagxswt.f90 diagxswx.f90 dsk_gr.f90 \
 	dskout.f90 efield.f90 eflditer.f90 eqalloc.f90 eqcoord.f90 eqelpse.f90 eqflxavg.f90 \
 	eqfn.f90 eqfndpsi.f90 eqfpsi.f90 eqindflt.f90 eqinitl.f90 eqjac.f90 eqonovrp.f90 \
-	eqorbit.f90 eqrhopsi.f90 eqrhs.f90 eqtopeol.f90 equilib.f90 eqvolpsi.f90 exlin.f90 \
-	exsweep.f90 exsweept.f90 exsweepx.f90 finit.f90 firstdrv.f90 fle.f90 flxfn.f90 \
+	eqorbit.f90 eqrhopsi.f90 eqrhs.f90 equilib.f90 eqvolpsi.f90 exlin.f90 \
+	exsweep.f90 exsweept.f90 exsweepx.f90 finit.f90 fle.f90 flxfn.f90 \
 	freya.f90 freyasou.f90 frinitl.f90 frinitz.f90 frnfreya.f90 frset.f90 frsmooth.f90 \
 	frsplft.f90 frstup.f90 frsubs.f90 impavnc0.f90 impchk.f90 impnorm.f90 it3dcrs.f90 \
 	it3dlu.f90 lookup.f90 losscone.f90 lossegy.f90 lossorbm.f90 losstor.f90 lu_grid.f90 \
@@ -102,7 +102,7 @@ SOURCES   = \
 	runaout.f90 sigalloc.f90 sigfn.f90 sigmax.f90 sigsetup.f90 sigv.f90 sigv5d.f90 \
 	soucrit.f90 sounorm.f90 soup.f90 soup0.f90 sourc0.f90 sourcee.f90 sourcef.f90 \
 	sourceko.f90 sourcpwr.f90 synchrad.f90 tdboothi.f90 tdbootst.f90 tdchief.f90 \
-	tddiag.f90 tddsig.f90 tdeqdsk.f90 tdfinterp.f90 tdinitl.f90 tdinlegw.f90 \
+	tddiag.f90 tddsig.f90 tdfinterp.f90 tdinitl.f90 tdinlegw.f90 \
 	tdinterp.f90 tdnflxs.f90 tdnpa.f90 tdnpa0.f90 tdnpabscs.f90 tdnpadiag.f90 \
 	tdnpalam.f90 tdoutput.f90 tdpro.f90 tdreadf.f90 tdrmshst.f90 tdsetnpa.f90 \
 	tdsetsxr.f90 tdstin.f90 tdsxr.f90 tdsxr0.f90 tdsxray.f90 tdtloop.f90 tdtoarad.f90 \
@@ -110,7 +110,7 @@ SOURCES   = \
 	tdtrchkd.f90 tdtrcon.f90 tdtrdfus.f90 tdtrfcop.f90 tdtrflg.f90 tdtrflx.f90 \
 	tdtrmuy.f90 tdtrrsou.f90 tdtrrtov.f90 tdtrrtov2.f90 tdtrsavf.f90 tdtrsweep.f90 \
 	tdtrsym.f90 tdtrvint.f90 tdtrvsou.f90 tdtrvtor.f90 tdtrvtor2.f90 tdtrvtor3.f90 \
-	tdtrwtl.f90 tdtry.f90 tdtscinp.f90 tdtscout.f90 tdxin13d.f90 tdxin23d.f90 \
+	tdtrwtl.f90 tdtry.f90 tdxin13d.f90 tdxin23d.f90 \
 	tdxin33d.f90 tdxinitl.f90 timers.f90 urfalloc.f90 urfavg.f90 urfb0.f90 urfbes.f90 \
 	urfchief.f90 urfdamp0.f90 urfdamp1.f90 urfdamp2.f90 urfdampa.f90 urfedge.f90 \
 	urffflx.f90 urfindfl.f90 urfinitl.f90 urfmidv.f90 urfpack.f90 urfpackm.f90 \

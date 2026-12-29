@@ -4,7 +4,7 @@
   python3 python/update_cqlinput.py OLD          show what would change
   python3 python/update_cqlinput.py OLD NEW      write the new file (NEW may be OLD)
 
-138 namelist variables were removed on 2026-12-29: those that had no effect, those
+143 namelist variables were removed on 2026-12-29: those that had no effect, those
 with only one possible value, and those that another variable decides. This takes them
 out, or sets what replaces them, and also takes out values that the old code ignored but
 the new one uses (for example rya without rzset="enabled"). The results stay the same.
@@ -21,22 +21,24 @@ LRZA = LSA = 128        # param_m.f90 (lrz=0 and ls=0 mean these)
 # Removed without a replacement. nml_old in src/error_m.f90 has the same list.
 UNUSED = set("""
     a1rf a2rf ampferr asor b00_mirror beamon betalm birth_pts_files btime call_ech call_fw call_lh
-    constr contrmin droptol ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk fionx fow fpsimodl
-    gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf ilorent inubpat
-    ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz komodel krad ksve ksvi ksvz lfil
-    lmidpln lnwidth lossfile machine manymat mf model_dens_nd0 mstate nameb nbinject nbirth_pts nbirth_pts_files
-    ncont ne_tk ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4 nlwritf nmu nouthx npat npfi npskip
-    nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb plt3d pltend pltmag pltpowe pltrdc pltrst
-    pltsig pltvflu pltview precond relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2
+    constr contrmin droptol ds_tk epar eper eqmodel eseswtch esfac f3d_format fe_tk fionx fow
+    fpsimodl gsla gslb hdepsmth i_orb_width ibcur ibcx iborb ibox ibslow ichkpnt ichmod ieqbrurf
+    ilorent inubpat ioutime ishot itime itrapfi iuser iyoka izstrp kdene kdeni kdenz komodel kpress
+    krad ksve ksvi ksvz lfil lmidpln lnwidth lossfile machine manymat mf model_dens_nd0 mstate nameb
+    nbinject nbirth_pts nbirth_pts_files ncont ne_tk ngh ngl njte njti nkorfn nlotp2 nlotp3 nlotp4
+    nlwritf nmu nouthx npat npfi npskip nptsorb nrfstep1 nrfstep2 nrfzon nsteps_orb numby outorb
+    partner plt3d pltend pltmag pltpowe pltrdc pltrst pltsig pltvflu pltview precond
+    read_data_filenames relnub rfzone rmirror scm2 sellm1 sellm2 sem1 sem2 seppm1 seppm2
     special_calls src_nbi_e sthm1 szm1 szm2 timbplt veclnth vlfbes wrfe wrfi xdebug xprpmax ylower
     yreset yupper zmax
 """.split())
-REPLACED = set('lh ech fw lrzdiff lsdiff rzset scatmod pellet pellet_tstart iexcit read_birth_pts'.split())
+REPLACED = set('lh ech fw lrzdiff lsdiff rzset scatmod pellet pellet_tstart iexcit read_birth_pts bsign eqdskalt'.split())
 # The only value of a removed variable that worked: others stopped the run, or were reset
 ONLY = {'machine': ('toroidal',), 'fow': ('disabled',), 'yreset': ('disabled',), 'eseswtch': ('disabled',),
         'precond': ('auto', 'lu'), 'lmidpln': ('1',), 'eqmodel': ('power',), 'fpsimodl': ('constant',),
         'model_dens_nd0': ('1',), 'f3d_format': ('ascii',), 'read_birth_pts': ('disabled',),
-        'iborb': ('0',), 'ne_tk': ('0',), 'npskip': ('1',)}
+        'iborb': ('0',), 'ne_tk': ('0',), 'npskip': ('1',), 'eqdskalt': ('disabled',),
+        'partner': ('disabled', 'bramb', 'lsc')}
 
 
 def clean(text):
@@ -124,13 +126,24 @@ def remove(its, change, log):
                    'cross sections of Janev, with a factor for ionization in steps. Results change a little')
 
     if last_value(its, 'partner', '') == 'lsc':
-        log.append('CHECK: partner="lsc" (rays from LSC, n_parallel with the other sign) was removed: the code stops')
+        log.append('CHECK: partner="lsc" was removed. Rays from LSC have n_parallel with the other sign: do not use them')
+    if last_value(its, 'eqsource', '') in ('tsc', 'topeol'):
+        log.append(f'CHECK: eqsource="{last_value(its, "eqsource", "")}" was removed: the code stops')
+    try:
+        bsign = float(last_value(its, 'bsign', '1').lower().replace('d', 'e'))
+    except ValueError:
+        bsign = 1.
+    if 'bsign' in given:
+        log.append('bsign removed: the sign of Btor is now taken from the eqdsk file')
+    if abs(bsign) != 1.:
+        log.append(f'CHECK: bsign={bsign:g} multiplied a negative Btor of the eqdsk file by {abs(bsign):g}. Now the '
+                   'field of the file is used as it is')
     if any('frm_file' in it.words() for it in its if it.name == 'lossmode'):
         log.append('CHECK: lossmode="frm_file" (losses from a file) was removed, it never worked: the code stops')
 
     gone = [it for it in its if it.name in UNUSED | REPLACED and it not in change]
     change.update({it: '' for it in gone})
-    rest = sorted({it.name for it in gone} - {'iexcit'})
+    rest = sorted({it.name for it in gone} - {'iexcit', 'bsign'})
     if rest:
         log.append('removed, no effect: ' + ', '.join(rest))
 
