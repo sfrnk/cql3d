@@ -4358,10 +4358,8 @@
 **                  [BH, 030611].
 **  ebkev(ib)       Maximum particle energy in source (keV)
 **  fbcur(ie,ib)    Fraction of current at energy ebkeV/ie
-**  npart           Number of particles followed into plasma
-**                    (suggest 100000)
-**  npskip          Ratio of number of particles followed into plasma
-**                    to number of source particles (suggest 1)
+**  npart           Number of particles followed for the beams of one
+**                    species (suggest 100000)
 **  naptr           Total number of aperatures encountered by a particle
 **                   as is moves from the source into the plasma chamber
 **                    Maximum is specified by parameter nap (=10).
@@ -4393,42 +4391,16 @@
 **                    plane to the fiducial "pivot" point.
 **  rpivot(ib)      Radial position of pivot (cm)
 **  zpivot(ib)      Axial position of pivot (cm)
-**  iexcit = -1     uses Stearn's average cross sections:otw. like =0
-**  iexcit = 0      (default mode) Original Freeman-Jones cross section (crsecs)
-**  iexcit = 1      (not active) use hexnb instead of crsecs to get cross 
-**                  sections but neglect presence of excited states in beam
-**                  2=use hexnb with excited beam states allowed.
-**  iexcit = 5      use JET Atomic Data and Analysis Structure (ADAS) package
-**                  Plasma ions are assumed to be fully stripped. Beam stopping 
-**                  cross sections are returned in the array, sgxn, for each 
-**                  beam and beam energy component, and flux zone. 
-**                  NOTE: ascii cross section files are located 
-**                        in the subdirectory ./data/adas/
-**                        Can create a link in the working directory to a
-**                        given location of the data/adas files.
-**                  In iexcit=5 cases, set the following additional variables:
-**                  fe_tk=factor (>1) to set upper limit of energy in 
-**                     n*sigma array.  max(ebins) = max(ebkev)*fe_tk.
-**                     Required for nonzero rotation cases.
-**                     Default: fe_tk=0.d0
-**                  ne_tk= number of equi-width energy bins used in forming
-**                     n*sigma array.  required for nonzero rotation cases. Is
-**                     internally reset to zero (used as flag to turn off 
-**                     rotational effects on neutral stopping) if angular 
-**                     rotation is not present (iangrot = 0).
-**                  ds_tk= maximum trajectory increment (cm) used in subroutine
-**                     INJECT1 to calculate psi(s), where s is the neutral 
-**                     trajectory pathlength from the first closed flux surface
-**                     it encounters.  Used for non-zero toroidal rotation,
-**                     where mean free path as a function of path length
-**                     is required.
-**                     Default: ds_tk=0.d0
-**  inubpat          switch controlling 2-d beam deposition calculation
-**                   0, (default) bypass 2-d deposition
-**                   MUST BE = 0 FOR CQL RUNS
-**  npat(1:2)        modified (r,w) grid, only for inubpat.gt.0
-**  iborb            orbit effects of the beam ions in NFREYA
-**                   0, (default) no.  1, yes. MUST BE = 0 FOR CQL RUNS
+**  Stopping of the beam in the plasma: charge exchange and ionization by
+**                  ions and electrons for atoms in the ground state (fits of
+**                  Janev et al., report Juel-4105, 2003), averaged over the
+**                  thermal ions and electrons, times a factor for ionization
+**                  in several steps at high density, and for impurities
+**                  (Suzuki et al., Plasma Phys. Control. Fusion 40, 2097,
+**                  1998). Impurities He, B, C, N, O, Fe; others with a
+**                  simple formula and a warning. See nbstop.f90 and
+**                  docs/formulation.md. There is no choice of models any
+**                  more (iexcit), and no files are needed.
 **  psicutoff        no beam ions outside of this value of psi (the units
 **                   and sign of equilpsi, which decreases outwards)
 **                   Default: 0.d0, no limit
@@ -4441,9 +4413,10 @@
 **                  directly from the excited electron current.
 **                  Default="enabled".
 **
-**  ranseed=seed for random number generator, random.
-**        Random() is used in Freya NB source modules,
-**        but may be used elsewhere.   (default: ranseed=7**7)
+**  ranseed=seed for the random numbers of the beam particles, a whole
+**        number. Each particle has its own numbers, so that the result
+**        does not depend on MPI ranks and threads.
+**        (default: ranseed=7**7=823543)
 **
 **  beamplse .ne.'disabled', then turn on square wave oscillating 
 **    NBI power with frequency and pulse length specified 
@@ -4470,30 +4443,8 @@
 **         source arrays, dimension the beampxxx accordingly,
 **         and apply the beamplse coding to each source [BH120606].
 **
-**  read_birth_pts="enabled", then read a set of birth point files
-**         from NUBEAM (or similar format from other codes),
-**         to compare with results from freya calculation [BH130401].
-**         Beam geometry, as above will not be used.
-**         Each subsequent call to freya will use the next file
-**         in a sequence, coordinated in time to the cql3d run.
-**         A single beam is assumed, with up to three beam energy 
-**         components.
-**         Make sure fr_gyro="disabled", unless want the gyro-shift.
-**         default: "disabled"
-**  nbirth_pts_files=number of birth point files, default=1
-**  birth_pts_files=input nbirth_pts_file filenames into
-**                 the namelist, in the order which they
-**                 will be used in cql3d. character*256.
-**                 Max list length=24.  default='notset'
-**  nbirth_pts= should be same as in all the NUBEAM files. default=250000
-**  The shine through, and total power is read from the files.
-**  nbirth_points is checked.  Power and shine through numbers 
-**  may vary from file to file.
-**
 **  fr_gyro="enabled" gives gyro-radius offset of calculated NBI
 **          birth points, to the guiding center position birth point.
-**          Should be disabled, in case this offset already included for
-**          read_birth_pts="enabled", for example, from NUBEAM.
 **          default = "disabled".  
 ** 
 **

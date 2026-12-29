@@ -16,7 +16,6 @@ Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial
 | `ainpla.f90` | 612 | pellet and impurity ionization states |
 | `netcdfrw2.f90` | 528 | `f3dwrite`, `f4dwrite`, `ncwritef4d` |
 | `eqelpse.f90`, `eqtopeol.f90` | 398 | analytic equilibria; Miller is in a trial run now |
-| `zfreya.f90`, `freya.f90`, `frsubs.f90` | 423 | beam orbit losses, reading of NUBEAM data |
 | `netcdfrf.f90`, `urfwrite*.f90`, `urfwr0*.f90` | 277 | output of RF data |
 | `wptrafx.f90`, `wpchgdy.f90` | 164 | CQLP with transport |
 | `tdinlegw.f90`, `tdtscinp.f90` | 283 | Legendre weights, input for TSC |
@@ -29,7 +28,8 @@ Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial
 
 ## Gaps in the regression tests
 - **Knock-on electrons are not tested.** Tests 1 and 6 set `knockon="enabled"` with `nonko=10000`. Test 3 sets `nonko=0`, but also has `nso=0`, and `sourcee.f90` then returns before `sourceko` is called, with a warning since c[435].
-- **Not in them either:** Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"`, beams, restart. All are in the trial runs.
+- **Not in them either:** Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"`, restart. All are in the trial runs.
+- **Beams** are in tests 5 and 5i, and since c[442] in `python/dev/freya_test.py` (10 s): random numbers against published values, cross sections, ions born along a thin beam against an integral, the same birth points for all ranks and threads, and the noise of independent samples. It does not check the geometry of sources and apertures. On 2026-12-29 these, `multiply` and rotation (`nonvphi`) were compared with the old routines, with the same cross sections and particle weights: they agree within the noise of 1e6 particles, about 1%.
 - **The CQLP trial run is no exact test:** its currents differ by up to 95% between LU solvers with the same equations. So a difference there does not show an error. Why roundoff matters so much was not studied.
 - **Test 4** is the only one with `eqsym="none"`. Its `genray.nc` is not in the repository; `run_cases.py` rebuilds one from the archived `MAST_test.0_krf001.nc`.
 
@@ -43,7 +43,6 @@ Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial
 | `cqlpmod="enabled"` with `lrzmax>1` | Stops in `tdrmshst`, since `lrz=1`. With `lrz=lrzmax=1`, `taunew="disabled"`, `rya(1)=0.4` test 2 runs. `cqlinput_help` was corrected on 2026-12-28 |
 | `implct="disabled"` | Runs, but in test 2 the current differs from the implicit solver by about its own size after 2 steps. Expected to some degree from operator splitting; not studied |
 | `jhirsh=0` with a surface on the axis | NaN there (S10 in `formulation.md`) |
-| `npskip>1` with `iexcit=0` | `inject_old` uses `isol`, `tenter` and `texit` without a value for particles that follow the orbit of the one before. With `npskip=1`, the default, this is not reached |
 | `ngauss=9` without `cqlpmod="enabled"` | NaN. Use 1 to 6 or 20 |
 
 These run, but nothing says whether they are right: `ampfmod` (the field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps of test 2), `relativ="fully"` (current differs by 11% and runaway rate by 39% from `"disabled"` in test 1.0), knock-on electrons (too few steps for an avalanche), `vlhmod`, `bootcalc="method1"`, `npa_diag`, `efiter`.

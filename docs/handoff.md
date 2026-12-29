@@ -1,8 +1,8 @@
 # Handoff: what is left to do
 
-State of 2026-12-29: version `cql3d_turbo_261229.0`, up to c[441], all on `master`. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, and the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo). Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
+State of 2026-12-29: version `cql3d_turbo_261229.1`, up to c[445]. c[442]-c[445], the neutral beams (FREYA), are on the branch `freya`, the rest is on `master`. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo), and the beams. Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
 
-**Checked on this version, 2026-12-29:** regression tests, serial and MPI (2 ranks x 4 threads): PASSED. `diffusion_test.py`, `tolerance_test.py`, `error_test.py` and `terminal_test.py`: PASSED. All 42 trial runs end normally, and the serial `.nc` files are the same as before the tidy-up, bit by bit, except for the copy of the input (`plt_input`) and the labels of wave types in the files `_krf`. `shared_writes.py` and `error_sites.py`: 0 items. Not run: reading of NUBEAM and NIMROD data, `eqsource="topeol"` and `"tsc"`, `wptrafx` (CQLP), the Intel and Perlmutter builds, and the batch scripts for Perlmutter.
+**Checked on this version, 2026-12-29:** regression tests, serial and MPI (2 ranks x 4 threads): PASSED, with new references for tests 5 and 5i. `freya_test.py`, `diffusion_test.py`, `error_test.py` and `terminal_test.py`: PASSED. **`tolerance_test.py`: FAILED in one of 7 rows, see 19 below.** All 42 trial runs end normally, and those without a beam give the same `.nc` files as before c[442], bit by bit, except for the copy of the input (`plt_input`). `shared_writes.py` and `error_sites.py`: 0 items. Not run: reading of NIMROD data, `eqsource="topeol"` and `"tsc"`, `wptrafx` (CQLP), the Intel and Perlmutter builds, and the batch scripts for Perlmutter.
 
 What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
@@ -22,9 +22,9 @@ What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
 | # | What | Details |
 |---|---|---|
-| 8 | **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13). The first is ready to run. Knock-on electrons, Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"`, beams and restart are in no test with a reference | [coverage.md](coverage.md) |
+| 8 | **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13). The first is ready to run. Knock-on electrons, Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"` and restart are in no test with a reference | [coverage.md](coverage.md) |
 | 9 | **`lossmode="frm_file"`** (S4) stops with an error, since it has never worked. Read the sizes from the file first, or remove the option | [formulation.md](formulation.md) |
-| 10 | **Options that do not work:** `vlfmod` for electron cyclotron waves, `npskip>1` with `iexcit=0`, `ngauss=9`, `jhirsh=0` with a surface on the axis | [coverage.md](coverage.md) |
+| 10 | **Options that do not work:** `vlfmod` for electron cyclotron waves, `ngauss=9`, `jhirsh=0` with a surface on the axis | [coverage.md](coverage.md) |
 | 11 | **`adimeth="enabled"`** gives negative densities in test 3 with D=1 m2/s and steps of 5 ms, with and without a pinch, also before c[421]. It runs with D=0.01 m2/s. Not studied | |
 | 12 | **CQLP:** find out why it is so sensitive to rounding. Until then its trial run cannot be a reference. It has no restart either | [formulation.md](formulation.md) |
 | 13 | **`chang="noneg"`** depends on the sign of `f`, however small it is, so with strong RF it needs `gmres_tol=1.d-7` (the default then) and about twice the iterations. If it ignored very small values, 1.d-3 might be enough, but results would change, also with `direct` | c[422], `coefwti.f90` |
@@ -33,6 +33,8 @@ What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 | 16 | **Speed:** nothing large that is simple is left. Runs with many steps could keep the LU, and machines with more than about 10 cores would gain from threads in the parts that now use one. | [performance.md](performance.md) |
 | 17 | **`xl` in the .nc file is shifted by one point** relative to `fl`: `netcdfrw2` writes `xlm` from index 0, `fl` starts at 1. `plot_cql3d.py` corrects it. Other scripts that plot `fl` against `xl` are wrong by one mesh point. Correcting it changes the file, so also the reference results | `netcdfrw2.f90`, search `'xl'` |
 | 18 | **Plots of X-ray spectra and fusion power at steps `nplt3d`:** the file has them for the first and last step only. The `.ps` file had them | [plot_data.md](plot_data.md) |
+| 19 | **`it3drv` with `chang="noneg"`:** in test 5 with diffusion the energy of one surface is 1.2% wrong with the default `gmres_tol=1.d-7`, and 6e-10 with 1.d-9. This is not new: before c[442] it was wrong for 5 of 7 values of `ranseed` (once by 27%), and `tolerance_test.py` passed only since the default one was lucky. Perhaps the default should be 1.d-9; time not measured | `it3dlu.f90` |
+| 20 | **`-Ofast` for the whole code** changes `dtau` (up to 76%), `tau` (8%) and `f` (0.6%) in the NSTX-like case, and up to 5e-5 in test 5. The cause is outside of the beam routines and was not looked for | flags in `make/mpi.mk` |
 
 ## Needed from B. Harvey and Yu. Petrov
 Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
@@ -52,6 +54,7 @@ Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_c
 - **Changes by the original authors** are ported by hand, with `to_f90.py`. Then `error_sites.py` shows which `stop` and `write` to convert.
 - **Namelists:** a variable that has no effect, or that another one decides, is removed. An old input stops with a list, and `update_cqlinput.py` converts it (2026-12-29). Kept on purpose, since each has a real choice in some mode: `efiter`/`efswtch`, `noncntrl`, `tmdmeth`, `meshy`/`soln_method`, `psimodel`, `jfl`/`knockon`, `locquas`/`qsineut`, `bootst`/`jhirsh`/`ampfadd`, `netcdfvec*`.
 - **Tools for the terminal** show this code only, not the output of CQL3D-m (2026-12-29).
+- **Beams:** one model of the stopping, Janev times the factor of Suzuki, no ADAS and no `iexcit`; no birth points from NUBEAM; large errors at high Zeff are accepted (2026-12-29). See [formulation.md](formulation.md).
 - **Errors:** all input errors are reported before the run stops, a failed read of input data stops the run, and warnings are listed at the end (2026-12-29).
 
 ## Before changing the code

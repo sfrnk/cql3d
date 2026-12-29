@@ -4,7 +4,7 @@
   python3 python/update_cqlinput.py OLD          show what would change
   python3 python/update_cqlinput.py OLD NEW      write the new file (NEW may be OLD)
 
-About 130 namelist variables were removed on 2026-12-29: those that had no effect, those
+137 namelist variables were removed on 2026-12-29: those that had no effect, those
 with only one possible value, and those that another variable decides. This takes them
 out, or sets what replaces them, and also takes out values that the old code ignored but
 the new one uses (for example rya without rzset="enabled"). The results stay the same.

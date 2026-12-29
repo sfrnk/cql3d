@@ -38,7 +38,7 @@ See [docs/changes_since_251215.md](docs/changes_since_251215.md).
 | `00_Cql3d_Regression_Tests` | Test cases and reference results |
 | `docs` | Guides, papers and the change log |
 | `archived_docs` | Notes of the original authors, partly out of date |
-| `adas_dir`, `ADPAK_data` | Atomic data, read by some cases |
+| `ADPAK_data` | Atomic data for impurity radiation, read by some cases |
 
 | Guide | Contents |
 |---|---|
@@ -121,7 +121,7 @@ python3 ~/cql3d_turbo/python/cql3d_post.py <mnemonic>.nc    # and at the results
 ```
 
 The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes the
-results to `<mnemonic>.nc` there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory.
+results to `<mnemonic>.nc` there. Some cases also need a link to `ADPAK_data` in that directory.
 
 **Ranks and threads.** Use one MPI rank per computer or processor, and as many threads as it has cores: threads need much less
 memory than ranks. Without `OMP_NUM_THREADS` there is one thread. More ranks x threads than flux surfaces do not help. To find

@@ -10,6 +10,75 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.1"
+------------------------------
+c[442] New particle loop for the neutral beams (freya, zfreya, freyasou,
+  frpart). All ranks and threads follow particles, and the result is the
+  same, bit by bit, for any number of them: each particle has its own
+  random numbers, from its number (Threefry-4x32, integer arithmetic,
+  which no compiler option changes), and its own place in the arrays.
+  Each run checks that no particle is missing or there twice.
+  The attempt in cql3d-m (0aa1e04 to 21e9a05) failed since all ranks
+  started from the same seed, so that they followed copies of the same
+  particles, and since empty places were recognized by zeros.
+  freyasou places each particle once, instead of looking at all of them
+  for each surface. NSTX-like case, 250,000 particles, both calls:
+  0.97 s before, 0.48 s on one core, 0.10 s with 10 threads.
+  With the old cross sections and the corrections of c[444], deposition
+  agrees with the old loop within the noise of 4 x 1e6 particles.
+  Other random numbers: results of single runs differ by the noise.
+  New test: python/dev/freya_test.py. shared_writes.py now also looks at
+  variables that an internal routine takes from the one around it.
+  [SF, 2026-12-29]
+
+c[443] Beam stopping from the fits of Janev (CX, ionization by ions and
+  electrons, as in centrifugal-mirror-0d) times the multistep factor of
+  Suzuki 1998 (nbstop.f90). Within about 10% of ADAS, see
+  docs/formulation.md. Removed: ADAS and its files (adas_dir), which may
+  not be passed on with a code, Freeman-Jones, Stearn, and iexcit.
+  Also removed, since they had no effect or did not work: iborb, ne_tk,
+  ds_tk, fe_tk, inubpat, npat, npskip; and reading of birth points from
+  NUBEAM: read_birth_pts, birth_pts_files, nbirth_pts_files, nbirth_pts.
+  update_cqlinput.py takes them out, also from files converted before.
+  [SF, 2026-12-29]
+
+c[444] Found while doing c[442] and c[443], and corrected:
+  - iexcit<=0 (the default): the flux near the magnetic axis was
+    interpolated with wrong numbers (a 4x4 matrix was expected since
+    2018-01-24, but not given), or linearly where it should not be
+    (a test without its square). 3-5% too few ions in the innermost
+    zone, and too many in the next one.
+  - Several beams with bptor: freyasou counted all particles the same,
+    but bptor changes the current of each beam by another factor. In
+    test 5, beams of 0.90 and 4.13 MW had about equal shares of the
+    source. Changes the NBI power density there by up to 9%.
+  - iexcit=5: the largest cross section was not taken from ADAS, so
+    that collisions were left out where ADAS is larger: birth density
+    too low by up to 10% in the NSTX-like case.
+  - The current in the plasma was too high if apertures cut the beam:
+    (1-fap)*(1-fwall) instead of 1-fap-fwall.
+  - fr_gyro="enabled" together with multiply wrote beyond the arrays.
+  - nsourc=2 with the first aperture on the beam axis used a variable
+    without a value.
+  - The normal distribution of angles was a sum of 12 numbers, which
+    has no particles far out. Beam cut by apertures: 0.055% instead of
+    0.032% in the NSTX-like case.
+  Beam ions that are faster than the mesh (enorm) still go to its end,
+  but now with a warning. Reference results of tests 5 and 5i are new,
+  the others are the same. The one of 5i is now from the direct solver,
+  since the run with ilut cannot be repeated. [SF, 2026-12-29]
+
+c[445] zfreya.f90 is not held at -O1 any more, and BUILD=mpi compiles the
+  beam routines with -Ofast (FASTFLAGS in make/mpi.mk), without
+  -fallow-store-data-races, which is not safe with threads, and
+  -ffinite-math-only, which removes tests on NaN. The trouble of 2018
+  could not be repeated with gfortran 11: the old beam routines gave the
+  same results with -Ofast. The names of the ADAS files, which it was
+  about, are gone. An OPTIMIZE= on the command line had always switched
+  the -O1 off, without a message.
+  [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.0"
 ------------------------------
 c[438] The code is now CQL3D Turbo. Files moved: source in src, makefiles

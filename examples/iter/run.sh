@@ -10,7 +10,6 @@ DATA=$CQL3D/sample_data/iter_sn2             # large files, not in git
 ln -sfn $DATA/eqdsk eqdsk                    # equilibrium
 ln -sfn $DATA/du0u0_input_1 du0u0_input_1    # RF coefficients for He3
 ln -sfn $DATA/du0u0_input_2 du0u0_input_2    # and for T
-ln -sfn $CQL3D/adas_dir adas_dir
 ln -sfn $CQL3D/ADPAK_data ADPAK_data
 
 # 2. Run: reads cqlinput here, writes iter.nc

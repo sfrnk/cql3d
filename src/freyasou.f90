@@ -65,9 +65,9 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,wt,iqts,curdep, &
 ! The rotation vphipl is taken off the velocity of the ions
   lrot=n+1 >= nonvphi .and. n+1 < noffvphi
   if (lrot) then
-    if (multiply /= "disabled") call run_error('freyasou','rotation (nonvphi) needs '// &
-      'multiply="disabled"')
     lrot=any(vphipl(1:lrz) /= 0.) .and. rmag > 1.d-8
+    if (lrot .and. multiply /= "disabled") call run_error('freyasou','rotation (nonvphi) '// &
+      'needs multiply="disabled"')
     i1p(1)=4
     i1p(2)=4
     if (lrot) call coeff1(lrzmax,equilpsp(1),vphipl,d2vphipl,i1p,1,workk)

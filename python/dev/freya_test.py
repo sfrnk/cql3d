@@ -6,7 +6,7 @@
 unit      random numbers against published values, cross sections against those of
           centrifugal-mirror-0d, and the ions born along a thin beam against an integral
           (python/dev/bench/freya_unit.f90, built with the objects in --obj)
-plain, gyro, multiply
+plain, gyro, multiply, rotate
           test 5 (two beams) with several ranks and threads: the birth points must be
           the same in every bit. With one rank everything else too, with more ranks to
           roundoff. No particle may be there twice.
@@ -27,7 +27,8 @@ from check_results import variables
 
 NPART = 30000
 OUTPUT = '116MHZ_ngen2_multiURF_H0.short_adjust.4.nc'
-CASES = {'plain': '', 'gyro': ',fr_gyro="enabled"', 'multiply': ',multiply="enabled",multiplyn=3,bmsprd=0.02'}
+CASES = {'plain': '', 'gyro': ',fr_gyro="enabled"', 'multiply': ',multiply="enabled",multiplyn=3,bmsprd=0.02',
+         'rotate': 'setup:iprovphi="parabola",vphiplin(0)=6.e7,vphiplin(1)=2.e7,nonvphi=0'}
 LAYOUTS = [(1, 1), (1, 10), (1, 10), (2, 5), (3, 3), (5, 2)]     # twice the same: races
 CORES = threading.BoundedSemaphore(max(10, os.cpu_count() or 10))
 LOCK = threading.Lock()
@@ -43,7 +44,8 @@ def run(name, settings, ranks, threads, a):
         r = subprocess.run(
             [sys.executable, os.path.join(HERE, 'run_cases.py'), '--exe', a.exe, '--np', str(ranks),
              '--threads', str(threads), '--out', d, '--cases', '5', '--set', "noplots='disabled'", '--set', 'nstop=1',
-             '--set', f'npart={NPART}', '--set', f'nfrplt={2*NPART}', '--add', 'frsetup:' + settings.lstrip(',')],
+             '--set', f'npart={NPART}', '--set', f'nfrplt={2*NPART}',
+             '--add', settings if settings.startswith('setup:') else 'frsetup:' + settings.lstrip(',')],
             capture_output=True, text=True)
     finally:
         for _ in range(ranks*threads):
