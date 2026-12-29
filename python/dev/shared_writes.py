@@ -8,6 +8,7 @@ with --roots) and lists what these routines write that is not private to a
 thread:
   - module variables that are not threadprivate, unless a subscript has the
     index of the surface (l_, lr_, ...; --all shows these too)
+  - variables of the routine around an internal one, if the parallel region is there
   - saved local variables: "save", or a value given in the declaration
   - external routines for which it is not known which arguments they change
 
@@ -71,7 +72,7 @@ CHANGES = {
     'date_and_time': [1, 2, 3, 4], 'get_environment_variable': [2, 3, 4],
     'exit': [], 'pgend': [],
     'mpi_abort': [], 'txt': [], 'min': [], 'trim': [],      # in messages
-    'zcunix': [], 'dvode': None, 'terp1': [], 'size': [], 'dble': [],
+    'zcunix': [], 'dvode': None, 'terp1': [], 'size': [], 'dble': [], 'sqrt': [],
     'mpi_allgatherv': [], 'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
 }
 NAME = re.compile(r'[a-z_]\w*')
@@ -340,6 +341,17 @@ def main():
             w = w.parent
         return None
 
+    def host(u, name):
+        """routine around u from which u takes the variable, or None"""
+        w = u
+        while w and w.kind != 'module':
+            if name in w.vars or name in w.args or name == w.name:
+                return w if w is not u else None
+            if any(name in modules[m].vars and (only is None or name in only) for m, only in w.uses if m in modules):
+                return None
+            w = w.parent
+        return None
+
     for u in everything(tops):
         waiting = 0
         for num, text in u.body:
@@ -361,7 +373,8 @@ def main():
                 continue
             out, calls = written(text)
             u.writes += [(num, n, s) for n, s in out]
-            local = lambda n: (n in u.vars and u.vars[n] != 'external') or scope(u, n)
+            local = lambda n: (n in u.vars and u.vars[n] != 'external') or scope(u, n) \
+                or (host(u, n) and n not in routines)
             u.calls += [(num, n, x) for n, x in calls if (n in routines or n in CHANGES or text.startswith('call')
                                                          or 'call ' + n in text) and not local(n)]
     # Which dummy arguments does a routine change?
@@ -436,6 +449,11 @@ def main():
         for num, n, s, by in events(u):
             s += by
             m = scope(u, n)
+            h = None if m else host(u, n)
+            if h and h.name not in reached:         # else it is local to the thread, like h itself
+                if (name, n) not in ACCEPT:
+                    shared[(h.name, n)].append((name, num, s))
+                continue
             if m is None or n in m.private or m.vars[n] in ('parameter', 'external'):
                 continue
             if set(NAME.findall(s)) & SURFACE and not a.all:

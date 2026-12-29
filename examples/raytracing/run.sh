@@ -9,7 +9,6 @@ DATA=$CQL3D/00_Cql3d_Regression_Tests
 # 1. Files that cqlinput names, and the tables of atomic data
 ln -sfn $DATA/g122080.03100 g122080.03100              # equilibrium (eqdskin)
 ln -sfn $DATA/genrayfw_18rays.nc genrayfw_18rays.nc    # rays from GENRAY (rffile)
-ln -sfn $CQL3D/adas_dir adas_dir
 ln -sfn $CQL3D/ADPAK_data ADPAK_data
 
 # 2. Run: reads cqlinput here, writes raytracing.nc and raytracing_krf001.nc

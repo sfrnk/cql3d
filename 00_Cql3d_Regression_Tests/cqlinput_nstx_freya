@@ -863,9 +863,6 @@ vphiplin_t(1,9)=
  frmod='enabled',
  fr_gyro='enabled' !-------------------
  frplt='plotwrit',
- iborb=0,
- iexcit=5,
- inubpat=0,
  multiply='disabled',
  naptr=1,
  nbeams=1,
@@ -873,24 +870,14 @@ vphiplin_t(1,9)=
  nimp=0,
  npart=250000,
  nprim=1,
- npskip=1,
  nsourc=1,
  rpivot(1)=160.
  sfrac1(1)=1.0,
  smooth=.125,
  zpivot(1)=0.0
 ! read_birth_pts="enabled" 
- read_birth_pts="disabled" 
- nbirth_pts_files=11
 !Note: have used the _1_ file 3 times, since simulation started before
 !      nubeam list time of the _1_ file.
- birth_pts_files(1)="128742N04_fdep_1_sample.dat","128742N04_fdep_1_sample.dat",
-                    "128742N04_fdep_1_sample.dat","128742N04_fdep_2_sample.dat",
-                    "128742N04_fdep_3_sample.dat","128742N04_fdep_4_sample.dat",
-                    "128742N04_fdep_5_sample.dat","128742N04_fdep_6_sample.dat",
-                    "128742N04_fdep_7_sample.dat","128742N04_fdep_8_sample.dat",
-                    "128742N04_fdep_9_sample.dat"
- nbirth_pts=250000
  &end
 
 NSTX ION CASE:  NBI+FW Shot 108251.00235

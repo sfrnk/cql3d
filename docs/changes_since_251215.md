@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.0`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.2`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -34,6 +34,10 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | **Radial pinch**, `pinch` other than `"disabled"` | The density drifted away from the profile it should hold; the options with "n" transported `f` twice in each step | Test 3, 10 steps: density off by 6-12%, now 0.8% or less with splitting | c[376], c[421] |
 | **`soln_method="it3drv"`, `"it3dv"`, `"itsol"`** | The iterations stopped too early. `it3drv` also left out radial terms at v=0 | Currents wrong by 34-58% in test 3 | c[387], c[395] |
 | **Ampere-Faraday**, `ampfmod="enabled"` | Area between flux surfaces about 30% too small in shaped plasmas, so the induced field was too small | Current decays too fast | c[370] |
+| **Neutral beams (FREYA)**, all runs | Other cross sections (see below) and random numbers. Next to the magnetic axis ions went to the wrong zone with `iexcit<=0`, the default | Test 5: NBI power density up to 11% different from the cross sections; 3-5% too few ions in the innermost zone | c[443]-c[445] |
+| Several neutral beams with `bptor` | The source had wrong shares of the beams: all particles counted the same | Test 5, beams of 0.90 and 4.13 MW: NBI power density up to 9% off, current 5% | c[445] |
+| Neutral beams with ADAS, `iexcit=5` | Collisions were left out where ADAS has larger cross sections than the fit of 1974 | NSTX-like case: up to 10% too few ions born in the core | c[445] |
+| Neutral beams that apertures cut | Current in the plasma too high | `fap*fwall` of the beam current | c[445] |
 | **Neutral beams (FREYA)**, `nconteq` other than `"psigrid"` (the default) | Beam ions were born with the plasma parameters of a wrong surface | NSTX-like case: absorbed power +5% when corrected, source on the axis -11%, at mid-radius +10 to 13% | c[371] |
 | `izeff="backgrnd"` with a species both general and Maxwellian | Zeff counted this species twice | ITER 1.040, correct 1.053; test 7: 3.5, correct 6 | c[368] |
 | `lbdry="conscalm"` | At v=0 each pitch angle was solved separately | f(v=0) varied by 2-5% with pitch angle | c[369] |
@@ -95,11 +99,12 @@ Runs that got through before, and stop now:
 | Another input file (`eqdsk`, rays, `difus_io_file`) without a variable that is needed | Went on with undefined values |
 | Density that is NaN | Went on to the end |
 | Neutral beams without any beam current in the plasma | Division by zero |
+| Neutral beams with an unknown `ashape`, `naptr` above 10, or `multiply` without `multiplyn` | Went on, or stopped later without a reason |
 | `eqsource="miller"`, no convergence for a point | Waited for a key (`pause`) |
 
 ## Input that has to be changed
 
-**Convert old files first.** On 2026-12-29, 125 of the 696 namelist variables were removed (c[439]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same:
+**Convert old files first.** On 2026-12-29, 137 of the 696 namelist variables were removed (c[439], c[444]). A run with an old file stops, and lists those that are in it. This converts a file, and says what it did. The results stay the same, except for beams:
 
 ```bash
 python3 python/update_cqlinput.py cqlinput cqlinput_new
@@ -116,6 +121,9 @@ python3 python/update_cqlinput.py cqlinput cqlinput_new
 | `machine`, `fow`, `yreset`, `ylower`, `yupper`, `numby`, `eseswtch`, `precond`, `lmidpln`, `eqmodel`, `fpsimodl`, `model_dens_nD0`, `f3d_format`, `manymat`, `nlwritf` | Nothing. Only one value worked, or they changed nothing |
 | `call_lh`, `call_ech`, `call_fw`, `ieqbrurf`, `nrfstep1`, `nrfstep2` | Nothing. They were for ray tracing codes that CQL3D does not start any more |
 | `rmirror`, `gsla`, `gslb`, `zmax` | Nothing. They belonged to `machine="mirror"`, which stopped. CQL3D-m has mirrors |
+| `iexcit`, `ne_tk`, `ds_tk`, `fe_tk` | Nothing. There is one model of the beam stopping, without data files: fits of Janev, with a factor for ionization in steps. It is within about 10% of ADAS, see [formulation.md](formulation.md) |
+| `read_birth_pts`, `birth_pts_files`, `nbirth_pts_files`, `nbirth_pts` | Nothing. Birth points from NUBEAM cannot be read any more |
+| `iborb`, `inubpat`, `npat`, `npskip` | Nothing. They did not work, or were set back to their defaults |
 | 80 others, for example `plt3d`, `timbplt`, `veclnth`, `iuser`, `epar`, `eper` | Nothing. They were not used. The list is in `src/error_m.f90` |
 
 Converted files do not work in CQL3D-m or the original code. Files made with `cql3dui` of CompX have to be converted.

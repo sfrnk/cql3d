@@ -1,8 +1,6 @@
 module frset_mod
-  use bcast_mod, only: bcast
   use error_m, only: input_check, input_error, nml_check, txt
   use frinitz_mod, only: frinitz
-  use zfreya_mod, only: random_my
   implicit none
   private
   public :: frset
@@ -15,8 +13,8 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   use fr_m
   use mpi_m
   integer :: lrz, ngen
-  integer :: ib, j, k
-  real(dp) :: dummy, fd
+  integer :: i, ib, k
+  real(dp) :: fd
   integer :: ios
   character(200) :: msg
 
@@ -39,22 +37,9 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
     read(2,frsetup,iostat=ios,iomsg=msg)
     call nml_check('frsetup',ios,msg)
     if (lserial .and. nmlstout == "enabled") write(6,frsetup)
-    dummy=RANDOM_my(ranseed)
-    goto 300 !-> allocate vars. and return
+    call birthpts
+    return
   endif
-
-  ncorin=75
-  do j=1,kprim
-    znipm(j)=0.0d0
-    atwpm(j)=0.0d0
-  end do
-  do j=1,kimp
-    iz(j)=0
-    atwim(j)=0.0d0
-    zniim(j)=0.0d0
-  end do
-
-  ncont=30
 
 !..................................................................
 !     Set defaults for beam smoothing (none)...
@@ -104,14 +89,23 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
       ' in param_m.f90')
   endif
 
-  if (multiply /= "disabled".and.multiplyn == 0) then
+  if (multiply /= "disabled" .and. multiplyn <= 0) then
     call input_error('frset','multiply needs multiplyn')
   endif
 
-  if((ne_tk /= 0) .and. (ksge <= 2))then !YuP[2023-01-24] added check/stop
-    call input_error('frset','ne_tk > 0 (toroidal rotation) needs ksge of 20 or more, not '// &
-      txt(ksge))
+  if (naptr < 0 .or. naptr > nap) then
+    call input_error('frset','naptr='//txt(naptr)//' is not in 0 to nap='//txt(nap)// &
+      ' in param_m.f90')
+  else
+    do ib=1,min(nbeams,kb)
+      do i=1,naptr
+        if (.not.any(['s-circ  ','s-rect  ','s-vert  ','s-horiz ','b-circ  ','b-rect  ', &
+          'b-vert  ','b-horiz ','b-d3d   '] == ashape(i,ib))) call input_error('frset', &
+          'ashape('//txt(i)//','//txt(ib)//')="'//trim(ashape(i,ib))//'" is not known')
+      enddo
+    enddo
   endif
+
   call input_check  ! frinitz needs correct input
 
 !
@@ -149,44 +143,15 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   call frinitz(nprim,nimp,nion,ibion,namep,namei,atw,fd,smooth, &
                nbeams)
 
-!..................................................................
-!     Initiate random number generator for NFREYA
-!..................................................................
-!     See comments in freyasou.f90/subroutine frnnoa.
-
-!BH131015: ranseed is initialized in frinitl to 7**7
-!BH131015: This call to RANDOM_my initialized a RN sequence.
-  dummy=RANDOM_my(ranseed)
-
-!     Reset npart, for nubeam list case
-  if (read_birth_pts == "enabled") npart=nbirth_pts
-
-!..................................................................
-!     Set constants (for real*8)
-!..................................................................
-300 continue
-
-  zero=0.d0
-  one=1.d0
-  two=2.d0
-  half=0.5d0
-  pi=atan2(zero,-one)
-
-  allocate(rpts(npart))
-  call bcast(rpts,zero,npart)
-  allocate(xpts(npart))
-  call bcast(xpts,zero,npart)
-  allocate(ypts(npart))
-  call bcast(ypts,zero,npart)
-  allocate(zpts(npart))
-  call bcast(zpts,zero,npart)
-  allocate(vx(npart))
-  call bcast(vx,zero,npart)
-  allocate(vy(npart))
-  call bcast(vy,zero,npart)
-  allocate(vz(npart))
-  call bcast(vz,zero,npart)
-  return
+  call birthpts
 end subroutine frset
+
+subroutine birthpts
+! Memory for the birth points
+  use fr_input_m
+  use fr_m
+  allocate(xpts(npart),ypts(npart),zpts(npart),rpts(npart),wpts(npart))
+  allocate(vx(npart),vy(npart),vz(npart))
+end subroutine birthpts
 
 end module frset_mod

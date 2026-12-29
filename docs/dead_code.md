@@ -8,7 +8,7 @@ What was removed in December 2026 is in c[382]-c[385], c[424], c[425], c[428], c
 - **`for_lsode` in `r8lsode.f`.** Nothing calls it, but it is a `BLOCK DATA` unit that sets the starting values of the ODE solver. Without it the build would still link, and `lsode` would start from undefined counters.
 - Everything behind Ampere-Faraday, `itsol`/`it3dv`/`it3drv`, CQLP, `vlf`, `vlh`, `rdcmod`, tested or not, and operator splitting (`implct="disabled"`, `exsweep*.f90`).
 - Routines that are reachable but not run by any case (`coverage.md`). Not being tested does not make them dead.
-- Notes in comments: explanations, formulas, dated remarks with a reason, and code marked `BUG?` in `freya.f90` and `zfreya.f90`.
+- Notes in comments: explanations, formulas, dated remarks with a reason, and code marked `BUG?` in `losstor.f90` and `netcdfrw2.f90`.
 
 ## Your decision
 

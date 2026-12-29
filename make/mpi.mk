@@ -19,7 +19,7 @@ CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8 -fno-realloc-lhs -m
 OPTIMIZE   = -O3
 # Link-time optimization, by itself on AMD. On a Ryzen 9 5950X 2% faster in ITER with 1
 # step, and 5-8% in test 3 with 10 steps, since small routines are inlined in impavnc0.
-# Not measured on Intel. zfreya and mpi_m stay without it, see common.mk.
+# Not measured on Intel. mpi_m stays without it, see common.mk.
 ifndef LTO
 LTO       := $(if $(shell grep -m1 AuthenticAMD /proc/cpuinfo 2>/dev/null),1,0)
 endif

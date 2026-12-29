@@ -118,7 +118,7 @@ SOURCES   = \
 	urfwrite.f90 urfwrite_.f90 vlf.f90 vlfalloc.f90 vlfsetup.f90 vlh.f90 vlhd.f90 \
 	workalloc.f90 wpalloc.f90 wparsou.f90 wpavg.f90 wpbdry.f90 wpcheck.f90 wpchgdy.f90 \
 	wpelecf.f90 wpinitl.f90 wploweq.f90 wpmshchk.f90 wpsavf.f90 wptrafx.f90 wptramu.f90 \
-	wptrmuy.f90 wpvptb.f90 zfreya.f90 \
+	wptrmuy.f90 wpvptb.f90 zfreya.f90 nbstop.f90 frpart.f90 \
 	$(BLASSRC) $(MPISRC) r8lsode.f r8subs.f zcunix.f znonsym.f
 
 OBJECTS   = $(patsubst %.f,$(OBJDIR)/%.o,$(SOURCES:%.f90=%.f))
@@ -144,12 +144,10 @@ $(OBJDIR)/%.o: src/%.f $(OBJDIR)/options
 $(OBJDIR)/%.o: src/%.f90 $(OBJDIR)/options
 	$(COMPILE) $< -o $@
 
-# Optimization above -O1 has broken the construction of the adas_dir file names
-# in zfreya.f90 (BH180825). override: also with OPTIMIZE= on the command line.
-ifneq ($(DEBUG),1)
-$(OBJDIR)/zfreya.o: override OPTIMIZE = -O1
 # Calls of one MPI routine with different types: no link-time optimization, which
-# assumes that all calls of a routine are alike.
+# assumes that all calls of a routine are alike. override: also with OPTIMIZE= on the
+# command line.
+ifneq ($(DEBUG),1)
 $(OBJDIR)/mpi_m.o: override OPTIMIZE := $(filter-out -flto%,$(OPTIMIZE))
 endif
 

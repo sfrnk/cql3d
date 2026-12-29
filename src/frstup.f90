@@ -8,8 +8,8 @@ module frstup_mod
 
 contains
 
-subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
-  rmax,zax,zminn,zmaxx,zni,zne,zte,zti,zzi,frpsi,psivol, &
+subroutine frstup(mf,mfm1,mi,mj,nion,potsid,rin, &
+  rmax,zminn,zmaxx,zni,zne,zte,zti,zzi,frpsi,psivol, &
   xxx,yyy,nprim,nimp,zeffctv,zshift1)
   use param_m
   use const_m
@@ -21,11 +21,10 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   use mpi_m
   use work_m
   integer :: mf, mfm1, mi, mj, nion, nprim, nimp
-  real(dp) :: rin, rmax, zax, zminn, zmaxx, zshift1
+  real(dp) :: rin, rmax, zminn, zmaxx, zshift1
   integer :: i, j, k, kel, kg, kimp_, kk, l, ll
-  real(dp) :: dn, elong, tp
+  real(dp) :: dn, tp
 
-  character(8) :: codeid
   real(dp) :: psivol(*),potsid(*),frpsi(nnra,*), &
     zne(kz,*),zni(kz,*),zte(*),zzi(kz,*),xxx(*),yyy(*), &
     zti(*),zeffctv(*)
@@ -53,8 +52,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
 !.....................................................................
 !     eqpsi(1:nconteqn) is set up in cql3d routine eqrhopsi.f90.
 !     It is used to give the flux zones for freya returned in the
-!     izone argument of subroutine inject (now inject_old and inject1),
-!     called in subroutine freya.
+!     izone argument of subroutine inject, called in subroutine freya.
 !     Change the sign of (positive) eqpsi array to get it in ascending
 !     order for splines.  (Changed back at end of subroutine).
 !.....................................................................
@@ -317,8 +315,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
    !so now it is used for any nprim and nimp (why not?)
   if (lroot) write(*,*) 'copying Zeff into zzi...'
   !YuP[2021-01-11] was zzi(j,nion+2)=zeff(j)
-  !YuP[2021-01-11] changed to nion+1, to match zfreya.f90.
-  !See zfreya.f90(6076): Zeff(i=1,...mfm1) array has been stored in zzi(i,nion+1)
+  !YuP[2021-01-11] changed to nion+1, to follow the ions.
   kk=nion+1 ! Note: nion=nprim+nimp
   do j=1,mfm1
     !YuP[2021-01-11]: use interpolated array zeffctv(), not zeff() !!!
@@ -336,20 +333,16 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
   end do
 
 !..................................................................
-!     For running NFREYA with CQL3D, we assume iborb=0; so
-!     it is necessary to set only the endpoints of potsid
+!     Only the endpoints of potsid are used
 !..................................................................
 
   potsid(1)=-psimag
   potsid(mf)=-psilim
-  elong=0
-  codeid="twodee"
   rin=rmincon
   if (lroot) write(*,*)'frsetup: rmincon,rmaxcon=',rmincon,rmaxcon
   rmax=rmaxcon
   zminn=zmincon
   zmaxx=zmaxcon
-  zax=0.
   mi=nnr
   mj=nnz
   zshift1=zshift

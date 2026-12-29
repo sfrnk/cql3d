@@ -1,5 +1,4 @@
 module frnfreya_mod
-  use bcast_mod, only: bcast
   use error_m, only: txt, warn
   use freya_mod, only: freya
   use freyasou_mod, only: freyasou
@@ -19,8 +18,8 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   use mpi_m
   use timers_m
   real(dp) :: beampon_, beampoff_
-  integer :: i, ib, ibstart, ie, ipts, k, kbs, kbsp, kk, mi, mj
-  real(dp) :: curdep, elong, rin, rmax, zax, zmax, zmin, zshift
+  integer :: i, ib, ibend, ibstart, ie, ipts, k, kbs, kbsp, kk, mi, mj
+  real(dp) :: curdep, rin, rmax, zmax, zmin, zshift
 
 !BH171014: kfrsou added.  In the data modules it is an array indicating the
 !BH171014: species for each beamline.
@@ -28,7 +27,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !.................................................................
 
 !     ONETWO DIVERGENCE: SEE COMMENTS AT BEGINNING OF FREYA
-  character(8) :: frmod_,fr_gyro_,beamplse_,noplots,codeid
+  character(8) :: frmod_,fr_gyro_,beamplse_,noplots
   real(dp), intent(out) :: hibrz_(kz,ke,kb)
   integer, intent(out) :: mfm1_,nbeams_
   integer, intent(in) :: kfrsou(*)
@@ -55,16 +54,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !..................................................................
 
   if (frmod /= "enabled") return
-  elong=0
-
-  !YuP[2022-11-28]Added resetting (similar to frset):
-  call bcast(rpts,zero,npart)
-  call bcast(xpts,zero,npart)
-  call bcast(ypts,zero,npart)
-  call bcast(zpts,zero,npart)
-  call bcast(vx,zero,npart)
-  call bcast(vy,zero,npart)
-  call bcast(vz,zero,npart)
+  hibrz=0.
 
 !..................................................................
 !     First initialize some (iteration or time dependent) data.
@@ -73,8 +63,8 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !     Independent of beam number of beam species (kfrsou()).
 !..................................................................
 
-  call frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin,rmax, &
-    zax,zmin,zmax,zni,zne,zte,zti,zzi,p,psivol,xxx,yyy, &
+  call frstup(mf,mfm1,mi,mj,nion,potsid,rin,rmax, &
+    zmin,zmax,zni,zne,zte,zti,zzi,p,psivol,xxx,yyy, &
     nprim,nimp,zeffctv,zshift)
 
 !.......................................................................
@@ -109,14 +99,12 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   enddo
   kbs=1   !Number of different beamline species
   nbeams1(1)=1 !Number of beamlines for each species
-  kblspec(1)=kfrsou(1) !spec index for each nbeams1 beamline set
 
   do ib=2,kb
     if (kfrsou(ib) == kfrsou(ib-1)) then
       nbeams1(kbs)=nbeams1(kbs)+1
     elseif(kfrsou(ib) /= 0) then
       kbs=kbs+1           !increment number of beamline species
-      kblspec(kbs)=kfrsou(ib)
       nbeams1(kbs)=nbeams1(kbs)+1
     else                   !kfrsou(ib).eq.0
       go to 1
@@ -137,6 +125,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
   do kbsp=1,kbs   !Down to line 184
 
     if (kbsp >= 2) ibstart=ibstart+nbeams1(kbsp-1)
+    ibend=ibstart-1+nbeams1(kbsp)
 
     k=kfrsou(ibstart) !YuP[2018-01-24] added species identification,
                      ! for plots
@@ -144,14 +133,14 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !..................................................................
 
     if (lroot) then
-      write(*,*)'frnfreya:mi,mj,codeid', mi,mj,codeid
+      write(*,*)'frnfreya:mi,mj', mi,mj
       write(*,*)'frnfreya:rin,rmax', rin,rmax
-      write(*,*)'frnfreya:zax,zmin,zmax',zax,zmin,zmax
+      write(*,*)'frnfreya:zmin,zmax',zmin,zmax
       write(*,*)'frnfreya/bef.freya: kbsp,ibstart=',kbsp,ibstart
     endif
 
     call tmr_start(kt_freya)
-    call freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax,kbsp,ibstart)
+    call freya(ipts,mi,mj,rin,rmax,zmin,zmax,ibstart,ibend)
     call tmr_stop(kt_freya)
 
     if (lroot) then
@@ -179,9 +168,10 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !..................................................................
 
     curdep=0.d0 !YuP[2022-12]added d0
-    do ib=ibstart,(ibstart-1)+nbeams1(kbsp)
+    !SF[2026-12-29] Was (1-fap)*(1-fwall), but fwall is also a fraction of all particles
+    do ib=ibstart,ibend
       do ie=1,3
-        curdep=curdep+bneut(ie,ib)*(one-fap(ie,ib))*(one-fwall(ie,ib))
+        curdep=curdep+bneut(ie,ib)*(1.-fap(ie,ib)-fwall(ie,ib))
       end do
     end do
 
@@ -190,8 +180,8 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !..................................................................
 
     call tmr_start(kt_freyasou)
-    call freyasou(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
-      bmsprd,multiply,multiplyn,ibstart)
+    call freyasou(xpts,ypts,zpts,rpts,vx,vy,vz,wpts,ipts,curdep, &
+      bmsprd,multiply,multiplyn,ranseed,ibstart)
     call tmr_stop(kt_freyasou)
     if (lroot) write(*,*) 'frnfreya: Done freyasou. k=',k
 

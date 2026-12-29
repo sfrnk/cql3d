@@ -10,10 +10,10 @@ subroutine eqfpsi(psval,fpsi__,fppsi__)
   use mesh_m
   use surf_m
   use equil_m
-  use work_m
   use param_m, only: dp
   real(dp) :: psval, fpsi__, fppsi__
-
+  integer :: itab(3)
+  real(dp) :: tab(3)
 !..................................................................
 !     This routine provides f(psi) to model the toroidal
 !     magnetic field. For cases that eqsource="ellipse"
@@ -43,10 +43,10 @@ subroutine eqppsi(psval,ppsi__,pppsi__)
   use mesh_m
   use surf_m
   use equil_m
-  use work_m
   use param_m, only: dp
   real(dp) :: psval, ppsi__, pppsi__
-
+  integer :: itab(3)
+  real(dp) :: tab(3)
 !..................................................................
 !     This routine provides p(psi) to model the plasma
 !     pressure. For cases that eqsource="ellipse"

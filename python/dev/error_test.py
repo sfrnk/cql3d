@@ -70,6 +70,10 @@ RUNS = {
                           'frsetup:beamon=1.'], NONE,
                   ['rzset was removed', 'ech was removed: use rftype(k)="ec"', 'removed: machine, beamon',
                    'update_cqlinput.py']),
+    'old_beam': ('5', ['frsetup:iexcit=5,read_birth_pts="disabled",npskip=1'], NONE,
+                 ['iexcit was removed', 'read_birth_pts was removed', 'removed: npskip', 'update_cqlinput.py']),
+    'aperture': ('5', ['frsetup:ashape(2,1)="s-oval",multiply="enabled",multiplyn=0'], NONE,
+                 ['ashape(2,1)="s-oval" is not known', 'multiply needs multiplyn', '2 input error(s)']),
     'three': ('1.0', ['setup:lbdry(1)="wrong",negyrg=9999', 'sousetup:nso=99'], NONE,
               ['lbdry(1)="wrong"', 'negyrg=9999', 'nso=99', '3 input error(s)']),
     'limit': ('1.0', ['setup:nmax=99'], NONE, ['nmax=99 must be from 0 to']),
@@ -103,8 +107,7 @@ def stage(name, case, adds, change, a):
     os.makedirs(d)
     inputs, links = rc.CASES[case]
     rc.stage(links, d)
-    for tables in ('adas_dir', 'ADPAK_data'):
-        os.symlink(os.path.join(rc.REPO, tables), os.path.join(d, tables))
+    os.symlink(os.path.join(rc.REPO, 'ADPAK_data'), os.path.join(d, 'ADPAK_data'))
     text = open(os.path.join(rc.TESTS, inputs[0]), encoding='latin-1').read()
     open(os.path.join(d, 'cqlinput'), 'w', encoding='latin-1').write(rc.add_settings(text, adds))
     change(d)

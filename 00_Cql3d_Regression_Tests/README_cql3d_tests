@@ -8,16 +8,17 @@ Can compare results with the runs in test_results_yymmdd.zip.
 Automatic run and comparison (December 2026), from the main directory:
   python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --np 4 --out DIR
   python3 00_Cql3d_Regression_Tests/check_results.py DIR
-It compares all variables in the .nc files with test_results_261228.zip and
+It compares all variables in the .nc files with test_results_261229.zip and
 prints PASSED or FAILED. Tolerances are based on the spread between serial
 gfortran, MPI gfortran and MPI Intel builds. After an intended change of
 results, make a new archive, see "check_results.py --help".
 A run that fails gives its reason in the file log, after ">>> ERROR in", and has
 exit status 1. Runs that must fail are in python/dev/error_test.py.
 
-test_results_261228.zip: present reference, version git_cql3d_261228.3, see
+test_results_261229.zip: present reference, version git_cql3d_261228.3, see
   c[366]-c[377], c[390], c[394], c[396], c[414], c[415] and, for test 3i,
-  c[421] in a_change.h.
+  c[421] in a_change.h. Tests 5 and 5i: cql3d_turbo_261229.2, see
+  c[443]-c[445] (beam).
   Test 4 uses the ray data saved in test_results_201026.zip. Tolerances: 
   from three builds (version 261227), or 5 times the difference between 
   the serial and the MPI version (gfortran) where that is larger.
@@ -217,9 +218,11 @@ from the input files above (--cases 7i,3i,5i):
 7i: soln_method="it3drv", radial transport not split from velocity space
 3i: same, and transp="enabled": diffusion together with RF, colmodl=3
 5i: soln_method="itsol", beam, RF and two species
-All with gmres_tol=1.d-10. The reference is from the serial build
-with another preconditioner, "ilut", which was removed on 2026-12-28. So these
-tests are an independent check of the present one: keep the reference.
+All with gmres_tol=1.d-10. The references are not from the present solver, so
+that they are an independent check of it: 7i and 3i from the serial build with
+another preconditioner, "ilut", which was removed on 2026-12-28 (keep them),
+and 5i is the output of test 5 (soln_method="direct"), which solves the same
+equations.
 The current of 7i differs from test 7 by about 30%: splitting error of
 test 7 at this time step, see docs/coverage.md.
 
