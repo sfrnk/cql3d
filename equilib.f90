@@ -20,8 +20,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
   use mpi_m
   integer :: index
   real(dp) :: requil, zequil, psiequil, breq, bphieq, bzeq
-  integer :: i, ii, ilim, io1, ipestg, istat, ix, iz, j, kr1, kr2, kz1, kz2, ncontr_, &
-    nline, nn
+  integer :: i, ii, ilim, io1, ipestg, istat, ix, iz, j, kr1, kr2, kz1, kz2, nn
   real(dp) :: delpsi, der, dez, dpsiar, dpsidr, dpsidz, dr_ex, drr, dz_ex, dzz, f1eq, &
     f2eq, fpsieq, psimx1, psimx2, psisep, raxis, rdim_ex, rval, t2, val, xax1, xax2, &
     xma_ex, xsep, ymideqd, zax1, zax2, zaxis, zdim_ex, zma_ex, zmid_ex, zsep, zval
@@ -372,18 +371,9 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
         zshift=zaxis-ymideqd
         zaxis=0.d0
         ymideqd=0.d0
-        if(ncontr > 1) then ! YuP[04-2017] Added: adjust LCFS, if available
-          ncontr_= min(ncontr,lfield)
-          do ilim=1,ncontr_
-            zcontr(ilim)=zcontr(ilim)-zshift
-          enddo
-        endif
-        if(nlimiter > 1) then ! YuP[04-2017] Added: adjust plasma border
-          nline= min(nlimiter,lfield)
-          do ilim=1,nline
-            zlimiter(ilim)=zlimiter(ilim)-zshift
-          enddo
-        endif
+!       LCFS and limiter, all points: only lfield before !SF[2026-12-28]
+        if (ncontr > 1) zcontr(1:ncontr)=zcontr(1:ncontr)-zshift
+        if (nlimiter > 1) zlimiter(1:nlimiter)=zlimiter(1:nlimiter)-zshift
         zdim_ex=zbox+2.*abs(zshift)
         dr_ex=drr
         dz_ex=zdim_ex/(nnz-1)
