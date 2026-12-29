@@ -1,5 +1,8 @@
 
 ********************************************************************
+**                          CQL3D Turbo
+**                 Help file: all variables of cqlinput
+**
 **  This help file, along with the CQL3D code, is copyrighted under
 **  the GNU-GPL free-software license, as described below, and at
 **  the beginning of the a_cqlp.f90 CQL3D source.
@@ -9,7 +12,7 @@
 **  TO RUN CQL3D SET NAMELIST AS DIRECTED BELOW
 **  AND
 **  NAME THIS FILE cqlinput
-**  [Last update, Dec. 28, 2026.]
+**  [Last update, Dec. 29, 2026.]
 **
 **  MPI ranks and OpenMP threads (SF261228): the flux surfaces are 
 **  divided over the MPI ranks, and those of a rank over its threads.
@@ -23,6 +26,8 @@
 **  were removed from the namelists. A run with an old file stops, and
 **  lists them. This converts a file, with the same results:
 **       python3 python/update_cqlinput.py cqlinput cqlinput_new
+**  To see what a cqlinput will give, before a run:
+**       python3 python/cql3d_pre.py cqlinput
 **  The list is in docs/changes_since_251215.md.
 **
 **  Several namelist groups are defined: setup0, setup, sousetup, 
@@ -383,7 +388,7 @@
 **    (Note: rya is dimensioned rya(0:lrza+1), so need to specify
 **    first namelist input value explicitly as rya(1)=....).
 **    default: not given; then the mesh follows roveram and rfacz, above
-**    (for lrzmax=1: rovera).
+**    Not used for lrzmax=1: the radius is then rovera(1).
 **
 **  radcoord="sqtorflx" (default) use normalized radial coordinate (that is,
 **           flux surface label) proportional to sqrt of toroidal flux.
@@ -609,6 +614,9 @@
 **                  confusing [to me, BH] and doesn't add much accuracy.
 **         ="disabled" gives old partially analytic method described
 **          in Killeen et al. book.  (default="disabled", changed 010320).
+**  nchgdy=1: adapt dy at the pitch angle pi/2, so that the
+**        sum of cynt2 over the pitch angles is the same on all surfaces.
+**        For meshy="fixed_mu", mostly in CQLP runs. default: nchgdy=0
 **  nstps=related to integration for tau and dtau. The number of
 **        subintervals into which each dz along the B-field is
 **        divided, for int[dz/|v_parallel|]. default:nstps=100
@@ -641,7 +649,7 @@
 **  radmin is the torus minor radius (cm)
 **    default: radmin=50.   Not required, for eqmod='enabled'.
 **
-**  rovera(1) (if rya is not given) is the (normalized) minor radius
+**  rovera(1) is, for one flux surface (lrzmax=1), the (normalized) minor radius
 **     of the toroidal flux surface
 **    (r/a=r/radmin) which also serves as the toroidal drift surface
 **    in the zero banana width approximation
@@ -2336,6 +2344,9 @@
 **    n=0 and the last step are always added.
 **    default: nplt3d(1:nplota)=-10000
 **    Also gives print out (tdoutput) for these steps.
+**
+**  nlotp1(4)=.false.: do not print the pitch angle and momentum meshes
+**      with this output. Other elements are not used. default: .true.
 **
 **  idskf.ne."disabled", then at final time step,
 **    print out meshes and distributions 

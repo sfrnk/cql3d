@@ -43,6 +43,18 @@ c[440] Found while doing c[439]:
     instead of all rays.
   [SF, 2026-12-29]
 
+c[441] Plots in the terminal, no change of results:
+  python/cql3d_pre.py   shows what a cqlinput will give, before a run:
+    species, meshes, flux surfaces, rays, resonances, profiles, missing
+    files, mistakes. cql3d_input.py builds these like the code, and
+    reads the defaults from the source.
+  python/cql3d_post.py  shows the results in the .nc file: summary with
+    power balance, profiles, history, power, current, contours and cuts
+    of f.
+  python/dev/terminal_test.py compares both with the runs in a directory.
+  New warning if rya is given with lrzmax=1: the code uses rovera(1).
+  [SF, 2026-12-29]
+
 ------------------------------
 version="git_cql3d_261228.6"
 ------------------------------

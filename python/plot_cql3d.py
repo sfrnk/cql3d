@@ -58,6 +58,7 @@ import numpy as np
 from scipy.io import netcdf_file
 from scipy.ndimage import map_coordinates
 
+PROGRAM = os.path.basename(sys.argv[0]) or 'plot_cql3d.py'     # for messages
 CLIGHT = 2.99792458e10    # cm/s
 ERGTKEV = 1.6022e-9       # erg/keV
 CHARGE = 4.8032e-10       # statcoulomb
@@ -123,12 +124,12 @@ class Run:
 
     def __init__(self, name, args):
         if not os.path.exists(name):
-            sys.exit(f'plot_cql3d.py: no file {name}. The code writes it with netcdfnm="enabled".')
+            sys.exit(f'{PROGRAM}: no file {name}. The code writes it with netcdfnm="enabled".')
         self.name, self.args = name, args
         self.file = netcdf_file(name, 'r', mmap=False)
         self.vars = self.file.variables
         if 'lrindx' not in self.vars or 'x' not in self.vars:
-            sys.exit(f'plot_cql3d.py: {name} is not the main output file of CQL3D')
+            sys.exit(f'{PROGRAM}: {name} is not the main output file of CQL3D')
         self.base = name[:-3] if name.endswith('.nc') else name
         self.cache = {}
         self.x = self.get('x')
@@ -218,10 +219,10 @@ class Run:
             m = min(6, self.nsurf)
             self.surfaces = sorted({int(round(s)) for s in np.linspace(0, self.nsurf-1, m)})
         if any(s < 0 or s >= self.nsurf for s in self.surfaces):
-            sys.exit(f'plot_cql3d.py: --surfaces: the run has the surfaces 1 to {self.nsurf}')
+            sys.exit(f'{PROGRAM}: --surfaces: the run has the surfaces 1 to {self.nsurf}')
         self.kgen = [int(k)-1 for k in a.species.split(',')] if a.species else range(self.ngen)
         if any(k < 0 or k >= self.ngen for k in self.kgen):
-            sys.exit(f'plot_cql3d.py: --species: the run has the general species 1 to {self.ngen}')
+            sys.exit(f'{PROGRAM}: --species: the run has the general species 1 to {self.ngen}')
 
         self.fstep = self.fsteps()
         self.plot_n = self.steps_of('plt_plot_n')
@@ -235,7 +236,7 @@ class Run:
         elif a.steps:
             self.steps = self.psteps = [int(n) for n in a.steps.split(',')]
             if any(n < 0 or n > last for n in self.steps):
-                sys.exit(f'plot_cql3d.py: --steps: the run has the steps 0 to {last}')
+                sys.exit(f'{PROGRAM}: --steps: the run has the steps 0 to {last}')
         else:
             few = set(self.fstep) if len(self.fstep) <= 10 else {max(self.fstep)}
             self.steps = sorted(self.plot_n or few) or [last]

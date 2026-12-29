@@ -1210,6 +1210,10 @@ subroutine ainsetva(kopt)
     enddo
   endif
 
+  !SF[2026-12-29] One surface: aingeom uses rovera
+  if (lrzmax == 1 .and. lrya) call warn('ainsetva','rya is not used with lrzmax=1: the surface '// &
+    'is rovera(1)','('//txt(rovera(1))//')')
+
   !SF[2026-12-28] Transport equation for the last surface
   if (transp == "enabled" .and. f_bc_out >= zero) then
     if (cqlpmod == "enabled" .or. adimeth == "enabled") then
