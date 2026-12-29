@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Plots of a CQL3D run, from its netCDF file, in one PDF.
 
-  plot_cql3d.py RUN.nc [-o RUN.pdf] [--pages profiles,contours] [--surfaces 1,5]
+  plot_cql3d.py RUN.nc [-o RUN.pdf] [--pages density,contours] [--surfaces 1,5]
                 [--species 1] [--steps last] [--axis energy --xmax 80]
 
 RUN.nc is the main output file of the code, <mnemonic>.nc. RF files next to it
@@ -14,31 +14,45 @@ variables plt_* in the file, see doc/plot_data.md). netcdfshort and nsave choose
 the time steps for which the file has the distribution function f. Pages without
 data are left out, so older files can be plotted too.
 
-Pages (--pages):
-  geometry      flux surfaces, plasma boundary, limiter, rays, sight lines
-  beam          birth points of the neutral beam
-  density, energy, current, power, fusion, conservation    radial profiles
-  runaway       runaway electrons against time
-  spectra       X-ray and neutral particle spectra
-  traces        powers, field, current, resistivity against time
-  cuts          f against u at some pitch angles, f(u_par), j(u), RF power p(u)
-  contours      f and its change, source, losses, diffusion coefficients
-  flux          fluxes in velocity space: arrows, and stream lines
-  fluxcuts      fluxes against u at some pitch angles
-  orbit         density along the magnetic field line
-  field_line    profiles along the magnetic field line (CQLP)
-  input         the text of cqlinput
+Pages (--pages), always in this order, which is that of the plots that the code
+made itself until 2026 (RUN.ps):
 
-To add a page: write a generator that yields Page objects, and enter it in PAGES.
-Pages are built as plain data (Panel) first and drawn by draw_page, so the
-numbers can be checked without looking at pictures.
+Start, n=0
+  spectra       X-ray and neutral particle spectra, sight lines
+  beam          birth points of the neutral beam
+  density, energy    radial profiles of each species: general, Maxwellian, impurity
+  geometry      flux surfaces, plasma boundary, limiter, rays
+Each time step: first, for each flux surface,
+  local         text: time, radius, thermal velocities
+  diffusion     RF diffusion coefficients
+  traces        field and current against time, j(u), RF power p(u), conservation
+  source        particle source, radial diffusion coefficient
+  powers        resistivity, flux in u, powers against time
+  cuts          f against u at some pitch angles
+  fluxcuts      fluxes against u at some pitch angles
+  losses        rate of losses
+  fpar          f(u_par)
+  orbit         density along the magnetic field line
+  contours      f and its change in the time step
+  flux          fluxes in velocity space: arrows, and stream lines
+then beam and spectra as above, if there are any, and the radial profiles
+  density, energy, field_line (CQLP), current, fusion, power, conservation
+End
+  runaway       runaway electrons against time, for each surface
+
+--steps last or --surfaces 1,5 give a shorter file. n=0 has pages of single
+surfaces only for runs with one surface; for others use --steps 0.
+
+To add a page: write a generator that yields Page objects, and enter it in SURFACE
+or PROFILES. Pages are built as plain data (Panel) first and drawn by draw_page, so
+the numbers can be checked without looking at pictures.
 """
 import argparse
 import glob
 import itertools
 import os
 import sys
-import textwrap
+import warnings
 
 import numpy as np
 from scipy.io import netcdf_file
@@ -48,7 +62,8 @@ CLIGHT = 2.99792458e10    # cm/s
 ERGTKEV = 1.6022e-9       # erg/keV
 CHARGE = 4.8032e-10       # statcoulomb
 
-# Colors: for curves in this fixed order; one hue for magnitudes; two for signs
+# Colors: for curves in this fixed order; one hue for a sequence of surfaces; two
+# for signs. f and the other magnitudes in velocity space have the color map jet
 CURVES = ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647']
 RAMP = ['#cce3fd', '#b6d5f8', '#9dc8f7', '#84b9f3', '#6aabf1', '#519ced', '#338ced', '#257de0',
         '#2370cd', '#1b64be', '#1757ac', '#0f4a96', '#0e3d7e']
@@ -60,15 +75,16 @@ POWERS = ['collisions, Maxwellian e', 'collisions, Maxwellian i', 'electric fiel
           'collisions, general species', 'RF', 'particle source', 'losses (lossmode)',
           'losses (torloss)', 'runaways', 'synchrotron', 'negative f set to 0',
           'energy loss (tauegy)', 'sum']
-FLUXES = [('total', 'total'), ('coll', 'collisions'), ('efld', 'electric field'), ('rf', 'RF'),
-          ('sync', 'synchrotron'), ('rad', 'bremsstrahlung, energy loss')]
+FLUXES = {'total': 'total', 'coll': 'collisions', 'efld': 'electric field', 'rf': 'RF',
+          'sync': 'synchrotron', 'rad': 'bremsstrahlung, energy loss'}
 FUSION = ['D+T -> alpha+n', 'D+He3 -> alpha+p', 'D+D -> T+p', 'D+D -> He3+n']
+IMPURITIES = {1: 'He', 2: 'Be', 3: 'C', 4: 'N', 5: 'Ne', 6: 'Ar', 7: 'Xe', 8: 'W', 9: 'B'}     # imp_type
 
 
 class Panel:
     """One plot, as data. curves: (x, y, label, options), with the options of
     matplotlib and color as an index of CURVES. field: dict with th, r, z(th,r),
-    kind (log, signed), decades. arrows: (x, y, vx, vy), lengths up to 1."""
+    decades, kind: log, f (log, with lines on the contours), signed, lines. arrows: (x, y, vx, vy), lengths up to 1."""
 
     def __init__(self, title='', xlabel='', ylabel='', **kw):
         self.title, self.xlabel, self.ylabel = title, xlabel, ylabel
@@ -94,8 +110,10 @@ class Panel:
 
 
 class Page:
-    def __init__(self, kind, title, panels, columns=2, **where):
-        self.kind, self.title, self.columns = kind, title, columns
+    """Panels, or only text (a list of lines)"""
+
+    def __init__(self, kind, title, panels, columns=2, text=None, **where):
+        self.kind, self.title, self.columns, self.text = kind, title, columns, text
         self.panels = [p for p in panels if p is not None and not p.empty]
         self.where = where        # surface, species, step: for checks
 
@@ -220,15 +238,13 @@ class Run:
             if any(n < 0 or n > last for n in self.steps):
                 sys.exit(f'plot_cql3d.py: --steps: the run has the steps 0 to {last}')
         else:
-            few = set(self.fstep) if len(self.fstep) <= 10 or not self.plot_n else set()
-            if len(few) > 10:
-                few = {max(few)}
-            self.steps = sorted(few | set(self.plot_n)) or [last]
+            few = set(self.fstep) if len(self.fstep) <= 10 else {max(self.fstep)}
+            self.steps = sorted(self.plot_n or few) or [last]
             self.psteps = sorted(self.prof_n) or [0, last]
 
     def steps_of(self, name):
         a = self.get(name)
-        return {} if a is None else {int(n): i for i, n in enumerate(np.atleast_1d(a)) if n >= 0}
+        return {} if a is None else {int(n): i for i, n in enumerate(np.atleast_1d(a)) if 0 <= n <= self.nlast}
 
     def fsteps(self):
         """The time steps for which the file has f: {step: index}"""
@@ -364,6 +380,16 @@ class Run:
     def spec(self, k):
         return f'species {k+1} ({self.species[k]})'
 
+    def spec_kind(self, k):
+        """With its role: general (solved for), Maxwellian, impurity (Z > 2)"""
+        z = float(np.atleast_1d(self.get('bnumb'))[k])
+        kind = 'general' if k < self.ngen else 'Maxwellian'
+        return f"species {k+1}, {self.species[k]}: {kind}{f' impurity, Z = {z:.4g}' if z > 2. else ''}"
+
+    def of(self, what, k):
+        """Title of a panel, with the species if there are several on the page"""
+        return f'{what}: {self.spec(k)}' if len(self.kgen) > 1 else what
+
     def title(self, what, s=None, k=None, n=None):
         t = [what]
         if k is not None:
@@ -376,10 +402,10 @@ class Run:
 
     def beside(self, pattern):
         """Other files of the run"""
-        out = []
-        for name in sorted(glob.glob(glob.escape(self.base)+pattern)):
-            out.append((name, netcdf_file(name, 'r', mmap=False)))
-        return out
+        if pattern not in self.cache:
+            names = sorted(glob.glob(glob.escape(self.base)+pattern))
+            self.cache[pattern] = [(name, netcdf_file(name, 'r', mmap=False)) for name in names]
+        return self.cache[pattern]
 
 
 def some(a):
@@ -418,6 +444,8 @@ def surfaces_panel(run, title=''):
     return p
 
 
+# ------------------------------------------------------------- radial profiles
+
 def geometry(run):
     panels = [surfaces_panel(run, 'Flux surfaces')]
     for name, d in run.beside('_krf[0-9]*.nc'):
@@ -434,79 +462,96 @@ def geometry(run):
         for i in range(len(ne)):
             p.add(wr[i][:ne[i]], wz[i][:ne[i]], 'rays' if i == 0 else '', color=0, linewidth=.9)
         panels.append(p)
-    for view, label in (('sxr', 'X-ray'), ('npa', 'neutral particle')):
-        r, z = run.get(f'plt_{view}_r'), run.get(f'plt_{view}_z')
-        if some(r):
-            p = surfaces_panel(run, f'Sight lines of the {label} diagnostic')
-            for i in range(len(r)):
-                p.add(r[i], z[i], 'sight lines' if i == 0 else '', color=1, linewidth=1.2)
-            panels.append(p)
-    for i in range(0, len(panels), 4):
-        yield Page('geometry', 'Geometry', panels[i:i+4])
+    yield from split('geometry', 'Geometry', panels, 4)
 
 
-def beam(run):
-    b = run.get('plt_birth')
-    if b is None:
+def beam(run, n):
+    b, i = run.get('plt_birth'), run.prof_n.get(n)
+    if b is None or i is None:
         return
-    for n, i in run.prof_n.items():
-        if n not in run.psteps:
+    for k in run.kgen:
+        x, y, z, rb = b[i, k, 0:4]      # R at birth; x, y may be shifted by the gyroradius
+        if not some(x):
             continue
-        for k in run.kgen:
-            x, y, z, rb = b[i, k, 0:4]      # R at birth; x, y may be shifted by the gyroradius
-            if not some(x):
-                continue
-            p = surfaces_panel(run, 'In the poloidal plane')
-            p.points.append((x if run.mirror else rb, z, 'birth points', 0))
-            q = Panel('From above', 'X (cm)', 'Y (cm)', equal=True)
-            a = np.linspace(0., 2.*np.pi, 181)
-            r = run.get('plt_rcontr')
-            if r is None:
-                r = run.R
-            for c, label in ((np.nanmax(r), 'plasma boundary'), (np.nanmin(r), '')):
-                if c > 0:
-                    q.add(c*np.cos(a), c*np.sin(a), label, color=TEXT, reference=True, linewidth=1.)
-            q.points.append((x, y, 'birth points', 0))
-            yield Page('beam', run.title('Beam deposition', k=k, n=n), [p, q], species=k, step=n)
+        p = surfaces_panel(run, 'In the poloidal plane')
+        p.points.append((x if run.mirror else rb, z, 'birth points', 0))
+        q = Panel('From above', 'X (cm)', 'Y (cm)', equal=True)
+        a = np.linspace(0., 2.*np.pi, 181)
+        r = run.get('plt_rcontr')
+        if r is None:
+            r = run.R
+        for c, label in ((np.nanmax(r), 'plasma boundary'), (np.nanmin(r), '')):
+            if c > 0:
+                q.add(c*np.cos(a), c*np.sin(a), label, color=TEXT, reference=True, linewidth=1.)
+        q.points.append((x, y, 'birth points', 0))
+        yield Page('beam', run.title('Beam deposition', k=k, n=n), [p, q], species=k, step=n)
+
+
+def spectra(run, n):
+    for name, view, title, unit in (('eflux', 'sxr', 'X-ray', 'erg'), ('eflux_npa', 'npa', 'Neutral particle', '')):
+        a, en = run.get(name), run.get('en_')
+        if a is None or en is None:
+            continue
+        if run.dims(name)[0] == 'tdim':
+            i = n
+        elif n in (0, run.nlast):                 # the file has the first and last step
+            i = 0 if n == 0 else len(a)-1
+        else:
+            continue
+        p = Panel('Spectrum', 'energy (keV)', f"flux ({unit or 'particles'}/cm$^2$/s/ster/eV)", log=True, decades=6)
+        for m in range(min(a.shape[1], 8)):
+            if some(a[i, m]):
+                p.add(en, np.abs(a[i, m]), f'sight line {m+1}')
+        panels = [p]
+        r, z = run.get(f'plt_{view}_r'), run.get(f'plt_{view}_z')
+        if n == 0 and some(r):
+            p = surfaces_panel(run, 'Sight lines')
+            for m in range(len(r)):
+                p.add(r[m], z[m], 'sight lines' if m == 0 else '', color=1, linewidth=1.2)
+            panels.append(p)
+        yield Page('spectra', run.title(f'{title} spectrum', n=n), panels, step=n)
 
 
 def radial(run, title, ylabel, **kw):
-    return Panel(title, run.radius()[1], ylabel, **kw)
+    return Panel(title, run.radius()[1], ylabel, zero=True, **kw)
 
 
-def density(run):
+def density(run, n):
     r, _ = run.radius()
-    den, sr = run.get('density'), r[run.lrindx]
-    for n in run.psteps:
-        i, panels = run.prof_n.get(n), []
-        for k in range(run.ntotal):
-            p = radial(run, run.spec(k), 'density (cm$^{-3}$)', zero=True)
-            p.add(r, den[n, :, k], 'midplane' if k < run.ngen else '')
-            if k < run.ngen and i is not None and not run.cqlp and 'plt_dens_fsa' in run.vars:
-                p.add(r, run.get('plt_dens_fsa')[i, :, k], 'flux-surface average')
-                p.add(sr, run.get('plt_dens_nl')[i, :, k], 'midplane, without the loss region')
-            panels.append(p)
-        if len(r) > 2:
-            yield from split('density', run.title('Density', n=n), panels, 6, step=n)
+    den, sr, i, panels = run.get('density'), r[run.lrindx], run.prof_n.get(n), []
+    if len(r) <= 2:
+        return
+    for k in range(run.ntotal):
+        p = radial(run, run.spec_kind(k), 'density (cm$^{-3}$)')
+        p.add(r, den[n, :, k], 'midplane' if k < run.ngen else '')
+        if k < run.ngen and i is not None and not run.cqlp and 'plt_dens_fsa' in run.vars:
+            p.add(r, run.get('plt_dens_fsa')[i, :, k], 'flux-surface average')
+            p.add(sr, run.get('plt_dens_nl')[i, :, k], 'midplane, without the loss region')
+        panels.append(p)
+    a = run.get('dens_imp_allstates')             # imp_depos_method: not one of the species
+    if a is not None and some(a[n]):
+        name = IMPURITIES.get(int(run.get('imp_type')), '')
+        p = radial(run, f'{name}: impurity, sum of all charge states', 'density (cm$^{-3}$)')
+        panels.append(p.add(sr, a[n]))
+    yield from split('density', run.title('Densities of the species', n=n), panels, 6, step=n)
 
 
-def energy(run):
+def energy(run, n):
     r, _ = run.radius()
-    e, em, t = run.get('energy'), run.get('energym'), run.get('temp')
-    for n in run.psteps:
-        panels = []
-        for k in range(run.ntotal):
-            p = radial(run, run.spec(k), 'energy per particle (keV)', zero=True)
-            if k < run.ngen:
-                p.add(r, e[n, :, k], 'flux-surface average')
-                m = run.gen('energym', k)
-                if m is not None:
-                    p.add(r, m[n], 'midplane')
-            else:
-                p.add(r, 1.5*t[n, :, k] if n > 0 else e[n, :, k])
-            panels.append(p)
-        if len(r) > 2:
-            yield from split('energy', run.title('Energy', n=n), panels, 6, step=n)
+    e, t, panels = run.get('energy'), run.get('temp'), []
+    if len(r) <= 2:
+        return
+    for k in range(run.ntotal):
+        p = radial(run, run.spec_kind(k), 'energy per particle (keV)')
+        if k < run.ngen:
+            p.add(r, e[n, :, k], 'flux-surface average')
+            m = run.gen('energym', k)
+            if m is not None:
+                p.add(r, m[n], 'midplane')
+        else:
+            p.add(r, 1.5*t[n, :, k] if n > 0 else e[n, :, k])
+        panels.append(p)
+    yield from split('energy', run.title('Energies of the species', n=n), panels, 6, step=n)
 
 
 def split(kind, title, panels, m, columns=2, **where):
@@ -545,120 +590,131 @@ def currents(run, n):
     return out
 
 
-def current(run):
+def current(run, n):
     r, _ = run.radius()
-    if len(r) <= 2:
+    if len(r) <= 2 or n == 0:
         return
-    area = run.get('darea')
-    elec = run.get('elecfld')
-    for n in run.psteps:
-        i, panels = run.prof_n.get(n), []
-        cur = currents(run, n)
-        if some([c for _, c in cur]):
-            p = radial(run, 'Current density', 'current density (A/cm$^2$)', zero=True)
-            q = radial(run, 'Current inside', 'current (A)', zero=True)
-            for label, c in cur:
-                style = dict(color=TEXT, linestyle='--', reference=True) if label == 'sum' else {}
-                p.add(r, c, label, **style)
-                q.add(r, np.cumsum(np.nan_to_num(c)*area), label, **style)
-            panels = [p, q]
-            if i is not None and some(run.get('plt_currv_')):
-                p = radial(run, 'Effect of the radial transport', 'current density (A/cm$^2$)', zero=True)
-                for k in run.kgen:
-                    p.add(r, run.get('plt_currv_')[i, :, k], run.spec(k)+', before transport')
-                    p.add(r, run.gen('curr', k)[n], run.spec(k)+', after transport')
-                panels.append(p)
-            if i is not None and 'plt_currtpz' in run.vars:
-                p = radial(run, 'Current of the general ions', 'current density (A/cm$^2$)', zero=True)
-                p.add(r, sum(run.gen('curr', k)[n] for k in range(run.ngen)), 'ions')
-                p.add(r, run.get('plt_currtpz')[i], 'with the current of electrons dragged along')
-                panels.append(p)
-                p = radial(run, 'Current of the general ions, inside', 'current (A)', zero=True)
-                p.add(r, np.cumsum(sum(run.gen('curr', k)[n] for k in range(run.ngen))*area), 'ions')
-                p.add(r, np.cumsum(run.get('plt_currtpz')[i]*area), 'with the current of electrons dragged along')
-                panels.append(p)
-        if n > 0 and elec is not None:
-            p = radial(run, 'Electric field at some times', 'E (V/cm)', zero=True)
-            for m in sorted({0, n//3, 2*n//3, n}):
-                p.add(r, elec[m, 1:], run.when(m))
-            panels.append(p)
-        yield Page('current', run.title('Current and electric field', n=n), panels, step=n)
+    area, elec, i, panels = run.get('darea'), run.get('elecfld'), run.prof_n.get(n), []
+    if some(elec):
+        p = radial(run, 'Electric field at some times', 'E (V/cm)')
+        for m in sorted({0, n//3, 2*n//3, n}):
+            p.add(r, elec[m, 1:], run.when(m))
+        panels.append(p)
+
+    def pair(title, curves):
+        """The current density, and the current inside with its total"""
+        p = radial(run, title, 'current density (A/cm$^2$)')
+        q = radial(run, title.replace(' density', '')+' inside', 'current (A)')
+        for label, c in curves:
+            style = dict(color=TEXT, linestyle='--', reference=True) if label == 'sum' else {}
+            inside = np.cumsum(np.nan_to_num(c)*area)
+            p.add(r, c, label, **style)
+            q.add(r, inside, f'{label}: {inside[-1]:.4g} A', **style)
+        return [p, q]
+
+    cur = currents(run, n)
+    if some([c for _, c in cur]):
+        panels += pair('Current density', cur)
+    if i is not None and some(run.get('plt_currv_')):
+        p = radial(run, 'Effect of the radial transport', 'current density (A/cm$^2$)')
+        for k in run.kgen:
+            p.add(r, run.get('plt_currv_')[i, :, k], run.spec(k)+', before transport')
+            p.add(r, run.gen('curr', k)[n], run.spec(k)+', after transport')
+        panels.append(p)
+    if i is not None and 'plt_currtpz' in run.vars:
+        panels += pair('Current density of the general ions', [
+            ('ions', sum(run.gen('curr', k)[n] for k in range(run.ngen))),
+            ('with electrons dragged along', run.get('plt_currtpz')[i])])
+    yield from split('current', run.title('Electric field and current', n=n), panels, 6, step=n)
 
 
 def powers_of(run, n):
     """Profiles of absorbed power, W/cm**3, on the surfaces of the run"""
-    out = {'source': [], 'rf': [], 'mode': [], 'sum': None, 'rft': None}
+    out = {'source': [], 'rf': [], 'mode': [], 'sum': None, 'rays': None}
     p, i = run.get('powers'), run.prof_n.get(n)
+    nbi = run.get('plt_sorpw_nbi')
     for k in range(run.ngen):
         if p is not None and some(p[n, k, 4]):
             out['rf'].append((run.spec(k), p[n, k, 4]))
-        nbi = run.get('plt_sorpw_nbi')
         if i is not None and nbi is not None and some(nbi[i, :, k]):
             out['source'].append((run.spec(k), nbi[i, run.lrindx, k]))
+    # rfpwr ends with 3 profiles: RF, all sources, all sources integrated. Before
+    # them it has the modes and, as the first of the 3, their sum from the ray data.
+    # With rdcmod, instead: general species, and the integral (W) for the first one
     a = run.get('rfpwr')
     if a is not None:
         a = a[n] if a.ndim == 3 else a
-        for m in range(len(a)-3):
-            if some(a[m]):
-                out['mode'].append((f'mode {m+1}', a[m]))
-        out['rft'], out['sum'] = a[-3], a[-2]
-    elif out['source'] or out['rf']:    # no ray data
+        out['sum'] = a[-2]
+        if 'powrft' in run.vars:
+            out['mode'] = [(f'mode {m+1}', a[m]) for m in range(len(a)-3) if some(a[m])]
+            out['rays'] = a[-3]
+    elif out['source'] or out['rf']:
         out['sum'] = sum(b for _, b in out['source']+out['rf'])
     return out
 
 
-def power(run):
+def watts(p):
+    for size, unit in ((1.e6, 'MW'), (1.e3, 'kW')):
+        if abs(p) >= size:
+            return f'{p/size:.4g} {unit}'
+    return f'{p:.4g} W'
+
+
+def power(run, n):
     r, _ = run.radius()
     if len(r) <= 2 or run.cqlp:
         return
     r, vol = r[run.lrindx], run.get('dvol')[run.lrindx]
-    for n in run.psteps:
-        w = powers_of(run, n)
-        panels = []
-        dens = radial(run, 'Absorbed power density', 'power density (W/cm$^3$)', zero=True)
-        cumu = radial(run, 'Power inside', 'power (W)', zero=True)
-        if some(w['sum']):
-            for p, scale in ((dens, None), (cumu, vol)):
-                def add(a, label, **kw):
-                    p.add(r, a if scale is None else np.cumsum(np.nan_to_num(a)*scale), label, **kw)
-                name = 'beam' if run.flag('frmod') == 'enabled' else 'knock-on'
-                for label, a in w['source']:
-                    add(a, f'{name}, {label}')
-                for label, a in w['rf']:
-                    add(a, f'RF, {label}')
-                add(w['sum'], 'sum', color=TEXT, linestyle='--', reference=True)
-                if some(w['rft']):
-                    add(w['rft'], 'RF, all species, from the ray data', color=TEXT2, linestyle=':',
-                        reference=True)
-            panels = [dens, cumu]
-        if len(w['mode']) > 1:
-            big = sorted(w['mode'], key=lambda m: -np.nansum(np.abs(m[1])*vol))
-            p = radial(run, 'RF power density by mode', 'power density (W/cm$^3$)', zero=True)
-            for label, a in big[:7]:
-                p.add(r, a, label)
-            if len(big) > 7:
-                p.add(r, sum(a for _, a in big[7:]), 'other modes')
-            panels.append(p)
-        a = run.get('powers')
-        for k in run.kgen:
-            if a is not None and some(a[n, k, 9]):
-                p = radial(run, f'Synchrotron radiation, {run.spec(k)}', 'power density (W/cm$^3$)', zero=True)
-                panels.append(p.add(r, a[n, k, 9]))
-        if panels:
-            yield Page('power', run.title('Power', n=n), panels, step=n)
+    w, panels = powers_of(run, n), []
+
+    def total(a):
+        return watts(np.nansum(a*vol))
+    if some(w['sum']):
+        beam = 'beam' if run.flag('frmod') == 'enabled' else 'knock-on'
+        file = run.flag('rdcmod') not in ('', 'disabled') and w['rays'] is None
+        rf = 'RF (rdcfile)' if file else 'RF'
+        curves = [(f'{beam}, {label}', a, {}) for label, a in w['source']]
+        curves += [(f'{rf}, {label}', a, {}) for label, a in w['rf']]
+        curves.append(('sum', w['sum'], dict(color=TEXT, linestyle='--', reference=True)))
+        if some(w['rays']):
+            curves.append(('RF, all species, from the ray data', w['rays'],
+                           dict(color=TEXT2, linestyle=':', reference=True)))
+        p = radial(run, f"Absorbed power density. Total power: {total(w['sum'])}", 'power density (W/cm$^3$)')
+        q = radial(run, f"Absorbed power inside. Total: {total(w['sum'])}", 'power (W)')
+        for label, a, style in curves:
+            p.add(r, a, f'{label}: {total(a)}', **style)
+            q.add(r, np.cumsum(np.nan_to_num(a)*vol), label, **style)
+        panels = [p, q]
+    if len(w['mode']) > 1:
+        big = sorted(w['mode'], key=lambda m: -np.nansum(np.abs(m[1])*vol))
+        p = radial(run, 'RF power density by mode, from the ray data', 'power density (W/cm$^3$)')
+        for label, a in big[:7]:
+            p.add(r, a, f'{label}: {total(a)}')
+        if len(big) > 7:
+            a = sum(a for _, a in big[7:])
+            p.add(r, a, f'other modes: {total(a)}')
+        panels.append(p)
+    a = run.get('powers')
+    for k in run.kgen:
+        if a is not None and some(a[n, k, 9]):
+            p = radial(run, f'Synchrotron radiation, {run.spec(k)}. Total: {total(a[n, k, 9])}',
+                       'power density (W/cm$^3$)')
+            panels.append(p.add(r, a[n, k, 9]))
+    yield from split('power', run.title('Absorbed power', n=n), panels, 6, step=n)
 
 
-def fusion(run):
+def fusion(run, n):
     r, _ = run.radius()
-    p, q = run.get('fuspwrv'), run.get('plt_fuspwrm')
-    rate = run.get('sigftt')
+    p, q, rate = run.get('fuspwrv'), run.get('plt_fuspwrm'), run.get('sigftt')
+    if n != run.nlast:                # the file has the profiles for the last step only
+        return
     panels = []
     for m in range(4):
         if p is not None and some(p[m]) and len(r) > 2:
-            a = radial(run, f"{FUSION[m]}, total {float(run.get('fuspwrvt')[m]):.4g} W",
-                       'fusion power density (W/cm$^3$)', zero=True)
+            a = radial(run, f"{FUSION[m]}. Total: {watts(float(run.get('fuspwrvt')[m]))}",
+                       'fusion power density (W/cm$^3$)')
             a.add(r, p[m], 'from the distributions')
-            i = run.prof_n.get(run.nlast)
+            i = run.prof_n.get(n)
             if q is not None and i is not None:
                 a.add(r[run.lrindx], q[i, :, m], 'Maxwellians of the same energy')
             panels.append(a)
@@ -668,8 +724,7 @@ def fusion(run):
             if some(rate[:, m]):
                 a.add(run.time, rate[:, m], FUSION[m])
         panels.append(a)
-    if panels:
-        yield from split('fusion', run.title('Fusion', n=run.nlast), panels, 6)
+    yield from split('fusion', run.title('Fusion', n=n), panels, 6, step=n)
 
 
 def by_surface(run, panel, t, a):
@@ -683,134 +738,205 @@ def by_surface(run, panel, t, a):
     return panel
 
 
-def conservation(run):
+def conservation(run, n):
     c = run.get('consn')
-    if c is None or run.cqlp:
+    if c is None or run.cqlp or n == 0 or len(run.lrindx) <= 2:
         return
     c = c[:, run.lrindx]
-    p = Panel('Error of the particle balance', 'time (s)', '(change - gain)/density', zero=True)
-    by_surface(run, p, run.time, c)
-    panels = [p]
-    r, _ = run.radius()
-    if len(run.lrindx) > 2:
-        q = radial(run, 'At some times', '(change - gain)/density', zero=True)
-        for n in sorted({int(round(i)) for i in np.linspace(0, run.nlast, 5)}):
-            q.add(r[run.lrindx], c[n], run.when(n))
-        panels.append(q)
-    yield Page('conservation', 'Conservation of particles', panels)
+    p = radial(run, 'Error of the particle balance', '(change - gain)/density')
+    p.add(run.radius()[0][run.lrindx], c[n])
+    q = Panel('Against time', 'time (s)', '(change - gain)/density', zero=True)
+    by_surface(run, q, run.time[:n+1], c[:n+1])
+    yield Page('conservation', run.title('Conservation of particles', n=n), [p, q], step=n)
 
 
-def runaway_data(run):
-    """(label, unit, array (time, surface)) of the runaway quantities"""
-    lr = run.lrindx
-    den, cur = run.gen('density', 0)[:, lr], run.gen('curr', 0)
-    cur = cur[:, lr] if cur is not None else None
-    a, c, u = (run.get(v) for v in ('denra', 'curra', 'ucrit'))
-    e, d, eoe0 = run.get('elecfld'), run.get('edreicer'), run.get('eoe0')
-    with np.errstate(divide='ignore', invalid='ignore'):
-        if eoe0 is None and u is not None:   # only with knock-on in the file. ucrit is 1.e20 for E < E0
-            eoe0 = np.where(u < 1.e19, 1.+(CLIGHT/run.vnorm/u)**2, np.nan)
-        out = [('Density of runaways', 'cm$^{-3}$', a), ('Current density of runaways', 'A/cm$^2$', c),
-               ('Fraction of the density', '', None if a is None else a/den),
-               ('Fraction of the current', '', None if c is None else c/cur),
-               ('Critical momentum', 'u/vnorm', u),
-               ('E/E$_{Dreicer}$', '', None if d is None else e[:, 1:][:, lr]/d[:, lr]),
-               ('E/E$_0$ (critical field)', '', eoe0),
-               ('Knock-on source', 'cm$^{-3}$ s$^{-1}$', run.get('srckotot'))]
-    return out
-
-
-def runaway(run):
-    if run.cqlp or not run.species[0].startswith('e') or not some(run.get('elecfld')):
+def field_line(run, n):
+    i = run.prof_n.get(n)
+    if not run.cqlp or run.get('plt_denpar') is None or i is None:
         return
-    panels = []
-    for label, unit, a in runaway_data(run):
-        if some(a) and np.nanmax(np.abs(a[np.isfinite(a)])) > 1.e-20:
-            p = Panel(label, 'time (s)', unit or 'ratio', log=True, decades=8)
-            panels.append(by_surface(run, p, run.time, np.abs(a)))
-    yield from split('runaway', 'Runaway electrons', panels, 8)
+    z, axis, panels = run.get('z')[run.lr(0)], 'distance along the field (cm)', []
+    for name, unit in (('denpar', 'density (cm$^{-3}$)'), ('enrgypa', 'energy per particle (keV)')):
+        for k in range(run.ntotal):
+            a = run.get('plt_'+name)[i, :, k]
+            if some(a):
+                panels.append(Panel(run.spec_kind(k), axis, unit).add(z, a))
+    if some(run.get('plt_curr_t')):
+        for k in range(run.ngen):
+            p = Panel(run.spec_kind(k), axis, 'current density (A/cm$^2$)', zero=True)
+            panels.append(p.add(z[run.lsindx], run.get('plt_curr_t')[:, k, n]))
+    yield from split('field_line', run.title('Along the field line', n=n), panels, 8, step=n)
 
 
-def spectra(run):
-    for name, title, unit in (('eflux', 'X-ray spectrum', 'erg'), ('eflux_npa', 'Neutral particle spectrum', '')):
-        a, en = run.get(name), run.get('en_')
-        if a is None or en is None:
-            continue
+# -------------------------------------------------- each surface s, at the step n
+
+def local(run, s, n):
+    """First page of a surface, as in the plots with PGPLOT"""
+    lr = run.lr(s)
+    out = ['LOCAL PARALLEL QUANTITIES' if run.cqlp else 'LOCAL RADIAL QUANTITIES', '',
+           f'time step n = {n}      time = {run.time[n]:.4e} s',
+           f'flux surface = {lr+1}      surfaces in total = {len(run.rho)}']
+    if run.cqlp:
+        out.append(f"position l = {s+1}      s = {run.get('z')[lr][run.lsindx[s]]:.4e} cm")
+    out += [f"rho = {run.rho[lr]:.4f} ({run.flag('radcoord')})      R = {run.R[lr]:.2f} cm (outer midplane)", '',
+            f"enorm = {float(run.get('enorm')):.1f} keV", f'vnorm/c = {run.vnorm/CLIGHT:.6f}', '']
+    a = run.plt('vth', s, None, n)                  # CQLP: at this position
+    if a is None:
+        t = run.get('temp')
+        a = np.sqrt(t[min(n, len(t)-1), lr]*ERGTKEV/run.fmass)
+    for k in range(run.ntotal):
+        out.append(f'{run.spec_kind(k):44s} vth/vnorm = {a[k]/run.vnorm:.6f}')
+    yield Page('local', '', [], text=out, surface=s, step=n)
+
+
+def rf_coefficients(run, s, k, n):
+    """(title, array) of the RF diffusion coefficients that there are"""
+    # each file _krfNNN has the first harmonic of a wave type, plt_urfb all other modes
+    other = [int(m) for m in run.get('plt_urfb_mode')] if 'plt_urfb_mode' in run.vars else []
+    first = [m for m in range(1, len(other)+100) if m not in other]
+    modes, of = {}, run.get('plt_mode_species')
+    start = n == run.steps[0]                      # for what does not change
+    for pattern, var in (('_krf[0-9]*.nc', 'urfb'), ('_rdc*.nc', 'rdcb')):
+        for i, (name, d) in enumerate(run.beside(pattern)):
+            v = d.variables
+            if var not in v or run.cqlp:
+                continue
+            if len(v[var].dimensions) == 4:         # all time steps
+                a = v[var][min(n, v[var].shape[0]-1), s]
+            elif n == run.nlast if var == 'urfb' else start:
+                a = v[var][s]
+            else:
+                continue
+            a = np.array(a, float)
+            a = (a if a.shape[0] == len(run.x) else a.T).T[:len(run.pitch(s))]
+            if var == 'rdcb':
+                species, i = run.get('plt_rdc_species'), int(name.split('.')[-2])
+                if species is None or int(species[i-1])-1 == k:
+                    yield f'RF diffusion coefficient, rdcfile({i})', a
+                continue
+            m, species = first[i], run.get('nrfspecies')
+            if of is not None:
+                species = of[m-1]
+            elif species is not None:                 # by number of the wave type
+                species = np.atleast_1d(species)[int(name[-6:-3])-1]
+            if species is None or int(species)-1 == k:
+                modes[m] = a
+    a = run.get('plt_urfb')
+    if a is not None and s in run.psurf and (n in run.plot_n if a.ndim == 5 else n == run.nlast):
+        a = a[run.plot_n[n]] if a.ndim == 5 else a
+        for i, m in enumerate(other):
+            if int(of[m-1])-1 == k:
+                modes[m] = a[i, run.psurf.index(s)].T[:len(run.pitch(s))]
+    modes = {m: a for m, a in sorted(modes.items()) if some(a)}
+    if len(modes) > 1:
+        yield 'RF diffusion coefficient, sum of all modes', sum(np.nan_to_num(a) for a in modes.values())
+    for m, a in modes.items():
+        yield f'RF diffusion coefficient, mode {m}', a
+    a = run.get('plt_vlfb')
+    if a is not None and s in run.psurf and start:
+        for m in range(len(a)):
+            if int(of[m])-1 == k:
+                yield f'RF diffusion coefficient, mode {m+1}', a[m, run.psurf.index(s)].T[:len(run.pitch(s))]
+
+
+def diffusion(run, s, n):
+    panels = [plane(run, s, k, n, run.of(title, k), a)
+              for k in run.kgen for title, a in rf_coefficients(run, s, k, n) if some(a)]
+    yield from split('diffusion', run.title('RF diffusion', s, n=n), panels, 6, surface=s, step=n)
+
+
+def traces(run, s, n):
+    t, lr = run.time[:n+1], run.lr(s)
+
+    def trace(title, unit, a):
+        """Against time, up to this step"""
+        if a is not None and n > 0 and some(a[:n+1]):
+            panels.append(Panel(title, 'time (s)', unit, zero=True).add(t, a[:n+1]))
+
+    for k in run.kgen:
         panels = []
-        for i, when in ((0, run.when(0)), (len(a)-1, run.when(run.nlast))):
-            p = Panel(when, 'energy (keV)', f"flux ({unit or 'particles'}/cm$^2$/s/ster/eV)", log=True, decades=6)
-            for m in range(min(a.shape[1], 8)):
-                if some(a[i, m]):
-                    p.add(en, np.abs(a[i, m]), f'sight line {m+1}')
-            panels.append(p)
-        page = Page('spectra', title, panels)
-        if page.panels:
-            yield page
-
-
-# ------------------------------------------------------- each surface: against time
-
-def traces(run):
-    t = run.time
-    pw = run.get('powers')
-    for s in run.surfaces:
-        for k in run.kgen:
-            lr, panels = run.lr(s), []
-            here = not run.cqlp or s == 0        # CQLP: some data for the midplane only
-            a = pw[:, k, :, s] if pw is not None and s < pw.shape[-1] else None
-            if run.get('plt_powers_t') is not None:
-                a = run.get('plt_powers_t')[s, k].T
+        u, label, m = run.uaxis(k)
+        if run.cqlp:
+            for name, title, unit in (('dens_t', 'Density', 'cm$^{-3}$'), ('energy_t', 'Energy', 'keV')):
+                trace(title, unit, None if run.get('plt_'+name) is None else run.get('plt_'+name)[s, k])
+        if run.get('elecfld') is not None and (not run.cqlp or s == 0):     # CQLP: at the midplane only
+            trace('Electric field', 'E (V/cm)', run.get('elecfld')[:, lr+1])
+        if run.cqlp and run.get('plt_curr_t') is not None:
+            trace('Parallel current density', 'A/cm$^2$', run.get('plt_curr_t')[s, k])
+        elif not run.cqlp:
+            trace('Current density', 'current density (A/cm$^2$)', run.gen('curr', k)[:, lr])
+        for name, title, unit in (('currv', 'Current density', 'A/cm$^2$'), ('pwrrf', 'RF power density', 'W/cm$^3$')):
+            a = run.spectrum(name, s, k, n)
+            if a is None and name == 'currv' and run.cqlp and run.f(s, k, n) is not None:
+                a = current_of(run, s, k, run.f(s, k, n))
+            if not some(a):
+                continue
+            below = np.cumsum(np.nan_to_num(a)*run.get('dx'))
+            panels.append(Panel(f'{title} per unit of u/vnorm', label, unit, zero=True).add(u[:m], a[:m]))
+            p = Panel(f'{title} below u. Total: {below[-1]:.4g} {unit}', label, unit, zero=True)
+            panels.append(p.add(u[:m], below[:m]))
+        if k == run.kgen[-1]:             # one for all species
+            a = run.get('plt_consn_t') if run.cqlp else run.get('consn')
             if a is not None:
-                groups = [('Power, total', [12]), ('Power, drive', [4, 2, 5]),
-                          ('Power, collisions', [0, 1, 3]), ('Power, losses', [6, 7, 8, 9, 10, 11])]
-                small = 1.e-12*np.nanmax(np.abs(a))      # leave out what is only roundoff
-                for title, comp in groups:
-                    p = Panel(title, 'time (s)', 'power density (W/cm$^3$)', zero=True)
-                    for c in comp:
-                        if np.nanmax(np.abs(np.nan_to_num(a[:, c]))) > small:
-                            p.add(t, a[:, c], POWERS[c] if c < 12 else 'sum of all terms')
-                    if comp == [12] and some(run.get('plt_power_dfdt')):
-                        p.add(t, run.get('plt_power_dfdt')[s, k], 'from df/dt')
-                    panels.append(p)
-            if run.get('elecfld') is not None and here:
-                e = run.get('elecfld')[:, lr+1]
-                if some(e):
-                    p = Panel('Electric field', 'time (s)', 'E (V/cm)', zero=True)
-                    panels.append(p.add(t, e))
-            if run.cqlp:
-                for name, title, unit in (('curr_t', 'Parallel current density', 'A/cm$^2$'),
-                                          ('dens_t', 'Density', 'cm$^{-3}$'),
-                                          ('energy_t', 'Energy', 'keV'),
-                                          ('consn_t', 'Error of the particle balance', 'relative')):
-                    a = run.get('plt_'+name)
-                    if a is not None:
-                        a = a[s, k] if a.ndim == 3 else a[s]
-                        if some(a):
-                            panels.append(Panel(title, 'time (s)', unit).add(t, a))
-            elif some(run.gen('curr', k)[:, lr]):
-                p = Panel('Current density', 'time (s)', 'current density (A/cm$^2$)', zero=True)
-                panels.append(p.add(t, run.gen('curr', k)[:, lr]))
-            if run.species[k].startswith('e') and here and some(run.get('elecfld')[:, lr+1]):
-                a, b = run.get('restp'), run.get('sptzrp')
-                if a is not None and some(a[1:, lr]):
-                    p = Panel('Resistivity', 'time (s)', 'resistivity (s)', zero=True)
-                    p.add(t[1:], a[1:, lr], 'from the distribution')
-                    p.add(t[1:], b[1:, lr], 'Spitzer')
-                    panels.append(p)
-                a = run.get('plt_rovsp')
-                if some(a) and some(a[s][1:]):
-                    p = Panel('Resistivity/Spitzer', 'time (s)', 'ratio', zero=True)
-                    panels.append(p.add(t[1:], a[s][1:]))
-            yield from split('traces', run.title('Against time', s, k), panels, 8, surface=s, species=k)
+                trace('Error of the particle balance', '(change - gain)/density', a[s] if run.cqlp else a[:, lr])
+        yield from split('traces', run.title('Field, current and RF power', s, k, n), panels, 8, surface=s,
+                         species=k, step=n)
 
 
-# ------------------------------------------------------- each surface: velocity space
+def source(run, s, n):
+    panels, cuts, drr = [], [], []
+    for k in run.kgen:
+        u, label, m = run.uaxis(k)
+        a = run.plt('source', s, k, n)
+        if some(a):
+            panels.append(plane(run, s, k, n, run.of('Source', k), a))
+            p = Panel(run.of('Source, average over pitch angle', k), label, 'source (f/s)', zero=True)
+            cuts.append(p.add(u[:m], average(run, s, a)[:m]))
+        a = run.plt('d_rr', s, k, n)
+        if some(a):
+            drr.append(plane(run, s, k, n, run.of('Radial diffusion coefficient (cm$^2$/s)', k), a))
+    yield from split('source', run.title('Particle source', s, n=n), panels+cuts, 6, surface=s, step=n)
+    yield from split('source', run.title('Radial diffusion', s, n=n), drr, 6, surface=s, step=n)
 
-def each(run):
-    for s in run.surfaces:
-        for k in run.kgen:
-            for n in run.steps:
-                yield s, k, n
+
+def powers(run, s, n):
+    t, lr, pw = run.time[:n+1], run.lr(s), run.get('powers')
+    for k in run.kgen:
+        panels = []
+        here = not run.cqlp or s == 0        # CQLP: some data for the midplane only
+        if n > 0 and run.species[k].startswith('e') and here and some(run.get('elecfld')[:, lr+1]):
+            a, b = run.get('restp'), run.get('sptzrp')
+            if a is not None and some(a[1:n+1, lr]):
+                p = Panel('Resistivity', 'time (s)', 'resistivity (s)', zero=True)
+                p.add(t[1:], a[1:n+1, lr], 'from the distribution')
+                panels.append(p.add(t[1:], b[1:n+1, lr], 'Spitzer'))
+            a = run.get('plt_rovsp')
+            if some(a) and some(a[s][1:n+1]):
+                p = Panel('Resistivity/Spitzer', 'time (s)', 'ratio', zero=True)
+                panels.append(p.add(t[1:], a[s][1:n+1]))
+        a = run.plt('vflux', s, k, n)
+        if some(a):
+            u, label, m = run.uaxis(k)
+            p = Panel('Net flux in u', label, '(tau$_{ei}$/n) dn/dt', zero=True)
+            panels.append(p.add(.5*(u[:m-1]+u[1:m]), a[:m-1]))
+        a = pw[:, k, :, s] if pw is not None and s < pw.shape[-1] else None
+        if run.get('plt_powers_t') is not None:
+            a = run.get('plt_powers_t')[s, k].T
+        if a is not None and n > 0:
+            a = a[:n+1]
+            groups = [('Power, total', [12]), ('Power, drive', [4, 2, 5]),
+                      ('Power, collisions', [0, 1, 3]), ('Power, losses', [6, 7, 8, 9, 10, 11])]
+            small = 1.e-12*np.nanmax(np.abs(a))      # leave out what is only roundoff
+            for title, comp in groups:
+                p = Panel(title, 'time (s)', 'power density (W/cm$^3$)', zero=True)
+                for c in comp:
+                    if np.nanmax(np.abs(np.nan_to_num(a[:, c]))) > small:
+                        p.add(t, a[:, c], POWERS[c] if c < 12 else 'sum of all terms')
+                if len(p.curves) == 1 and comp != [12]:        # no legend then
+                    p.title += ': '+p.curves[0][2]
+                if comp == [12] and some(run.get('plt_power_dfdt')):
+                    p.add(t, run.get('plt_power_dfdt')[s, k][:n+1], 'from df/dt')
+                panels.append(p)
+        yield from split('powers', run.title('Powers against time', s, k, n), panels, 8, surface=s, species=k, step=n)
 
 
 def angles(run, s, trapped=False):
@@ -842,49 +968,40 @@ def current_of(run, s, k, f):
     return q*run.vnorm*run.x**3/run.gamma()*((w*np.cos(y)) @ f)/3.e9
 
 
-def cuts(run):
-    for s, k, n in each(run):
+def cuts(run, s, n):
+    panels = []
+    for k in run.kgen:
         u, label, m = run.uaxis(k)
-        panels, f = [], run.f(s, k, n)
-        if f is not None:
-            p = Panel('f at some pitch angles'+run.averaged(), label, 'f (cm$^{-3}$ vnorm$^{-3}$)', log=True,
-                      decades=run.args.decades)
-            for name, i in angles(run, s):
-                p.add(u[:m], f[i][:m], name)
-            p.add(u[:m], average(run, s, f)[:m], 'average', color=TEXT, linestyle='--', reference=True)
-            panels.append(p)
+        f = run.f(s, k, n)
+        if f is None:
+            continue
+        p = Panel(run.of('f'+run.averaged(), k), label, 'f (cm$^{-3}$ vnorm$^{-3}$)', log=True,
+                  decades=run.args.decades)
+        for name, i in angles(run, s):
+            p.add(u[:m], f[i][:m], name)
+        p.add(u[:m], average(run, s, f)[:m], 'average', color=TEXT, linestyle='--', reference=True)
+        panels.append(p)
+    yield from split('cuts', run.title('Cuts of f at some pitch angles', s, n=n), panels, 6, surface=s, step=n)
+
+
+def fpar(run, s, n):
+    panels = []
+    for k in run.kgen:
         a = run.plt('fpar', s, k, n)
         if a is None and k == run.ngen-1:
             a = run.spectrum('fl', s, 0, n)
-        if some(a):
-            p = Panel('f(u$_\\parallel$), integrated over u$_\\perp$', 'u$_\\parallel$/vnorm', 'f (cm$^{-3}$)',
-                      log=True, decades=run.args.decades)
-            xl, h = run.upar(), (len(a)+1)//2-1
-            panels.append(p.add(xl[:2*h], a[:2*h]))
-            p = Panel('Asymmetric part of f(u$_\\parallel$)', 'u$_\\parallel$/vnorm', 'f(u) - f(-u) (cm$^{-3}$)')
-            d = a[h:2*h]-a[h-1::-1]
-            p.add(xl[h:2*h], d, 'f(u) - f(-u)')
-            panels.append(p.add(xl[h:2*h], d*xl[h:2*h], 'the same, times u$_\\parallel$/vnorm'))
-        a = run.plt('source', s, k, n)
-        if some(a):
-            p = Panel('Source, average over pitch angle', label, 'source (f/s)', zero=True)
-            panels.append(p.add(u[:m], average(run, s, a)[:m]))
-        a = run.plt('vflux', s, k, n)
-        if some(a):
-            p = Panel('Net flux in u', label, '(tau$_{ei}$/n) dn/dt', zero=True)
-            panels.append(p.add(.5*(u[:m-1]+u[1:m]), a[:m-1]))
-        dx = run.get('dx')
-        for name, title, unit in (('currv', 'Current density', 'A/cm$^2$'), ('pwrrf', 'RF power density', 'W/cm$^3$')):
-            a = run.spectrum(name, s, k, n)
-            if a is None and name == 'currv' and run.cqlp and f is not None:
-                a = current_of(run, s, k, f)
-            if not some(a):
-                continue
-            p = Panel(f'{title} per unit of u/vnorm', label, unit, zero=True)
-            panels.append(p.add(u[:m], a[:m]))
-            p = Panel(f'{title} below u', label, unit, zero=True)
-            panels.append(p.add(u[:m], np.cumsum(np.nan_to_num(a)*dx)[:m]))
-        yield from split('cuts', run.title('Against momentum', s, k, n), panels, 8, surface=s, species=k, step=n)
+        if not some(a):
+            continue
+        xl, h = run.upar(), (len(a)+1)//2-1
+        p = Panel(run.of('Asymmetric part', k), 'u$_\\parallel$/vnorm', 'f(u) - f(-u) (cm$^{-3}$)')
+        d = a[h:2*h]-a[h-1::-1]
+        p.add(xl[h:2*h], d, 'f(u) - f(-u)')
+        panels.append(p.add(xl[h:2*h], d*xl[h:2*h], 'the same, times u$_\\parallel$/vnorm'))
+        p = Panel(run.of('f(u$_\\parallel$)', k), 'u$_\\parallel$/vnorm', 'f (cm$^{-3}$)', log=True,
+                  decades=run.args.decades)
+        panels.append(p.add(xl[:2*h], a[:2*h]))
+    yield from split('fpar', run.title('Parallel distribution, integrated over u$_\\perp$', s, n=n), panels, 6,
+                     surface=s, step=n)
 
 
 def spectrum(run, name, s, k, n):
@@ -925,12 +1042,12 @@ def plane(run, s, k, n, title, z=None, kind='log'):
     a = run.tp_angle(s)
     if a is not None and a < 1.57:
         c = min(1./np.cos(a), 1./np.sin(a))*umax
-        style = dict(color=TEXT2, linestyle='--', linewidth=.9, reference=True)
+        style = dict(color=TEXT, linestyle='--', linewidth=.9, reference=True)
         p.add([-c*np.cos(a), 0., c*np.cos(a)], [c*np.sin(a), 0., c*np.sin(a)], 'trapped-passing boundary', **style)
     th = np.linspace(0., np.pi, 91)
     v = run.vth(s, k, n)
     if np.isfinite(v) and v < umax:
-        p.add(v*np.cos(th), v*np.sin(th), 'thermal velocity', color=TEXT2, linestyle=':', linewidth=.9,
+        p.add(v*np.cos(th), v*np.sin(th), 'thermal velocity', color=TEXT, linestyle=':', linewidth=.9,
               reference=True)
     return p
 
@@ -944,73 +1061,24 @@ def loss_rate(run, s, k, f):
     return run.vnorm*run.x*f*np.where(g < 0., np.minimum(1., -g), 0.)/tau[:, None]
 
 
-def diffusion(run, s, k, n):
-    """(title, array) of the RF diffusion coefficients that there are"""
-    # each file _krfNNN has the first harmonic of a wave type, plt_urfb all other modes
-    other = [int(m) for m in run.get('plt_urfb_mode')] if 'plt_urfb_mode' in run.vars else []
-    first = [m for m in range(1, len(other)+100) if m not in other]
-    modes = {}
-    of = run.get('plt_mode_species')
-    for pattern, var in (('_krf[0-9]*.nc', 'urfb'), ('_rdc*.nc', 'rdcb')):
-        for i, (name, d) in enumerate(run.beside(pattern)):
-            v = d.variables
-            if var not in v or run.cqlp:
-                continue
-            dims = v[var].dimensions
-            if len(dims) == 4:                      # all time steps
-                a = v[var][min(n, v[var].shape[0]-1), s]
-            elif n == run.nlast:
-                a = v[var][s]
-            else:
-                continue
-            a = np.array(a, float)
-            a = (a if a.shape[0] == len(run.x) else a.T).T[:len(run.pitch(s))]
-            if var == 'rdcb':
-                yield f'RF diffusion coefficient, {name[len(run.base)+1:-3]}', a
-                continue
-            m, species = first[i], run.get('nrfspecies')
-            if of is not None:
-                species = of[m-1]
-            elif species is not None:                 # by number of the wave type
-                species = np.atleast_1d(species)[int(name[-6:-3])-1]
-            if species is None or int(species)-1 == k:
-                modes[m] = a
-    a = run.get('plt_urfb')
-    if a is not None and s in run.psurf and (n in run.plot_n if a.ndim == 5 else n == run.nlast):
-        a = a[run.plot_n[n]] if a.ndim == 5 else a
-        for i, m in enumerate(other):
-            if int(of[m-1])-1 == k:
-                modes[m] = a[i, run.psurf.index(s)].T[:len(run.pitch(s))]
-    modes = {m: a for m, a in sorted(modes.items()) if some(a)}
-    if len(modes) > 1:
-        yield 'RF diffusion coefficient, sum of all modes', sum(np.nan_to_num(a) for a in modes.values())
-    for m, a in modes.items():
-        yield f'RF diffusion coefficient, mode {m}', a
-    a = run.get('plt_vlfb')
-    if a is not None and s in run.psurf:
-        species = run.get('plt_mode_species')
-        for m in range(len(a)):
-            if int(species[m])-1 == k:
-                yield f'RF diffusion coefficient, mode {m+1}', a[m, run.psurf.index(s)].T[:len(run.pitch(s))]
-
-
-def contours(run):
-    for s, k, n in each(run):
-        f, panels = run.f(s, k, n), []
-        if f is not None:
-            panels.append(plane(run, s, k, n, 'f'+run.averaged(), f))
-        for name, title, kind in (('df', 'Change of f in the time step', 'signed'), ('source', 'Source', 'log'),
-                                  ('d_rr', 'Radial diffusion coefficient (cm$^2$/s)', 'log')):
-            a = run.plt(name, s, k, n)
-            if some(a):
-                panels.append(plane(run, s, k, n, title, a, kind))
-        a = loss_rate(run, s, k, f)
+def losses(run, s, n):
+    panels = []
+    for k in run.kgen:
+        a = loss_rate(run, s, k, run.f(s, k, n))
         if some(a):
-            panels.append(plane(run, s, k, n, 'Losses (f/s)', a))
-        for title, a in diffusion(run, s, k, n):
-            if some(a):
-                panels.append(plane(run, s, k, n, title, a))
-        yield from split('contours', run.title('Velocity space', s, k, n), panels, 6, surface=s, species=k, step=n)
+            panels.append(plane(run, s, k, n, run.of('Losses (f/s)', k), a))
+    yield from split('losses', run.title('Losses', s, n=n), panels, 6, surface=s, step=n)
+
+
+def contours(run, s, n):
+    panels = []
+    for k in run.kgen:
+        f, a = run.f(s, k, n), run.plt('df', s, k, n)
+        if f is not None:
+            panels.append(plane(run, s, k, n, run.of('f'+run.averaged(), k), f, 'f'))
+        if some(a):
+            panels.append(plane(run, s, k, n, run.of('Change of f in the time step', k), a, 'signed'))
+    yield from split('contours', run.title('Distribution function', s, n=n), panels, 6, surface=s, step=n)
 
 
 def flux_vector(run, s, k, n, kind):
@@ -1070,14 +1138,14 @@ def stream(run, s, k, n):
     return a
 
 
-def flux(run):
-    for s, k, n in each(run):
+def flux(run, s, n):
+    for k in run.kgen:
         panels = []
         r, _, umax = run.uplane(k)
         scale = r[-1]/run.x[-1]               # unit of the axis per vnorm
         gx, gy = np.meshgrid(np.linspace(-1., 1., 31)[1:-1], np.linspace(0., 1., 16)[1:-1])
         gx, gy = np.ravel(gx)*umax, np.ravel(gy)*umax
-        for kind, name in FLUXES:
+        for kind in ('total', 'rf', 'efld', 'coll', 'sync', 'rad'):
             v = flux_vector(run, s, k, n, kind)
             if v is None:
                 continue
@@ -1089,7 +1157,7 @@ def flux(run):
             with np.errstate(divide='ignore'):
                 ln = np.clip(1.+np.log10(size/top)/run.args.decades, 0., 1.)
             keep = ln > .02
-            p = plane(run, s, k, n, f'Flux, {name}')
+            p = plane(run, s, k, n, f'Flux, {FLUXES[kind]}')
             size = np.where(size > 0., size, 1.)
             p.arrows = (gx[keep], gy[keep], (vx/size*ln)[keep], (vy/size*ln)[keep])
             panels.append(p)
@@ -1098,7 +1166,7 @@ def flux(run):
             p = plane(run, s, k, n, 'Stream lines of the total flux', a, 'lines')
             p.levels = stream_levels(run.args.decades)
             panels.append(p)
-        yield from split('flux', run.title('Fluxes in velocity space', s, k, n), panels, 6, surface=s, species=k,
+        yield from split('flux', run.title('Fluxes in velocity space', s, k, n), panels, 8, surface=s, species=k,
                          step=n)
 
 
@@ -1107,11 +1175,11 @@ def stream_levels(decades):
     return np.sort(np.append(1.-a, [.05, .2, .4, .6, .75]))
 
 
-def fluxcuts(run):
-    for s, k, n in each(run):
+def fluxcuts(run, s, n):
+    for k in run.kgen:
         u, label, m = run.uaxis(k)
         panels = []
-        for kind, name in FLUXES:
+        for kind, name in FLUXES.items():
             for part, text in (('gflux_', 'x$^2$ flux in u'), ('hflux_', 'x sin(theta) flux in theta')):
                 a = run.plt(part+kind, s, k, n)
                 if not some(a):
@@ -1125,60 +1193,95 @@ def fluxcuts(run):
                          species=k, step=n)
 
 
-def orbit(run):
-    pol = run.get('pol')
+def orbit(run, s, n):
+    panels = []
     for k in run.kgen:
-        for n in run.steps:
-            panels = []
-            for s in run.surfaces:
-                a = run.plt('densz', s, k, n)
-                if a is None or run.cqlp:
-                    continue
-                e, j = run.plt('eegy', s, k, None), run.plt('jegy', s, k, None)
-                p = Panel(run.place(s), 'poloidal angle (rad)', 'density/maximum')
-                for i in range(len(a)):
-                    if j[0, i] > 0 and e[1, i] > 1.e-15 and some(a[i]):
-                        p.add(pol[run.lr(s)], a[i]/np.nanmax(a[i]), f'{e[0, i]:.4g} to {e[1, i]:.4g} keV',
-                              color=min(i, 7))
-                panels.append(p)
-            yield from split('orbit', run.title('Density along the field line', k=k, n=n), panels, 6, species=k,
-                             step=n)
-
-
-def field_line(run):
-    if not run.cqlp or run.get('plt_denpar') is None:
-        return
-    z = run.get('z')[run.lr(0)]
-    zs = z[run.lsindx]
-    for n in run.psteps:
-        i, panels = run.prof_n.get(n), []
-        if i is None:
+        a = run.plt('densz', s, k, n)
+        if a is None or run.cqlp:
             continue
-        for k in range(run.ntotal):
-            for name, unit in (('denpar', 'density (cm$^{-3}$)'), ('enrgypa', 'energy per particle (keV)')):
-                a = run.get('plt_'+name)[i, :, k]
-                if some(a):
-                    panels.append(Panel(run.spec(k), 'distance along the field (cm)', unit).add(z, a))
-            if k < run.ngen and some(run.get('plt_curr_t')):
-                a = run.get('plt_curr_t')[:, k, n]
-                panels.append(Panel(run.spec(k), 'distance along the field (cm)', 'current density (A/cm$^2$)',
-                                    zero=True).add(zs, a))
-        yield from split('field_line', run.title('Along the field line', n=n), panels, 8, step=n)
+        e, j = run.plt('eegy', s, k, None), run.plt('jegy', s, k, None)
+        p = Panel(run.spec(k), 'poloidal angle (rad)', 'density/maximum')
+        for i in range(len(a)):
+            if j[0, i] > 0 and e[1, i] > 1.e-15 and some(a[i]):
+                p.add(run.get('pol')[run.lr(s)], a[i]/np.nanmax(a[i]), f'{e[0, i]:.4g} to {e[1, i]:.4g} keV',
+                      color=min(i, 7))
+        panels.append(p)
+    yield from split('orbit', run.title('Density along the field line', s, n=n), panels, 6, surface=s, step=n)
 
 
-PAGES = dict(geometry=geometry, beam=beam, density=density, energy=energy, current=current, power=power,
-             fusion=fusion, conservation=conservation, runaway=runaway, spectra=spectra, field_line=field_line,
-             traces=traces, cuts=cuts, contours=contours, flux=flux, fluxcuts=fluxcuts, orbit=orbit, input=None)
+# ----------------------------------------------------------------- end of the run
+
+def runaway_data(run):
+    """(label, unit, array (time, surface)) of the runaway quantities"""
+    lr = run.lrindx
+    den, cur = run.gen('density', 0)[:, lr], run.gen('curr', 0)
+    cur = cur[:, lr] if cur is not None else None
+    a, c, u = (run.get(v) for v in ('denra', 'curra', 'ucrit'))
+    e, d, eoe0 = run.get('elecfld'), run.get('edreicer'), run.get('eoe0')
+    with np.errstate(divide='ignore', invalid='ignore'):
+        if eoe0 is None and u is not None:   # only with knock-on in the file. ucrit is 1.e20 for E < E0
+            eoe0 = np.where(u < 1.e19, 1.+(CLIGHT/run.vnorm/u)**2, np.nan)
+        out = [('Density of runaways', 'cm$^{-3}$', a), ('Current density of runaways', 'A/cm$^2$', c),
+               ('Fraction of the density', '', None if a is None else a/den),
+               ('Fraction of the current', '', None if c is None else c/cur),
+               ('Critical momentum', 'u/vnorm', u),
+               ('E/E$_{Dreicer}$', '', None if d is None else e[:, 1:][:, lr]/d[:, lr]),
+               ('E/E$_0$ (critical field)', '', eoe0),
+               ('Knock-on source', 'cm$^{-3}$ s$^{-1}$', run.get('srckotot'))]
+    return out
+
+
+def runaway(run):
+    if run.cqlp or not run.species[0].startswith('e') or not some(run.get('elecfld')):
+        return
+    data = [d for d in runaway_data(run) if some(d[2]) and np.nanmax(np.abs(d[2][np.isfinite(d[2])])) > 1.e-20]
+    for s in run.surfaces:
+        panels = []
+        for label, unit, a in data:
+            p = Panel(label, 'time (s)', unit or 'ratio', log=True, decades=8)
+            panels.append(p.add(run.time, np.abs(a[:, s])))
+        yield from split('runaway', run.title('Runaway electrons', s), panels, 8, surface=s)
+
+
+# The pages, in the order of the plots that the code made with PGPLOT (*.ps):
+# for each step first all pages of each surface, then the profiles
+SURFACE = dict(local=local, diffusion=diffusion, traces=traces, source=source, powers=powers, cuts=cuts,
+               fluxcuts=fluxcuts, losses=losses, fpar=fpar, orbit=orbit, contours=contours, flux=flux)
+PROFILES = dict(density=density, energy=energy, field_line=field_line, current=current, fusion=fusion,
+                power=power, conservation=conservation)
+PAGES = ['spectra', 'beam', *PROFILES, 'geometry', *SURFACE, 'runaway']
 
 
 def pages(run, names=None):
-    """The pages with plots. (The page 'input' is only text: draw_input.)"""
-    for name in names or PAGES:
-        if name == 'input':
-            continue
-        for page in PAGES[name](run):
-            if page.panels:
-                yield page
+    """The pages with plots, in the order of the PDF"""
+    def do(table, *where):
+        for name, build in table.items():
+            if not names or name in names:
+                yield from (page for page in build(run, *where) if page.panels or page.text)
+
+    def surfaces(n):
+        for s in run.surfaces if n in run.steps else []:
+            yield from do(SURFACE, s, n)
+
+    def profiles(n):
+        if n in run.psteps:
+            yield from do(PROFILES, n)
+
+    for n in sorted({0, *run.steps, *run.psteps}):
+        if n == 0:
+            yield from surfaces(n)
+            if n in run.psteps:
+                yield from do(dict(spectra=spectra, beam=beam), n)
+            yield from profiles(n)
+            yield from do(dict(geometry=geometry))
+        else:
+            if n in run.psteps:
+                yield from do(dict(beam=beam), n)
+            yield from surfaces(n)
+            if n in run.psteps:
+                yield from do(dict(spectra=spectra), n)
+            yield from profiles(n)
+    yield from do(dict(runaway=runaway))
 
 
 # ------------------------------------------------------------------- drawing
@@ -1209,7 +1312,11 @@ def draw_field(ax, p, cmaps):
     else:
         levels, cmap = np.linspace(0., 1., 25), cmaps[0]
         s = np.where(s > 0., s, -.1)
-    c = ax.contourf(x, y, s, levels=levels, cmap=cmap, extend='neither')
+    # as an image in the PDF, since the outlines would take 10 MB for each page
+    ax.set_rasterization_zorder(1.)
+    c = ax.contourf(x, y, s, levels=levels, cmap=cmap, extend='neither', zorder=.5)
+    if f['kind'] == 'f':
+        ax.contour(x, y, s, levels=levels[1:-1], colors='black', linewidths=.4, zorder=1.5)
     bar = ax.figure.colorbar(c, cax=ax.inset_axes([1.015, .05, .025, .9]))
     ticks = [0., .5, 1.] if not signed else [-1., 0., 1.]
     bar.set_ticks(ticks)
@@ -1251,6 +1358,8 @@ def draw_panel(ax, p, cmaps):
         kw.setdefault('linewidth', 1.5)
         if p.log:
             y = np.where(y > 0., y, np.nan)
+            if not np.isfinite(y).any():
+                continue
         if np.isfinite(y).sum() == 1:
             kw['marker'] = 'o'
         ax.plot(x, y, label=label or None, **kw)
@@ -1290,13 +1399,17 @@ def draw_panel(ax, p, cmaps):
     if not p.field and not p.arrows:
         ax.grid(color=GRID, linewidth=.5)
         ax.set_axisbelow(True)
-    labels = [c for c in p.curves if c[2]]
-    if len(labels)+len(p.points) > 1 and not (p.field or p.arrows):
+    if len(ax.get_legend_handles_labels()[1]) > 1 and not (p.field or p.arrows):
         ax.legend(fontsize=6, frameon=False, labelcolor=TEXT, title=p.note or None, title_fontsize=6,
                   handlelength=1.8, loc='best')
 
 
 def draw_page(page, plt, cmaps, footer=''):
+    if page.text:
+        fig = plt.figure(figsize=(9.5, .19*len(page.text)+.9))
+        fig.text(.08, .94, '\n'.join(page.text), fontsize=10, family='monospace', color=TEXT, va='top', linespacing=1.3)
+        fig.text(.01, .02, footer, fontsize=6, color=TEXT2)
+        return fig
     m, wide = len(page.panels), page.columns
     wide = min(wide, m)
     rows = -(-m//wide)
@@ -1317,32 +1430,13 @@ def draw_page(page, plt, cmaps, footer=''):
         draw_panel(ax, p, cmaps)
     fig.text(.1/width, 1.-.12/height, page.title, fontsize=9.5, color=TEXT, va='top')
     fig.text(.1/width, .1/height, footer, fontsize=6, color=TEXT2)
-    if plane_only and any(c[2] for p in page.panels for c in p.curves):
+    if any(c[2] for p in page.panels if p.field or p.arrows for c in p.curves):
         text = 'dashed: trapped-passing boundary, dotted: thermal velocity'
         if any(p.arrows for p in page.panels):
             text = 'length of the arrows: logarithm of the flux, '+text
         fig.text(1.-.1/width, .1/height, text, fontsize=6,
                  color=TEXT2, ha='right')
     return fig
-
-
-def draw_input(run, plt, footer='', rows=122, wide=100):
-    """The text of cqlinput, in two columns."""
-    if 'plt_input' not in run.vars:
-        return
-    text = run.vars['plt_input'].data.tobytes().decode('latin-1').replace('\r', '').expandtabs(8)
-    lines = [part for line in text.rstrip('\n').split('\n')
-             for part in textwrap.wrap(line, wide, drop_whitespace=False, subsequent_indent='    ') or ['']]
-    for i in range(0, len(lines), 2*rows):
-        fig = plt.figure(figsize=(9.5, 12.))
-        title = 'Input: cqlinput'+(', continued' if i else '')
-        fig.text(.01, .99, title, fontsize=9.5, color=TEXT, va='top')
-        fig.text(.01, .008, footer, fontsize=6, color=TEXT2)
-        for c in range(2):
-            part = '\n'.join(lines[i+c*rows:i+(c+1)*rows])
-            fig.text(.01+.5*c, .965, part, fontsize=5.4, family='monospace', color=TEXT, va='top',
-                     linespacing=1.45, parse_math=False)
-        yield fig
 
 
 def options(argv=None):
@@ -1374,22 +1468,21 @@ def main(argv=None):
     run = Run(args.file, args)
     import matplotlib
     matplotlib.use('Agg')
+    warnings.filterwarnings('ignore', 'Unable to import Axes3D')     # not needed
     import matplotlib.pyplot as plt
     from matplotlib.backends.backend_pdf import PdfPages
     from matplotlib.colors import LinearSegmentedColormap
-    cmaps = (LinearSegmentedColormap.from_list('ramp', RAMP), LinearSegmentedColormap.from_list('signed', SIGNED))
+    cmaps = (matplotlib.colormaps['jet'], LinearSegmentedColormap.from_list('signed', SIGNED))
     out = args.output or run.base+'.pdf'
     footer = f"{os.path.basename(run.base)}   {run.flag('version')}"
     figures = (draw_page(page, plt, cmaps, footer) for page in pages(run, args.pages))
-    if not args.pages or 'input' in args.pages:
-        figures = itertools.chain(figures, draw_input(run, plt, footer))
     first = next(figures, None)
     if first is None:
         sys.exit('plot_cql3d.py: the file has no data for these pages')
     count = 0
     with PdfPages(out) as pdf:
         for fig in itertools.chain([first], figures):
-            pdf.savefig(fig, dpi=160)
+            pdf.savefig(fig, dpi=200)
             plt.close(fig)
             count += 1
     if not run.fstep:

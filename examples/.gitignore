@@ -1,0 +1,7 @@
+# results and links of the examples
+*
+!.gitignore
+!README.md
+!*/
+!run.sh
+!cqlinput

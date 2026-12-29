@@ -131,6 +131,9 @@ subroutine pltf_init
     endif
   endif
 
+  if (lroot .and. ldef('rdc_species')) &
+    call puti('rdc_species',nrdcspecies(1:nrdc),[1],[nrdc])
+
 !     Arrays for each surface that do not change
   do ll=1,lrors
     lp=ipsurf(ll)
@@ -366,6 +369,8 @@ subroutine pltf_def(id)
     call vdef('urfb_mode','umode','number of the RF mode','')
   endif
   call vdef('mode_species','mode','general species of the RF mode','')
+  if (rdcmod /= "disabled") call ddef('rdc',nrdc)
+  call vdef('rdc_species','rdc','general species of the RF coefficients in file _rdc.n.nc','')
   call vdef('vflux','u psurf gen plot','net flux in u, tau_ei/n*dn/dt','')
 
 !     Time traces

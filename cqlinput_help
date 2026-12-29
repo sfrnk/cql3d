@@ -2385,7 +2385,8 @@
 **  pltlos = .ne."disabled": write the loss region (plt_gone).
 **    default: pltlos="disabled"
 **
-**  pltinput="enabled": write the text of the file cqlinput (plt_input).
+**  pltinput="enabled": write the text of the file cqlinput (plt_input),
+**    as a record of the run. It is not plotted.
 **    default: pltinput="enabled"
 **
 **  nrskip is a nonnegative integer. Given a Fokker-Planck'd flux surface

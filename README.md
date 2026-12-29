@@ -84,6 +84,8 @@ The program takes no arguments. It reads `cqlinput`, and the files named in it, 
 
 Files of RF diffusion coefficients from TORIC or AORSA (`rdcfile`) can be text or binary. Binary files are read about twice as fast: see [doc/rdc_binary_format.md](doc/rdc_binary_format.md).
 
+**Examples:** [examples/](examples/README.md) has two complete cases, ray tracing in DIII-D and ITER with RF coefficients from a full-wave code. Each has a `cqlinput` with comments and a `run.sh` that runs it and makes all plots.
+
 ## Plots
 
 `plot_cql3d.py` makes all plots of a run from its `.nc` file, in one PDF:

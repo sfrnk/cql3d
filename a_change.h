@@ -51,6 +51,32 @@ c[429] Found while doing this:
     etc. also use.
   Other results are the same, bit by bit. [SF, 2026-12-28]
 
+c[430] Directory examples/, with two cases that run and make all plots.
+  plot_cql3d.py: filled contours are images in the PDF (ITER: 5 MB, was
+  112 MB), and RF coefficients of rdcfile are shown only for their own
+  species (new variable plt_rdc_species). [SF, 2026-12-28]
+
+c[431] plot_cql3d.py, wishes of the user:
+  - Order of the pages as in the .ps files of PGPLOT: for each time step
+    all pages of the first flux surface, of the second, ..., and then
+    the radial profiles. Each surface starts with the page LOCAL RADIAL
+    QUANTITIES. Compared with iter_sn2.ps of 2023.
+  - Pages of single surfaces only for the steps nplot and the last one,
+    not also for all steps with f. Traces end at the time of the page.
+  - Densities and energies: each species is labelled general, Maxwellian
+    or impurity (Z > 2). Also the density of an impurity that is given by
+    imp_depos_method.
+  - f with the color map jet, and lines on the contours.
+  - The text of cqlinput is not plotted. It is still in the .nc file.
+  - With rdcmod, the absorbed power was wrong: rfpwr has the integrated
+    power (W) where it has the sum over the modes with urfmod. It was
+    shown as a power density from ray data. The total power is given now,
+    also for each species: 8.828 MW for iter_sn2.nc, as in its .ps file.
+  equilib: Z of the last closed surface and of the limiter were shifted
+  to the midplane (eqsym="avg_zmag", "top", "bottom") only for the first
+  lfield points. Only used for plots; other output is identical.
+  [SF, 2026-12-28]
+
 ------------------------------
 version="git_cql3d_261228.4"
 ------------------------------

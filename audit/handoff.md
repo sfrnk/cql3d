@@ -1,6 +1,6 @@
 # Handoff: what is left to do
 
-State of 2026-12-28, night: version `git_cql3d_261228.5`, up to c[429]. `master` has everything up to c[423]; c[424]-c[429], the removal of `itsol1`, `achief1` and PGPLOT, are on branch `remove-pgplot`, not merged and not pushed. The work on errors, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv` and the plots is finished, and nothing is half done. The fixed-form code that `master` had before is commit f4868a9.
+State of 2026-12-28, night: version `git_cql3d_261228.5`, up to c[431]. `master` has everything, also the removal of `itsol1`, `achief1` and PGPLOT (c[424]-c[429], branch `remove-pgplot`). The work on errors, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv` and the plots is finished, and nothing is half done. The fixed-form code that `master` had before is commit f4868a9.
 
 **Checked on this version, 2026-12-28:** regression tests, serial and MPI (2 ranks x 2 threads): PASSED. `diffusion_test.py` and `tolerance_test.py`: PASSED. All 40 trial runs end normally. `shared_writes.py`: 0 items.
 
@@ -41,7 +41,7 @@ Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_c
 - Answers on D18, D27, D28 and D33 in `formulation.md`.
 
 ## Decisions that stand
-- **Plots:** the code writes only data, all in the main `.nc` file and nothing twice; `plot_cql3d.py` makes the plots. No optional build with PGPLOT. Plots without netCDF output are an error (2026-12-28).
+- **Plots:** the code writes only data, all in the main `.nc` file and nothing twice; `plot_cql3d.py` makes the plots. No optional build with PGPLOT. Plots without netCDF output are an error. The order of the pages is that of the old `.ps` files: time step, then flux surface, then radial profiles. `f` in jet with contour lines; no text of `cqlinput` (2026-12-28).
 - **Solvers:** only `lu_method="grid"` and `"lapack"`, no other solver libraries, and no single precision in the LU.
 - **`it3drv`:** no coarser radial grids for the preconditioner, since very strong radial diffusion is an edge case (2026-12-28). See [performance.md](performance.md) for when they would help.
 - **Pinch:** it holds each general species at its own initial density, since it is used to keep a measured profile (2026-12-28). See `pinch` in `cqlinput_help`.

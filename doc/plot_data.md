@@ -11,6 +11,20 @@ python3 plot_cql3d.py -h                          # all pages and options
 
 It needs numpy, scipy and matplotlib. It also reads the RF files next to `RUN.nc`, `RUN_krfNNN.nc` (rays, diffusion coefficients) and `RUN_rdc.N.nc`. Pages without data are left out, so files of older versions can be plotted too, with fewer pages.
 
+## Order of the pages
+
+As in the `.ps` files of PGPLOT. The names are those for `--pages`; the order is always this one.
+
+1. **Start, n=0:** `spectra`, `beam`, the profiles `density` and `energy`, `geometry` (flux surfaces, rays).
+2. **Each time step** of `nplot` and `nplt3d`, and the last one:
+   - **Each flux surface:** `local` (the page LOCAL RADIAL QUANTITIES), `diffusion`, `traces`, `source`, `powers`, `cuts`, `fluxcuts`, `losses`, `fpar`, `orbit`, `contours`, `flux`. A page has the plots of one or two of the old routines, for all general species or for one after the other.
+   - **Then the radial profiles:** `density`, `energy`, `field_line` (CQLP), `current`, `fusion`, `power`, `conservation`.
+3. **End:** `runaway`, for each surface.
+
+Different from the old order: RF diffusion coefficients are with their surface. They came before the first surface.
+
+Species are labelled general, Maxwellian or impurity (Z > 2). `power` gives the total absorbed power, for each source and species. "From the ray data" is the power that the rays lose (`urfmod`); with `rdcfile` there is none, and the RF power is that of the solution for `f`.
+
 ## What to set in `cqlinput`
 
 | Input | Effect |
@@ -59,6 +73,7 @@ Missing values, for instance steps that the run did not reach, have the netCDF f
 | `urfb`, `urfb_mode` | pitch u psurf umode | RF diffusion coefficient of the modes that are not in the `_krf` files; their mode numbers | `plturfb` (default) |
 | `vlfb` | pitch u psurf mode | The same for the models `vlfmod` and `vlhmod` | always |
 | `mode_species` | mode | General species of each mode | with these |
+| `rdc_species` | rdc | General species of the RF coefficients in `RUN_rdc.N.nc` | `rdcmod` |
 
 K is `total`, `coll`, `efld`, `rf`, `sync` or `rad` (bremsstrahlung and other energy losses). A 5-dimensional array takes 4·iy·jx bytes for each surface, species and step: 0.7 MB for 300 x 600.
 
@@ -84,7 +99,7 @@ K is `total`, `coll`, `efld`, `rf`, `sync` or `rad` (bremsstrahlung and other en
 | `rlimiter`, `zlimiter` | limiter | Limiter |
 | `birth` | birth birthc gen prof | Some birth points of the beam: x, y, z, R (cm), vx, vy, vz (cm/s). R is that of the birth, x and y may be shifted by the gyroradius. Number: `nfrplt` |
 | `sxr_r`, `sxr_z`, `npa_r`, `npa_z` | chord view | Sight lines of the X-ray and neutral particle diagnostics |
-| `input` | characters | Text of `cqlinput` (`pltinput`) |
+| `input` | characters | Text of `cqlinput`, as a record; not plotted (`pltinput`) |
 
 The attribute `machine` of the file is the input variable of this name. For `"mirror"` the script draws X instead of R.
 
