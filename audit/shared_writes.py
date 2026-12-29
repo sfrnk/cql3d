@@ -53,11 +53,11 @@ ACCEPT = {
     ('tdtrsweep', 'frn'): 'idx(i,l) is another pitch angle for each i',
     ('sigsetup', 'csv'): 'jsum depends on jv1, the index of the loop', ('tmr_report', 'buf'): 'index it is the thread',
     ('urfb0', 'jminray'): RAY,
+    ('warn', 'error_m%*'): 'in a critical section',
     ('urfpack', 'urf_m%*'): RAY,
 }
 # (routine, called routine): why the call is not followed
 IGNORE = {
-    ('sourceko', 'tdoutput'): 'error, the run stops',
     ('it3dslv', 'tdtranspn'): 'only for all surfaces together, outside of parallel regions',
 }
 
@@ -69,6 +69,7 @@ CHANGES = {
     'cpu_time': [1], 'system_clock': [1, 2, 3], 'move_alloc': [1, 2], 'random_number': [1],
     'date_and_time': [1, 2, 3, 4], 'get_environment_variable': [2, 3, 4],
     'exit': [], 'pgend': [],
+    'mpi_abort': [], 'txt': [], 'min': [], 'trim': [],      # in messages
     'zcunix': [], 'dvode': None, 'terp1': [], 'size': [], 'dble': [],
     'mpi_allgatherv': [], 'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
 }

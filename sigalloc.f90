@@ -14,7 +14,7 @@ subroutine sigalloc
   use surf_m
   use sigma_m
   use mpi_m
-  integer :: i, istat, lndumsg, lnln, lntab
+  integer :: i, lndumsg, lnln, lntab
 !dir$ nobounds
 
 !..................................................................
@@ -40,10 +40,10 @@ subroutine sigalloc
 
   lndumsg=lnln+lntab
 
-  allocate(csv(jxis,0:mmsv,msig),STAT=istat)
-  allocate(svtab(mtab),STAT=istat)
-  allocate(tamm1(0:mmsv),STAT=istat)
-  allocate(iind(jx),STAT=istat)
+  allocate(csv(jxis,0:mmsv,msig))
+  allocate(svtab(mtab))
+  allocate(tamm1(0:mmsv))
+  allocate(iind(jx))
   call bcast(csv,zero,SIZE(csv))
   call bcast(svtab,zero,SIZE(svtab))
   call bcast(tamm1,zero,SIZE(tamm1))
@@ -51,10 +51,10 @@ subroutine sigalloc
 
   !YuP[2021-03-18] Added more pointers over lrors FPE grid.
   !(Previously, these were statically dimensioned in the data modules).
-  allocate(sigm(4,lrors),STAT=istat)
-  allocate(sigf(4,lrors),STAT=istat)
-  allocate(fuspwrv(4,lrors),STAT=istat)
-  allocate(fuspwrm(4,lrors),STAT=istat)
+  allocate(sigm(4,lrors))
+  allocate(sigf(4,lrors))
+  allocate(fuspwrv(4,lrors))
+  allocate(fuspwrm(4,lrors))
   !YuP[2021-03-18] Need to check usage of these 4 arrays: change lr_ to l_ ?
 
   if (lserial) write(*,*)'sigalloc:  Leaving sigalloc'

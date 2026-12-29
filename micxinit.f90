@@ -1,5 +1,6 @@
 module micxinit_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt, warn
+
   use micgetr_mod, only: micgetr
   use tdtry_mod, only: tdtry
   implicit none
@@ -53,8 +54,7 @@ subroutine micxinit
 !..................................................................
 
   if(iotalim >= 6400) then
-    write(*,*)'micxinit: Check iotalim'
-    call exit(1)
+    call run_error('micxinit','iy, jx or mx is too large for iota(0:6400)')
   endif
   do i=0,iotalim
     iota(i)=i
@@ -129,7 +129,8 @@ subroutine micxinit
     y(itx,l_)=thb(l_)
     y(itx-1,l_)=thb(l_)-htfg
     call micgetr(itx,thb(l_),htfg,ram,ksingul)
-    if (ksingul == 1) call diagwrng(8)
+    if (ksingul == 1) call run_error('micxinit','no mesh for passing particles with tfac='// &
+      txt(tfac)//', iy='//txt(iy))
     do i=itx-2,2,-1
       y(i,l_)=y(i+1,l_)+ram*(y(i+1,l_)-y(i+2,l_))
     end do
@@ -138,7 +139,8 @@ subroutine micxinit
     htfg=abs(tfac)*((xpi-dypi-thb(l_))/(iyh1-itl-1))   ! or abs(tfac) ??
     y(itl+2,l_)=htfg+thb(l_)
     call micgetr(iyh1-itl,xpi-dypi-thb(l_),htfg,ram,ksingul)
-    if (ksingul == 1) call diagwrng(8)
+    if (ksingul == 1) call run_error('micxinit','no mesh for trapped particles with tfac='// &
+      txt(tfac)//', iy='//txt(iy))
     do i=itl+3,iyh1
       y(i,l_)=y(i-1,l_)+ram*(y(i-1,l_)-y(i-2,l_))
     end do
@@ -159,7 +161,7 @@ subroutine micxinit
       do i=1,iyh1
         if (y(i,l_) > ylower) go to 601
       end do
-601   if(i > iyh1) call diagwrng(13)
+601   if(i > iyh1) call run_error('micxinit','yreset: ylower is beyond the pitch angle mesh')
       ilower=i
       do i=ilower,iyh
         if (y(i,l_) >= yupper) go to 603
@@ -170,7 +172,7 @@ subroutine micxinit
       if (ilower < itl-1 .and. iupper < itl-1) go to 620
       if (ilower > itl+1 .and. iupper > itl+1) go to 620
       if (yupper < y(iyh1,l_)) go to 620
-      call diagwrng(13)
+      call run_error('micxinit','yreset: the trapped-passing boundary is between ylower and yupper')
 620   continue
       ntot=numby+(iupper-ilower)
       dyy=(yupper-ylower)/(ntot-1)
@@ -245,15 +247,8 @@ subroutine micxinit
   if(cqlpmod /= "enabled")then !YuP[2021-03-04] Added if().
   !No problem for CQLP, so - do not print this warning.
     if (itl_(l_) == iyh_(l_)) then
-      if (lroot) then
-        write(*,*)
-        write(*,*)'***************************************************'
-        write(*,*)'WARNING/micxinit: itl.eq.iyh.   There are problems'
-        write(*,*)' in the code, e.g. in impavnc0, for this condition.'
-        write(*,*)' It can be avoided by larger rya(1) or iy.'
-        write(*,*)'***************************************************'
-        write(*,*)
-      endif
+      call warn('micxinit','a surface has itl=iyh, for which impavnc0 and others have '// &
+        'problems. Use a larger rya(1) or iy','(surface '//txt(lr_)//')')
     endif
   endif
 
@@ -270,7 +265,8 @@ subroutine micxinit
     x(2)=hxfg   !Spacing between first mesh points is
                 !xfac*hx, where hx is uniform spacing increment.
     call micgetr(jx,xmax,hxfg,ram,ksingul)
-    if (ksingul == 1) call diagwrng(8)
+    if (ksingul == 1) call run_error('micxinit','no momentum mesh with xfac='//txt(xfac)// &
+      ', jx='//txt(jx))
     do j=3,jx-1
       x(j)=x(j-1)+ram*(x(j-1)-x(j-2))
     end do
@@ -320,7 +316,8 @@ subroutine micxinit
     xl(jflh+1)=hxfg
     xl(jflh-1)=-hxfg
     call micgetr(jflh,xmax,hxfg,ram,ksingul)
-    if (ksingul == 1) call diagwrng(8)
+    if (ksingul == 1) call run_error('micxinit','no mesh for fle with xlfac='//txt(xlfac)// &
+      ', jfl='//txt(jfl))
     do j=jflh+2,jfl-1
       xl(j)=xl(j-1)+ram*(xl(j-1)-xl(j-2))
       jj=jfl+1-j
@@ -381,14 +378,10 @@ subroutine micxinit
       write(*,'(a,3i4,2f13.8)') &
         "micxinit: k,ll, j_thermal, x(j_thermal), vth/vnorm =", &
         k, ll, j_thermal, x(j_thermal), vth_l/vnorm
-      if(j_thermal < 3)then
-        write(*,'(a)')"  WARNING(micxinit): V-grid is too coarse."
-        write(*,'(a)')"  Thermal part of distribution is covered by only"
-        write(*,'(a,i5,a)')"    j=", j_thermal," points."
-        write(*,'(a)')"  The solution may become unstable."
-        write(*,'(a)')"  Consider increasing jx or setting xfac<1."
-      endif
     endif
+    if (j_thermal < 3) call warn('micxinit','the momentum mesh is too coarse for the thermal '// &
+      'particles, the solution may become unstable. Consider a larger jx or xfac < 1', &
+      '(species '//txt(k)//', surface '//txt(ll)//': '//txt(j_thermal)//' points)')
   enddo ! k=1,ngen
 
 !.......................................................................
@@ -547,7 +540,7 @@ subroutine micxinit
 !     if ineg="trunc_d"
 !..................................................................
   if (ineg == "trunc_d") then
-    if (jx <= 11) stop 'micxinit/trunc_d: jx.le.11'
+    if (jx <= 11) call run_error('micxinit','ineg="trunc_d" needs jx > 11')
     do j=jx-11,jx
       truncd(j)=taper(x(j),zero,2.*x(jx-11),2.*(x(jx-1)-x(jx-11)))
     enddo

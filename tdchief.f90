@@ -14,6 +14,7 @@ module tdchief_mod
   use dsk_gr_mod, only: dsk_gr
   use dskout_mod, only: dskout
   use eflditer_mod, only: eflditer
+  use error_m, only: input_stop, nml_check, open_old, run_error, warn
   use finit_mod, only: finit
   use frnfreya_mod, only: frnfreya
   use it3dlu_mod, only: it3dall
@@ -56,6 +57,7 @@ module tdchief_mod
 contains
 
 subroutine tdchief
+  use, intrinsic :: iso_fortran_env, only: iostat_end
   use param_m
   use const_m
   use input_m
@@ -93,6 +95,8 @@ subroutine tdchief
   character(8) :: icall,iplotsxr
   integer :: nthr   ! threads for the velocity-space equations
   logical :: l3d    ! equations of all surfaces are solved together
+  integer :: ios
+  character(200) :: msg
   data iflag1/0/
 
 !.......................................................................
@@ -103,17 +107,11 @@ subroutine tdchief
 !..................................................................
 !     Read in first namelist, setup0: determines type of run, etc.
 !..................................................................
-  open(unit=2,file='cqlinput',status='old')
-  read(2,setup0,end=5)
-  go to 6
-5 continue
-  if (lroot) then
-    write(*,*)'STOP: cqlinput has no &setup0 namelist. If it is an'
-    write(*,*)'      old file with two &setup namelists, or with'
-    write(*,*)'      &fsetup, rename the first one to &setup0.'
-  endif
-  stop 'tdchief: no &setup0 namelist in cqlinput'
-6 continue
+  call open_old(2,'cqlinput','tdchief')
+  read(2,setup0,iostat=ios,iomsg=msg)
+  if (ios == iostat_end) call input_stop('tdchief','no &setup0 namelist. In an old file with '// &
+    'two &setup namelists, or with &fsetup, rename the first one to &setup0')
+  call nml_check('setup0',ios,msg)
   call mpi_sync
 
 !..................................................................
@@ -127,7 +125,8 @@ subroutine tdchief
 !.......................................................................
   call aclear
 
-  read(2,setup)
+  read(2,setup,iostat=ios,iomsg=msg)
+  call nml_check('setup',ios,msg)
   close(2)
 
   sumdtr=zero
@@ -418,14 +417,8 @@ subroutine tdchief
       call ampfinit ! n is not updated yet, Here n=0,1,...,nstop-1
     endif
 
-    if (kelecg == 0) then
-      if (lroot) then
-        write(*,*)
-        write(*,*)'Amp-Faraday eqns require electron gen species'
-        write(*,*)
-      endif
-      stop 'Amp-Far: kelecg should not be 0'
-    endif
+    if (kelecg == 0) call run_error('tdchief','ampfmod="enabled" needs electrons as a general '// &
+      'species')
 !        Find dtr for this time-step
     do i=1,ndtr1a
       if ((n+1) == nondtr1(i)) then
@@ -811,14 +804,8 @@ subroutine tdchief
     if (n == nstop) then
       if(sumdtr < em90)then
         ! YuP[03-01-2016] fix added for sumdtr=0 case
-        if (lroot) then
-          write(*,*)'tdchief WARNING: No time averaging of f was done'
-          write(*,*)'tdchief WARNING: Probably t=nstop*dtr is less'
-          write(*,*)'tdchief WARNING: than tavg1(1).'
-          write(*,*)'tdchief WARNING: Instead of favg(), '
-          write(*,*)'tdchief WARNING: the last available f() will be'
-          write(*,*)'tdchief WARNING: saved into mnemonic.nc file. '
-        endif
+        call warn('tdchief','f was not averaged over time: the run ends before tavg1(1). The '// &
+          'last f is written as favg')
         do ll=l1own,min(l2own,ilend)
           do k=1,ngen
             do i=0,iy_(ll) ! !YuP[2021-03-11] iy-->iy_(ll)
@@ -1101,11 +1088,7 @@ subroutine tdchief
 !.......................................................................
 
   if (lrzmax < 3 .and. softxry /= "disabled") then
-    if (lroot) then
-      write(*,*)'*******************************************'
-      write(*,*)'WARNING/tdchief:  SXR not computed for lrzmax.lt.3'
-      write(*,*)'*******************************************'
-    endif
+    call warn('tdchief','soft X-rays are not calculated with fewer than 3 surfaces')
   else
     if (softxry /= "disabled".and.kelecg > 0) then
       icall="notfrst"

@@ -1,5 +1,6 @@
 module coefrfad_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: coefrfad
@@ -37,7 +38,7 @@ subroutine coefrfad(k,xrf)
     if (vlhmod == "enabled" .or. vlfmod == "enabled") then
 !     vlhmod and vlfmod are only set up for nrf=1
       if (nrf > 1) then
-        STOP 'coefrfad/vlh/vlf: STOP, Problem with nrf. Should be 1'
+        call run_error('coefrfad','vlhmod and vlfmod need nrf=1, not '//txt(nrf))
       endif
       do kk=1,nrf
         if (k == kk) then
@@ -65,7 +66,7 @@ subroutine coefrfad(k,xrf)
 !cc are defined for vlfmod="enabled" (but not for vlhmod="enabled")
 !     vlhmod and vlfmod are only set up for nrf=1
       if (nrf > 1) then
-        STOP 'coefrfad/vlh/vlf: STOP, Problem with nrf. Should be 1'
+        call run_error('coefrfad','vlhmod and vlfmod need nrf=1, not '//txt(nrf))
       endif
       if (k == kk) then
         do krf=1,mrfn

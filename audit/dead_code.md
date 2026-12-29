@@ -15,7 +15,7 @@ What was removed in December 2026 is in c[382]-c[385], c[424], c[425] and c[428]
 
 | Item | Question |
 |---|---|
-| 86 namelist variables that are read but not used | `check_help.py` lists them. Removing them breaks old input files |
+| 86 namelist variables that are read but not used (`ichkpnt` since c[436]) | `check_help.py` lists them. Removing them breaks old input files |
 | Restart for CQLP | There is none. `tdreadf.f90` would have to read all `ls` points; the .nc file has them |
 
 For another round: one group per commit, and require bitwise identical serial output with `compare_nc.py --ignore version`.

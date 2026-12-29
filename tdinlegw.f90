@@ -1,4 +1,5 @@
 module tdinlegw_mod
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdinlegw
@@ -16,7 +17,7 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh,dpcosz)
   use param_m, only: dp
   integer :: klpar, klrad, klindxr, klmesh
   integer :: i, iend, ifirst, ig, ig0, ii, iig, iigstrt, iimax, iint, iint0, iistart, &
-    ilagran, ilast, inode, inxgau, iparts, ipoints, iside, istat, m, mdxgau
+      ilagran, ilast, inode, inxgau, iparts, ipoints, iside, m, mdxgau
   real(dp) :: zfact
   real(dp) :: dpcosz(iy,lz,0:mmx)  ! from micxinil
 !
@@ -60,8 +61,8 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh,dpcosz)
 
   if (analegco == "enabled") go to 200
 
-  allocate(zxg(mdxgau),zxgh(mdxgau,0:max(mmx,3)),zli(iy,20),ilaglim(iy,2),STAT=istat)
-  if (istat /= 0) stop 'tdinlegw: not enough memory'
+  allocate(zxg(mdxgau),zxgh(mdxgau,0:max(mmx,3)),zli(iy,20),ilaglim(iy,2))
+
 
 !     CQL3D: imax points in two intervals [1,imax] and [iy+1-imax,iy]
   ipoints=imax(klpar,klrad)
@@ -86,9 +87,8 @@ subroutine tdinlegw(klpar,klrad,klindxr,klmesh,dpcosz)
 
   inxgau=(ipoints-1)*ngauss
   if (mdxgau < max(inxgau,iigstrt+inxgau-1)) then
-    if (lserial) print *,' mdxgau= ',mdxgau,' too small for ',ipoints-1,'*' &
-      ,ngauss,' Gaussian points'
-    stop 'tdinlegw'
+    call run_error('tdinlegw','mdxgau='//txt(mdxgau)//' is too small for '//txt(ipoints-1)// &
+      ' x '//txt(ngauss)//' Gaussian points: use a smaller ngauss')
   endif
 
 !.......................................................................

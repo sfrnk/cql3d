@@ -10,6 +10,70 @@ c***********************************************************************
 
 
 ------------------------------
+version="git_cql3d_261228.6"
+------------------------------
+c[432] Error handling, new module error_m.f90. run_error(where,text) is
+  the way to stop the run, from any MPI rank and thread. It prints one
+  message, with rank, thread, time step and surface, and ends all ranks
+  with exit status 1. Before, there were about 360 stop statements. They
+  gave exit status 0 with gfortran, many had no text, and often only
+  rank 0 printed the reason. Removed: diagwrng, eqwrng, frwrong, tdwrng,
+  urfwrong, wpwrng, which turned numbers into messages. Results of runs
+  that work are the same, bit by bit, except for c[436].
+  [SF, 2026-12-29]
+
+c[433] Errors in cqlinput: the checks report all errors that they find,
+  and then the run stops (input_error, input_check). They come in up to
+  four groups, since RF and beam input is read later. A variable or
+  namelist group that is missing or misspelled gives the name of the
+  group and the line of cqlinput. [SF, 2026-12-29]
+
+c[434] A failed read of an input file stops the run, with the name of
+  the file and variable. All netCDF calls are checked. Before, a restart
+  went on with a wrong f if it could not be read. Variables that older
+  files do not have give a warning. A density that is NaN stops the run,
+  as a negative one did. allocate has no stat= any more: a failure stops
+  the run with file and line. Each time step is written to disk (NF_SYNC),
+  so after an error the .nc file has the steps before it.
+  [SF, 2026-12-29]
+
+c[435] Warnings all have the form "WARNING from routine: text"  (warn).
+  Each is printed once, or five times if it has numbers that change. All
+  are listed again at the end of the run, also those of other MPI ranks.
+  New: nso=0 turns off the knock-on source although knockon is on (test
+  3 does this), and gamafac="hesslow" has no effect with
+  relativ="fully". [SF, 2026-12-29]
+
+c[436] Found by the new checks. These calls had failed without a message:
+  - mnemonic and eqdskin were not in the .nc file if longer than 64
+    characters. Now the first 64 are.
+  - NPA: the energies en_ were not in the .nc file if nen_npa > nen, and
+    with npa_diag="enabled" the spectra of the last step were not, for
+    nstop > 1.
+  - hibrz (hot ion birth rate) was not in the .nc file.
+  - difus_io_file="mnemonic": the file could not be read, since its name
+    had blanks in it.
+  Others:
+  - eqsource="miller": pause, and no curnorm > 0 for beams (division by
+    zero), are errors now.
+  - iactst="abort" with CQLP stopped always, now for an error > 1.e-8.
+  - knockon="fpld_dsk", "fpld_ds1": the run ends normally after the file
+    is written.
+  - lossmode="frm_file" has never worked (sizes of arrays not known), and
+    stops with this message.
+  - ichkpnt has no effect any more: it printed a command for a system
+    that does not exist any more.
+  [SF, 2026-12-29]
+
+c[437] New: audit/error_sites.py finds stop, unchecked calls and warnings
+  that do not use error_m (1918 in the version before, must be 0), and
+  audit/error_test.py has 13 runs that must fail, and a test of errors
+  on one rank and thread. audit/trial_runs.py has a run "miller", for
+  eqsource="miller". audit/run_cases.py copies the input files into the
+  run directory: through a link, urfwrray="enabled" changed the ray file
+  of test 3 itself. [SF, 2026-12-29]
+
+------------------------------
 version="git_cql3d_261228.5"
 ------------------------------
 c[426] Data for plots in the main netCDF file (new file pltfile.f90),

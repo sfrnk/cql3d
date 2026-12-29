@@ -1,4 +1,5 @@
 module lossegy_mod
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: lossegy
@@ -80,7 +81,7 @@ subroutine lossegy(k)
 
 !     Bremsstrahlung:
   if (k == kelecg .and. bremsrad == "enabled") then
-    if(brfacgm3 < 1.) stop 'Check brfacgm3, see cqlinput_help'
+    if(brfacgm3 < 1.) call run_error('lossegy','brfacgm3='//txt(brfacgm3)//' must be 1. or more')
     c1= fmass(kelecg)*clite2 ! m_e*c^2
     r02_alf= (charge**2/c1)**2/137.
     do kk=1,nionm

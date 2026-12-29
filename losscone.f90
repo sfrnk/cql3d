@@ -1,5 +1,6 @@
 module losscone_mod
   use bcast_mod, only: bcast, ibcast
+  use error_m, only: open_old, run_error, txt
   use lossorbm_mod, only: lossorbm
   implicit none
   private
@@ -17,8 +18,8 @@ subroutine losscone
   use source_m
   use mpi_m
   use param_m, only: dp
-  integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, istat, iunit, j, jc, &
-    jj, k, ll, luf, n_psi, n_r, n_upar, n_uprp
+  integer :: i, i_par, i_prp, i_psi, i_upar, i_uprp, ipar, iprp, iunit, j, jc, jj, k, ll, &
+      luf, n_psi, n_r, n_upar, n_uprp
   real(dp) :: bmod0edge, bthr0avg, bthr0edge, dbmod00, dbmod01, delb_deltarho, &
     drpconz0, drpconz1, dupar, dupdup, duprp, enormc, gammac, gampar, gamper, gyrorad, &
     omcnst, r_loss, rpconz_max, upar_max, upar_min, uprp_max, uprp_min, v2, vc_cgs, &
@@ -220,37 +221,30 @@ subroutine losscone
 
     else if (lossmode(k) == "frm_file") then
 
+      ! n_psi and the size of the arrays are not known here, and rho_a is not read
+      call run_error('losscone','lossmode="frm_file" does not work at present')
+
 !     Allocate local pointered memory for reading lossfile(k)
-      allocate (uprp(n_uprp),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("uprp, sub rdc_multi",0,istat)
+      allocate(uprp(n_uprp))
       call bcast(uprp,zero,SIZE(uprp))
 
-      allocate (upar(n_upar),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("upar, sub rdc_multi",0,istat)
+      allocate(upar(n_upar))
       call bcast(upar,zero,SIZE(upar))
 
-      allocate (rho_a(n_psi),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("rho_a, sub rdc_multi",0,istat)
+      allocate(rho_a(n_psi))
       call bcast(rho_a,zero,SIZE(rho_a))
 
-      allocate (notlost(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("notlost, sub rdc_multi",0,istat)
+      allocate(notlost(n_uprp, n_upar, n_psi))
       call ibcast(notlost,1,SIZE(notlost))
 
-      allocate (dnotlost(n_uprp, n_upar, n_psi),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("dnotlost, sub rdc_multi",0,istat)
+      allocate(dnotlost(n_uprp, n_upar, n_psi))
       call bcast(dnotlost,one,SIZE(notlost))
 
 ! Open file to read lost regions, specified on an equispaced
 ! uprp,upar grid at each radial flux surface.
 
       iunit=14
-      open(unit=iunit,file='lossfile(k)',status='unknown')
+      call open_old(iunit,lossfile(k),'losscone')
       read(iunit,309) n_uprp !number of uprp points
       read(iunit,309) n_upar !number of upar points
       read(iunit,309) n_R !number of radial (PSI) points
@@ -331,8 +325,7 @@ subroutine losscone
       endif
 
       if (n_psi /= lrz) then
-        write(*,*)'losscone:  n_psi.ne.lrz'
-        STOP
+        call run_error('losscone','the file has '//txt(n_psi)//' surfaces, not lrz='//txt(lrz))
       endif
 
 !.................................................................

@@ -58,7 +58,7 @@ module param_m
 
   !     PARAMETERS CHOSEN BY USER FOLLOW
 
-  character(64), parameter :: version = "git_cql3d_261228.5"
+  character(64), parameter :: version = "git_cql3d_261228.6"
   integer, parameter :: machinea = 2
 
   !BH081218:  Present usage, machinea=2 works with 32- and 64-bit machines

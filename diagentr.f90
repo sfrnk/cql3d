@@ -8,7 +8,7 @@ module diagentr_mod
   use coefmidv_mod, only: coefmidv
   use coefrfad_mod, only: coefrfad
   use coefsyad_mod, only: coefsyad
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: diagentr, diagentr_vol, fluxrow, gfi, gfu
@@ -269,7 +269,7 @@ subroutine diagentr(lefct,k)
     call coefegad(k)
 
   elseif (lefct >= 13) then
-    call diagwrng(5)
+    call run_error('diagentr','error in the program: lefct='//txt(lefct))
   endif
 
 !..................................................................

@@ -15,6 +15,7 @@ module tdinitl_mod
   use dskout_mod, only: read_data_files
   use eqindflt_mod, only: eqindflt
   use eqinitl_mod, only: eqinitl
+  use error_m, only: input_check, input_error, nml_check, open_old
   use frinitl_mod, only: frinitl
   use frnfreya_mod, only: frnfreya
   use frset_mod, only: frset
@@ -42,7 +43,6 @@ module tdinitl_mod
   use tdtrmuy_mod, only: tdtrmuy
   use tdtrvint_mod, only: tdtrvint
   use tdtrwtl_mod, only: tdtrwtl
-  use tdwrng_mod, only: tdwrng
   use tdxinitl_mod, only: tdxinitl
   use urfindfl_mod, only: urfindfl
   use urfinitl_mod, only: urfinitl
@@ -87,6 +87,8 @@ subroutine tdinitl ! called only at n=0
 
   character(8) :: icall,iplotsxr
   character(128) :: filenm ! template for file name with data
+  integer :: ios
+  character(200) :: msg
   real(dp) :: ZDISTR(100) ! local, for subr. ADCDO()
 
   if (n > 0) return
@@ -103,17 +105,22 @@ subroutine tdinitl ! called only at n=0
 !..................................................................
 !     read in namelist input for CQL3D
 !..................................................................
-  open(unit=2,file='cqlinput',status='old')
-  read(2,setup)
-  read(2,trsetup)
-  read(2,sousetup)
-  read(2,eqsetup)
-  read(2,rfsetup)
+  call open_old(2,'cqlinput','tdinitl')
+  read(2,setup,iostat=ios,iomsg=msg)
+  call nml_check('setup',ios,msg)
+  read(2,trsetup,iostat=ios,iomsg=msg)
+  call nml_check('trsetup',ios,msg)
+  read(2,sousetup,iostat=ios,iomsg=msg)
+  call nml_check('sousetup',ios,msg)
+  read(2,eqsetup,iostat=ios,iomsg=msg)
+  call nml_check('eqsetup',ios,msg)
+  read(2,rfsetup,iostat=ios,iomsg=msg)
+  call nml_check('rfsetup',ios,msg)
   close(2)
   nonch=nstop+1 ! length of the time histories (ntdstore)  !SF[2026-12-28] was in ainsetpa
 
   if (partner == "selene") then
-    open(unit=18,file='kcqlsel',status='old')
+    call open_old(18,'kcqlsel','tdinitl')
     read(18,2) ncount,noplots
     eqdskalt="enabled"
     close(unit=18)
@@ -133,6 +140,7 @@ subroutine tdinitl ! called only at n=0
 !.......................................................................
 
   call ainsetva(1) ![2024]check everything except those related to FREYA
+  call input_check  ! stop if there were errors in the input
 
   !------- General data on impurity ions; All ionization states ----
   !YuP[2020-07-02] Earlier, this subr. was part of set_gscreen_hesslow.
@@ -170,7 +178,6 @@ subroutine tdinitl ! called only at n=0
 !.......................................................................
 
   if (nmlstout == "enabled") then
-    open(unit=2,file='cqlinput',delim='apostrophe',status='old')
     if (lserial) write(6,*)'  In tdinitl: '
     if (lserial) write(6,setup0)
     if (lserial) write(6,setup)
@@ -178,7 +185,6 @@ subroutine tdinitl ! called only at n=0
     if (lserial) write(6,sousetup)
     if (lserial) write(6,eqsetup)
     if (lserial) write(6,rfsetup)
-    close(2)
   elseif (nmlstout == "trnscrib") then
     if (lserial) write(6,*)'  In tdinitl: '
     call ain_transcribe("cqlinput")
@@ -195,13 +201,15 @@ subroutine tdinitl ! called only at n=0
   call eqinitl
   call urfinitl ! mrfn= is set here also
   call frinitl
-  open(unit=2,file='cqlinput',delim='apostrophe',status='old')
+  call open_old(2,'cqlinput','tdinitl')
   call frset(lrz,noplots,nmlstout,ngen,kfrsou(1:kb))   ! Uses unit 2
   !It reads &frsetup, saves frmod,etc., into fr_input_m.f90
   close(2)
   call mpi_sync
 
-  if (machine /= "toroidal") call tdwrng(1)
+  if (machine /= "toroidal") call input_error('tdinitl','machine="'//trim(machine)// &
+    '" should be "toroidal"')
+  call input_check
   !YuP[2024-02-27] Here, frmodp is not set yet,
 
 !.....................................................................
@@ -644,6 +652,7 @@ subroutine tdinitl ! called only at n=0
   !Now nbeamsp is saved into the data modules
 
   call ainsetva(2) ![2024-02-27] To verify FREYA-related vars.
+  call input_check
   if (frmodp == "enabled") then !YuP[2025-12-12] added if
   !Note: frmodp is set in frnfreya(frmodp,....)
     if (lroot) then

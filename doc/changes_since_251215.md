@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.5`. The c-numbers are entries in `a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.6`. The c-numbers are entries in `a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -52,6 +52,8 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | `eqsource="miller"` | Arguments missing in calls for the .nc output | Not measured | c[397] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
 
+Missing in the `.nc` file before (c[436]): `mnemonic` and `eqdskin` with more than 64 characters, `hibrz` (hot ion birth rate), and for `npa_diag="enabled"` the energies `en_` if `nen_npa > nen` and the spectra of the last step.
+
 Diagnostics only: the flux at the edge and the particle balance with a pinch had a wrong sign (c[376]); the file written with `difus_io="drrdrout"` often had no pinch in it (c[390]).
 
 ## Plots
@@ -69,6 +71,31 @@ python3 plot_cql3d.py <mnemonic>.nc
 
 See [plot_data.md](plot_data.md). It works on `.nc` files of older versions too, with fewer pages.
 
+## Errors and warnings
+
+**A run that fails now ends with exit status 1, on all MPI ranks, and says why** (c[432]-c[436]). Before, most failed runs ended with status 0, like a run that worked. A script that relied on this will now see the failure. The message looks like this:
+
+```
+ >>> ERROR in tdreadf: the restart file has another mesh: iy,jx,lrz,ngen=80 120 4 1, not 80 150 4 1. ...
+     MPI rank 0, thread 1
+     time step n=0, flux surface l_=1
+ >>> CQL3D STOPPED WITH AN ERROR <<<
+```
+
+- **Mistakes in `cqlinput` are reported together**, as `>>> INPUT ERROR`, before the run stops. Those for RF and beams can come in a second run, since this input is read later.
+- **Warnings** have the form `WARNING from routine: text`, and are listed again before `>>> END OF CQL3D PROGRAM <<<`. Look at this list: some options are reset, or have no effect.
+- **After an error the `.nc` file has all time steps before it.**
+
+Runs that got through before, and stop now:
+
+| Case | Before |
+|---|---|
+| A restart file that is missing, has no `f`, or cannot be read | Went on with a wrong distribution function |
+| Another input file (`eqdsk`, rays, `difus_io_file`) without a variable that is needed | Went on with undefined values |
+| Density that is NaN | Went on to the end |
+| Neutral beams without any beam current in the plasma | Division by zero |
+| `eqsource="miller"`, no convergence for a point | Waited for a key (`pause`) |
+
 ## Input that has to be changed
 
 | Input | Now |
@@ -78,6 +105,7 @@ See [plot_data.md](plot_data.md). It works on `.nc` files of older versions too,
 | Two `&setup` sections, or `&fsetup` | The first one must be called `&setup0` (c[384]) |
 | `nlrestrt="enabled"` (restart from a text file) | Stops. Use `"ncdfdist"` or `"ncregrid"`, which read the .nc file (c[384]) |
 | Restart with `cqlpmod="enabled"` | Not available (c[384]) |
+| `lossmode="frm_file"` | Stops with a message. It has never worked (c[436]) |
 | `eseswtch="enabled"` | Stops; CQL3D-m has this option (c[383]) |
 | `pinch` with an unknown value | Stops (c[421]) |
 | `adimeth="enabled"` together with `it3dv` or `it3drv` | Stops (c[395]) |

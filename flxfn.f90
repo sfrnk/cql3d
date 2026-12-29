@@ -1,5 +1,5 @@
 module flxfn_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error
   implicit none
   private
   public :: flxfn
@@ -24,7 +24,8 @@ real(dp) function flxfn(ra)
 
   data idata/0/
 !BH151202 Attempting to get code working with machine.eq.'mirror'
-  if (machine /= "toroidal".and.machine /= "mirror")call diagwrng(3)
+  if (machine /= "toroidal".and.machine /= "mirror") call run_error('flxfn','machine="'// &
+    trim(machine)//'" should be "toroidal"')
   if (idata == 1) go to 10
   currwth=.5
   currnorm=1.-exp(-(1./currwth)**2)

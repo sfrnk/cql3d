@@ -44,15 +44,16 @@ python3 audit/compare_nc.py A.nc B.nc --ignore version                         #
 - `python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran` (30 s) compares radial transport, split and `it3drv`, with a 1D diffusion equation, for each boundary condition at the edge (`f_bc_out`), and for one and two general species, and checks that the pinch holds the density. Run it after changing `td*tr*`, `trans.h`, `it3dlu`, `it3dcrs` or the v=0 equation in `impavnc0`.
 - `python3 audit/tolerance_test.py --exe ./xcql3d_mpi.wsl_gfortran` (30 s) compares `it3drv` at its default `gmres_tol` with 1.d-12 in tests 3, 5 and 7. Run it after changing `it3dlu` or `it3dcrs`, and also test 5i against the references: an error that is the same with any `gmres_tol` shows only there. ITER alone is not enough: it uses `chang="enabled"`, while `"noneg"` and `ineg="enabled"` react to the sign of `f`, so to the smallest errors.
 - No regression test covers Ampere-Faraday, CQLP, `vlh`/`vlf`, the fully relativistic operator, knock-on electrons or restart. `audit/trial_runs.py` runs these too, several at once (about a minute), and compares with the output of an earlier run (`--against DIR`). Its runs `plot*` switch on all data for plots and also run `plot_cql3d.py`: use them after changing `pltfile.f90`, the script, or the content of the `.nc` file. It shows changes, not whether results are right; see `audit/coverage.md`.
+- `python3 audit/error_test.py --exe ./xcql3d_mpi.wsl_gfortran --np 2 --threads 2 --obj obj_wsl_gfortran` (15 s) has runs that must fail: exit status 1, one message, no rank left, earlier steps in the `.nc` file. Run it after changing `error_m`, `mpi_stop`, input checks or the reading of files.
 - `python3 audit/layout_scan.py --exe EXE --grid 300x600x60` finds the fastest number of ranks and threads for a machine and grid. Nothing else may run at the same time.
 - To compare MPI builds exactly after changing loops, build old and new with `-ffp-contract=off`: fused multiply-adds change rounding. If results change for no visible reason, look for a variable without a value with `valgrind --track-origins=yes` on the serial build (a few minutes for one step).
-- A completed run prints `>>> END OF CQL3D PROGRAM <<<`. The present references are `test_results_261228.zip`. A change that should not affect results must give bitwise identical serial `.nc` files; serial and MPI agree to roundoff. One and ten threads must give bitwise identical files; repeat it a few times, since races show only sometimes.
+- A completed run prints `>>> END OF CQL3D PROGRAM <<<`, and before it a list of all warnings. The present references are `test_results_261228.zip`. A change that should not affect results must give bitwise identical serial `.nc` files; serial and MPI agree to roundoff. One and ten threads must give bitwise identical files; repeat it a few times, since races show only sometimes.
 
 ## MPI and threads
 
 There is one source for serial and MPI. The MPI build compiles `mpi_m.f90`, the serial one `mpi_none.f90`, the same module for one rank.
 
-- All MPI calls are in `mpi_m` (`mpi_share_*`, `mpi_send_r`, `mpi_sum_r`, ...). Only the master thread may call them, outside of parallel regions.
+- All MPI calls are in `mpi_m` (`mpi_share_*`, `mpi_send_r`, `mpi_sum_r`, ...). Only the master thread may call them, outside of parallel regions. The one exception is `mpi_stop`, which `run_error` calls from any thread, since nothing follows it.
 - Output goes inside `if (lroot)` (rank 0). `if (lserial)` is for messages that only the serial version prints.
 
 Work is distributed over flux surfaces, and over rays for the QL coefficients. Each surface belongs to one rank (`ownsurf.f90`): `iowner(ll)`, and a contiguous block `l1own:l2own` per rank. Rank 0 owns all surfaces for CQLP.
@@ -68,6 +69,18 @@ The threads of a rank divide its surfaces or rays (`!$omp do` loops in `tdchief`
 - **Run `python3 audit/shared_writes.py` after changing anything there.** It lists what threads would share by mistake and must print "0 items"; exceptions are entered in its table `ACCEPT` with the reason.
 - The coefficients `cal`...`cfl`, `eal`, `ebl`, `scal`, `di`, `dj`, `fxsp` are kept for one surface per thread, unless `ownalloc` finds that an option needs them later. Their last index is `lcof_`, `ldj_` or `lfxsp_`, not `l_`. A new use outside of the solve of the same surface needs a new condition in `ownalloc`.
 - Parallel regions must have `nthreads` threads or one (`if` clause), else OpenMP loses the threadprivate data. OpenBLAS takes a global lock in every call: no small `dgemm` in threads.
+
+## Errors and warnings
+
+All go through `error_m.f90`; its first lines say what each routine does. There is no `stop` in the code. Exceptions with `error stop`: `timers_m` (which `error_m` uses) and `lu_grid` (also built alone).
+
+- `call run_error('routine','text')` ends all ranks with exit status 1. It may be called from any rank and thread. Do not put it inside `if (lroot)` or print before it: rank 0 prints a message that all ranks have, and another rank its own.
+- For mistakes in `cqlinput`: `input_error` in `ainsetpa`, `ainspec`, `ainsetva` and `frset` counts the error and goes on, so that all are reported; `input_check` then stops. Use `input_stop` if the next checks would not be safe, for example when a size limit is exceeded.
+- `call warn('routine','text'[,'numbers'])`. The first text is the key: it is printed once, and listed at the end of the run. Numbers that change go in the third argument, which is printed five times.
+- Messages say what is wrong and what to set, with the names of `cqlinput`. `txt(x)` turns numbers into text.
+- **Files:** open input with `open_old`, or `iostat=` and `run_error`. Read netCDF with `nc_dim`, `nc_var`, and `nc_check(istatus,ncid,vid)` after each `NF_GET`. For a variable that older files do not have, test `NF_INQ_VARID` and `warn`. In output files use `nc_outdim`, `nc_outvar`, `ncvdef2`, `ncvpt_*` (`netcdfrw2`), which check themselves. `check_err(istatus,'text')` is for the rest. Failures in `pltfile` are only warnings.
+- **`allocate` without `stat=`**: the run then stops with file and line. An array that is allocated in a routine called more than once needs `if (.not.allocated(x))`.
+- **Run `python3 audit/error_sites.py` after adding or porting code.** It lists what does not follow these rules, with what to use instead, and must print "0 items"; exceptions are in its table `ACCEPT` with the reason.
 
 ## Architecture
 

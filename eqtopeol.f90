@@ -1,4 +1,5 @@
 module eqtopeol_mod
+  use error_m, only: open_old, run_error
   implicit none
   private
   public :: eqtopeol
@@ -31,7 +32,7 @@ subroutine eqtopeol
 !..................................................................
 
   ilen=0
-  open(unit=10,file='topeol',status='old')
+  call open_old(10,'topeol','eqtopeol')
 
 !..................................................................
 !     read in topeol data
@@ -71,7 +72,7 @@ subroutine eqtopeol
 !BH   We assume nnz is an odd number, so that ez(nzc) gives
 !BH   the equatorial plane.   Checking
   if (abs(ez(nzc)) > 1.e-9) then
-    stop 'eqtopeol:  Problem, ez(nzc).ne.0'
+    call run_error('eqtopeol','the mesh in the file topeol must be symmetric, with a point at Z=0')
   endif
 
 !..................................................................

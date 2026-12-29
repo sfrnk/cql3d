@@ -1,9 +1,9 @@
 module sourceko_mod
   use bcast_mod, only: bcast, ibcast
+  use error_m, only: txt, warn
   use fle_mod, only: dxlko, fle, xlko
   use lookup_mod, only: lookup
   use soucrit_mod, only: soucrit
-  use tdoutput_mod, only: tdoutput
   implicit none
   private
   public :: sourceko
@@ -25,8 +25,8 @@ subroutine sourceko ! must be called for k=kelecg only
   use plot_m
   use source_m
   use work_m
-  integer :: i, i0, i0m1, i0m1m, ii, il, ir, isinth, istat, iunit, j, jf, jflh, &
-    jsoffpr, jvte3, k, kstate, l, lement, luf, lug
+  integer :: i, i0, i0m1, i0m1m, ii, il, ir, isinth, iunit, j, jf, jflh, jsoffpr, jvte3, k, &
+      kstate, l, lement, luf, lug
   real(dp) :: aaa, abit, alf1, axl, bbb, ccc, cnst0, cnst1, cnst2, dens_bound_e, &
     dens_tot, dsinth, dsinthi, dtaudt, flmax, flmin, gam0, gam0m1, gam1p, gam1p2, &
     gam1p2m1, gam1pm1, gam1pmg, gam1pp1, gamap1, onemabit, onepabit, p02, ppar1p, &
@@ -108,7 +108,7 @@ subroutine sourceko ! must be called for k=kelecg only
 
     if (.NOT.ALLOCATED(i0tran)) then !
        !YuP[2021-04] moved from the data modules to here [used locally only]
-      allocate(i0tran(i0param+1,lz,lrz),STAT=istat)
+      allocate(i0tran(i0param+1,lz,lrz))
     endif
 
     call bcast(ppars,zero,jx*jfl)
@@ -299,9 +299,8 @@ subroutine sourceko ! must be called for k=kelecg only
   endif
   call lookup(xvte3,x,jx,wtu,wtl,lement)
   jvte3=lement
-  if(jvte3 <= 2)then
-    if (lserial) write(*,*)'sourceko/warn: jvte3(too small)=',jvte3
-  endif
+  if(jvte3 <= 2) call warn('sourceko','the momentum mesh is too coarse for the thermal electrons', &
+    '(surface '//txt(lr_)//': jvte3='//txt(jvte3)//')')
 
 !  Distribution of primary knockon particles zeroed out (effectively)
 !    below velocity soffpr*(above source cutoff velocity):
@@ -310,9 +309,8 @@ subroutine sourceko ! must be called for k=kelecg only
   xsoffpr=soffpr*xvte3
   call lookup(xsoffpr,xlko(jflh),jfl,wtu,wtl,lement)
   jsoffpr=min(lement,jfl)
-  if(jsoffpr <= 2)then
-    if (lserial) write(*,*)'sourceko/warn: jsoffpr(too small)=',jsoffpr
-  endif
+  if(jsoffpr <= 2) call warn('sourceko','the parallel mesh is too coarse for soffpr', &
+    '(surface '//txt(lr_)//': jsoffpr='//txt(jsoffpr)//')')
 
   dens_bound_e=0.d0 ! for each given lr_, to be found below.
   if(n > 0 .and. nstates > 0)then !YuP[2020-06-22] Changed the above logic
@@ -492,11 +490,11 @@ subroutine sourceko ! must be called for k=kelecg only
 
 !..................................................................
 !     If knockon.eq."fpld_dsk":
-!        write source out to disk file "fpld_disk", and stop,
+!        write source out to disk file "fpld_dsk",
 !     If knockon.eq."fpld_ds1":
 !        write source*dtr+(previous step f(since no preloading in it)
 !        to disk file "fpld_dsk1", and previous step f to disk file
-!        "fpld_dsk2",     and stop.
+!        "fpld_dsk2".
 !..................................................................
   if (lroot) then
     if (n == nstop) then
@@ -508,8 +506,7 @@ subroutine sourceko ! must be called for k=kelecg only
         write (iunit,1000) ((temp1(i,j),i=1,iy),j=1,jx)
 80    continue
         close(unit=iunit)
-        call tdoutput(2)
-        stop 'Wrote disk file from subroutine souceko: fpld_dsk'
+        write(*,*)'sourceko: wrote the file fpld_dsk'
       endif
       if (knockon == "fpld_ds1") then
         call dcopy(iyjx2,source(0,0,k,l_),1,temp1(0,0),1)
@@ -528,8 +525,7 @@ subroutine sourceko ! must be called for k=kelecg only
         write (iunit,1000) ((f_(i,j,k,1),i=1,iy),j=1,jx)
 82    continue
         close(unit=iunit)
-        call tdoutput(2)
-        stop 'Wrote disk files from subroutine souceko: fpld_dskx'
+        write(*,*)'sourceko: wrote the files fpld_dsk1 and fpld_dsk2'
       endif
     endif ! (n.eq.nstop)
   endif

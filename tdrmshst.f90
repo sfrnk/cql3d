@@ -1,6 +1,7 @@
 module tdrmshst_mod
   use eqorbit_mod, only: eqorbit
   use eqvolpsi_mod, only: eqvolpsi
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdrmshst
@@ -165,7 +166,7 @@ subroutine tdrmshst
 
     if(cqlpmod /= "enabled")then
       if(lrzmax > 1 .and. lrz < 3)then !YuP[2021-11-17] added check/stop for coeff1
-        STOP ' tdrmshst: subr.coeff1(lrz,...) requires lrz>2'
+        call run_error('tdrmshst','lrz must be 3 or more, not '//txt(lrz))
       endif
     endif
     do ll=1,lrzmax
@@ -239,7 +240,7 @@ subroutine tdrmshst
     itab(2)=1
     itab(3)=0
     if(lrz < 4)then !YuP[2021-11-17] added check/stop for coeff1
-      STOP ' tdrmshst: subr.coeff1(lrz,...) requires lrz>3'
+      call run_error('tdrmshst','lrz must be 4 or more, not '//txt(lrz))
       !Actually, it could work for lrz=3;
       !Use i1p()=2 (first derivative is given),
       !Need values of 1st derivatives at rho=0 and rho=1.

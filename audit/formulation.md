@@ -27,9 +27,9 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 
 | ID | What | Where | Status |
 |---|---|---|---|
-| D16 | Partial-screening (Hesslow) terms are absent in the fully relativistic operator | `cfpcoefr.f90` | Confirmed: it uses neither `gscreen` nor `gamafac`, and there is no message with `gamafac="hesslow"` |
+| D16 | Partial-screening (Hesslow) terms are absent in the fully relativistic operator | `cfpcoefr.f90` | Confirmed: it uses neither `gscreen` nor `gamafac`. There is a warning with `gamafac="hesslow"` since c[435] |
 | D17 | Operator-splitting boundary at v=0 | `exsweep.f90:340-350` | Reviewer |
-| D21 | `vlf` stops near the electron-cyclotron resonance | `urfwrong(7)`, `vlf.f90:553` | Confirmed for the inputs I tried, not a regression; cause not found |
+| D21 | `vlf` stops near the electron-cyclotron resonance | `vlf.f90`, in old versions `urfwrong(7)` | Confirmed for the inputs I tried, not a regression; cause not found |
 | D24 | Collisional diffusion used for normalization differs from the manual by 3.76/Zeff | `vlhd.f90:80-92` | Reviewer |
 | D36 | CQLP: mirror force only with `meshy="fixed_mu"`, streaming lacks 1/gamma | `coefstup.f90:126` (`cthta` is always 0), `wptramu.f90`, `wptrafx.f90:199` | First part confirmed, second reviewer |
 
@@ -41,17 +41,15 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 
 | ID | What | Where |
 |---|---|---|
-| S1 | **Knock-on source is silently off if `nso=0`**, even with `knockon="enabled"` (test 3) | `sourcee.f90`, "Return if the number of sources" |
-| S4 | Loss file opened by the literal name `lossfile(k)`; arrays allocated before their size is read | `losscone.f90:224-255` |
+| S1 | **Knock-on source is off if `nso=0`**, even with `knockon="enabled"` (test 3). There is a warning since c[435] | `sourcee.f90`, "Return if the number of sources" |
+| S4 | `lossmode="frm_file"` cannot work: the sizes of the arrays are not known when they are allocated, and `rho_a` is not read. It stops with an error since c[436] | `losscone.f90:222-260` |
 | S5 | `rdcscale(1)=1` is replaced by `pwrscale(1)`, for any `nrdc`, but not for the other files. In the help since 2026-12-28 | `ainsetva.f90:1618-1626` |
-| S6 | `freyasou` divides by `curnorm` with only a warning if it is 0 | `freyasou.f90:542-554` |
 | S9 | CQLP needs `lrzmax=1`: with more surfaces and `lrz=1`, `tdrmshst` stops ("requires lrz>3"). The recipe in the help was corrected on 2026-12-28 | `tdrmshst.f90` |
 | S10 | `jhirsh=0` with a surface on the axis (`rya(1)=1.e-6`, test 2) gives NaN there. The old code did the same. `jhirsh=99` works | `tdbootst.f90` |
-| S11 | `pause` if the search for a point fails with `eqsource="miller"`: a batch job would wait | `eqelpse.f90:528` |
 | S12 | `rovsc_hi` in the .nc file is only updated in steps with plots and in the last step, so it depends on `noplots` | `tdoutput.f90:762`, `tdchief.f90` |
 | S13 | `restp` and `restnp` in the .nc file: the first value in time (n=0) means nothing, because the field is divided by a current that is zero up to rounding. In test 2 the serial and the MPI version differ there by up to a factor of 12, and by 5e-6 at later times | `restvty.f90:78`, `ntdstore.f90:71` |
 
-67 namelist variables are not in `cqlinput_help`; 48 of them are read but never used, like 38 others that are in it. The 19 that are used: `epar`, `eper`, `f3d_format`, `ichkpnt`, `itime`, `mf`, `mtorloss`, `nchgdy`, `nlotp1`, `nouthx`, `npat`, `ntorloss`, `numixts`, `psicutoff`, `regy`, `src_nbi_e`, `updown`, `vlfprpmn`, `vlfprpmx`. `check_help.py` lists all. The differences in default values it still prints are only a matter of notation.
+67 namelist variables are not in `cqlinput_help`; 49 of them are read but never used, like 37 others that are in it. The 18 that are used: `epar`, `eper`, `f3d_format`, `itime`, `mf`, `mtorloss`, `nchgdy`, `nlotp1`, `nouthx`, `npat`, `ntorloss`, `numixts`, `psicutoff`, `regy`, `src_nbi_e`, `updown`, `vlfprpmn`, `vlfprpmx`. `check_help.py` lists all. The differences in default values it still prints are only a matter of notation.
 
 ## Other open points
 - **Total pressure** (`tdtoaray.f90:85`, `tdtoarad.f90:81`) counts a species twice if it is both general and Maxwellian and `kpress` is not "disabled" for one of them. Automatically added copies have it disabled.

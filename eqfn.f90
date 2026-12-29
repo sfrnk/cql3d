@@ -1,5 +1,5 @@
 module eqfn_mod
-  use eqwrng_mod, only: eqwrng
+  use error_m, only: run_error
   implicit none
   private
   public :: eqfn
@@ -25,7 +25,7 @@ real(dp) function eqfn(e,scalfct)
       eqfn=scalfct*e**eqpower
     endif
   else
-    call eqwrng(5)
+    call run_error('eqfn','eqmodel="'//trim(eqmodel)//'" should be "power"')
   endif
   return
 end function eqfn

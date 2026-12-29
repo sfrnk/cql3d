@@ -8,6 +8,7 @@ module impavnc0_mod
   use coefstup_mod, only: coefstup
   use coefwti_mod, only: coefwti
   use coefwtj_mod, only: coefwtj
+  use error_m, only: run_error, txt
   use impchk_mod, only: impchk
   use impnorm_mod, only: impnorm
   use it3dlu_mod, only: impvec, it3dput, it3dslv
@@ -35,10 +36,10 @@ subroutine impavnc0(kopt)
   use work_m
   use param_m, only: dp
   integer :: kopt
-  integer :: i, ibandpieq, ibandto, icntsww, icon, icount_ampf, idist_itl, idist_itu, idistl, &
-    idistr, ieq, ihalf, inbrhs, indexsww, inew, inew1, inewjmax, inewjx, inewmax, info, &
-    ipassbnd, istat, j, jcont, k, kku, ksp, lenabd, lenalu, ll, m1, m3, md1abd, ml, mlmax, mu, &
-    mumax, nadjoint, neq, nvar
+  integer :: i, ibandpieq, ibandto, icntsww, icon, icount_ampf, idist_itl, idist_itu, &
+      idistl, idistr, ieq, ihalf, inbrhs, indexsww, inew, inew1, inewjmax, inewjx, inewmax, &
+      info, ipassbnd, j, jcont, k, kku, ksp, lenabd, lenalu, ll, m1, m3, md1abd, ml, mlmax, &
+      mu, mumax, nadjoint, neq, nvar
   real(dp) :: alambda, fh0m, fh0p, fhm0, fhp0, flop, twopi2, wj1, xnorm, xnormj1, zrhsj1
 
 !.................................................................
@@ -212,14 +213,13 @@ subroutine impavnc0(kopt)
   else
     lenabd=md1abd*inewjmax
     if(md1abd < (2*ml+mu+1))then
-      STOP 'impavnc0/direct: md1abd.lt.(2*ml+mu+1) detected. stop'
+      call run_error('impavnc0','error in the program: md1abd < 2*ml+mu+1')
     endif
     if(iyjx < inewjx)then
-      if (lserial) write(*,*)'iyjx,inew*jx,inewjx_(l_)=',iyjx,inewjx,inewjx_(l_)
-      STOP 'impavnc0/direct: iyjx.lt.inewjx detected. stop'
+      call run_error('impavnc0','error in the program: iyjx < inewjx: '//txt([iyjx,inewjx]))
     endif
     if(size(rhs) < inewjx)then
-      STOP 'impavnc0/direct: size(rhs).lt.inewjx detected. stop'
+      call run_error('impavnc0','error in the program: size(rhs) < inewjx')
     endif
     if(ALLOCATED(abd))then
      ! abd and ipivot are already allocated => do nothing
@@ -228,7 +228,7 @@ subroutine impavnc0(kopt)
     else ! Not allocated yet
       ![2019-04-24] abd() is used in subr.dgbtrf and dgbtrs with dims abd(md1abd,inewjx)
       !So changing allocation to
-      allocate(abd(md1abd,inewjx),STAT=istat) !YuP[2019-04-24] !Big size ~3*jx*iy^2
+      allocate(abd(md1abd,inewjx)) !YuP[2019-04-24] !Big size ~3*jx*iy^2
       ![2019-04-24] The problem is - inewjx may change from one flux surface
       ! to another, and that is what inewjmax was trying to account for
       !(it is the maximum of inew*jx = (iyh+itl-1)*jx over all flux surfaces).
@@ -1373,13 +1373,8 @@ subroutine impavnc0(kopt)
           call tmr_flops_gbtrf(kt_dgbtrf,inewjx,ml,mu,ipivot)
         endif ! lsparse
         if (info /= 0) then
-          if (.not.lsparse) &
-            write(*,*)' sum(abd),sum(ipivot)=',inewjx,md1abd, &
-            sum(abd),sum(ipivot), size(abd),size(ipivot)
-          print *, &
-            'ERR after sgbtrf in impavnc0: n,l_,kopt,icount_ampf,info,factor', &
-            n,l_,kopt,icount_ampf,info,factor
-          stop 'impavnc0 1'
+          call run_error('impavnc0','LU decomposition failed, info='//txt(info)// &
+            ': the equations for f have no solution, or contain NaN')
         endif
       endif ! factor .ne. "disabled"
 
@@ -1403,8 +1398,7 @@ subroutine impavnc0(kopt)
       endif ! lsparse
 
       if (info /= 0) then
-        print *,' warning after sgbtrs in impavnc0: info = ',info
-        stop 'impavnc0 2'
+        call run_error('impavnc0','solve with the LU failed, info='//txt(info))
       endif
 
     endif  !on lprlu

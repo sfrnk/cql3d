@@ -1,4 +1,5 @@
 module aindfpa_mod
+  use error_m, only: run_error
   implicit none
   private
   public :: ain_transcribe, aindfpa
@@ -92,11 +93,10 @@ subroutine ain_transcribe(filename)
      ' opened=',logic1,'iostat=',kiostat,'unit=',inumber
   open(unit=20,file=filename,access='stream',form='unformatted',status='old', &
        iostat=kiostat)
-  if (kiostat /= 0) write(*,*)'ain_transcribe: kiostat=',kiostat
-  if (kiostat /= 0) STOP 'ain_transcribe: prblm with filename'
+  if (kiostat /= 0) call run_error('ain_transcribe','cannot open the file "'//trim(filename)//'"')
   allocate(character(nsize) :: text)
   read(20,iostat=kiostat) text
-  if (kiostat /= 0) STOP 'ain_transcribe: cannot read filename'
+  if (kiostat /= 0) call run_error('ain_transcribe','cannot read the file "'//trim(filename)//'"')
   close(20)
 
   i=1     ! first character of a line, m: number of characters in it

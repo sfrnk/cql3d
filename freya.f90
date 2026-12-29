@@ -7,6 +7,7 @@
 module freya_mod
   use aminmx_mod, only: aminmx
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt, warn
   use zfreya_mod, only: freyorb, inject1, inject_old, izone_psi, logint, nbsgxn, pfit, &
     random_my, rotate, setrz, sorspt1
   implicit none
@@ -376,11 +377,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
     nbeams=1
     mb=1
     if (codeid == 'onedee') then
-      if (lroot) then
-        write(*,*)'Freya: nubeam list not setup for this codeid'
-        write(*,*)'STOP'
-      endif
-      STOP
+      call run_error('freya','a list of NUBEAM particles is not set up for codeid="onedee"')
     endif
   endif
 
@@ -473,10 +470,8 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !        are birth points for particle guiding centers.
     ncalls=ncalls+1
     if (ncalls > nbirth_pts_files) then
-      if (lroot) then
-        write(*,*)'FREYA WARNING: Insufficient birth_pts_files'
-        write(*,*)'FREYA WARNING: Stepping back to last file'
-      endif
+      call warn('freya','there are fewer birth_pts_files than time steps with a new one: the '// &
+        'last file is used again')
       ncalls=ncalls-1
     else
       if (lroot) write(*,*)'Freya: read_birth_pts case, ncalls=',ncalls
@@ -774,8 +769,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
             ii=ii+1
             if (ie_nub(ii) == ie) exit
             if (ii > npart) then
-              if (lroot) write(*,*)'Freya: Nubeam list inconsistency'
-              STOP
+              call run_error('freya','the NUBEAM file has too few particles for energy '//txt(ie))
             endif
           enddo
 !
@@ -1045,7 +1039,7 @@ subroutine freya(ipts,mi,mj,codeid,rin,rmax,zax,zmin,zmax, &
 !     calculate neutral beam deposition density on (r,w) grid
   if (inubpat == 1 .and. codeid /= 'onedee') then !Normally inubpat=0
     !See above: inubpat=0  !Then, frnbdep2 is Not used with cql3d
-    stop 'freya-->frnbdep2 should not be used'
+    call run_error('freya','inubpat=1 does not work at present')
     !If want to use, need to correct sgxn shape
   endif
 !
@@ -1103,11 +1097,7 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
 
   iunit=14
   open(unit=iunit,file=filenm,status='old',iostat=kode)
-  if (kode /= 0) then
-    write(*,*) &
-         'NUBEAM file', filenm,' cannot be opened'
-    STOP
-  endif
+  if (kode /= 0) call run_error('read_nubeam','cannot open the NUBEAM file "'//trim(filenm)//'"')
 
   read(iunit,100) pinj_nub
   read(iunit,101) pabs_nub
@@ -1123,12 +1113,8 @@ subroutine read_nubeam_data(filenm,nbirth_pts,atwb, &
 105 format(6e14.7)
 
 !     Check n_birth_pts_nub against namelist value
-  if (nbirth_pts_nub /= nbirth_pts) then
-    write(*,*)'STOP: inconsistency with NUBEAM file n_birth_pts'
-    write(*,*)'Namelist n_birth_pts =',nbirth_pts
-    write(*,*)'NUBEAM   n_birth_pts =',nbirth_pts_nub
-    STOP
-  endif
+  if (nbirth_pts_nub /= nbirth_pts) call run_error('read_nubeam','the file "'//trim(filenm)// &
+    '" has '//txt(nbirth_pts_nub)//' birth points, but nbirth_pts='//txt(nbirth_pts))
 
 !     Read the NUBEAM birth points
   ergtkev=1.6022d-09

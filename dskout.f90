@@ -1,5 +1,6 @@
 module dskout_mod
   use bcast_mod, only: bcast
+  use error_m, only: open_old, run_error, txt
   use tdboothi_mod, only: sptz
   implicit none
   private
@@ -48,7 +49,7 @@ subroutine dskout(ll)
 !     of file idskf and/or idskrf
 !..................................................................
 
-  open(unit=2,file='cqlinput',delim='apostrophe',status='old')
+  call open_old(2,'cqlinput','dskout')
 1 read(2,1003) line
   if (line(1:3) == "end") go to 3
   if(idskf /= "disabled") write(4,1003) line
@@ -193,7 +194,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
   integer,INTENT(IN) :: kopt
   integer,INTENT(OUT) :: ipresent
   real(dp),INTENT(OUT) :: t_data
-  integer :: kode,istat,iunit ! local
+  integer :: kode, iunit  ! local
   integer :: idum !local
   real(dp) :: dum1, dum2, dum3 ! local
   character(8) :: cdum !local
@@ -219,7 +220,7 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
   pi=atan2(zero,-one)
 
   if(.NOT.allocated(d_rr))then !temporary; normally is done in tdtraloc
-    allocate(d_rr(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
+    allocate(d_rr(0:iyp1,0:jxp1,ngen,0:lrz))
     call bcast(d_rr,zero,SIZE(d_rr))
   endif
 
@@ -250,18 +251,13 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
 
     read(iunit,11,iostat=kode) idum,cdum,idum,cdum,dum1
     if (kode /= 0) then
-      if (lroot) then
-        write(*,*)'subr.read_data_files:',TRIM(filenm)
-        write(*,*)'subr.read_data_files: Corrupted 1st line'
-        write(*,*)'time[sec]==dum1=',dum1
-      endif
-      STOP 'In read_data_files: cannot read 1st line'
+      call run_error('read_data_files','cannot read the first line of "'//trim(filenm)//'"')
     endif
     t_data=dum1 !OUTPUT: to be used to fill bctime() array
 
     !allocate storage for array to read data
     if (.NOT. ALLOCATED(denzz_data)) then
-      allocate(denzz_data(0:nstates),STAT=istat)
+      allocate(denzz_data(0:nstates))
       !To read data for impurity, all ionization states,
       !starting from 0 (neutral)
     endif
@@ -273,16 +269,16 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
     !Note that dens_imp_t() is not a namelist var, it is just a storage
     !for density of ionization states at each time slice.
     if(.NOT. allocated(dens_imp_t)) then
-      allocate(dens_imp_t(0:nstates,1:njene,1:nbctime),STAT=istat)
+      allocate(dens_imp_t(0:nstates,1:njene,1:nbctime))
     endif
 
     if(.NOT. allocated(dbb2in_t)) then
-      allocate(dbb2in_t(1:njene,1:nbctime),STAT=istat)
-      allocate(dbb2(1:lrz),STAT=istat)
+      allocate(dbb2in_t(1:njene,1:nbctime))
+      allocate(dbb2(1:lrz))
     endif
 
     if(.NOT. allocated(ryain_t))then !YuP[2021-08-20] added: time-dependent
-      allocate(ryain_t(1:njene,1:nbctime),STAT=istat)
+      allocate(ryain_t(1:njene,1:nbctime))
     endif
 
     !Form format specs.  ONLY FOR NIMROD data files:
@@ -307,8 +303,8 @@ subroutine read_data_files(filenm,jtm,ipresent,t_data,kopt)
           ti_data,te_data, &
           (denzz_data(idum),idum=0,nstates)
       if (kode /= 0) then
-        if (lroot) write(*,*)'subr.read_data_files: cannot read line=',irow+2
-        STOP 'In read_data_files: cannot read line'
+        call run_error('read_data_files','cannot read line '//txt(irow+2)//' of "'// &
+          trim(filenm)//'"')
       endif
 
       !1.Verified:  denz_data ~ sum(denzz_data), up to 7-8 digits.

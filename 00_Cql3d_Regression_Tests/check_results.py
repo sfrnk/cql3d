@@ -95,8 +95,11 @@ def check(d, ref, top):
                 bad += 1
                 continue
             a, b = variables(io.BytesIO(z.read(f))), variables(path)
+            # A text that is empty in the reference was not written then: mnemonic with more than
+            # 64 characters, before c[436]
             fails = [(difference(a[k], b[k]) if k in b else np.inf, k, t)
-                     for k, t in limits.items() if t is not None]
+                     for k, t in limits.items() if t is not None
+                     and not (isinstance(a[k], bytes) and not a[k].strip(b'\0'))]
             fails = sorted((x for x in fails if not x[0] <= x[2]), reverse=True)
             bad += bool(fails)
             print(f'{"FAIL" if fails else "ok  "}  {f}' + (f': {len(fails)} variables' if fails else ''))

@@ -1,4 +1,5 @@
 module tdinterp_mod
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdinterp
@@ -108,9 +109,7 @@ subroutine tdinterp(ilow,iup,x,y,nold,xnew,ynew,nnew)
     y(i)=yt(nold+1-i)
   end do
   go to 60
-100 if (lserial) write(*,1000)
-1000 format("failure in tdinterp: parameter kjx too small")
-  call exit(1)
+100 call run_error('tdinterp','error in the program: more points than kjx='//txt(kjx))
 end subroutine tdinterp
 
 end module tdinterp_mod

@@ -1,5 +1,5 @@
 module eqfpsi_mod
-  use eqwrng_mod, only: eqwrng
+  use error_m, only: run_error
   implicit none
   private
   public :: eqfpsi, eqppsi
@@ -41,7 +41,7 @@ subroutine eqfpsi(psval,fpsi__,fppsi__)
       fpsi__=btor*radmaj
       fppsi__=0.
     else
-      call eqwrng(7)
+      call run_error('eqfpsi','fpsimodl="'//trim(fpsimodl)//'" should be "constant"')
     endif
   else
     itab(1)=1

@@ -1,7 +1,7 @@
 module vlf_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt, warn
   use urfedge_mod, only: urfedge
-  use urfwrong_mod, only: urfwrong
   use vlfsetup_mod, only: vlfsetup
   implicit none
   private
@@ -22,8 +22,8 @@ subroutine vlf(action)
   use work_m
   use mpi_m
   use param_m, only: dp
-  integer :: i, i1, i2, ii1, ii2, iimax, iimaxp, ilwjx, indx, istat, iupjx, j, jmax, &
-    jmin, krfmode, ks, l, luf
+  integer :: i, i1, i2, ii1, ii2, iimax, iimaxp, ilwjx, indx, iupjx, j, jmax, jmin, krfmode, &
+      ks, l, luf
   real(dp) :: ax, b0f0, bcnst, bf_ce, bf_ce_0, btot, c0e0, dene, diffus, &
     div, omn, omn2, omomn, r1mn12, r1mn22, rad1, rad2, rnfactor, rnpar, rnpar1, &
     rnpar2, rr, rrr, signe, signi, signn, signom, tap1, taper, taucoll, te, tem, ti, &
@@ -39,7 +39,7 @@ subroutine vlf(action)
 
 !  *** TEST DATA NEEDED !SF[2026-12-27] No regression test uses vlfmod.
 !            Setup with lower-hybrid-like input runs, but all attempts
-!            for the electron cyclotron resonance stop in urfwrong(7),
+!            for the electron cyclotron resonance stop with "the resonance region goes",
 !            also with older versions. No working input is available.
 !            To do: ask B.Harvey and Yu.Petrov for a cqlinput for EC,
 !            and add it as a test.  See audit/coverage.md.
@@ -79,16 +79,16 @@ subroutine vlf(action)
   complex(dp) :: cwz,cwxyp,cwxym,cei
 
   if (action /= "setup") return
-  if (ngen /= 1) stop ' ngen.ne.1 in subroutine vlf'
+  if (ngen /= 1) call run_error('vlf','vlfmod="enabled" needs ngen=1')
 
   call vlfsetup ! determines mrfn
 
   ! YuP-101220: Now mrfn is known; allocate wcqlb(), cqlb(), etc.
   if (cqlpmod == "enabled") then
-    allocate(wcqlb(iy,jx,mrfn,lz),STAT=istat) ! ls  or lz ?
-    allocate(wcqlc(iy,jx,mrfn,lz),STAT=istat)
-    allocate(wcqle(iy,jx,mrfn,lz),STAT=istat)
-    allocate(wcqlf(iy,jx,mrfn,lz),STAT=istat)
+    if (.not.allocated(wcqlb)) allocate(wcqlb(iy,jx,mrfn,lz)) ! ls  or lz ?
+    if (.not.allocated(wcqlc)) allocate(wcqlc(iy,jx,mrfn,lz))
+    if (.not.allocated(wcqle)) allocate(wcqle(iy,jx,mrfn,lz))
+    if (.not.allocated(wcqlf)) allocate(wcqlf(iy,jx,mrfn,lz))
     call bcast(wcqlb,zero,SIZE(wcqlb))
     call bcast(wcqlc,zero,SIZE(wcqlc))
     call bcast(wcqle,zero,SIZE(wcqle))
@@ -98,10 +98,10 @@ subroutine vlf(action)
   if(allocated(cqlb)) then
     ! cqlb-cqlf are already allocated => do nothing
   else ! Not allocated yet
-    allocate(cqlb(iy,jx,lrz,mrfn),STAT=istat)
-    allocate(cqlc(iy,jx,lrz,mrfn),STAT=istat)
-    allocate(cqle(iy,jx,lrz,mrfn),STAT=istat)
-    allocate(cqlf(iy,jx,lrz,mrfn),STAT=istat)
+    allocate(cqlb(iy,jx,lrz,mrfn))
+    allocate(cqlc(iy,jx,lrz,mrfn))
+    allocate(cqle(iy,jx,lrz,mrfn))
+    allocate(cqlf(iy,jx,lrz,mrfn))
     cqlb=zero
     cqlc=zero
     cqle=zero
@@ -184,7 +184,7 @@ subroutine vlf(action)
       taucoll=2.08507e7*ti**1.5 &
           /(zeff(lr_)*dene*bnumb(kiong(1))**2*xlog)
     else
-      stop 'in vlf'
+      call run_error('vlf','no collision time for general species '//txt(ks))
     endif
 
 !..................................................................
@@ -226,7 +226,7 @@ subroutine vlf(action)
         vlfddnpa=vlfddnp(krfmode)*rpcon(lr_)/rr
         vlfnper=vlfnperp(krfmode)*rpcon(lr_)/rr
       else
-        stop 'error in vlf input'
+        call run_error('vlf','vlfnpvar="'//trim(vlfnpvar)//'" should be "constant" or "1/R"')
       endif
 
       signn=1.
@@ -293,7 +293,8 @@ subroutine vlf(action)
         jmin=luf(-vl,sx,jx)
         jmax=jx
         if (jmin > jx) cycle
-        if (jmin == 1) call urfwrong(4)
+        if (jmin == 1) call run_error('vlf','no resonance region found for v_perp=0: the '// &
+          'resonance is at the first momentum point')
         do j=1,jmin-1
           ilim2(j)=0
           ilim1(j)=0
@@ -373,7 +374,8 @@ subroutine vlf(action)
 !     The following case should not be possible:
 !..................................................................
 
-        if (rad1 > 0.0.and.rad2 < 0.0)  call urfwrong(6)
+        if (rad1 > 0.0.and.rad2 < 0.0) call run_error('vlf','error in the program: the ends of '// &
+          'the resonance do not agree')
 
 !..................................................................
 !     Note: We let uu01 and uu02 become negative for npar**2 > 1.
@@ -413,7 +415,8 @@ subroutine vlf(action)
 
         if(jmin > jx)  cycle
 
-        if(jmin == 1)  call urfwrong(4)
+        if(jmin == 1)  call run_error('vlf','no resonance region found for v_perp=0: the '// &
+          'resonance is at the first momentum point')
 
         do j=1,jmin-1
           ilim1(j)=0
@@ -549,8 +552,8 @@ subroutine vlf(action)
 !..................................................................
 
       do j=1,jx
-        if(ilim1(j) > iy) call urfwrong(7)
-        if(ilim2(j) > iy) call urfwrong(7)
+        if(max(ilim1(j),ilim2(j)) > iy) call run_error('vlf', 'the resonance region goes '// &
+          'beyond the pitch angle mesh at j='//txt(j))
       end do
 
 !..................................................................
@@ -733,7 +736,8 @@ subroutine vlf(action)
 !     Make certain indx is within table bounds
 !..................................................................
 
-        if (indx > nbssltbl) call urfwrong(1)
+        if (indx > nbssltbl) call run_error('vlf','the Bessel function table is too short: '// &
+          'nbssltbl in param_m.f90')
       end do ! j loop
 
 !..................................................................
@@ -800,13 +804,13 @@ subroutine vlf(action)
           C0E0= cqlc(i,j,indxlr_,krfmode)*cqle(i,j,indxlr_,krfmode)
           BF_CE= B0F0-C0E0
           if( abs(BF_CE) > 1.e-8*(abs(B0F0)+abs(C0E0)) ) then
-            if (lserial) write(*,*)'vlf: abs(BF-CE) > 1e-8*abs(BF) ',j,i,B0F0,C0E0
+
             BF_CE_0=BF_CE
           endif
         enddo
       enddo
-      if(BF_CE_0 /= 0.d0) pause ! Never happens,
-      !so BF-CE=0 with machine accuracy
+      if (BF_CE_0 /= 0.d0) call warn('vlf','the RF diffusion coefficients do not have B*F=C*E', &
+        'on surface '//txt(lr_))
 
 !.......................................................................
 !     Taper diffusion over last 10 point of velocity,
@@ -814,7 +818,7 @@ subroutine vlf(action)
 !.......................................................................
 
       if (ineg == "trunc_d") then
-        if (jx <= 11) stop 'vlf: Need to set jx>11'
+        if (jx <= 11) call run_error('vlf','ineg="trunc_d" needs jx > 11')
         do j=jx-11,jx
           do i=1,iy
             cqlb(i,j,indxlr_,krfmode)=truncd(j)*cqlb(i,j,indxlr_,krfmode)
@@ -855,7 +859,7 @@ subroutine vlf(action)
 !..................................................................
 
         if (ineg == "trunc_d") then
-          if (jx <= 11) stop 'vlf: Need to set jx>11'
+          if (jx <= 11) call run_error('vlf','ineg="trunc_d" needs jx > 11')
           do j=jx-11,jx
             do i=1,iy
               wcqlb(i,j,krfmode,l)=truncd(j)*wcqlb(i,j,krfmode,l)

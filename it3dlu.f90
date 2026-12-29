@@ -29,6 +29,7 @@
 !     !SF[2026-12-28]
 !
 module it3dlu_mod
+  use error_m, only: run_error, txt
   use lusp_mod, only: luspfac, luspsol
   use it3dcrs_mod, only: crsset, crssol
   use tdtranspn_mod, only: tdtranspn
@@ -108,7 +109,7 @@ subroutine it3dslv(k,la,lb,lall)
   use param_m, only: dp
   use it3dlu_m
   integer :: k, la, lb
-  integer :: i, ie0, istat, j, ksp, kk, kr, ll, m, mm, nold, nr, ntot
+  integer :: i, ie0, j, ksp, kk, kr, ll, m, mm, nold, nr, ntot
   real(dp) :: amp, amp0, beta, chg, chg0, errold, hnew, resid, t, toler, xnrm
   logical :: lall,lcrs,lnew
   type(krywrk), pointer :: q
@@ -158,8 +159,8 @@ subroutine it3dslv(k,la,lb,lall)
     if (.not.allocated(iar_csr)) then
       nr=neq2-neq1+1
       allocate(ipofi(iy,lrz),iar_csr(neq1:neq2+1), &
-        jar_csr(4*nr),ar_csr(4*nr),STAT=istat)
-      if (istat /= 0) STOP 'it3dslv: no memory for radial terms'
+        jar_csr(4*nr),ar_csr(4*nr))
+
     endif
     call tmr_start(kt_tdtranspn)
     call tdtranspn(k)
@@ -177,7 +178,8 @@ subroutine it3dslv(k,la,lb,lall)
                 ar_csr(kr)=zero
               endif
             enddo
-            if (ar_csr(kr) /= zero) STOP 'it3dslv: no diagonal'
+            if (ar_csr(kr) /= zero) call run_error('it3dslv','error in the program: a row of '// &
+              'the equations has no diagonal')
           endif
         enddo
       enddo
@@ -352,9 +354,8 @@ subroutine it3dslv(k,la,lb,lall)
   endif
   if (resid > toler) then
     if (lnew .and. ntot-nold >= maxits) then
-      if (lroot) write(*,*)'it3dslv: no convergence. n,iterations,error=', &
-        n,ntot,resid*amp/min(chg,one)
-      STOP 'it3dslv: no convergence, see gmres_tol'
+      call run_error('it3dslv','no convergence after '//txt(ntot)//' iterations: the error is '// &
+        txt(resid*amp/min(chg,one))//', gmres_tol='//txt(gmres_tol))
     endif
     if (.not.lnew .and. ntot >= maxold) then
       lnew=.true.
@@ -451,8 +452,8 @@ subroutine it3dfac(ll,ksp,lall)
   call tmr_stop(kt_dgbtrf)
   call tmr_flops(kt_dgbtrf,flop)
   if (info /= 0) then
-    print *,'it3dfac: LU failed. n,l_,species,info=',n,ll,ksp,info
-    STOP 'it3dfac'
+    call run_error('it3dfac','LU decomposition failed on surface '//txt(ll)//', species '// &
+      txt(ksp)//': info='//txt(info))
   endif
   return
 end subroutine it3dfac
@@ -531,7 +532,8 @@ subroutine it3dpre(p,q,k,la,lb,ksp,lall,lcrs)
         knum=ithread()
         if (lall) knum=ll+(ksp-1)*lrors
         call luspsol(knum,blk(ll,ksp)%n,q(ie1),flop,info)
-        if (info /= 0) STOP 'it3dpre: solve failed'
+        if (info /= 0) call run_error('it3dpre','solve with the LU failed on surface '//txt(ll)// &
+          ': info='//txt(info))
         call tmr_stop(kt_gmsolve)
         call tmr_flops(kt_gmsolve,flop)
       endif

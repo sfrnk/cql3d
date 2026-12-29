@@ -1,5 +1,5 @@
 module tdnflxs_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdnflxs
@@ -59,8 +59,10 @@ subroutine tdnflxs(ll)
 !.......................................................................
 
   if (n > 0) then
-    if (iyh /= iyy/2) call diagwrng(20)
-    if (itu /= iyy-itl+1) call diagwrng(21)
+    if (iyh /= iyy/2) call run_error('tdnflxs','error in the program: iyh='//txt(iyh)// &
+      ' is not iy/2, iy='//txt(iyy))
+    if (itu /= iyy-itl+1) call run_error('tdnflxs','error in the program: itu is not iy-itl+1: '// &
+      txt([itu,iyy,itl]))
   endif
 
   return

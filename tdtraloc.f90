@@ -13,8 +13,8 @@ subroutine tdtraloc
   use surf_m
   use trans_m
   use mpi_m
-  integer :: istat, lndum, lnj2, lnjxg18, lnjxng, lnng, lnrz, lnyprsp, lnyrmx, &
-    lnyrmxp, lnyrs, lnyxgrz
+  integer :: lndum, lnj2, lnjxg18, lnjxng, lnng, lnrz, lnyprsp, lnyrmx, lnyrmxp, lnyrs, &
+      lnyxgrz
 
 !..............................................................
 !     Allocates arrays used by transport routines.
@@ -42,51 +42,51 @@ subroutine tdtraloc
 !..................................................................
   if (lserial) write(*,*)'tdtraloc:  Entering tdtraloc'
 
-  allocate(frn_2(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
+  allocate(frn_2(0:iy+1,0:jx+1,ngen,0:lrz))
   call bcast(frn_2,zero,SIZE(frn_2))
   if (relaxtsp == "enabled") then
     allocate(frn_1(0:iy+1,0:jx+1,ngen,0:lrz), &
-      fvn_1(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
+      fvn_1(0:iy+1,0:jx+1,ngen,0:lrz))
     call bcast(frn_1,zero,SIZE(frn_1))
     call bcast(fvn_1,zero,SIZE(fvn_1))
   endif
-  allocate(frn(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
+  allocate(frn(0:iy+1,0:jx+1,ngen,0:lrz))
   call bcast(frn,zero,SIZE(frn))
-  allocate(fvn(0:iy+1,0:jx+1,ngen,0:lrz),STAT=istat)
+  allocate(fvn(0:iy+1,0:jx+1,ngen,0:lrz))
   call bcast(fvn,zero,SIZE(fvn))
 
-  allocate(dl(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
+  allocate(dl(0:iyp1,0:jxp1,ngen,0:lrz))
   call bcast(dl,zero,SIZE(dl))
 
   if(.NOT.allocated(d_rr))then
-    allocate(d_rr(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
+    allocate(d_rr(0:iyp1,0:jxp1,ngen,0:lrz))
     call bcast(d_rr,zero,SIZE(d_rr))
   endif
 
-  allocate(d_r(0:iyp1,0:jxp1,ngen,0:lrz),STAT=istat)
+  allocate(d_r(0:iyp1,0:jxp1,ngen,0:lrz))
   call bcast(d_r,zero,SIZE(d_r))
 
-  allocate(f_lm(jx,ngen,lrz),STAT=istat)
+  allocate(f_lm(jx,ngen,lrz))
   call bcast(f_lm,zero,SIZE(f_lm))
-  allocate(f_lp(jx,ngen,lrz),STAT=istat)
+  allocate(f_lp(jx,ngen,lrz))
   call bcast(f_lp,zero,SIZE(f_lp))
-  allocate(f_up(jx,ngen,lrz),STAT=istat)
+  allocate(f_up(jx,ngen,lrz))
   call bcast(f_up,zero,SIZE(f_up))
-  allocate(f_vtor(jx,ngen,18,lrz),STAT=istat)
+  allocate(f_vtor(jx,ngen,18,lrz))
   call bcast(f_vtor,zero,SIZE(f_vtor))
-  allocate(cynt2_(iy,lrz),STAT=istat)
+  allocate(cynt2_(iy,lrz))
   call bcast(cynt2_,zero,SIZE(cynt2_))
-  allocate(vpint_(iy,lrzmax),STAT=istat)
+  allocate(vpint_(iy,lrzmax))
   call bcast(vpint_,zero,SIZE(vpint_))
-  allocate(vptb_(iy,0:lrzmax),STAT=istat)
+  allocate(vptb_(iy,0:lrzmax))
   call bcast(vptb_,zero,SIZE(vptb_))
-  allocate(cosovb(0:iy,0:lrz),STAT=istat)
+  allocate(cosovb(0:iy,0:lrz))
   call bcast(cosovb,zero,SIZE(cosovb))
-  allocate(bovcos(0:iy,0:lrz),STAT=istat)
+  allocate(bovcos(0:iy,0:lrz))
   call bcast(bovcos,zero,SIZE(bovcos))
-  allocate(adv(ngen,lrzmax),STAT=istat)
+  allocate(adv(ngen,lrzmax))
   call bcast(adv,zero,SIZE(adv))
-  allocate(dentarget(ngen,lrz),STAT=istat)
+  allocate(dentarget(ngen,lrz))
   call bcast(dentarget,zero,SIZE(dentarget))
   !$omp parallel
   allocate(eg_(jx,2,lrz),fg_(jx,2,lrz),source=zero)

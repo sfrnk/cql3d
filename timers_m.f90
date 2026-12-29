@@ -110,7 +110,7 @@ subroutine tmr_start(id)
     ko=ktmr_stk(ktmr_deep)
     tmr_excl(ko)=tmr_excl(ko)+dble(now-ktmr_last)/dble(krate)
   endif
-  if (ktmr_deep >= ntmrstk) stop 'tmr_start: increase ntmrstk'
+  if (ktmr_deep >= ntmrstk) error stop 'tmr_start: increase ntmrstk'
   ktmr_deep=ktmr_deep+1
   ktmr_stk(ktmr_deep)=id
   ktmr_tick(ktmr_deep)=now

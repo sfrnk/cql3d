@@ -1,4 +1,5 @@
 module zfreya_mod
+  use error_m, only: run_error, txt, warn
   implicit none
   private
   public :: freyorb, inject1, inject_old, izone_psi, logint, nbsgxn, pfit, random_my, &
@@ -752,7 +753,8 @@ subroutine rotate(naptr, iatype, aheigh, awidth, alen, bhofset, &
   alen2=abs(x0)
   do i=iap+1,naptr
     alen1=alen(i,ib)-alen2
-    if(alen1 < 0.)  stop 'zfreya: rotate'
+    if(alen1 < 0.)  call run_error('rotate','the distances alen of the beam apertures must '// &
+      'increase: beam '//txt(ib)//', aperture '//txt(i))
     alen2=alen(i,ib)
     tpvt=-alen1/vx0
     x0=x0+vx0*tpvt
@@ -1202,8 +1204,7 @@ subroutine timtor(rin, rmax, x0, y0, z0, vx0, vy0, vz0, &
   if(isol == 0) return
 
   if(isol > 6)then
-    write(*,*)'subr.timtor: isol>6  BUG?'
-    STOP
+    call run_error('timtor','error in the program: a path meets the plasma box more than 6 times')
   endif
 !
 !     calculate times to enter and exit box
@@ -1497,7 +1498,8 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
     if (n1 > ktk) then
       n1  = ktk
       ds1 = smax / dble(n1-1) !YuP[2022-12-19] was FLOAT
-      write (nout, 200) ds1
+      call warn('inject1','too many steps along a beam trajectory: ds_tk is increased', 'to '// &
+        txt(ds1)//' cm')
     endif
     dt1 = smax / (dble(n1-1) * vbeam(ie,ib)) !YuP[2022-12-19] was FLOAT
     ne1 = 0
@@ -1692,9 +1694,7 @@ subroutine inject1 (atw,codeid,debin,drutpi,droti,dri,ds1,dzi, &
 !... set flag to indicate that particle hit wall
 !
 140 izone= mfm1 + 1
-200 format (' WARNING from subroutine INJECT1:'                  / &
-          '         maximum number of grid elements exceeded' / &
-          '         increasing ds1 to ', e10.3, ' cm')
+
   return
 
 end subroutine inject1
@@ -1779,7 +1779,7 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
   use mpi_m
   integer :: iexcit, nebin, nimp, ibstart
   real(dp) :: debin, dtemax, dnemax, dzemax
-  integer :: i, ib, ie, ihxerr, ind, istart, j, k, kk, ncrt, nout, nouthx
+  integer :: i, ib, ie, ihxerr, ind, istart, j, k, kk, nouthx
   real(dp) :: bperp, ebin, ebmax, eova, hexfrac, rmfp, teev, tiev, vbin
 !
 !
@@ -1950,11 +1950,10 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
           sgxn(2,i,ind,1) = sgxn(2,i,ind,1)/sgxn(4,i,ind,1)
           sgxn(3,i,ind,1) = sgxn(3,i,ind,1)/sgxn(4,i,ind,1)
           if (iexcit /= 0) then
-            if (ihxerr /= 0) write (ncrt, 1000) ihxerr
+            if (ihxerr > 1) call warn('nbsgxn','HEXNB (iexcit) reports a problem','code '// &
+              txt(ihxerr))
             if (ihxerr == 1) then
-              write (ncrt, 1010)
-              write (nout, 1010)
-              call STOP ('subroutine NBSGXN: problem #1', 45)
+              call run_error('nbsgxn','HEXNB gives an error: ihxerr=1, no cross sections')
             end if
             sgxn(4,i,ind,1) = 1.D0/rmfp
             if (i == 1) hxfrac(ie,ib) = hexfrac
@@ -2016,11 +2015,10 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
             sgxn(kk+1,i,1,j) = fsgxncx(atw(kk),eova,zni(i,kk))
         enddo
         if (iexcit /= 0) then
-          if (ihxerr /= 0) write (ncrt, 1000) ihxerr
+          if (ihxerr > 1) call warn('nbsgxn','HEXNB (iexcit) reports a problem','code '// &
+            txt(ihxerr))
           if (ihxerr == 1) then
-            write (ncrt, 1010)
-            write (nout, 1010)
-            call STOP ('subroutine NBSGXN: problem #2', 46)
+            call run_error('nbsgxn','HEXNB gives an error: ihxerr=1, no cross sections')
           endif
         endif
 
@@ -2042,8 +2040,7 @@ subroutine nbsgxn (iexcit,namep,namei,mb,mfm1,nebin,nprim,nimp, &
 
   endif !nebin
 
-1000 format (' subroutine NBSGXN reports a HEXNB return code of ', i5)
-1010 format (' ERROR: execution terminated - file "coronb" not found')
+
 !
   return
 
@@ -2245,8 +2242,8 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
       !YuP[2023-07-11] In other parts of zfreya, the usage is
       !sgxn(1:4,1:kz,1:kbe,1:ksge), where kbe=kb*ke,ksge=20
       if(ibin > ksge) then
-        write(*,*)'subr.getsgxn(a): ibin,ksge=',ibin,ksge
-        STOP 'subr.getsgxn ibin>ksge, Increase ksge' !YuP[2023-07-11]added
+        call run_error('getsgxn','energy bin '//txt(ibin)//' is above ksge='//txt(ksge)// &
+          ' in param_m.f90')
       endif
       sgxnloc(4) = sgxn(4, iz(i), ind, ibin) !YuP[2023-07-11]
     end do
@@ -2256,8 +2253,8 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
     imax       = MAX0 (ibin, imax )
     ibin       = MIN0 (ibin, nbins)
     if(ibin > ksge) then
-      write(*,*)'subr.getsgxn(b): ibin,ksge=',ibin,ksge
-      STOP 'subr.getsgxn ibin>ksge, Increase ksge' !YuP[2023-07-11]added
+      call run_error('getsgxn','energy bin '//txt(ibin)//' is above ksge='//txt(ksge)// &
+        ' in param_m.f90')
     endif
     !YuP[2023-07-11] In other parts of zfreya, the usage is
     !sgxn(1:4,1:kz,1:kbe,1:ksge), where kbe=kb*ke,ksge=20
@@ -2269,18 +2266,9 @@ subroutine getsgxn (e, iz, ns, ktk, ib, ie, sgxn, nbins, &
 !
   if (imax > nbins) then
     emax = amaxaf (e, 1, ns)
-    write (nout, 110)  nbins * debin, emax
-    write (ncrt, 110)  nbins * debin, emax
-    call STOP ('subroutine GETSGXN: max bin energy exceeded', 51)
+    call run_error('getsgxn','the energy in the rotating frame, '//txt(emax)// &
+      ' keV/amu, is above the largest bin, '//txt(nbins*debin)//': increase fe_tk')
   end if
-!
-110 format (/ &
-    ' ERROR in GETSGXN: maximum rotational energy bin exceeded'     / &
-    ' The highest calculated energy bin is now ', f10.2, ' keV/amu' / &
-    ' but GETSGXN tried to look up a value of  ', f10.2, ' keV/amu' / &
-    ' The FE_TK input parameter must be increased to overcome', &
-    ' this problem!'                                                / &
-    ' ONETWO will be terminated to avoid further problems.')
 !
   return
 
@@ -2293,7 +2281,7 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
   use param_m
   use mpi_m
   integer :: nimp, ibion, nebin, ibstart
-  integer :: i, ib, ie, ierr, ind, init, izbm, j, jreff, k, ncrt, nout
+  integer :: i, ib, ie, ierr, ind, init, izbm, j, jreff, k, nout
   real(dp) :: atwb, ebin, ebmax, ecol, sgold, sgxnscale, tiev
 !
 ! ----------------------------------------------------------------------
@@ -2491,9 +2479,8 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
 !
     do k=1,nion
       if (izatom(k) > 10) then
-        write (ncrt, 1010)
-        write (nout, 1010)
-        call STOP ('subroutine ADASSGXN: unallowed impurity', 181)
+        call run_error('adassgxn','no ADAS cross sections for an impurity with Z='// &
+          txt(izatom(k))//'. Only H, He, Be, B, C, N, O and Ne are possible with iexcit=5')
       end if
 1010  format &
          (' *** Execution Terminated:'                                 / &
@@ -2562,7 +2549,8 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
                       cnz(i,7),cnz(i,8),cnz(i,10), &
                       sgxeff(1:3),ierr) !sgxeff(1:3)==qrat(1:3)
         if (ierr == 1) then
-          call STOP ('subroutine ADASSGXN: problem #1', 183)
+          call run_error('adassgxn','adasqh6 cannot calculate the effective charge, ecol='// &
+            txt(ecol)//' eV/amu')
         end if
         do ie = 1,ke
           ind  = ke*(ib-1) + ie
@@ -2629,7 +2617,8 @@ subroutine adassgxn (namep,namei,mb,mfm1,nprim,nimp,nion,atw, &
                         cnz(i,7),cnz(i,8),cnz(i,10), &
                         sgxeff,ierr)
           if (ierr == 1) then
-            call STOP ('subroutine ADASSGXN: problem #2', 184)
+            call run_error('adassgxn','adasqh6 cannot calculate cross sections, ecol='// &
+              txt(ecol)//' eV/amu')
           endif
 !
 !... Calculate a scaling factor from the first available (ge. 5.0)
@@ -2809,7 +2798,6 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
   real(dp),    save :: ecol8
   real(dp) :: conc(nsp)
 !
-  integer :: ifail !YuP: Not really used
   real(dp) :: be(maxe,maxn,nsp),ce(maxe,maxn,nsp),de(maxe,maxn,nsp)
   real(dp) :: bt(maxt,nsp),ct(maxt,nsp),dt(maxt,nsp)
   real(dp) :: bn(maxn,nsp,3),cn(maxn,nsp,3),dn(maxn,nsp,3)
@@ -2888,19 +2876,14 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
       open (unit = nunadas, &
          file = code_xsct(1:nchars_12)//dsn(isp,bmz),status='OLD', &
          action='read',iostat=ierror)
-      if (lserial) write(*,*)' isp=',isp,' ierror=',ierror, ' nunadas=',nunadas
+
       if (ierror /= 0) then
         if (lserial) print *,'file = ','/usr/local/adas_dir/'//dsn(isp,bmz) !jmp.den
         open (unit = nunadas, &
           file='/usr/local/adas_dir/'//dsn(isp,bmz),status='OLD', &
           action='read',iostat=ierror)
-        if (ierror /= 0) then
-          write(*,*)
-          write(*,*) 'Error finding adas_dir: It is neither in'
-          write(*,*) 'the execution directory, or in /usr/local .'
-          write(*,*) 'Refer to zfreya.f90 for more information'
-          stop
-        endif
+        if (ierror /= 0) call run_error('adasqh6','cannot open the cross-section file "'// &
+          trim(dsn(isp,bmz))//'": adas_dir must be in the run directory or in /usr/local')
       endif
       read (nunadas,  1000) z(isp),svref(isp)
       read (nunadas, '(a)') line
@@ -2924,18 +2907,12 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
       if (lserial) write(*,*)'  ADASQH6: neb(isp)=  ',neb(isp) !should not exceed maxe
       if (lserial) write(*,*)'  ADASQH6: ndens(isp)=',ndens(isp) !should not exceed maxn
       if (lserial) write(*,*)'  ADASQH6: ntemp(isp)=',ntemp(isp) !should not exceed maxt
-      if(neb(isp) > maxe)then !YuP[2022-12]added this check:
-        write(*,*)'  ADASQH6: neb(isp)>maxe   Increase maxe'
-        STOP
-      endif
-      if(ndens(isp) > maxn)then !YuP[2022-12]added this check:
-        write(*,*)'  ADASQH6: ndens(isp)>maxn   Increase maxn'
-        STOP
-      endif
-      if(ntemp(isp) > maxt)then !YuP[2022-12]added this check:
-        write(*,*)'  ADASQH6: ntemp(isp)>maxt   Increase maxt'
-        STOP
-      endif
+      if(neb(isp) > maxe) call run_error('adasqh6','maxe='//txt(maxe)//' is too small for the '// &
+        'cross-section files: neb='//txt(neb(isp)))
+      if(ndens(isp) > maxn) call run_error('adasqh6','maxn='//txt(maxn)//' is too small for '// &
+        'the cross-section files: ndens='//txt(ndens(isp)))
+      if(ntemp(isp) > maxt) call run_error('adasqh6','maxt='//txt(maxt)//' is too small for '// &
+        'the cross-section files: ntemp='//txt(ntemp(isp)))
 
       do k = 1, ndens(isp)
         dens(k,isp) = dens(k,isp) * 1.0D-13
@@ -2944,30 +2921,18 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
 ! spline the data on energy and temperature
 !
       do k=1,ndens(isp)
-        ifail = 0 !YuP: There is no ifail flag in spline_12 ???
         call spline_12 (neb(isp),eb(1,isp),sven(1,k,isp), &
                      be(1,k,isp),ce(1,k,isp),de(1,k,isp))
         !OUT: be(maxe,maxn,nsp),ce(maxe,maxn,nsp),de(maxe,maxn,nsp)
         ![ b,c,d spline coeffs for energy grid eb(1:neb),
         !  saved for each species 'isp' and each k-grid point ]
-        if (ifail /= 0) then
-          if (lserial) write (6, '(a)')  ' spline error #1 in ADASQH6'
-          ierr = 1
-          return
-        endif
       enddo
 !
-      ifail = 0 !YuP: There is no ifail flag in spline_12 ???
       call spline_12 (ntemp(isp),temp(1,isp),svt(1,isp), &
                    bt(1,isp),ct(1,isp),dt(1,isp))
         !OUT: bt(maxt,nsp),ct(maxt,nsp),dt(maxt,nsp)
         ![ b,c,d spline coeffs for T-grid temp(1:ntemp),
         !  saved for each species 'isp' ]
-      if (ifail /= 0) then
-        if (lserial) write (6, '(a)')  ' spline error #2 in ADASQH6'
-        ierr = 1
-        return
-      endif
 !
 ! Determine if only the full energy component is requested
 ! Default is that all three beam energy components are to be determined
@@ -2985,17 +2950,11 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
                sven(1,k,isp),be(1,k,isp),ce(1,k,isp),de(1,k,isp))
         enddo
 !
-        ifail = 0 !YuP: There is no ifail flag in spline_12 ???
         call spline_12(ndens(isp),dens(1,isp),svintn(1,isp,i), &
                     bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
         !OUT: bn(maxn,nsp,3),cn(maxn,nsp,3),dn(maxn,nsp,3)
         ![ b,c,d spline coeffs for density-grid dens(1:ndens),
         !  saved for each species 'isp' and each energy point 'i']
-        if (ifail /= 0) then
-          if (lserial) write (6, '(a)')  ' spline error #3 in ADASQH6'
-          ierr = 1
-          return
-        endif
       enddo ! i (energy grid)
     enddo !isp
 !
@@ -3022,14 +2981,8 @@ subroutine adasqh6 (ti,ecol,bmz,iflag,ne,zeff,conche, &
             svintn(k,isp,i) = seval(neb(isp),ecol8/i,eb(1,isp), &
                   sven(1,k,isp),be(1,k,isp),ce(1,k,isp),de(1,k,isp))
           enddo
-          ifail = 0 !YuP: There is no ifail flag in spline_12 ???
           call spline_12 (ndens(isp),dens(1,isp),svintn(1,isp,i), &
                        bn(1,isp,i),cn(1,isp,i),dn(1,isp,i))
-          if (ifail /= 0) then
-            if (lserial) write (6, '(a)')  ' spline error #4 in ADASQH6'
-            ierr = 1
-            return
-          endif
         enddo
       enddo
     endif
@@ -3371,25 +3324,6 @@ subroutine giveupus_cql3d(unitno)
   return
 end subroutine giveupus_cql3d
 
-subroutine STOP (message, status)
-  use mpi_m
-!
-! --- print specified message and then exit with the specified status --
-!
-!
-  integer :: status
-  character(*) :: message
-!
-  if (status == 0) then
-    if (lserial) write (*, '(/ '' STOP in '', a /)') &
-      message
-  else
-    if (lserial) write (*, '(/ '' STOP in '', a / '' EXIT status is'', i4 /)') &
-      message, status
-  end if
-  call EXIT (status)
-
-end subroutine stop
 !======================================================================
 
 real(dp) function seval (n, u, x, y, b, c, d)
@@ -3469,20 +3403,14 @@ real(dp) function seval (n, u, x, y, b, c, d)
       seval=y(1) !It means: if u is to the left of lower boundary,
       return      ! use data from {x(1),y(1)} point in ADAS table.
     else
-      if (lserial) write(*,100)u,x(1),x(n)
-      write(nout,100)u,x(1),x(n)
-      write(nout,*)'subroutine SEVAL: Bad Interpolation'
-      STOP
+      call run_error('seval',txt(u)//' is outside of the table, '//txt([x(1),x(n)]))
     endif
   else if(u > x(n)) then
     if(extend_seval == 1)then
       seval=y(n)
       return
     else
-      if (lserial) write(*,100)u,x(1),x(n)
-      write(nout,100)u,x(1),x(n)
-      write(nout,*)'subroutine SEVAL: Bad Interpolation'
-      STOP
+      call run_error('seval',txt(u)//' is outside of the table, '//txt([x(1),x(n)]))
     endif
   endif
 !
@@ -3505,15 +3433,6 @@ real(dp) function seval (n, u, x, y, b, c, d)
 30 dx = u - x(i)
   seval = y(i) + dx*(b(i) + dx*(c(i) + dx*d(i)))
   return
-
-100 format('Subroutine Seval,a spline fit evaluater,',/, &
-         ' has detected that out of bounds interpolation',/, &
-         ' is occuring. The value at which the cubic spline',/, &
-         ' is to be evaluated is ',1pe18.8,/, &
-         ' the interpolating table extends from ',1pe18.8, &
-         ' to ',1pe18.8,/, &
-         ' You can set extend_seval=1 in the first namelist',/, &
-         ' in inone if you want to ignore this problem')
 
 end function seval
 !

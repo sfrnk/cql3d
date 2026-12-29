@@ -2,6 +2,7 @@ module ainpla_mod
   use adcdo_mod, only: adcdo
   use ainspec_mod, only: ainspec_copy
   use cfpmodbe_mod, only: cfpmodbe
+  use error_m, only: run_error, txt, warn
   use profiles_mod, only: profiles
   use tdnflxs_mod, only: tdnflxs
   implicit none
@@ -149,7 +150,6 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
   use mpi_m
   integer :: kstate
   !integer imp_type ! INPUT, from namelist
-  integer :: istat ! local
   !OUTPUT:
   !integer nstates ! save into the data modules, to be used by sub.cfpcoefn
   !real*8 fmass_imp ! scalar; save into the data modules, to be used by sub.cfpcoefn
@@ -162,18 +162,18 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
   ! imp_type: 1->He,2->Be,3->C,4->N,5->Ne,6->Ar,7->Xe,8->W,9->B
   CASE(1) ! He
     nstates=2 ! He[0](neutral), He[1+], He[2+]
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar in paper (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow. [eV] here
+    allocate(a_imp(0:nstates)) !== a^bar in paper (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow. [eV] here
     fmass_imp=4.*proton
     a_imp=     (/173,  123,  0/) ! a_imp(nstates) can be any value.
     bnumb_imp=  (/0.d0, 1.d0, 2.d0/) ! Charge number of each kstate
     excit_enrgy=(/42.68,59.88,1./) !eV! Last number is not important
   CASE(2) ! Be
     nstates=4 ! Be[0](neutral), Be[1+], Be[2+], Be[3+], Be[4+]
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar in paper (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar in paper (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=9.*proton
     a_imp=   (/159, 114, 67,  59,  0/) ! a_imp(nstates) can be any value
     bnumb_imp=(/0.d0,1.d0,2.d0,3.d0,4.d0/) ! Charge number of each kstate
@@ -190,18 +190,18 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
     !For fully-ionized state hbethe()=0 because z_bound=0.
   CASE(3) ! C
     nstates=6 !C[0](neutral),C[1+],C[2+],C[3+],C[4+],C[+5],C[+6]
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=12.*proton
     a_imp=     (/144, 118, 95,   70,   42,   39,   0/)
     bnumb_imp=  (/0.d0,1.d0,2.d0, 3.d0, 4.d0, 5.d0, 6.d0/)
     excit_enrgy=(/65.9,92.6,134.8,214.2,486.2,539.5,1./) !eV! Last number is not important
   CASE(4) ! N
     nstates=7
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=14.*proton
     a_imp=   (/135, 115, 97,  79,  59,  35,  33,  0/)
     bnumb_imp=(/0.d0,1.d0,2.d0,3.d0,4.d0,5.d0,6.d0,7.d0/)
@@ -213,9 +213,9 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
     excit_enrgy(nstates)=1. ! Any number .ne.0
   CASE(5) ! Ne
     nstates=10
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=20.*proton
     a_imp=     (/111,  100,  90,   80,   71,   62,   52,   40, &
       24,    23,    0/)
@@ -225,9 +225,9 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
       1409.2,1498.2,1.0/) !eV! Last number is not important
   CASE(6) ! Ar
     nstates=18
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=40.*proton
     a_imp=     (/96,  90,  84,  78,  72,  65,  59,  53,  47, &
       44,  41,   38,   35,   32,   27,   21,   13,   13,   0/)
@@ -238,9 +238,9 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
       4838.2, 1.0/) !eV! Last number is not important
   CASE(7) ! Xe (Z=54, but only states 1+,2+,3+ are given in Table 1)
     nstates=54
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=131.*proton !(131.3)
     a_imp(:)=0.d0
     !SF[2026-12-27] Was a_imp=(/../), 4 values for 0:54 array
@@ -262,9 +262,9 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
      !We simply fill-in the rest of points.
      !Probably the line is approaching a=10 at Z=74.
     nstates=74
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=184.*proton !(183.84)
     a_imp(:)=0.d0
     a_imp=(/59.0000,58.1333,57.2667,56.4000,55.5333, &
@@ -294,9 +294,9 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
     excit_enrgy(nstates)=1. ! Any number .ne.0
   CASE(9) ! B (Zat=5)  !YuP[2021-08-12] Added
     nstates=5
-    allocate(a_imp(0:nstates),STAT=istat) !== a^bar (Table 1)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates)) !== a^bar (Table 1)
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     fmass_imp=11.*proton !(10.8)
     a_imp(:)=0.d0
     !From Kirillov model: a_kir= (2.0/alfa)*(0.75/Zat)*(Zat-Zj).^(2/3)
@@ -320,23 +320,22 @@ subroutine set_impurity_data !(INPUT: imp_type is in namelist)
   CASE DEFAULT
      !If none of allowed imp_type was used:
     nstates=0 ! Effectively, no impurities. Below, gscreen(0,j)-->0
-    allocate(a_imp(0:nstates),STAT=istat)
-    allocate(bnumb_imp(0:nstates),STAT=istat) !Z0j in Hesslow
-    allocate(excit_enrgy(0:nstates),STAT=istat) !Ij in Hesslow
+    allocate(a_imp(0:nstates))
+    allocate(bnumb_imp(0:nstates)) !Z0j in Hesslow
+    allocate(excit_enrgy(0:nstates)) !Ij in Hesslow
     a_imp=   0.d0 ! a_imp(nstates) can be any value.
     bnumb_imp=0.d0 ! Charge number of each kstate
     excit_enrgy=1.0 ! Any number>0
-    if (lroot) write(*,*) &
-      'set_impurity_data/WARNING: No data on this imp_type=', &
-      imp_type
+    call warn('set_impurity_data','no data for imp_type='//txt(imp_type)//': the run has no '// &
+      'impurity')
   END SELECT
 
   !allocate arrays for density and temperature
   !of each ionization state:
-  allocate(fz(0:nstates),STAT=istat) !Distribution over charge states,
+  allocate(fz(0:nstates)) !Distribution over charge states,
   !to be found at each time step and each lr flux surface.
-  allocate(dens_imp(0:nstates,1:lrz),STAT=istat)
-  allocate(temp_imp(0:nstates,1:lrz),STAT=istat)
+  allocate(dens_imp(0:nstates,1:lrz))
+  allocate(temp_imp(0:nstates,1:lrz))
   fz(0:nstates)=0.d0 ! initialize
   dens_imp(0:nstates,1:lrz)=0.d0 ! initialize
   temp_imp(0:nstates,1:lrz)=0.d0 ! initialize
@@ -375,15 +374,14 @@ subroutine set_gscreen_hesslow !(INPUT: imp_type is in namelist)
   real(dp) :: excit_en_n
   !INPUT: integer imp_type ! (from namelist)
   !INPUT: bnumb_imp(),excit_enrgy(),a_imp() [set in subr.set_impurity_data]
-  integer :: istat ! local
   real(dp) :: z_imp,z_state,zz_state,z_bound,zz_bound,p_n,pa32,two3rd !local
   real(dp) :: beta_v,beta2,hj !local
   !OUTPUT: gscreen(0:nstates,1:jx), hbethe(0:nstates,1:jx)
 
   !--- Now setup gscreen for the given case from above.
   if (lserial) write(*,*)'set_gscreen_hesslow: nstates',nstates
-  allocate(gscreen(0:nstates,1:jx),STAT=istat)
-  allocate(hbethe(0:nstates,1:jx),STAT=istat)
+  allocate(gscreen(0:nstates,1:jx))
+  allocate(hbethe(0:nstates,1:jx))
   z_imp=bnumb_imp(nstates) !Atomic charge number (as in fully ionized state)
   two3rd= 2.d0/3.d0 ! Just a constant
   do kstate=0,nstates
@@ -502,7 +500,7 @@ subroutine set_get_ADPAK(kopt,imp_type, &
   real(dp) :: fmmm,f0mm, fm0m,f00m, fmm0,f0m0, fm00,f000 ! local
   integer :: nt, nr, nn ! local, obtained from data file
   integer :: jt, jr, jn, jt1, jr1, jn1, jt2, jr2, jn2 ! local
-  integer :: ios,istat,nget ! local
+  integer :: ios, nget  ! local
   real(dp) :: accur ! local, accuracy
   real(dp) :: dens_tau != dens_ne*tau_r    ! local usage
   real(dp) :: r_nD0_ne != dens_nD0/dens_ne ! local usage
@@ -528,22 +526,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
   !-------------  kopt=0 ----------------------------
 
   ! Selection of file name corresponding to our imp_type
-    if(imp_type == 1)then
-      if (lroot) write(*,*)'set_get_ADPAK: missing data file Helium.ntau'
-      STOP
-    endif
-    if(imp_type == 7)then
-      if (lroot) write(*,*)'set_get_ADPAK: missing data file Xeon.ntau'
-      STOP
-    endif
-    if(imp_type == 8)then
-      if (lroot) write(*,*)'set_get_ADPAK: missing data file W.ntau'
-      STOP
-    endif
-    if(imp_type == 9)then
-      if (lroot) write(*,*)'set_get_ADPAK: missing data file B.ntau'
-      STOP
-    endif
+    if (any(imp_type == [1,7,8,9])) call run_error('set_get_ADPAK','no ADPAK data for imp_type='// &
+      txt(imp_type)//' (He, Xe, W, B): use adpak="disabled"')
     !These are available:
     if(imp_type == 2)then
       fname='./ADPAK_data/Beryllium.ntau'
@@ -566,11 +550,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     open(unit=nget,file=fname,form='formatted',iostat=ios, &
       status='old')
     if (ios /= 0) then
-      if (lroot) then
-        write(*,*) "--- data file ADPAK_data/*.ntau not found ---"
-        write(*,*) 'In set_get_ADPAK: fname=', fname
-      endif
-      STOP 'In set_get_ADPAK: data file not found'
+      call run_error('set_get_ADPAK','cannot open "'//trim(fname)//'": link ADPAK_data into '// &
+        'the run directory')
     endif
 
     ! read array dimensions
@@ -592,18 +573,14 @@ subroutine set_get_ADPAK(kopt,imp_type, &
 
     !allocate storage for arrays
     if (.NOT. ALLOCATED(tdatm)) then
-      allocate(tdatm(1:nt,1:nr,1:nn),STAT=istat)
-      allocate(rdatm(1:nt,1:nr,1:nn),STAT=istat)
-      allocate(ndatm(1:nt,1:nr,1:nn),STAT=istat)
-      allocate(emdatm(1:nt,1:nr,1:nn),STAT=istat)
-      allocate(z1datm(1:nt,1:nr,1:nn),STAT=istat)
-      allocate(z2datm(1:nt,1:nr,1:nn),STAT=istat)
+      allocate(tdatm(1:nt,1:nr,1:nn))
+      allocate(rdatm(1:nt,1:nr,1:nn))
+      allocate(ndatm(1:nt,1:nr,1:nn))
+      allocate(emdatm(1:nt,1:nr,1:nn))
+      allocate(z1datm(1:nt,1:nr,1:nn))
+      allocate(z2datm(1:nt,1:nr,1:nn))
     else ! already allocated (should not happen)
-      if (lroot) then
-        write(*,*)'In set_get_ADPAK: Attempt to allocate arrays'
-        write(*,*)'In set_get_ADPAK: which are already allocated'
-      endif
-      STOP 'In set_get_ADPAK: allocation problem'
+      call run_error('set_get_ADPAK','error in the program: called two times with kopt=0')
     endif
 
     ! read data arrays
@@ -679,14 +656,14 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! If temp_Te is below lowest value in the table, use the lowest value:
     if(dlog10_Te < dlog10_Te_min)then
       dlog10_Te=   dlog10_Te_min
-      if (lroot) write(*,*) &
-        'set_get_ADPAK/WARNING: input value temp_Te<MIN(tdatm) in table'
+      call warn('set_get_ADPAK','the electron temperature is below the ADPAK table: the lowest '// &
+        'value is used')
     endif
     ! If temp_Te is above largest value in the table, use the largest value:
     if(dlog10_Te > dlog10_Te_max)then
       dlog10_Te=   dlog10_Te_max
-      if (lroot) write(*,*) &
-        'set_get_ADPAK/WARNING: input value temp_Te>MAX(tdatm) in table'
+      call warn('set_get_ADPAK','the electron temperature is above the ADPAK table: the '// &
+        'largest value is used')
     endif
     jt1= INT( (dlog10_Te-dlog10_Te_min)/delta_log10_Te ) +1
     jt1=max(1,jt1)  !Not lower than 1
@@ -711,8 +688,7 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! If nD0/ne is above largest value in the table, use the largest value:
     if(dlog10_nD0ne > dlog10_n0ne_max)then
       dlog10_nD0ne=   dlog10_n0ne_max
-      if (lroot) write(*,*) &
-        'set_get_ADPAK/WARNING: input dens_nD0/dens_ne > largest in table'
+      call warn('set_get_ADPAK','nD0/ne is above the ADPAK table: the largest value is used')
     endif
     jr1= INT((dlog10_nD0ne-dlog10_n0ne_min)/delta_log10_n0ne) +1
     jr1=max(1,jr1)  !Not lower than 1
@@ -727,14 +703,12 @@ subroutine set_get_ADPAK(kopt,imp_type, &
     ! If ne*tau_r is lower than lowest value in table, use lowest value:
     if(dlog10_netau < dlog10_ntau_min)then
       dlog10_netau=   dlog10_ntau_min
-      if (lroot) write(*,*) &
-        'set_get_ADPAK/WARNING: input dens_ne*tau_r < lowest in table'
+      call warn('set_get_ADPAK','ne*tau_r is below the ADPAK table: the lowest value is used')
     endif
     ! If ne*tau_r is above largest value in the table, use the largest value:
     if(dlog10_netau > dlog10_ntau_max)then
       dlog10_netau=   dlog10_ntau_max
-      if (lroot) write(*,*) &
-        'set_get_ADPAK/WARNING: input dens_ne*tau_r > largest in table'
+      call warn('set_get_ADPAK','ne*tau_r is above the ADPAK table: the largest value is used')
     endif
     jn1= INT((dlog10_netau-dlog10_ntau_min)/delta_log10_ntau) +1
     jn1=max(1,jn1)  !Not lower than 1
@@ -775,10 +749,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
       ! If not, stop the run:
       if( (temp_Te-tdatm(jt1,jr1,jn1) < -accur) .or. &
           (temp_Te-tdatm(jt2,jr2,jn2) > accur)     ) then
-        if (lroot) write(*,*) &
-          'set_get_ADPAK/WARNING: temp_Te[keV],tdatm(jt1),tdatm(jt2)', &
-          temp_Te,tdatm(jt1,jr1,jn1),tdatm(jt2,jr2,jn2), jt1,jt2
-        STOP 'temp_Te is outside of [jt1;jt2] cell'
+        call run_error('set_get_ADPAK','error in the program: the electron temperature, '// &
+          txt(temp_Te)// ', is not in its cell of the table')
       endif
     endif
 
@@ -788,10 +760,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
        r_nD0_ne <= rn0ne_max       )then
       if( (r_nD0_ne-rdatm(jt1,jr1,jn1) < -accur) .or. &
           (r_nD0_ne-rdatm(jt2,jr2,jn2) > accur)     ) then
-        if (lroot) write(*,*) &
-          'set_get_ADPAK/WARNING: dens_nD0/dens_ne,rdatm(jr1),rdatm(jr2)', &
-          r_nD0_ne,rdatm(jt1,jr1,jn1),rdatm(jt2,jr2,jn2), jr1,jr2
-        STOP 'dens_nD0/dens_ne is outside of [jr1;jr2] cell'
+        call run_error('set_get_ADPAK','error in the program: nD0/ne, '//txt(r_nD0_ne)// &
+          ', is not in its cell of the table')
       endif
     endif
 
@@ -801,10 +771,8 @@ subroutine set_get_ADPAK(kopt,imp_type, &
        dens_tau <= taun_max       )then
       if( (dens_tau-ndatm(jt1,jr1,jn1) < -accur) .or. &
           (dens_tau-ndatm(jt2,jr2,jn2) > accur)     ) then
-        if (lroot) write(*,'(a,3e15.8,3i6)') &
-          'set_get_ADPAK/WARNING: dens_tau,ndatm(jn1),ndatm(jn2)', &
-          dens_tau,ndatm(jt1,jr1,jn1),ndatm(jt2,jr2,jn2), jn1,jn2
-        STOP 'dens_tau is outside of [jn1;jn2] cell'
+        call run_error('set_get_ADPAK','error in the program: ne*tau_r, '//txt(dens_tau)// &
+          ', is not in its cell of the table')
       endif
     endif
 
@@ -909,8 +877,7 @@ subroutine get_distr_charge_states(Zatom,z1av,z2av, fz)
     elseif (iz>=z1av+3)then
       fz(iz)= 0.1d0* 3**(-(iz-z1av-3)) !--> 0.1 at iz=z1av+3
     else
-      if (lroot) write(*,*)'get_distr_charge_states: Invalid iz. Stopping'
-      STOP
+      call run_error('get_distr_charge_states','the average charge is '//txt(z1av))
     endif
   enddo ! iz
 
@@ -1017,7 +984,6 @@ subroutine set_get_pellet(kopt, timet, &
   real(dp) :: G_ref !local [could save and compare with Gablation]
 
   integer :: lrfull !local, lrfull= 2*lrz
-  integer :: istat !local
   integer :: ir,ir0,ir1,ir2, irm,irp,irfull, irr ! local
   integer :: lr,lr0,lr1,lr2, iter, icloud ! local
   integer :: istop !local
@@ -1156,18 +1122,16 @@ subroutine set_get_pellet(kopt, timet, &
 
     !allocate storage for arrays
     if (.NOT. ALLOCATED(rfull)) then
-      allocate(rfull(1:lrfull),STAT=istat)
-      allocate(drfull(1:lrfull),STAT=istat)
-      allocate(drfull_p(1:lrfull),STAT=istat)
-      allocate(drfull_m(1:lrfull),STAT=istat)
-      allocate(dvol_full(1:lrfull),STAT=istat)
-      allocate(wk(1:lrfull),STAT=istat)
-      allocate(dMpellet(1:lrfull),STAT=istat)
-      allocate(dMpellet_distr(1:lrfull),STAT=istat)
+      allocate(rfull(1:lrfull))
+      allocate(drfull(1:lrfull))
+      allocate(drfull_p(1:lrfull))
+      allocate(drfull_m(1:lrfull))
+      allocate(dvol_full(1:lrfull))
+      allocate(wk(1:lrfull))
+      allocate(dMpellet(1:lrfull))
+      allocate(dMpellet_distr(1:lrfull))
     else ! already allocated (should not happen)
-      write(*,*)'In set_get_pellet: Attempt to allocate arrays'
-      write(*,*)'In set_get_pellet: which are already allocated'
-      STOP 'In set_get_pellet: allocation problem'
+      call run_error('set_get_pellet','error in the program: called two times with kopt=0')
     endif
 
     rfull(1:lrfull)=  0.d0  ! Initialize
@@ -1328,16 +1292,10 @@ subroutine set_get_pellet(kopt, timet, &
                        (1.d0-pellet_fract_rem)*pellet_M0/dMpellet_sum
         ! and continue with next iteration ...
       enddo ! do while iter
-      if (abs(pellet_fract_rem-pellet_rem_iter) > &
-              pellet_iter_accur*pellet_fract_rem       ) then
-        if (lroot) then
-          write(*,*)'set_get_pellet: WARNING: NO CONVERGENCE'
-          write(*,*)'  abs(pellet_fract_rem-pellet_rem_iter)=', &
-                       abs(pellet_fract_rem-pellet_rem_iter)
-          write(*,*)'  pellet_iter_accur*pellet_fract_rem=', &
-                       pellet_iter_accur*pellet_fract_rem
-        endif
-      endif
+      if (abs(pellet_fract_rem-pellet_rem_iter) > pellet_iter_accur*pellet_fract_rem       ) &
+        call warn('set_get_pellet','no convergence for pellet_Cablation: a fraction '// &
+        txt(pellet_rem_iter)//' of the pellet remains, not pellet_fract_rem='// &
+        txt(pellet_fract_rem))
       if (lroot) then
         write(*,*)'Initial guess:    Cablation0=',Cablation0
         write(*,*)'After iterations: pellet_Cablation=', &
@@ -1354,14 +1312,11 @@ subroutine set_get_pellet(kopt, timet, &
     elseif (ipellet_method == 3) then
       if (lroot) write(*,*)'ipellet_method=3: pellet_Cablation=', &
                                    pellet_Cablation
-      if(pellet_Cablation <= 0.d0)then
-        if (lroot) write(*,*) &
-          'ipellet_method=3: pellet_Cablation must be set in namelist'
-        STOP 'pellet_Cablation must be set in namelist'
-      endif
+      if(pellet_Cablation <= 0.d0) call run_error('set_get_pellet','ipellet_method=3 needs '// &
+        'pellet_Cablation')
     else
-      if (lroot) write(*,*)'set_get_pellet: Wrong ipellet_method'
-      STOP 'Wrong ipellet_method'
+      call run_error('set_get_pellet','ipellet_method='//txt(ipellet_method)// &
+        ' should be 1, 2 or 3')
     endif ! if (ipellet_method) ------------------------------------
 
     if (lserial) write(*,*)'max(rfull)=', MAXVAL(rfull)
@@ -1459,8 +1414,7 @@ subroutine set_get_pellet(kopt, timet, &
     !  or [rfull(ir1);rfull(ir0)] R-range.
     ! Just in case, check that ir0 is found:
     if(ir0 == 0)then ! not found
-      write(*,*)'ir0 not found' ! should never print
-      STOP 'ir0 not found'
+      call run_error('set_get_pellet','error in the program: the pellet is not on the mesh')
     endif
     ! Determine corresponding indexes in rya grid:
     if (ir0 <= lrz)then
@@ -1534,9 +1488,7 @@ subroutine set_get_pellet(kopt, timet, &
         ir=irold
         dr= Rold -(rfull(irold)-drfull_p(irold))
         if(dr < 0.d0) then
-          if (lserial) write(*,*)'Rold, rfull, rfull(irold)-drfull_p(irold)', &
-            Rold,rfull(irold),(rfull(irold)-drfull_p(irold))
-          STOP '2a. dr<0'
+          call run_error('set_get_pellet','error in the program: negative dr in the old radial bin')
         endif
         if (ir <= lrz)then
           lr= lrz-ir+1  ! index goes from edge(lr=lrz)
@@ -1577,7 +1529,8 @@ subroutine set_get_pellet(kopt, timet, &
       if(irnew > irold+1)then
         do ir= irold+1,irnew-1 ! over range in rfull grid
           dr= drfull(ir)
-          if(dr < 0.d0) STOP '2b. dr<0'
+          if(dr < 0.d0) call run_error('set_get_pellet','error in the program: negative dr '// &
+            'between radial bins')
           if (ir <= lrz)then
             lr= lrz-ir+1  ! index goes from edge(lr=lrz)
             !towards plasma center (lr=1).
@@ -1632,7 +1585,8 @@ subroutine set_get_pellet(kopt, timet, &
       if(irnew > 0)then
         ir=irnew
         dr= (rfull(irnew)+drfull_m(irnew)) -Rnew
-        if(dr < 0.d0) STOP '2c. dr<0'
+        if(dr < 0.d0) call run_error('set_get_pellet','error in the program: negative dr in '// &
+          'the new radial bin')
         if (ir <= lrz)then
           lr= lrz-ir+1  ! index goes from edge(lr=lrz)
           !towards plasma center (lr=1).

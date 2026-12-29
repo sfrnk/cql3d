@@ -1,6 +1,7 @@
 module profiles_mod
   use ainspec_mod, only: ainspec_copy
   use cfpmodbe_mod, only: cfpmodbe
+  use error_m, only: run_error, txt, warn
   use profaxis_mod, only: profaxis1
   use tdinterp_mod, only: tdinterp
   use tdtrdfus_mod, only: coll_freq
@@ -363,12 +364,9 @@ subroutine profiles
         tr(0)=tmpt(1)
         do ll=0,lrzmax
           temp(k,ll)=tr(ll)
-          if(temp(k,ll) <= 0.001)then ! rarely happens
-            if (lroot) then
-              write(*,*)'WARNING: temp<0.001.  tmpt(1:njene)=',tmpt
-              write(*,*)'temp<0.001.  temp(k,ll)=',k,ll,temp(k,ll)
-            endif
-          endif
+          if(temp(k,ll) <= 0.001) call warn('profiles','an electron temperature is below '// &
+            '0.001 keV: check tein_t','(species '//txt(k)//', surface '//txt(ll)//': '// &
+            txt(temp(k,ll))//')') ! rarely happens
         end do ! ll
       endif
     end do ! k
@@ -435,8 +433,8 @@ subroutine profiles
   do k=1,ntotal
     do l=1,lrzmax
       if (temp(k,l) <= zero) then
-        write(*,*) "profiles.f90: temp(k,l)<0 at k,l=",k,l
-        STOP
+        call run_error('profiles','the temperature of species '//txt(k)//' at surface '// txt(l)// &
+          ' is not positive: '//txt(temp(k,l)))
       endif
     enddo ! l
   enddo ! k
@@ -479,14 +477,10 @@ subroutine profiles
               "profiles: k,lr, j_thermal, x(j_thermal), vth/vnorm, temp =", &
                   k, l, j_thermal, x(j_thermal), vth(k,l)/vnorm, temp(k,l)
           endif
-          if(j_thermal < 3)then
-            write(*,'(a)')" WARNING(profiles.f90): V-grid is too coarse."
-            write(*,'(a)')" Thermal part of distrib. is covered by only"
-            write(*,'(a,i5,a)')"    j=", j_thermal," points."
-            write(*,'(a)')" The solution may become unstable."
-            write(*,'(a)')" Consider increasing jx or setting xfac<1."
-          endif
         endif
+        if (j_thermal < 3) call warn('profiles','the momentum mesh is too coarse for the '// &
+          'thermal particles, the solution may become unstable. Consider a larger jx or xfac < 1', &
+          '(species '//txt(k)//', surface '//txt(l)//': '//txt(j_thermal)//' points)')
       enddo ! l=1,lrzmax
     enddo ! k=1,ngen
   endif ! n>0
@@ -879,15 +873,15 @@ subroutine profiles
     enddo
     do ll=1,lrzmax
       if(zeff(ll) > fmaxx .or. zeff(ll) < fminn) then
-        if (lroot) write(*,*)'profiles.f90: ', &
-          'Adjust bnumb(kion) for compatibility with zeff=',zeff(ll)
+        call warn('profiles','zeff is not between the smallest and largest bnumb of the '// &
+          'Maxwellian ions: reduced to the largest','(surface '//txt(ll)//': '//txt(zeff(ll))//')')
         zeff(ll)=min(zeff(ll),fmaxx) !YuP[2020-10-30] reset to max value
       endif
     end do
 
 !     Check number of ion Maxwl species with different bnumb.
 !     (Need at least two in order to fit zeff. Check ainsetva.f90.)
-    if (nionm < 2) stop 'profiles: ion species problem'
+    if (nionm < 2) call run_error('profiles','iprozeff needs two Maxwellian ion species')
     ndif_bnumb=1
     do k=2,nionm
       if (abs(bnumb(kionm(k))/bnumb(kionm(1))-1.) > 0.01) &

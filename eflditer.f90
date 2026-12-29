@@ -1,6 +1,7 @@
 module eflditer_mod
   use bcast_mod, only: bcast
   use coefefad_mod, only: coefefad
+  use error_m, only: run_error
   use restcon_mod, only: restcon
   use resthks_mod, only: resthks
   use soucrit_mod, only: soucrit
@@ -39,7 +40,8 @@ subroutine eflditer ! for k=kelecg (=1) only
 
 !     Return, for cases not implemented:
   if (cqlpmod == "enabled" ) return
-  if (ngen > 1 .or. kelecg /= 1) stop 'check operation of eflditer'
+  if (ngen > 1 .or. kelecg /= 1) call run_error('eflditer','efiter="enabled" needs ngen=1, '// &
+    'with electrons as the general species')
 
 !-YuP: moved this control outside of this subroutine:
 !     Set diagnostic variable elecn, on first iteration:

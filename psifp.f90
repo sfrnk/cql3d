@@ -1,5 +1,5 @@
 module psifp_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   use psif_mod, only: psif
   implicit none
   private
@@ -152,10 +152,8 @@ real(dp) function psiinv(yval,iupdown)
   if (eqsym == "none" .and. iupdown == -1) isign=-1
 
   if (yval < 1. .or. yval > psimx(lr_)) then
-    if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
-      if (lserial) write(*,*)'psiinv: lr_, yval, psimx(lr_)=', lr_, yval,psimx(lr_)
-    endif
-    call diagwrng(7)
+    call run_error('psiinv','B/B0='//txt(yval)//' is not on surface '//txt(lr_)// &
+      ', where the largest value is '//txt(psimx(lr_)))
   else if (yval == 1.) then
     psiinv=0.
     return
@@ -205,7 +203,8 @@ real(dp) function psiinv(yval,iupdown)
   relerr=abs((snew-sold)/sold)
   if (relerr < toll) go to 30
   niter=niter+1
-  if (niter > 100) call diagwrng(2)
+  if (niter > 100) call run_error('psiinv','no convergence for B/B0='//txt(yval)//' on surface '// &
+    txt(lr_))
 20 continue
   sold=snew
   go to 10

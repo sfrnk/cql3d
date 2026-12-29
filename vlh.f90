@@ -1,5 +1,6 @@
 module vlh_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error
   use vlhd_mod, only: vlhd
   implicit none
   private
@@ -15,7 +16,7 @@ subroutine vlh(action)
   use equil_m
   use urf_m
   use param_m, only: dp
-  integer :: i, i0, ii, istat, j, l, nmod
+  integer :: i, i0, ii, j, l, nmod
   real(dp) :: ax, vll, vprp
   character(*) :: action
   save
@@ -35,10 +36,10 @@ subroutine vlh(action)
   if(allocated(cqlb)) then
     ! cqlb-cqlf are already allocated => do nothing
   else ! Not allocated yet
-    allocate(cqlb(iy,jx,lrz,mrfn),STAT=istat)
-    allocate(cqlc(iy,jx,lrz,mrfn),STAT=istat)
-    allocate(cqle(iy,jx,lrz,mrfn),STAT=istat)
-    allocate(cqlf(iy,jx,lrz,mrfn),STAT=istat)
+    allocate(cqlb(iy,jx,lrz,mrfn))
+    allocate(cqlc(iy,jx,lrz,mrfn))
+    allocate(cqle(iy,jx,lrz,mrfn))
+    allocate(cqlf(iy,jx,lrz,mrfn))
   endif
   ! Called once per surface: clear only the present one.
   cqlb(:,:,indxlr_,:)=zero
@@ -143,7 +144,7 @@ subroutine vlh(action)
 !..................................................................
 
   if (ineg == "trunc_d") then
-    if (jx <= 11) stop 'vlh: Need to set jx>11'
+    if (jx <= 11) call run_error('vlh','ineg="trunc_d" needs jx > 11')
     do j=jx-11,jx
       do i=1,iy
         cqlb(i,j,indxlr_,1)=truncd(j)*cqlb(i,j,indxlr_,1)

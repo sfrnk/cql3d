@@ -4,7 +4,7 @@ module eqfndpsi_mod
   use eqonovrp_mod, only: eqonovrp
   use eqorbit_mod, only: eqorbit
   use eqvolpsi_mod, only: eqvolpsi
-  use eqwrng_mod, only: eqwrng
+  use error_m, only: run_error, txt, warn
   implicit none
   private
   public :: eqfndpsi
@@ -106,7 +106,8 @@ subroutine eqfndpsi(psides,areades,volum)
 !..................................................................
 
     rhodes=erhocon(lr_)
-    if (rhodes > rhomax) call eqwrng(8)
+    if (rhodes > rhomax) call run_error('eqfndpsi','surface '//txt(lr_)//' is outside of the '// &
+      'plasma: rho='//txt(rhodes)//', largest rho='//txt(rhomax))
     do j=2,nconteqn
       if (rhodes <= eqrho(j)) go to 11
     end do
@@ -324,9 +325,8 @@ subroutine eqfndpsi(psides,areades,volum)
 
     if (err > 1.e-2) then
 
-      if (lroot) write(*,'(a,i4,e12.3,i4,e12.3)') &
-        'eqfndpsi/WARNING: POOR CONVERG. lr,rhonew,iter,err=', &
-                                        lr_,rhonew,iter,err
+      call warn('eqfndpsi','poor convergence of the flux surface for a given rho','(surface '// &
+        txt(lr_)//': rho='//txt(rhonew)//', '//txt(iter)//' iterations, error '//txt(err)//')')
 
       !Sometimes the convergence is poor near magn.axis,
       !presumably because PSI(rho) is nearly flat.

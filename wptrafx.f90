@@ -1,8 +1,8 @@
 module wptrafx_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt, warn
   use wpbdry_mod, only: wpbdry
   use wpcheck_mod, only: wpcheck
-  use wpwrng_mod, only: wpwrng
   implicit none
   private
   public :: wptrafx
@@ -42,7 +42,7 @@ subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
 !.......................................................................
 
   do l=1,lrors
-    if (iy_(l) /= iy_(1)) call wpwrng(15)
+    if (iy_(l) /= iy_(1)) call run_error('wptrafx','needs the same number of pitch angles at all l')
   end do
 
 !.......................................................................
@@ -318,8 +318,8 @@ subroutine wptrafx ! for meshy="fixed_y" (constant pitch-mesh)
         zerr=1.0e-08
         call nonsym(zmat,zxdumy,rhspar(1,i,1),ilslen,ileft,iright &
           ,zerr,icond)
-        if (lserial .and. icond /= 0) write(6,'(/," WARNING: bad condition in", &
-        &        " nonsym: icond = ",i4)') icond
+        if (icond /= 0) call warn('wptrafx','bad condition of the matrix in nonsym', '(icond='// &
+          txt(icond)//')')
 
 !%OScdir$novector
 

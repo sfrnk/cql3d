@@ -1,4 +1,5 @@
 module adcxxs_mod
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: adcxr
@@ -25,7 +26,7 @@ SUBROUTINE ADCXR(DENSN, TEMPN)
   IF(NCXERR == 0) GO TO 101
   PRINT 100, NCXERR, IVUNIT, NCXB, NCXOPT
 100 FORMAT(1X,'NCXERR =',I3, ' IVUNIT=',I3,' NCXB=',I3,' NCXOPT=',I3)
-  STOP
+  CALL run_error('adcxxs','no charge exchange rates: ncxerr='//txt(ncxerr))
 
 101 RETURN
 end subroutine adcxr

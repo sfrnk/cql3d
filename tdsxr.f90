@@ -1,9 +1,9 @@
 module tdsxr_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   use param_m, only: dp
   use cfpleg_mod, only: cfpleg
   use tdnflxs_mod, only: tdnflxs
-  use tdwrng_mod, only: tdwrng
   implicit none
   private
   public :: tdsxr
@@ -143,13 +143,14 @@ subroutine tdsxr(ien,chi,thpol,ll,edotei,edotee)
   if (illcal == 0) go to 700
 
   ione="no"
-  if (thpol > pi .or. thpol < zero) call tdwrng(4)
+  if (thpol > pi .or. thpol < zero) call run_error('tdsxr','the poloidal angle '//txt(thpol)// &
+    ' is not between 0 and pi')
   do l=1,lz
     lll=l
     if (abs(z(l,lr_)-sax) < 5.e-11) go to 11 !-YuP: see line 72
     if (z(l,lr_) > sax) go to 12
   end do
-  call tdwrng(5)
+  call run_error('tdsxr','a field line does not meet the sightline: sax='//txt(sax))
 11 ione="yes"
 12 continue
 

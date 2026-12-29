@@ -160,7 +160,7 @@ subroutine lgrorder(p,key,n)
   allocate(p%iord(n),p%np(n),p%ip(n))
   nn=0
   call cutall(1,jx,.true.)
-  if (nn /= n) STOP 'lgrorder: number of unknowns'
+  if (nn /= n) error stop 'lgrorder: number of unknowns'
   allocate(ntmp(p%nf))
   ntmp=p%np(1:p%nf)
   call move_alloc(ntmp,p%np)

@@ -1,5 +1,5 @@
 module tdtry_mod
-  use tdwrng_mod, only: tdwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdtry
@@ -63,7 +63,8 @@ subroutine tdtry
       endif
       if (sinsq >= 1.) then
         if(mark == 0 .and. cqlpmod /= "enabled") then
-          call tdwrng(8)
+          call run_error('tdtry','meshy="fixed_mu": too few pitch angles in the trapped region '// &
+            'of surface '//txt(lr_)//'. Use a larger tfac')
         else
           it=i-1
           iyh_(l_)=it+ipacktp
@@ -72,7 +73,8 @@ subroutine tdtry
         endif
       elseif (sinsq >= zsntrp2 .and. mark == 0) then
         if (cqlpmod /= "enabled") then
-          if (sinsq == zsntrp2) call tdwrng(9)
+          if (sinsq == zsntrp2) call run_error('tdtry','the transport mesh is exactly on the '// &
+            'trapped-passing boundary of surface '//txt(lr_)//'. Change tfac a little')
           iu=i-1
         else ! (cqlpmod.eq."enabled")
           iu=i-1
@@ -84,7 +86,8 @@ subroutine tdtry
       idx(i,l_)=ix
       y(ix,l_)=asin(sqrt(sinsq))
     end do !  i=1,iymax/2
-    if (mark == 0) call tdwrng(8)
+    if (mark == 0) call run_error('tdtry','meshy="fixed_mu": too few pitch angles in the '// &
+      'trapped region of surface '//txt(lr_)//'. Use a larger tfac')
     it=iymax/2-ipacktp
     iyh_(l_)=iymax/2
     iyh=iyh_(l_)
@@ -98,9 +101,7 @@ subroutine tdtry
       if (iu == 0) iu=iyh
       itl=iu
     else
-      write(*,*)'tdtry:  ipacktp =',ipacktp
-      write(*,*)'STOP in tdtry:  Check ipacktp'
-      stop
+      call run_error('tdtry','error in the program: ipacktp='//txt(ipacktp)//' should be 0 or 3')
     endif
     itl_(l_)=itl
     itu=iyy+1-itl
@@ -133,15 +134,14 @@ subroutine tdtry
       if (iu == 0) iu=iyh
       itl=iu
     else
-      write(*,*)'tdtry:  ipacktp =',ipacktp
-      write(*,*)'STOP in tdtry:  Check ipacktp'
-      stop
+      call run_error('tdtry','error in the program: ipacktp='//txt(ipacktp)//' should be 0 or 3')
     endif
 
     itl_(l_)=itl
     itu=iyy+1-itl
     itu_(l_)=itu
-    if (mark == 0) call tdwrng(10) !iactst=abort forces stop. error>1.e-8
+    if (mark == 0) call run_error('tdtry','meshy="fixed_y": no pitch angle in the trapped '// &
+      'region of surface '//txt(lr_))
 
   elseif(meshy == "free")then !Not called with this value; just exit
     return

@@ -1,4 +1,5 @@
 module tdsxray_mod
+  use error_m, only: warn
   use tdsxr0_mod, only: tdsxr0
   implicit none
   private
@@ -30,8 +31,8 @@ subroutine tdsxray(icall,iplotsxr)
 !BH081106:  circ plasma model, or the eqmod.eq."enabled" eqdsk
 !BH081106:  equilibria.
   if (eqmod /= 'enabled') then
-    if (lserial .and. radcoord /= 'sqtorflx') &
-       write(*,*)'tdsxray: WARNING, check our radial coord further'
+    if (radcoord /= 'sqtorflx') call warn('tdsxray','the X-ray diagnostic with '// &
+      'eqmod="disabled" is only checked for radcoord="sqtorflx"')
     call tdsxr0(rrz(0:lrzmax),tr1(1:lrzmax),icall,iplotsxr)
     !YuP[2021-11-03] added (0:lrz)
   else

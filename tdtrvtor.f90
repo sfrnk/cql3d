@@ -1,4 +1,5 @@
 module tdtrvtor_mod
+  use error_m, only: run_error, txt
   use tdtrchkd_mod, only: tdtrchkd
   implicit none
   private
@@ -73,7 +74,7 @@ subroutine tdtrvtor(f1,f2)
     end do
 
   elseif (ipacktp /= 0) then
-    stop 'STOP in tdtrvtor:  Check ipacktp'
+    call run_error('tdtrvtor','error in the program: ipacktp='//txt(ipacktp)//' should be 0 or 3')
   endif
 
   call tdtrchkd(f2,vpint_,denrad)

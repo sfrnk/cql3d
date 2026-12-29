@@ -1,8 +1,8 @@
 module urfpack_mod
+  use error_m, only: run_error, txt
   use tdnflxs_mod, only: tdnflxs
   use urfedge_mod, only: urfedge
   use urfpackm_mod, only: pack16
-  use urfwrong_mod, only: urfwrong
   implicit none
   private
   public :: urfpack
@@ -236,14 +236,12 @@ subroutine urfpack
                   thetapol= pol(lz,lr_) !adjusted
                 endif
                 if(ll > lz) then ! still could not find: stop the run
-                  write(*,*)'urfpack/urfwrong: lr_,ll,Rray,Zray', &
-                      lr_,ll, rray,zray, &
-                      solrz(lz,lr_),  solzz(lz,lr_), &
-                      solrz(lz,lr_-1),solzz(lz,lr_-1)
-                  call urfwrong(3)
+                  call run_error('urfpack','no poloidal angle found for a ray at R='//txt(rray)// &
+                    ', Z='//txt(zray))
                 endif
               else ! tokamak
-                call urfwrong(3)
+                call run_error('urfpack','no poloidal angle found for ray '//txt(iray)// &
+                  ', element '//txt(is)//', wave '//txt(krf))
               endif
             endif
           endif ! ll>lz problem
@@ -315,7 +313,8 @@ subroutine urfpack
             jminray(is,iray,krf)=jmin
             jmaxray(is,iray,krf)=jx
             if (jmin > jx) cycle
-            if (jmin == 1) call urfwrong(4)
+            if (jmin == 1) call run_error('urfpack','no resonance region found for v_perp=0: '// &
+              'the resonance is at the first momentum point')
             do j=1,jmin-1
               ilim2(j)=0
               ilim1(j)=0
@@ -408,7 +407,8 @@ subroutine urfpack
 !     The following case should not be possible:
 !..................................................................
 
-            if (rad1 > 0.0.and.rad2 < 0.0)  call urfwrong(6)
+            if (rad1 > 0.0.and.rad2 < 0.0) call run_error('urfpack','error in the program: the '// &
+              'ends of the resonance do not agree')
 
 !..................................................................
 !     Note: We let uu01 and uu02 become negative for npar**2 > 1.
@@ -449,7 +449,8 @@ subroutine urfpack
 !***  Try a less restricted condition, compatible with urfb0,...
             if(jmin > jx)  cycle
 
-            if(jmin == 1)  call urfwrong(4)
+            if(jmin == 1)  call run_error('urfpack','no resonance region found for v_perp=0: '// &
+              'the resonance is at the first momentum point')
 
             do j=1,jmin-1
               ilim1(j)=0
@@ -563,8 +564,8 @@ subroutine urfpack
 !..................................................................
 
           do j=1,jx
-            if(ilim1(j) > iy) call urfwrong(7)
-            if(ilim2(j) > iy) call urfwrong(7)
+            if(max(ilim1(j),ilim2(j)) > iy) call run_error('urfpack', 'the resonance region '// &
+              'goes beyond the pitch angle mesh at j='//txt(j))
           end do
 
 !..................................................................

@@ -1,6 +1,6 @@
 module prppr_mod
   use bcast_mod, only: bcast
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: prppr
@@ -68,7 +68,8 @@ subroutine prppr(target,action,xll,xlu,xpl,xpu)
     xnm=1./(cnorm*gamma(jx))
     if (xmgll >= xnm) then
       icase=5
-      call diagwrng(100)
+      call run_error('prppr','the lower corner of the plot is beyond the momentum mesh: xll='// &
+        txt(xll)//', xpl='//txt(xpl))
     elseif (xmgul >= xnm) then
       icase=4
     elseif (xmglu >= xnm) then

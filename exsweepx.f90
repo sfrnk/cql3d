@@ -2,7 +2,7 @@ module exsweepx_mod
   use bsl_mod, only: bsl
   use bsu_mod, only: bsu
   use diagentr_mod, only: gfu
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: exsweepx
@@ -73,7 +73,8 @@ subroutine exsweepx(k)
   end do
   error=(sumleft-sumright)/xlndn(k,lr_)
   if (iactst == "abort") then
-    if (error > 1.e-8) call diagwrng(15)
+    if (error > 1.e-8) call run_error('exsweepx','iactst="abort": the error of the solution is '// &
+      txt(error)//', above 1.e-8')
   endif
   return
 end subroutine exsweepx

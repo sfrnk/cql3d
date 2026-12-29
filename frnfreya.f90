@@ -1,5 +1,6 @@
 module frnfreya_mod
   use bcast_mod, only: bcast
+  use error_m, only: txt, warn
   use freya_mod, only: freya
   use freyasou_mod, only: freyasou
   use pltfile_mod, only: pltf_beam
@@ -156,9 +157,9 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 
     if (lroot) then
       write(*,*) 'frnfreya: ------> Done calling freya. k=',k
-      if (ipts == 0) &
-             write(*,*)'frnfreya: WARNING, ipts=0, NB missed plasma?'
     endif
+    if (ipts == 0) call warn('frnfreya','no beam particles are deposited: does the beam miss '// &
+      'the plasma?','(species '//txt(k)//')')
 
 !..................................................................
 !     Compute the total number of particles/sec actually deposited in

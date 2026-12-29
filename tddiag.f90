@@ -1,4 +1,5 @@
 module tddiag_mod
+  use error_m, only: warn
   use restcon_mod, only: restcon
   use resthks_mod, only: resthks
   use tdboothi_mod, only: starnue_sptz, tdboothi
@@ -34,7 +35,7 @@ subroutine tddiag
 !.......................................................................
 
   if (cqlpmod == "enabled") then
-    if (lserial) print *," WARNING in tddiag: routine"," not yet ready for CQLP"
+    call warn('tddiag','the total currents are not calculated for CQLP')
     !Except, it can compute this along field line:
     call starnue_sptz !Get starnue(),tauee(),taueeh(),sptzr(); all l_
     return

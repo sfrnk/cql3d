@@ -1,5 +1,6 @@
 module ainvnorm_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt, warn
+
   implicit none
   private
   public :: ainvnorm
@@ -41,12 +42,8 @@ subroutine ainvnorm
     xpctlwr=.65
     xmdl=1.
     xpctmdl=.35
-    if (lroot) then
-      write(*,*)' WARNING/ainvnorm: For tandem=enabled,               &
-      &   xfac,xlwr,xpctlwr,xmdl,xpctmdl are reset'
-      write(*,*)' ainvnorm: xfac,xlwr,xpctlwr,xmdl,xpctmdl=', &
-                            xfac,xlwr,xpctlwr,xmdl,xpctmdl
-    endif
+    call warn('ainvnorm','tandem="enabled": xfac, xlwr, xpctlwr, xmdl, xpctmdl are reset to '// &
+      txt([xfac,xlwr,xpctlwr,xmdl,xpctmdl]))
 
   elseif((kenorm >= 1).and.(kenorm <= ngen).and.(enorm > 0.)) then
     icase=2
@@ -64,7 +61,7 @@ subroutine ainvnorm
       enorm=fmass(1)*clite2*(sqrt(1.+vnorm**2/clite2)-1.)/ergtkev
     endif
   else
-    call diagwrng(1)
+    call run_error('ainvnorm','the velocity mesh needs enorm, enorme and enormi, or vnorm')
   endif
   vnorm2=vnorm*vnorm
   vnorm3=vnorm2*vnorm

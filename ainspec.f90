@@ -1,4 +1,5 @@
 module ainspec_mod
+  use error_m, only: input_error, input_stop, txt, warn
   implicit none
   private
   public :: ainspec, ainspec_copy, ainspec_same
@@ -49,6 +50,11 @@ subroutine ainspec
 
 !.......................................................................
 
+  if (ngen < 1 .or. ngen > ngena) call input_stop('ainspec','ngen='//txt(ngen)// &
+    ' must be from 1 to ngena='// txt(ngena)//' (param_m.f90)')
+  if (nmax < 0 .or. nmax > nmaxa) call input_stop('ainspec','nmax='//txt(nmax)// &
+    ' must be from 0 to nmaxa='// txt(nmaxa)//' (param_m.f90)')
+
   ntotal=ngen+nmax
 
   if (colmodl == 3) call ainspec_addmaxw !May increase nmax,ntotal
@@ -78,11 +84,7 @@ subroutine ainspec
     kelec=kelecm
   endif
   if (kelec == 0) then
-    if (lroot) then
-      write(*,*)
-      write(*,*) 'WARNING: Unphysical plasma, only one species.'
-      write(*,*)
-    endif
+    call warn('ainspec','unphysical plasma, only one species')
   endif
 
   kionn=0
@@ -128,22 +130,14 @@ subroutine ainspec
       !It is possible that user sets nmax=2 (and ngen=1, for example),
       !while the intention is to use only one Maxw.species,
       !and then the values are not set for fmass(k=3)
-      if (lroot) then
-        write(*,*)
-        write(*,*)'WARNING: fmass/bnumb not set in cqlinput for k=',k
-      endif
-      !Maybe better stop the run?
-      STOP 'fmass/bnumb not set in cqlinput for this k; check nmax'
+      call input_error('ainspec','fmass and bnumb are not set for species k='//txt(k)// &
+        ', or ngen, nmax are too large')
     endif
   end do
 
-!BHTemp      if (kionn.eq.0) call diagwrng(9)
+
   if (kionn == 0) then
-    if (lroot) then
-      write(*,*)
-      write(*,*) 'WARNING: Unphysical plasma, only one species.'
-      write(*,*)
-    endif
+    call warn('ainspec','unphysical plasma, only one species')
   endif
 
   if (lroot) then
@@ -191,12 +185,9 @@ subroutine ainspec
     ![presently, colmodl is NOT a func. of species number].
     do kg=1,ngen
       if (km_same(kg) == 0) then
-        if (lroot) then
-          write(*,*)'For colmodl=3 '
-          write(*,*)'add Maxwellian duplicate for general species=',kg
-        endif
         !SF[2026-12-27] Should not get here: see ainspec_addmaxw
-        stop 'ainspec: Add duplicate species to Maxwellian list'
+        call input_error('ainspec','colmodl=3 needs a Maxwellian species like the general '// &
+          'species k='//txt(kg))
       endif
     enddo
   endif
@@ -285,14 +276,9 @@ subroutine ainspec_addmaxw
       do km=ngen+1,ntotal
         if (bnumb(kg) == bnumb(km) .and. &
           abs(fmass(kg)-fmass(km)) < 0.05*fmass(kg)) then
-          if (lroot) then
-            write(*,*)'ainspec: general species k=',kg, &
-              ' and Maxwellian species k=',km
-            write(*,*)' have same bnumb, but fmass=', &
-              fmass(kg),fmass(km)
-            write(*,*)' If it is the same species, set same fmass.'
-          endif
-          stop 'ainspec: colmodl=3, check fmass of same species'
+          call input_error('ainspec','colmodl=3: general species k='//txt(kg)// &
+            ' and Maxwellian species k='//txt(km)//' have the same bnumb, but fmass='// &
+            txt([fmass(kg),fmass(km)])//'. For the same species, set the same fmass')
         endif
       enddo
     endif
@@ -308,12 +294,8 @@ subroutine ainspec_addmaxw
       goto 10
     endif
     if (nmax >= nmaxa) then
-      if (lroot) then
-        write(*,*)'ainspec: colmodl=3 needs a Maxwellian species'// &
-          ' for general k=',kg
-        write(*,*)' but nmax would exceed nmaxa=',nmaxa
-      endif
-      stop 'ainspec: colmodl=3, increase nmaxa in param_m.f90'
+      call input_stop('ainspec','colmodl=3 adds a Maxwellian species for the general species k='// &
+        txt(kg)//', but there are already nmaxa='//txt(nmaxa)//' (param_m.f90)')
     endif
     if (fmass(kg) > 1.d-27) then
       knew=kpos+1    ! ion

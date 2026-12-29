@@ -3,7 +3,7 @@ module diaggnde_mod
   use diagcfac_mod, only: diagcfac
   use diagdenz_mod, only: diagdenz
   use diaggnde2_mod, only: diaggnde2
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   use soucrit_mod, only: soucrit
   implicit none
   private
@@ -192,15 +192,14 @@ subroutine diaggnde
 50  continue
 
 !..................................................................
-!     If density computed is negative call exit
+!     Stop if the density is negative or NaN
 !     Energies are in Kev or Kev/cm**3 (after multiplication by
 !     fions)
 !..................................................................
-    if ((gn <= 0.d0).or.(hn == 0.d0)) then
-      if (lroot) write(*,*)'diaggnde: k,lr_,gn,hn,sum(f)=', k,lr_,gn,hn, &
-        sum(f(1:iy,1:jx,k,lr_))
-      call diagwrng(10) !stops at all cores
-    endif
+    !SF[2026-12-29] Written like this, NaN is also an error
+    if (.not.(gn > 0.d0) .or. hn == 0.d0) call run_error('diaggnde','the density of species '// &
+      txt(k)//' is not positive: '//txt(gn)//', line density '//txt(hn)// '. A shorter time '// &
+      'step (dtr) or a finer mesh may help')
     fdenra(k,l_)=denra(k,l_)/hn
     if(cn /= 0.d0) fcurra(k,l_)=curra(k,l_)/cn
     energym(k,l_)=en/gn*fions(k)  ! at midplane
@@ -545,14 +544,12 @@ subroutine diaggnde
         endif
       enddo
       if(zeff1 == 0.d0)then ![2025-10] If no Maxw.ions then zeff=0
-        if (lroot) write(*,'(a,2i4,1pe12.4)') &
-          'diaggnde: n,lr,zeff1=', n, l_, zeff1
-        STOP 'Check/change izeff. Possibly no Maxw.ions'
+        call run_error('diaggnde','no ions for zeff with izeff="'//trim(izeff)// &
+          '". Without Maxwellian ions use another izeff')
       endif
 
     else
-      write(*,*) 'Wrong izeff specification; izeff=',izeff
-      stop
+      call run_error('diaggnde','izeff="'//trim(izeff)//'" is not an option')
     endif
 
     if(cqlpmod /= "enabled")then !YuP[2021-02]

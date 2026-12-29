@@ -1,8 +1,8 @@
 module ainsetva_mod
   use ainspec_mod, only: ainspec_same
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: input_error, input_stop, run_error, txt, warn
+
   use dskout_mod, only: read_data_files
-  use wpwrng_mod, only: wpwrng
   implicit none
   private
   public :: ainsetva
@@ -61,29 +61,31 @@ subroutine ainsetva(kopt)
 
   if(kopt == 2) goto 222 ![2024-02-27] added kopt=1/2 logic
 
-  if (lrorsa /= max(lrza,lsa)) &
-       stop 'check consistency of lrorsa in param_m.f90'
+  if (lrorsa /= max(lrza,lsa)) call run_error('ainsetva','param_m.f90 must have '// &
+    'lrorsa=max(lrza,lsa)')
 
 !BH081106:Found following condition leads to overwrite.
 !BH081106:For cqlpmod.ne.enabled, could check code to see how
 !BH081106:essential the condition is.
 
-  if (nefitera < 2) stop 'Coding assumes nefitera.ge.2'
+  if (nefitera < 2) call run_error('ainsetva','param_m.f90 must have nefitera >= 2')
 
 !.......................................................................
 !l    1. check and define some mesh values
 !.......................................................................
 
 !     cannot run CQL3D with lrzmax>lrz (only CQL or CQLP)
-  if (lrzdiff == "enabled" .and. transp == "enabled" .and. &
-    cqlpmod /= "enabled") call diagwrng(17)
-  if (lsdiff == "enabled" .and.  transp == "enabled" .and. &
-    cqlpmod == "enabled") call wpwrng(4)
-  if (lrzdiff == "enabled" .and. partner == "selene") write(*, &
-    '("WARNING: partner=selene and lrzdiff=enabled not checked")')
+  if (lrzdiff == "enabled" .and. transp == "enabled" .and. cqlpmod /= "enabled") &
+    call input_error('ainsetva', 'radial transport (transp="enabled") is not possible with '// &
+    'lrzdiff="enabled"')
+  if (lsdiff == "enabled" .and.  transp == "enabled" .and. cqlpmod == "enabled") &
+    call input_error('ainsetva', 'parallel transport (transp="enabled" with cqlpmod) is not '// &
+    'possible with lsdiff="enabled"')
+  if (lrzdiff == "enabled" .and. partner == "selene") call warn('ainsetva','partner="selene" '// &
+    'with lrzdiff="enabled" was not checked')
 
-  if (urfmod /= "disabled" .and. meshy == "fixed_mu") &
-    call diagwrng(19)
+  if (urfmod /= "disabled" .and. meshy == "fixed_mu") call input_error('ainsetva', &
+    'urfmod="enabled" is not possible with meshy="fixed_mu"')
 
     !The above limitation - is it because of call pack() limitation?
     !subr. pack() is not used anymore.
@@ -95,17 +97,13 @@ subroutine ainsetva(kopt)
 !     lrz.gt.lz
   if ((pltprpp == "enabled" .or.  knockon /= "disabled") .and. &
        lrz > lz) then
-    if (lroot) then
-      write(*,*)'ainsetva/pltprpp:  lrz=', lrz, ' lz=', lz
-      write(*,*)'Need lrz.le.lz for pltprpp or knockon enabled'
-    endif
+    call warn('ainsetva','pltprpp="enabled" and knockon need lz >= lrz: lz changed from '// &
+      txt(lz)//' to '//txt(lrz))
     lz=lrz
-    if (lroot) write(*,*)'WARNING: lz is reset to lrz=', lrz
   endif
 
   if ((iy/2)*2 /= iy) then
-    if (lroot) write(*,220)
-220 format(//,'WARNING:  Making iy even, increasing by 1',//)
+    call warn('ainsetva','iy must be even: increased by 1')
     iy=iy+1
   endif
 
@@ -119,48 +117,32 @@ subroutine ainsetva(kopt)
   iyjx2=(iy+2)*(jx+2)
 
   if (ndeltarho /= "disabled".and. (nt_delta/2)*2 /= nt_delta) then
-    if (lroot) write(*,223)
-223 format(//,'WARNING:  Making nt_delta even, increasing by 1',//)
+    call warn('ainsetva','nt_delta must be even: increased by 1')
     nt_delta=nt_delta+1
   endif
 
   if (ndeltarho /= "disabled") then
-    if (lroot) write(*,224)
-224 format(//,'WARNING: ndeltarho.ne."disabled"',/ &
-              '         Remember that baviorbt (taunew=enabled)',/ &
-              '         is setup with nii=1. Consider nii.gt.1',//)
+    call warn('ainsetva','ndeltarho is on: baviorbt (taunew="enabled") has nii=1. Consider nii > 1')
   endif
 
   if (ndeltarho /= "disabled".and. taunew /= "enabled") then
-    if (lroot) write(*,225)
-225 format(//,'ERROR:  Presently ndeltarho calls are only setup',/ &
-              '        for taunew=enabled',//)
-    STOP
+    call input_error('ainsetva','ndeltarho needs taunew="enabled"')
   endif
 
   if (ndeltarho /= "disabled".and. lrzdiff /= "disabled") then
-    if (lroot) write(*,226)
-226 format(//,'ERROR:  ndeltarho feature not setup for setup',/ &
-              '        for lrzdiff.ne."disabled"',//)
-    STOP
+    call input_error('ainsetva','ndeltarho needs lrzdiff="disabled"')
   endif
 
   if (ndeltarho /= "disabled".and. urfdmp == "secondd") then
-    if (lroot) then
-      write(*,227)
-227 format(//,'ERROR:  Presently ndeltarho calls are only setup',/ &
-                '        for urfdmp.ne.disabled',//)
-      write(*,228)
-    endif
-228 format(//,'ERROR:  Resetting urfdmp="firstd"',/ &
-              '         See cqlinput_help',//)
+    call warn('ainsetva','ndeltarho is not possible with urfdmp="secondd": reset to "firstd"')
     urfdmp="firstd"
   endif
 
-  if (ngen > ngena .or. nmax > nmaxa) call diagwrng(12)
+
 
   mxp1=mx+1
-  if (njene > njenea) call diagwrng(16)
+  if (njene > njenea) call input_stop('ainsetva','njene='//txt(njene)// ' is larger than '// &
+    'njenea='//txt(njenea)//' in param_m.f90')
 
   do ll=1,lrors
     iy_(ll)=iy
@@ -182,7 +164,8 @@ subroutine ainsetva(kopt)
 
   if (jpxy*ipxy > iy*(jx+1)  .or. &
       jpxy*ipxy > (iy+1)*jx   ) then
-    stop 'problem with jpxy*ipxy dimensioning'
+    call input_error('ainsetva','jpxy*ipxy='//txt(jpxy*ipxy)//' must be below iy*(jx+1) and '// &
+      'jx*(iy+1)')
   endif
 !
 
@@ -194,8 +177,7 @@ subroutine ainsetva(kopt)
     if (nondtr1(i) >= 0) then
       if (mod(nondtr1(i),nrstrt) /= 0) then
         nondtr1(i)=(mod(nondtr1(i),nrstrt)+1)*nrstrt
-        if (lroot) write(*,101) nondtr1(i),i
-101     format('WARNING: nondtr1(i) reset to ',i5,'  i=',i2)
+        call warn('ainsetva','nondtr1('//txt(i)//') reset to '//txt(nondtr1(i)))
       endif
     endif
     if (nondtr1(i) == n) dtr=dtr1(i)
@@ -211,8 +193,7 @@ subroutine ainsetva(kopt)
     endif
     do k=1,ngen
       if (difus_type(k) == "neo_smpl" .and. k == kelecg) then
-        if (lroot) write(*,*)"STOP: Not sensible to use ion neocl for e's"
-        STOP
+        call input_error('ainsetva','difus_type="neo_smpl" is for ions, not for electrons')
       endif
     enddo
   endif
@@ -229,8 +210,8 @@ subroutine ainsetva(kopt)
   endif
 
   if (ndifus_io_t > nbctimea) then
-    if (lroot) write(*,*)"STOP: ndifus_io_t.gt.nbctimea"
-    STOP
+    call input_error('ainsetva','ndifus_io_t='//txt(ndifus_io_t)//' is larger than nbctimea='// &
+      txt(nbctimea)//' in param_m.f90')
   endif
 
   !--------------------------------------------------------------
@@ -238,15 +219,9 @@ subroutine ainsetva(kopt)
   if(pellet == 'enabled')then !for backward compatibility
     imp_depos_method='pellet' !YuP[2019-12-05]
     tstart_imp= pellet_tstart
-    if (lroot) then
-      write(*,*)"WARNING: Instead of pellet='enabled'/'disabled' use"
-      write(*,*)" imp_depos_method='pellet'/'instant'/'disabled'. "
-      write(*,*)" Setting imp_depos_method=",imp_depos_method
-      write(*,*)"WARNING: Instead of setting pellet_tstart value, "
-      write(*,*)" set tstart_imp value (in cqlinput)."
-      write(*,*)" Setting tstart_imp to pellet_tstart=",tstart_imp
-      write(*,*)"WARNING: imp_ne_method is set to ",imp_ne_method
-    endif
+    call warn('ainsetva','pellet="enabled" is old input: use imp_depos_method="pellet" and '// &
+      'tstart_imp instead of pellet_tstart. tstart_imp is set to '//txt(tstart_imp)// &
+      ', imp_ne_method is '//imp_ne_method)
   endif
   !--------------------------------------------------------------
 
@@ -283,15 +258,14 @@ subroutine ainsetva(kopt)
     ! given electron density profile.
 
 !       Check for electrons
-    if (kelec == 0) stop 'ainsetva: need electron species'
+    if (kelec == 0) call input_stop('ainsetva','iprozeff needs an electron species')
 !       Check for at least one maxwellian ion.  For the
 !       case of only general species ions, could adjust code slightly.
-    if (nionm == 0) &
-       stop 'ainsetva: need at least one maxwellian ion species'
+    if (nionm < 1) call input_stop('ainsetva','iprozeff needs a Maxwellian ion species')
 
 !
 !     Check number of ion Maxwl species with different bnumb.
-    if (nionm < 1) stop 'ainsetva: ion species problem: nionm.lt.1'
+
     ndif_bnumb=1
     do k=2,nionm
       if (abs(bnumb(kionm(k))/bnumb(kionm(1))-1.) > 0.01) &
@@ -301,7 +275,8 @@ subroutine ainsetva(kopt)
     if (ndif_bnumb == 1) then
 !         add a species
       nionm=nionm+1
-      if (nionm > nmaxa) stop 'ainsetva:  check nmaxa'
+      if (nionm > nmaxa) call input_stop('ainsetva','iprozeff adds an ion species, but there '// &
+        'are already nmaxa='//txt(nmaxa)//' (param_m.f90)')
       kionm(nionm)=kionm(nionm-1)+1
       ntotal=ntotal+1
       nmax=nmax+1
@@ -353,11 +328,8 @@ subroutine ainsetva(kopt)
     elseif (ndif_bnumb == 2) then
       continue
     else ! ndif_bnumb ne.1, ne.2
-      if (lroot) then
-        write(*,*)'ainsetva: iprozeff=', iprozeff
-        write(*,*)'ainsetva: ndif_bnumb=',ndif_bnumb
-      endif
-      stop 'ainsetva: ion species problem. ndif_bnumb'
+      call input_error('ainsetva','iprozeff="'//trim(iprozeff)//'" needs Maxwellian ions with '// &
+        'one or two different bnumb, not '//txt(ndif_bnumb))
     endif
 
   endif  !On iprozeff.ne."disabled"
@@ -376,8 +348,9 @@ subroutine ainsetva(kopt)
     if(iprote == 'prbola-t' .or. iprote == 'spline-t')then
       do it=1,nbctime
         if (tempc(it,kelec) <= zero .and. tein_t(1,it) <= zero) then
-          write(*,*) "Time-dependent Te profile input problem at it=",it
-          STOP 'Te<0'
+          call input_error('ainsetva','time-dependent Te is not positive at time '//txt(it)// &
+            ' (tempc, tein_t)')
+          exit
         endif
       enddo
     endif
@@ -385,8 +358,9 @@ subroutine ainsetva(kopt)
     if(iproti == 'prbola-t' .or. iproti == 'spline-t')then
       do it=1,nbctime
         if (tempc(it,kionn) <= zero .and. tiin_t(1,it) <= zero) then
-          write(*,*) "Time-dependent Ti profile input problem at it=",it
-          STOP 'Ti<0'
+          call input_error('ainsetva','time-dependent Ti is not positive at time '//txt(it)// &
+            ' (tempc, tiin_t)')
+          exit
         endif
       enddo ! [2019-09-18]
     endif
@@ -396,14 +370,8 @@ subroutine ainsetva(kopt)
        .or.iproelec == "parabola" .or. iprovphi == "parabola" &
        .or. iprocur == "parabola"   ) then
        !YuP[2018-01-02] Added iprocur in the above if()then
-      if (lroot) then
-        write(*,*)'------------------------------------------------'
-        write(*,*) 'ainsetva: nbctime=',nbctime
-        write(*,*) 'If nbctime.ne.0: CHECK ipro*** settings.'
-        write(*,*) 'Some of them (or all) are set to "parabola" .'
-        write(*,*) 'Resetting those to time-dependent "prbola-t" '
-        write(*,*)
-      endif
+      call warn('ainsetva','nbctime > 0 needs time-dependent profiles: ipro* with "parabola" '// &
+        'are reset to "prbola-t", except iprone and iproelec')
       ! BH,YuP[2018-01-02] Added resetting of ipro*** values
       ! to "prbola-t", in case when the run
       ! is done with nbctime>0 (time-dependent profiles),
@@ -422,10 +390,7 @@ subroutine ainsetva(kopt)
       endif
       if(iproelec == "parabola") then
          !YuP[2020-04-13] No need to reset:   iproelec="prbola-t"
-        if (lroot) then
-          write(*,*)'WARNING: nbctime>0 but iproelec.eq."parabola"'
-          !YuP[2020-04-13] No need to reset: WRITE(*,*)'iproelec is reset to "prbola-t" '
-        endif
+        call warn('ainsetva','nbctime > 0, but iproelec="parabola"')
       endif
       if(iprocur == "parabola") then
         iprocur="prbola-t"
@@ -435,7 +400,7 @@ subroutine ainsetva(kopt)
         iprovphi="prbola-t"
         if (lroot) write(*,*)'iprovphi is reset to "prbola-t" '
       endif
-      if (lroot) write(*,*)'------------------------------------------------'
+
     endif
     ! Note that if(iprote.eq.'prb-expt' or 'spl-expt'), the above logic
     ! will NOT reset iprote to "prbola-t", and so
@@ -450,13 +415,8 @@ subroutine ainsetva(kopt)
       do k=1,ntotal
         reden(k,0)=redenc(1,k)
         reden(k,1)=redenb(1,k)
-        if (lroot) then
-          write(*,*)'ainsetva WARN: nbctime>0, but iprone=parabola.'
-          write(*,*)'Setting reden(k,0) profiles from redenc(1,k)'
-          write(*,*)'Setting reden(k,1) profiles from redenb(1,k)'
-          write(*,*)'ainsetva: k,reden(k,0:1)=', &
-                               k,reden(k,0),reden(k,1)
-        endif
+        call warn('ainsetva','nbctime > 0, but iprone="parabola": densities are set from '// &
+          'redenc(1,k), redenb(1,k)','k='//txt(k)//', '//txt(reden(k,0:1)))
       enddo
     endif
     if (iprote == 'parabola') then
@@ -502,8 +462,9 @@ subroutine ainsetva(kopt)
     ! For coupling with NIMROD, each file contains data at one time slice.
     ! Therefore, it is recommended to match the max number of files
     ! with value of nbctimea [set in param_m.f90]
-    kopt=0 !Below: Only check the presence of files
+    !Below: Only check the presence of files (last argument 0)
     !and read the size of radial grid [top line in data files];
+    !(Was kopt=0, which is the argument of this routine, a constant. !SF[2026-12-29])
     n_files=0 ! Counter of files that are found, see below.
     njene=0 ! To be changed if at least one data file is found.
     do i=1,size(read_data_filenames)
@@ -525,7 +486,7 @@ subroutine ainsetva(kopt)
       if(read_data_filenames(i) /= "notset")then
         !Try to read this file:
         call read_data_files(read_data_filenames(i),i, &
-                                ipresent,t_data,kopt)
+                                ipresent,t_data,0)
         !Note that the numbers in sequence of data files
         !may have gaps, like
         !  rycq020000.dat, rycq020500.dat, rycq021500.dat, ...
@@ -541,8 +502,8 @@ subroutine ainsetva(kopt)
       endif
     enddo ! i
     if(n_files == 0)then
-      if (lroot) write(*,*)'read_data=',read_data,'  N. of data files=0'
-      STOP 'Set read_data_filenames(i) in cqlinput'
+      call input_stop('ainsetva','read_data="'//trim(read_data)//'": no data files found. Set '// &
+        'read_data_filenames_prefix and _suffix')
     else ! at least one file is found; Print the list:
       if (lroot) then
         write(*,*)' --- For read_data= ', TRIM(read_data)
@@ -553,47 +514,32 @@ subroutine ainsetva(kopt)
       endif
     endif
     if(n_files > nbctimea)then
-      if (lroot) then
-        write(*,*)'read_data=',read_data,'  N. of data files=',n_files
-        write(*,*)'STOP: n_files > nbctimea. '
-      endif
-      STOP 'Increase nbctimea in param_m.f90'
+      call input_stop('ainsetva','read_data="'//trim(read_data)//'": '//txt(n_files)// &
+        ' data files, more than nbctimea='//txt(nbctimea)//' in param_m.f90')
     endif
     if(njene <= 1)then ! either no data found, or found data
       !with only one radial point (should have at least two?)
-      if (lroot) then
-        write(*,*)'read_data=',read_data, &
-          ' Found size of radial grid from data: njene=',njene
-        write(*,*)'STOP: njene is too small'
-      endif
-      STOP 'Check data in read_data_filenames(i)'
+      call input_stop('ainsetva','read_data="'//trim(read_data)//'": the data files have only '// &
+        txt(njene)//' radial points')
     endif
     if(njene > njenea)then
-      if (lroot) then
-        write(*,*)'read_data=',read_data, &
-          ' Found size of radial grid from data: njene=',njene
-        write(*,*)'STOP: njene > njenea. '
-      endif
-      STOP 'Increase njenea in param_m.f90'
+      call input_stop('ainsetva','read_data="'//trim(read_data)//'": '//txt(njene)// &
+        ' radial points, more than njenea='//txt(njenea)//' in param_m.f90')
     endif
     !Check that electrons is the general species
     if (kelecg == 0) then
-      if (lroot) write(*,*)'For read_data=',read_data, &
-        ' need general species = electrons'
-      STOP 'Need electron general species'
+      call input_error('ainsetva','read_data="nimrod" needs electrons as general species')
     endif
     !Check that there is one maxwellian ion, and it is D+.
     !NIMROD data has only one "main" ion species, D+.
     if (nionm == 0 .or. nionm >= 2) then
-      if (lroot) write(*,*)'For read_data=',read_data, &
-        ' need one ionic Maxwellian species = D+'
-      STOP 'ainsetva: need one maxwellian ion species'
+      call input_stop('ainsetva','read_data="nimrod" needs one Maxwellian ion species, D+, not '// &
+        txt(nionm))
     endif
     if ((kspeci(1,kionm(1)) /= 'd').and. &
         (kspeci(1,kionm(1)) /= 'D')      ) then
-      if (lroot) write(*,*)'For read_data=',read_data, &
-        ' need one ionic Maxwellian species = D+'
-      STOP 'ainsetva: need D+ maxwellian species'
+      call input_error('ainsetva','read_data="nimrod": the Maxwellian ions must be D+, with '// &
+        'kspeci(1,k)="d"')
     endif
     !If basic tests are passed, reset some of variables:
     nbctime=n_files ! Reset nbctime to number of data files.
@@ -620,7 +566,8 @@ subroutine ainsetva(kopt)
        (radcoord == 'sqpolflx')    )then
       if (lroot) write(*,*)'For read_data: radcoord=',radcoord
     else
-      stop 'read_data: use radcoord=rminmax or polflx or sqpolflx'
+      call input_error('ainsetva','read_data="nimrod" needs radcoord="rminmax", "polflx" or '// &
+        '"sqpolflx"')
       !Before [2024-07-25] The only option: radcoord='rminmax'
       !In NIMROD data files, the major R grid is given, see r_data
     endif !radcoord
@@ -635,38 +582,27 @@ subroutine ainsetva(kopt)
       !For setting of pinch, we should avoid "simple" and "case1","case1n"
       if(pinch == "simple" .or. pinch == "case1" &
                            .or. pinch == "case1n" )then
-        write(*,*)'WARNING: For read_data=',read_data
-        write(*,*) &
-          '  pinch can only be disabled,case2,case2n,case3,case3n'
         !YuP[2021-08] Still needs testing
-        STOP 'ainsetva/wrong pinch setting'
+        call input_error('ainsetva','read_data="nimrod" needs pinch="disabled", "case2", '// &
+          '"case2n", "case3" or "case3n"')
       endif
     endif !transp
+    call warn('ainsetva','read_data="nimrod": iprone, iprote, iproti, iproelec are reset to '// &
+      '"spline-t", efflag to "parallel", iprozeff to "disabled"')
+    call warn('ainsetva','read_data="nimrod": imp_type='//txt(imp_type)//' must agree with the '// &
+      'data')
     if (lroot) then
-      write(*,*)' ----------------------------------------- '
-      write(*,*)'WARNING: For read_data=',read_data
-      write(*,*) &
-        ' values of iprone,iprote,iproti,iproelec are reset to spline-t'
-      write(*,*)'  efflag is set to   ',efflag
-      write(*,*)'  iprozeff is set to ',iprozeff
       write(*,*)'  radcoord is set to ',radcoord
-      write(*,*) &
-        'WARNING: Be sure imp_type is set to match NIMROD data',imp_type
       write(*,*) &
         'Based on the list of data files [read_data_filenames]:'
       write(*,*)'     nbctime is set to ',nbctime
       write(*,*)'     njene is set to   ',njene
-      write(*,*)' ----------------------------------------- '
-      write(*,*)' '
     endif
     !Value of imp_type should match NIMROD data files. Select from:
     !imp_type: 1->He,2->Be,3->C,4->N,5->Ne,6->Ar,7->Xe,8->W,9->B
   else !No other options, for now, but can be added later.
-    if (lroot) then
-      write(*,*)'WARNING:  read_data=',read_data
-      write(*,*)'STOP: read_data can only be "disabled" or "nimrod" '
-    endif
-    STOP 'namelist var. read_data  has wrong value'
+    call input_error('ainsetva','read_data="'//trim(read_data)//'" should be "disabled" or '// &
+      '"nimrod"')
   endif  ! read_data.eq.***
   !-----------------------------------------------------------------
 
@@ -680,7 +616,7 @@ subroutine ainsetva(kopt)
        .or. iprocur == "spline-t" &
        .or. iprovphi == "spline-t") then
       if (tmdmeth /= "method1") then
-        if (lroot) write(*,*)'Warning:  Re-setting tmdmeth=method1'
+        call warn('ainsetva','profiles with "spline-t" need tmdmeth="method1": reset')
         tmdmeth="method1"
       endif
     endif
@@ -729,11 +665,13 @@ subroutine ainsetva(kopt)
     numclas=nummods/10 ! Here: CQLP
     numindx=mod(mod(nummods,10),5)
     if (numclas == 1 .and. transp == "enabled") then ! Here: CQLP
-      if (updown /= "symmetry") call wpwrng(7)
-      if (sbdry /= "periodic") call wpwrng(8)
+      if (updown /= "symmetry") call input_error('ainsetva','nummods=10-19 (CQLP) needs '// &
+        'updown="symmetry"')
+      if (sbdry /= "periodic") call input_error('ainsetva','nummods=10-19 (CQLP) needs '// &
+        'sbdry="periodic"')
       !For numclas.eq.1  ==> Be sure that ls is even:
-      if ((ls/2)*2 /= ls) call wpwrng(9) ! "ls odd with 9<nummods<20"
-      if ((lz/2)*2 /= lz) call wpwrng(10)
+      if ((ls/2)*2 /= ls) call input_error('ainsetva','nummods=10-19 (CQLP) needs an even ls')
+      if ((lz/2)*2 /= lz) call input_error('ainsetva','nummods=10-19 (CQLP) needs an even lz')
       !YuP: it seems that when numclas.eq.0, we still need ls to be even;
       !     the code crashes otherwise.
       !YuP[2021-03-12] commented if (jx.lt.iy) stop 'check rhspar/bndmats storage in the data modules'
@@ -745,15 +683,16 @@ subroutine ainsetva(kopt)
 !     So far assumes lmidpln=1, otherwise, z, sz,psi, bmidpln, etc
 !     should be redefined
 !
-    if (lmidpln /= 1) call wpwrng(3)
+    if (lmidpln /= 1) call input_error('ainsetva','CQLP needs lmidpln=1')
     lmdpln(:)=lmidpln !Here: CQLP case,  lmidpln=1
 !     parallel transport related flags
     if (transp == "enabled") then
       if (nonelpr < nontran) nonelpr=nontran
       if (noffelpr > nofftran) noffelpr=nofftran
-      if (numindx == 2 .and. numixts /= -1 .and. numixts /= 1) &
-        call wpwrng(16)
-      if (numindx == 4 .and. lmidvel /= 0) call wpwrng(17)
+      if (numindx == 2 .and. numixts /= -1 .and. numixts /= 1) call input_error('ainsetva', &
+        'numindx=2 (CQLP) needs numixts=1 or -1')
+      if (numindx == 4 .and. lmidvel /= 0) call input_error('ainsetva','numindx=4 (CQLP, '// &
+        'centered scheme) needs lmidvel=0')
       if (meshy == "fixed_mu" .and. tfac < 0.0) then
         !YuP added warning message.
         !Problem noticed in subr. wptrmuy
@@ -768,12 +707,12 @@ subroutine ainsetva(kopt)
         !Probably CQLP settings should be adjusted,
         !to have iy/2 > ls-1 ?
         !For now, just print a warning
-        if (lroot) write(*,*)'WARNING: For CQLP, advised to have iy/2 > ls-1'
+        call warn('ainsetva','CQLP with meshy="fixed_mu" and tfac < 0: iy/2 > ls-1 is advised')
       endif
     endif ! transp in CQLP
 
 !     flags for options not yet valid with CQLP
-    if (colmodl == 4) call wpwrng(1)
+    if (colmodl == 4) call input_error('ainsetva','colmodl=4 is not possible with CQLP')
     if (eoved /= 0.0) then !(default is -0.01)
       if (lroot) print *,'CQLP: eoved changed to 0.0 (disabled)'
       eoved=0.d0 !CQLP case
@@ -801,8 +740,7 @@ subroutine ainsetva(kopt)
     end do
 
     if(taunew == 'enabled')then !YuP[2021-03-10] added
-      if (lroot) write(*,*)'WARNING: For CQLP, only taunew="disabled" is ready'
-      STOP 'CQLP: Use taunew="disabled" '
+      call input_error('ainsetva','CQLP needs taunew="disabled"')
       !It will use subr.baviorbto
       ![to compute tau(i,lr_) and dtau(i,l,lr_) ]
       !YuP: Not sure it is really needed for CQLP;
@@ -816,26 +754,15 @@ subroutine ainsetva(kopt)
 !.......................................................................
 
   if (nstop > 99999) then
-    if (lroot) then
-      write(*,*)
-      write(*,*) 'If nstop greater than i5 format, then can'
-      write(*,*) 'obtain incorrect results from the code.'
-      write(*,*) 'Recode output of time step n for greater values.'
-      write(*,*)
-    endif
-    stop
+    call input_error('ainsetva','nstop='//txt(nstop)//' is larger than 99999, the largest time '// &
+      'step that the output has room for')
   endif
 
 !     This is a zero-orbit-width version of cql3d. Thus, no
 !     finite-orbit-width FOW effects included.  We keep fow
 !     related namelist names for backward compatibility.
   if (fow /= 'disabled') then
-    if (lroot) then
-      write(*,*)
-      write(*,*) "This is a ZOW version of cql3d."
-      write(*,*) "fow reset to 'disabled'"
-      write(*,*)
-    endif
+    call warn('ainsetva','this version has no finite orbit width: fow reset to "disabled"')
   endif
   fow='disabled' ! just in case, reset anyway
 
@@ -843,11 +770,8 @@ subroutine ainsetva(kopt)
     if(lossmode(k) == 'simplban' .or. &
        lossmode(k) == 'simplbn1' .or. &
        lossmode(k) == 'simplbn2'     ) then
-      if (lroot) then
-        write(*,*)'For lossmode(k) banana losses, with NB it is '// &
-          'ADVISEABLE to consistently use ndeltarho = enabled or freya'
-        write(*,*)'Check cqlinput_help for updates on this'
-      endif
+      call warn('ainsetva','lossmode with banana losses and beams: ndeltarho="enabled" or '// &
+        '"freya" is advised, see cqlinput_help')
     endif
     !YuP[01-2017] Adjusted/disabled simplbn1 and simplbn2
     !These new options do not work properly yet.
@@ -857,18 +781,14 @@ subroutine ainsetva(kopt)
     !As a temporary measure, reset to simplban:
     if(lossmode(k) == 'simplbn1' .or. &
        lossmode(k) == 'simplbn2' ) then
-      if (lroot) then
-        write(*,*)'lossmode(k)=simplbn1 or simplbn2 are not ready'
-        write(*,*)'--------- Resetting to simplban --------------'
-      endif
+      call warn('ainsetva','lossmode="simplbn1" and "simplbn2" are not ready: reset to "simplban"')
       lossmode(k)='simplban'
     endif ! YuP
   enddo ! k
 
 !     Need to set tavg if f4d_out="tavg"
   if (f4d_out == "tavg" .and. tavg == "disabled") then
-    if (lroot) write(*,*)'f4d_out=tavg, but tavg=disabled'
-    stop 'Need to set tavg values'
+    call input_error('ainsetva','f4d_out="tavg" needs tavg')
   endif
 
 !     Expand eegy, if lrzmax.gt.1, and values at lr_=2 are zero.
@@ -888,30 +808,24 @@ subroutine ainsetva(kopt)
 
   ntotal=ngen+nmax
   if (eqmod /= "disabled") then
-    if (lroot) write(*,399)
-399 format(' WARNING: psimodel set =spline, for eqmod.ne.disabled')
+    if (psimodel /= "spline") call warn('ainsetva','eqmod="enabled" needs psimodel="spline": reset')
     psimodel="spline"
   endif
   !YuP[2020-01-29] Added , for eqmod="disabled"
   if (eqmod == "disabled" .and. (psimodel /= "spline")) then
-    if (lroot) then
-      write(*,*)'For eqmod=', eqmod
-      write(*,399)
-    endif
-3999 format(' WARNING: Strongly recommended to use psimodel=spline')
+    call warn('ainsetva','psimodel="spline" is strongly recommended with eqmod="disabled"')
     !For example, Some arrays that are used in ampfmod calculations
     !in case of eqmod="disabled" are only setup when psimodel="spline"
   endif !YuP[2020-01-29]
 
   if (yreset == "enabled") then
-    if (lroot) write(*,400)
-400 format(' WARNING: yreset set disabled, Needs recommissioning')
+    call warn('ainsetva','yreset="enabled" needs recommissioning: reset to "disabled"')
     yreset="disabled"
   endif
   if (transp == "enabled" .and. soln_method /= "direct" .and. &
       tfac >= 0.) then
-    if (lroot) write(*,*)'WARNING:  Resetting tfac=-1. for transp=enabled/' &
-              //'soln_method not =direct'
+    call warn('ainsetva','transp="enabled" with an iterative soln_method needs tfac < 0: reset '// &
+      'to -1')
     tfac=-1.
   endif
   if (qsineut == "enabled") locquas="disabled"
@@ -924,24 +838,20 @@ subroutine ainsetva(kopt)
      ! We need meshy=fixed_mu in case of CQLP run,
      ! and during such run we have lrzmax=1
     meshy="free"
-    if (lroot) write(*,'(/"  WARNING: meshy has been changed to ""free"" ",    &
-    &    "as lrzmax=1 (does not work otherwise)"/)')
+    call warn('ainsetva','one flux surface (lrzmax=1) needs meshy="free": reset')
   endif
 
   if (soln_method == "it3drv".and. meshy /= "fixed_y") then
     meshy="fixed_y"
-    if (lroot) write(*,'(/"  WARNING: meshy has been changed to ""fixed_y"" ", &
-    &    "as soln_method=it3drv (does not work otherwise)"/)')
+    call warn('ainsetva','soln_method="it3drv" needs meshy="fixed_y": reset')
   endif
   if (zero < rovera(1) .and. rovera(1) < 1.e-8) then
-    if (lroot) write(*,398)
-398 format(' WARNING: Resetting rovera(1) to minumum 1.e-8')
+    call warn('ainsetva','rovera(1) is too small: reset to 1.e-8')
     rovera(1)=1.e-8
   endif
   !SF[2026-12-28] (Was: subroutine gauss in tdinlegw changed it to 2)
   if (ngauss > 6 .and. ngauss /= 9 .and. ngauss /= 20) then
-    if (lroot) write(*,*) 'WARNING: there is no formula for ngauss=',ngauss, &
-      ' It is set to 2.'
+    call warn('ainsetva','there is no formula for ngauss='//txt(ngauss)//': reset to 2')
     ngauss=2
   endif
   if (ngauss <= 0) then
@@ -950,44 +860,31 @@ subroutine ainsetva(kopt)
     analegco="disabled"
   endif
 
-  if (eqmod == "enabled") then
-    if (lroot) then
-      if (psimodel == "axitorus") write(*,403)
-    endif
-403 format('WARNING: psimodel.eq.""axitorus"", see cqlinput_help')
-    if (psimodel /= "spline") then
-      if (lroot) write(*,401)
-401   format(' WARNING: psimodel set =""spline"" '// &
-                        ' for eqmod=""enabled"" ')
-      psimodel="spline"
-    endif
-  endif
 
-  if (niong == 0 .and. sigmamod == "enabled") &
-          stop 'set sigmamod=disabled'
+
+  if (niong == 0 .and. sigmamod == "enabled") call input_error('ainsetva','sigmamod="enabled" '// &
+    'needs a general ion species')
 
   if (sigmamod == "enabled" .and. tandem == "enabled") then
-    if (lroot) write(*,402)
-402 format('WARNING:sigmamod set disabled,Commission tandem case')
+    call warn('ainsetva','sigmamod is not ready for tandem="enabled": reset to "disabled"')
     sigmamod="disabled"
   endif
 
   if(efswtch == "method2" .or. efswtch == "method3" .or. &
      efswtch == "method4") then
     if(iprocur == "prbola-t")then !YuP[2019-10-29]added if(..."prbola-t")
-      if (totcrt(1) /= zero .and. xjc(1) == zero) &
-        stop 'iprocur.eq."prbola-t": inconsistent totcrt(1),xjc(1)'
+      if (totcrt(1) /= zero .and. xjc(1) == zero) call input_error('ainsetva', &
+        'iprocur="prbola-t" with totcrt(1) needs xjc(1)')
     endif
     if(iprocur == "spline-t")then !YuP[2019-10-29]Similar for "spline-t"
-      if (totcrt(1) /= zero .and. xjin_t(1,1) == zero) &
-        stop 'iprocur.eq."spline-t": inconsistent totcrt(1),xjin_t(1,1)'
+      if (totcrt(1) /= zero .and. xjin_t(1,1) == zero) call input_error('ainsetva', &
+        'iprocur="spline-t" with totcrt(1) needs xjin_t(1,1)')
     endif
   endif ! efswtch.eq."method2","method3","method4"
 
   if(iprozeff == "curr_fit")then !YuP[2019-10-29]added check
     if(totcrt(1) == zero)then
-      if (lroot) write(*,*)'For iprozeff=curr_fit, should have totcrt(1).ne.0.'
-      stop 'iprozeff=curr_fit but totcrt(1).eq.zero'
+      call input_error('ainsetva','iprozeff="curr_fit" needs totcrt(1)')
     endif
   endif
 
@@ -1009,85 +906,79 @@ subroutine ainsetva(kopt)
   do k=1,ngen
     if (lbdry(k) == "scale")  then
       lbdry(k)="consscal"
-      if (lroot) write(*,404) !YuP[2020-12-22] print only when resetting
+      call warn('ainsetva','lbdry="scale" is reset to "consscal" (since 2017-06-30)')
     endif
   enddo
-404 format('WARNING:reset (as of 170630) lbdry="scale" to "consscal"')
   if (kelecg /= 0) then
     if (redenc(1,kelecg) /= zero .and. &
       lbdry(kelecg) /= "scale") then
-      if (lroot) write(*,203)
+      call warn('ainsetva','redenc(1,k) is set for general electrons, but lbdry(k) is not "scale"')
     endif
-203 format('WARNING:lbdry(kelecg).ne.scale,'// &
-         ' redenc(1,kelecg).ne.0.?')
   endif
 
   if (zeffc(1) /= zero .and. &
-     (iprozeff /= "parabola" .and. iprozeff /= "prbola-t" &
-                             .and. iprozeff /= "curr_fit") ) &
-           stop 'inconsistent zeffc(1) and iprozeff'
+    (iprozeff /= "parabola" .and. iprozeff /= "prbola-t" .and. iprozeff /= "curr_fit") ) &
+    call input_error('ainsetva','zeffc(1) is set, but iprozeff="'//trim(iprozeff)// &
+    '" does not use it')
            !BH,YuP[2019-10-31],[2020-11-01] Added iprozeff.ne."curr_fit"
 
-  if (gamaset == zero .and. (ngen > 1.or.kelecg /= 1)) &
-           stop 'inconsistent gamaset'
+  if (gamaset == zero .and. (ngen > 1.or.kelecg /= 1)) call input_error('ainsetva', &
+    'gamaset=0. is only for electrons as the one general species')
 
-  if (nso > nsoa) &
-           stop 'Check nso and nsoa'
+  if (nso > nsoa) call input_error('ainsetva','nso='//txt(nso)//' is larger than nsoa='// &
+    txt(nsoa)//' in param_m.f90')
 
   if (efiter == "enabled" .and. efswtch == "method1") then
-    if (lroot) write(*,204)
+    call warn('ainsetva','efiter is reset to "disabled", as efswtch="'//trim(efswtch)//'" needs')
     efiter="disabled" !The only option for efswtch.eq."method1"
   endif
-204 format('WARNING: reset efiter=disabled, consistent with efswtch')
+
 
   if (efiter == "enabled" .and. efswtch == "method4") then
      !YuP[2019-10-29] Added, for method4, setting efiter to disabled. ok???
-    if (lroot) write(*,204)
+    call warn('ainsetva','efiter is reset to "disabled", as efswtch="'//trim(efswtch)//'" needs')
     efiter="disabled" !The only option for efswtch.eq."method4"
   endif
 
   if (efswtch == "method6") then
     if (efiter == "enabled" ) then
       !YuP[2022-03-10] Added, for method6, no need in iterations
-      if (lroot) write(*,204)
+      call warn('ainsetva','efiter is reset to "disabled", as efswtch="'//trim(efswtch)//'" needs')
       efiter="disabled" !The only option for efswtch.eq."method6"
     endif
     if (iproelec == 'spline-t' .or. iproelec == 'prbola-t')then
     !YuP[2022-03-10] Don't use time-dependent profiles for method6
-      if (lroot) write(*,*)'efswtch.eq."method6" use iproelec=parabola or spline'
-      STOP
+      call input_error('ainsetva','efswtch="method6" needs iproelec="parabola" or "spline"')
     endif
   endif ! efswtch.eq."method6"
 
   if (noncntrl /= 0 .and. (efswtch /= "method2" .and. &
        efswtch /= "method3")) then
-    if (lroot) write(*,205)
+    call warn('ainsetva','noncntrl is only for efswtch="method2" and "method3": reset to 0')
     noncntrl=0
   endif
-205 format('WARNING: resetting noncntrl=0, for efswtch as specified')
 
   if (locquas == "enabled" .and. negyrg < 1) then
      !SF[2026-12-27] The local electron density used by locquas is
      !in densz(,,negyrg,), last energy bin, which is for all
      !energies. With negyrg=0 [default], it was not calculated.
-    if (lroot) write(*,*)'WARNING: resetting negyrg=1, for locquas=enabled'
+    call warn('ainsetva','locquas="enabled" needs negyrg >= 1: reset to 1')
     negyrg=1
   endif
-  if (negyrg > negyrga) stop 'check negyrg'
+  if (negyrg > negyrga) call input_error('ainsetva','negyrg='//txt(negyrg)// ' is larger than '// &
+    'negyrga='//txt(negyrga)//' in param_m.f90')
 
-  if (negyrga > jx) stop 'check negyrga.le.jx, to use tam1,tam2'
+  if (negyrga > jx) call input_error('ainsetva','jx must be at least negyrga='//txt(negyrga))
 
   if (scatmod == "disabled".and.scatfrac /= 1.) then
     scatfrac=1.
-    if (lroot) write(*,206)
+    call warn('ainsetva','scatfrac is only for scatmod="enabled": reset to 1')
   endif
-206 format('WARNING: scatfrac set =1., for scatmod.eq.disabled')
 
   if (jfl > jx) then
     jfl=jx ! if jfl>jx, reset
-    if (lroot) write(*,207)
+    call warn('ainsetva','jfl is larger than jx: reset to jx (or jx-1)')
   endif
-207 format('WARNING: check jfl too big. Had to reset to jx (or jx-1)')
 
 !BH180717:  noticed possible problem in fle, for knockon.eq.enabled:
   if ((knockon /= "disabled").and.(nonko <= nstop)) then
@@ -1097,12 +988,11 @@ subroutine ainsetva(kopt)
      !but effectively it is disabled because of large
      !value of nonko=10000 (example).
     if (jfl /= jx) then
-      if (lroot) then
-        write(*,230)
-230   format(//,'WARNING for knockon calc: Need jfl=jx in fle',//)
-      endif
+      call warn('ainsetva','knockon needs jfl=jx: reset')
       jfl=jx
     endif
+    if (nso == 0) call warn('ainsetva','nso=0 turns off the knock-on source, although knockon '// &
+      'is on')
   endif
   !YuP[2020-12-22] Moved adjustment of jfl to odd value here:
   if (mod(jfl,2) == 0) jfl=jfl-1
@@ -1110,21 +1000,18 @@ subroutine ainsetva(kopt)
   if (lroot) write(*,*)'ainsetva: jfl=', jfl
 
   if (pltra /= "disabled" .and. knockon /= "enabled") then
-    if (lroot) write(*,208)
+    call warn('ainsetva','pltra can have a problem without knockon="enabled"')
   endif
-208 format('WARNING: Could have pltra problem, knockon.ne."enabled"')
 
   if (tandem == "enabled" .and. pltlim /= 'x') then
     pltlim='x'
     pltlimm=1.0
-    if (lroot) write(*,209)
+    call warn('ainsetva','tandem="enabled" needs pltlim="x": reset')
   endif
-209 format('WARNING: Resetting pltlim=x, for tandem=enabled')
 
   if (trapmod == "enabled" .and. trapredc > 0.95) then
-    if (lroot) write(*,210)
+    call warn('ainsetva','there were problems with trapredc close to 1')
   endif
-210 format('WARNING:  Have had problems for trapredc.lt.0.99')
 
 !BH131104:  ADD BUNCH more qualifications to use of ampfmod,
 !BH131104:  ensuring not using conflicting code capabilites,
@@ -1136,37 +1023,22 @@ subroutine ainsetva(kopt)
      !are consistent with certain settings of ampfadd.
       if(bootst /= "enabled")then
         bootst="enabled"
-        if (lroot) then
-          write(*,*)'WARNING: For ampfadd=',ampfadd
-          write(*,*)'  Need bootst="enabled" and jhirsh=99; Resetting'
-          write(*,*)'  bootst=',bootst
-        endif
+        call warn('ainsetva','ampfadd="'//trim(ampfadd)//'" needs bootst="enabled": reset')
       endif
       if(jhirsh == 0)then ! Maybe better check that jhirsh.ne.99 ?
         jhirsh=99 !Note: tdboothi works for jhirsh=99 or 88
-        if (lroot) then
-          write(*,*)'WARNING: For ampfadd=',ampfadd
-          write(*,*)'  Need bootst="enabled" and jhirsh=99; Resetting'
-          write(*,*)'  jhirsh=',jhirsh
-        endif
+        call warn('ainsetva','ampfadd="'//trim(ampfadd)//'" needs jhirsh=99 or 88: reset to 99')
       endif
     endif !YuP[2019-12-26] done checking ampfadd
 
     if(soln_method == 'it3drv' .or. &
        soln_method == 'it3dv'      ) then
-      if (lroot) then
-        write(*,*)'Warning: Setting soln_method=direct: for ampfmod'
-        write(*,*)'      Code not presently set up for it3dv/it3drv'
-      endif
+      call warn('ainsetva','ampfmod="enabled" is not possible with soln_method="it3dv" or '// &
+        '"it3drv": reset to "direct"')
       soln_method='direct'
     endif
     if (lrz /= lrzmax) then
-      if (lroot) then
-        write(*,*)
-        write(*,*)'STOP/ampfmod: Not good to use lrz.ne.lrzmax'
-        write(*,*)
-      endif
-      stop
+      call input_error('ainsetva','ampfmod="enabled" needs lrz=lrzmax')
     endif
 !BH131104:  NEED to increase boundary options/include t-dep Vphib.
     if ((iproelec == 'parabola' .or. iproelec == 'prbola-t').or. &
@@ -1175,61 +1047,43 @@ subroutine ainsetva(kopt)
       if (efswtch == "method1".and.tmdmeth == "method1") then
         continue
       else
-        if (lroot) then
-          write(*,*)'ampfmod case only setup for efswtch=method1'
-          write(*,*)'STOP1: Incorrectly specd boundary elec fld'
-        endif
-        stop 'STOP1/ampfmod'
+        call input_error('ainsetva','ampfmod="enabled" needs efswtch="method1" and '// &
+          'tmdmeth="method1"')
       endif
     else
-      if (lroot) then
-        write(*,*)'ampfmod setup for iproelec=parabola,spline,prbola-t'
-        write(*,*)'STOP2: Incorrectly specd boundary elec fld'
-      endif
-      stop 'STOP2/ampfmod'
+      call input_error('ainsetva','ampfmod="enabled" needs iproelec="parabola", "spline" or '// &
+        '"prbola-t"')
     endif
 
     if (iproelec == 'spline' .or.iproelec == 'spline-t') then
       if (abs(ryain(1)) > em10.or. &
           abs(ryain(njene)-1.d0) > em10) then
-        if (lroot) write(*,*)'STOP Incorrectly specd ryain for ampfar case'
-        stop
+        call input_error('ainsetva','ampfmod="enabled" needs ryain from 0. to 1.')
       endif
     endif
 
     if (efflag /= "toroidal") then
-      if (lroot) write(*,*)'STOP: AmpFar assumes toroidal elec fld calc'
-      stop
+      call input_error('ainsetva','ampfmod="enabled" needs efflag="toroidal"')
     endif
 
     if (nlrestrt == "ncdfdist" .and. elecscal /= one) then
-      if (lroot) write(*,*)'STOP: AmpFar restart assumes elecscal=1.'
-      stop
+      call input_error('ainsetva','restart with ampfmod="enabled" needs elecscal=1.')
     endif
 
     if (nlrestrt == "ncdfdist" .and. nonampf /= 0) then
-      if (lroot) write(*,*)'WARNING: AmpFar restart assumes nonampf=0'
+      call warn('ainsetva','restart with ampfmod="enabled" needs nonampf=0: reset')
       nonampf=0
     endif
 
   endif  !On ampfmod
 
   if (ampfmod == "enabled".and.cqlpmod == "enabled") then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'STOP: ampfmod.ne.enabled with cqlpmod.eq.enabled'
-      write(*,*)
-    endif
-    stop
+    call input_error('ainsetva','ampfmod="enabled" is not possible with cqlpmod="enabled"')
   endif
 
   if (nlrestrt == "ncdfdist" .or. nlrestrt == "ncregrid") then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'WARNING: Check that did not have netcdfshort='
-      write(*,*)'         longer_f or lngshrtf'
-      write(*,*)
-    endif
+    call warn('ainsetva','restart: the run before must not have had netcdfshort="longer_f" or '// &
+      '"lngshrtf"')
   endif
 
   if(nlrestrt /= "disabled")then
@@ -1248,13 +1102,8 @@ subroutine ainsetva(kopt)
      !For chang="enabled", the values of jchang are all =jx.
     if(chang == "noneg")then
       chang="enabled" ! Reset, for restart runs
-      if (lroot) then
-        write(*,*)
-        write(*,*)'chang=noneg is not compatible with restart option'
-        write(*,*)'Resetting to enabled'
-        write(*,*)'Make sure that all initial runs also had same chang'
-        write(*,*)
-      endif
+      call warn('ainsetva','restart is not possible with chang="noneg": reset to "enabled". '// &
+        'The runs before must have had the same')
     endif
     !----------
     !YuP[2019-07-15] Check/reset urfdmp suitable for a restart run.
@@ -1267,55 +1116,39 @@ subroutine ainsetva(kopt)
     ! then this subr. is not called.
     if(urfdmp == "secondd")then
       urfdmp="firstd" ! Reset, for restart runs
-      if (lroot) then
-        write(*,*)
-        write(*,*)'urfdmp=secondd is incompatible with restart option'
-        write(*,*)'Resetting to firstd'
-        write(*,*)'Make sure all initial runs also had urfdmp=firstd '
-        write(*,*)
-      endif
+      call warn('ainsetva','restart is not possible with urfdmp="secondd": reset to "firstd". '// &
+        'The runs before must have had the same')
     endif
   endif
 
   if (nlwritf /= "disabled") then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'WARNING: If this run to be restarted, ensure that'
-      write(*,*)'         netcdfshort .ne. longer_f or lngshrtf.'
-      write(*,*)'         Only save f at last time step'
-      write(*,*)'WARNING: Also, chang=noneg is incompatible '
-      write(*,*)'         with restart option.  Use chang=enabled '
-      write(*,*)'WARNING: Also, urfdmp=secondd is incompatible '
-      write(*,*)'         with restart option.  Use urfdmp=firstd '
-      write(*,*)
+    if (netcdfshort == "longer_f" .or. netcdfshort == "lngshrtf") then
+      call warn('ainsetva','nlwritf (for a restart) needs f at the last time step only: '// &
+        'netcdfshort reset to "disabled"')
+      netcdfshort="disabled"
     endif
-    if (netcdfshort == "longer_f") netcdfshort="disabled"
-    if (netcdfshort == "lngshrtf") netcdfshort="disabled"
+    if (chang == "noneg") call warn('ainsetva','a restart from this run (nlwritf) needs '// &
+      'chang="enabled", not "noneg"')
+    if (urfdmp == "secondd") call warn('ainsetva','a restart from this run (nlwritf) needs '// &
+      'urfdmp="firstd", not "secondd"')
   endif
 
   if (eseswtch == "enabled") then
-    if (lroot) then
-      write(*,*)'STOP: eseswtch="enabled" is no longer in cql3d.'
-      write(*,*)'      cql3d-m has this option.'
-    endif
-    stop 'ainsetva: eseswtch="enabled" is not available'
+    call input_error('ainsetva','eseswtch="enabled" is not in cql3d any more; cql3d-m has it')
   endif
 
   if (bootcalc /= "disabled".and.lrzdiff /= "disabled") then
-    stop 'bootcalc.ne.disabled .and. lrzdiff.ne.disabled'
+    call input_error('ainsetva','bootcalc needs lrzdiff="disabled"')
   endif
 
   if (efswtch == "method5") then
-    if (eqmod /= "enabled") stop 'Efswtch=method5,eqmod.ne.enabled'
+    if (eqmod /= "enabled") call input_error('ainsetva','efswtch="method5" needs eqmod="enabled"')
     if (eqsource /= "eqdsk") then
-      if (lroot) write(*,216)
-216   format('WARNING: efswtch=method5 with eqsource.ne.eqdsk',/, &
-           'Not checked out')
+      call warn('ainsetva','efswtch="method5" was not checked with eqsource other than "eqdsk"')
     endif
     if (efflag /= "parallel") then
-      if (lroot) write(*,219)
-219   format('WARNING: efswtch=method5 with efflag.ne.parallel',/, &
-           'Could cause problems with RFP.  See cqlinput_help.')
+      call warn('ainsetva','efswtch="method5" with efflag other than "parallel" can cause '// &
+        'problems in an RFP, see cqlinput_help')
     endif
   endif
 
@@ -1334,28 +1167,16 @@ subroutine ainsetva(kopt)
   if (eqsource == "miller")  then
 
     if(eqmod /= "enabled")then
-      if (lroot) then
-        write(*,*)
-        write(*,*)'For Miller equilibr.: Set eqmod="enabled" '
-      endif
-      stop
+      call input_error('ainsetva','eqsource="miller" needs eqmod="enabled"')
     endif
 
     if(fpsimodl /= "constant") then
-      if (lroot) then
-        write(*,*)
-        write(*,*)'For Miller equilibr.: Set fpsimodl="constant" '
-      endif
-      stop
+      call input_error('ainsetva','eqsource="miller" needs fpsimodl="constant"')
     endif
 
     if(eqsym /= "none") then
-      if (lroot) then
-        write(*,*)
-        write(*,*)'For Miller equilibr.: Set eqsym="none" '
-        ! YuP: Need to check, maybe eqsym='avg_zmag' is also ok?
-      endif
-      stop
+      ! YuP: Need to check, maybe eqsym='avg_zmag' is also ok?
+      call input_error('ainsetva','eqsource="miller" needs eqsym="none"')
     endif
 
     if (lroot) then
@@ -1376,38 +1197,31 @@ subroutine ainsetva(kopt)
     endif
 
     if(abs(eq_miller_rmag) >= 1.d99) then
-      if (lroot) write(*,*)'Set eq_miller_rmag in cqlinput'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eqsource="miller" needs eq_miller_rmag')
     endif
 
     if(eq_miller_psimag <= eq_miller_psilim)then
-      if (lroot) write(*,*)'Set eq_miller_psimag > eq_miller_psilim'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eq_miller_psimag must be larger than eq_miller_psilim')
     endif
 
     if(abs(eq_miller_btor) >= 1.d99) then
-      if (lroot) write(*,*)'Set eq_miller_btor in cqlinput'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eqsource="miller" needs eq_miller_btor')
     endif
 
     if(abs(eq_miller_radmin) >= 1.d99) then
-      if (lroot) write(*,*)'Set eq_miller_radmin in cqlinput'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eqsource="miller" needs eq_miller_radmin')
     endif
 
     if(abs(eq_miller_psimag) >= 1.d99) then
-      if (lroot) write(*,*)'Set eq_miller_psimag in cqlinput'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eqsource="miller" needs eq_miller_psimag')
     endif
 
     if(abs(eq_miller_psilim) >= 1.d99) then
-      if (lroot) write(*,*)'Set eq_miller_psilim in cqlinput'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eqsource="miller" needs eq_miller_psilim')
     endif
 
     if(eq_miller_drr0 > 0.d0) then
-      if (lroot) write(*,*)'Set eq_miller_drr0 as a negative value'
-      stop  ! stop at all cores
+      call input_error('ainsetva','eq_miller_drr0 must not be positive')
     endif
 
   endif
@@ -1421,28 +1235,35 @@ subroutine ainsetva(kopt)
     eqmirror="disabled"
   endif
   if (eqsource == "mirror1" .or. eqmirror == "enabled") then ! YuP[03-2016]
-    STOP 'eqsource=mirror1 is not available in this CQL3D version'
+    call input_error('ainsetva','mirror machines (eqsource="mirror1", or machine="mirror" with '// &
+      '"eqdsk") are not available in this version')
   endif ! (eqsource.eq."mirror1" .or. eqmirror.eq."enabled")
 
   if (nv > nva) then
-    stop 'SXR: nv .gt. nva.  Also check length of XR input arrays.'
+    call input_stop('ainsetva','X-rays: nv='//txt(nv)//' is larger than nva='//txt(nva)// &
+      ' in param_m.f90')
+  endif
+  if (nv_npa > nva) then
+    call input_stop('ainsetva','NPA: nv_npa='//txt(nv_npa)//' is larger than nva='//txt(nva)// &
+      ' in param_m.f90')
   endif
 
   if (transp == "enabled" .and. relaxden /= 1.) then
-    if (lroot) write(*,217)
-217 format('WARNING: transp.eq.enabled .and. relaxden.ne.1.',/, &
-       '     relaxden defn changed from divisor to multiplier,',/, &
-       '     BH: April 23, 2001')
+    call warn('ainsetva','relaxden is not 1.: it is a multiplier since 2001-04-23, not a divisor')
   endif
 
 !     Checking rya input (rzset.ne."disabled"):
   if (rzset /= "disabled") then
     if (rya(0) /= zero) then
-      stop 'rya(0).ne.0. ==>  error in namelist input: rya(1)=?'
+      call input_error('ainsetva','rya(0) must not be set: the first surface is rya(1)')
     endif
     if (lrz > 1) then
       do ll=2,lrz
-        if ( (rya(ll)-rya(ll-1)) <= 0. ) stop 'Check rya() input'
+        if ( (rya(ll)-rya(ll-1)) <= 0. ) then
+          call input_error('ainsetva','rya must increase: rya('//txt(ll-1)//')='//txt(rya(ll-1))// &
+            ', rya('//txt(ll)//')='//txt(rya(ll)))
+          exit
+        endif
       enddo
     endif
   endif
@@ -1450,9 +1271,7 @@ subroutine ainsetva(kopt)
   !SF[2026-12-28] Transport equation for the last surface
   if (transp == "enabled" .and. f_bc_out >= zero) then
     if (cqlpmod == "enabled" .or. adimeth == "enabled") then
-      if (lroot) write(*,*)'ainsetva: f_bc_out >= 0 is not for cqlpmod or '// &
-        'adimeth="enabled"'
-      STOP 'ainsetva: f_bc_out'
+      call input_error('ainsetva','f_bc_out >= 0 is not possible with cqlpmod or adimeth="enabled"')
     endif
   endif
 
@@ -1461,44 +1280,38 @@ subroutine ainsetva(kopt)
       pinch /= "case1" .and. pinch /= "case1n" .and. &
       pinch /= "case2" .and. pinch /= "case2n" .and. &
       pinch /= "case3" .and. pinch /= "case3n" .and. pinch /= "case3nn") then
-    if (lroot) write(*,*)'ainsetva: unknown option, pinch=',pinch
-    STOP 'ainsetva: pinch'
+    call input_error('ainsetva','pinch="'//trim(pinch)//'" is not an option')
   endif
   if (transp == "enabled" .and. pinch /= "disabled" .and. &
       f_bc_out >= zero .and. f_bc_out < one) then
-    if (lroot) write(*,*)'WARNING: pinch with f_bc_out between 0 and 1: '// &
-      'what is lost at the edge all comes from the last surface, '// &
-      'which can become empty'
+    call warn('ainsetva','pinch with f_bc_out between 0 and 1: what is lost at the edge all '// &
+      'comes from the last surface, which can become empty')
   endif
 
   if (transp == "enabled" .and. radcoord /= "sqtorflx") then
-    if (lroot) write(*,*)'WARNING: transp=enabled not setup for '// &
-                    'radcoord.ne.sqtorflx'
+    call warn('ainsetva','transp="enabled" is only set up for radcoord="sqtorflx"')
   endif
 
 !     An unknown name was taken as "itsol", without a message. "itsol1" was
 !     another name for it. !SF[2026-12-28]
   if (soln_method /= "direct" .and. soln_method /= "itsol" .and. &
       soln_method /= "it3dv" .and. soln_method /= "it3drv") then
-    if (lroot) write(*,*)'ainsetva: soln_method should be direct, itsol,'// &
-              ' it3dv or it3drv. itsol1 was removed: use itsol'
-    STOP 'ainsetva: wrong soln_method'
+    call input_error('ainsetva','soln_method="'//trim(soln_method)//'" should be "direct", '// &
+      '"itsol", "it3dv" or "it3drv" ("itsol1" was removed: use "itsol")')
   endif
   if (soln_method /= "direct") then
     if (cqlpmod == 'enabled' .or. &
         symtrap /= 'enabled' ) then
-      if (lroot) write(*,*)'ainsetva: Check/re-configure itsol storage'// &
-                ' for cqlpmod/symtrap/nadjoint.ne.0 cases'
-      STOP
+      call input_error('ainsetva','cqlpmod="enabled" and symtrap="disabled" need '// &
+        'soln_method="direct"')
     endif
   endif
 
 !     Preconditioner for the iterative solvers: only "lu" is left (it3dlu.f90).
 !     !SF[2026-12-28]
   if (precond /= "auto" .and. precond /= "lu") then
-    if (lroot) write(*,*)'ainsetva: precond should be auto or lu.'// &
-              ' ilut was removed, see c[423] in a_change.h'
-    STOP 'ainsetva: wrong precond'
+    call input_error('ainsetva','precond="'//trim(precond)//'" should be "auto" or "lu" '// &
+      '("ilut" was removed)')
   endif
 !     Default of gmres_tol. For it3drv the error from the time step is far
 !     larger than 1.d-3. But chang="noneg" changes the differencing where
@@ -1516,32 +1329,27 @@ subroutine ainsetva(kopt)
       soln_method == 'it3drv')) then
     if (soln_method == 'it3drv' .and. transp == "enabled") then
       if (colmodl == 4) then
-        if (lroot) write(*,*)'ainsetva: colmodl=4 does not advance the last'// &
-                  ' general species: not with it3drv'
-        STOP 'ainsetva: it3drv with colmodl=4'
+        call input_error('ainsetva','colmodl=4 does not advance the last general species, so '// &
+          'it is not possible with soln_method="it3drv"')
       endif
     endif
   endif
   if (adimeth == "enabled" .and. transp == "enabled" .and. &
       (soln_method == 'it3dv' .or. soln_method == 'it3drv')) then
-    if (lroot) write(*,*)'ainsetva: adimeth=enabled needs the new f of each'// &
-              ' surface in turn: not with it3dv, it3drv.'
-    STOP 'ainsetva: adimeth with it3dv or it3drv'
+    call input_error('ainsetva','adimeth="enabled" needs the new f of each surface in turn, so '// &
+      'it is not possible with soln_method="it3dv" or "it3drv"')
   endif
 
-!     The plots are made from the main netCDF file and <mnemonic>_plt.nc
+!     The plots are made from the main netCDF file
 !SF[2026-12-28]
   if (noplots /= "enabled1" .and. netcdfnm == "disabled") then
-    if (lroot) then
-      write(*,*)'ainsetva: plots need the netCDF output. Set netcdfnm="enabled"'
-      write(*,*)'          in setup, or, for no plots, noplots="enabled1" in setup0'
-    endif
-    STOP 'ainsetva: plots (noplots) without netCDF output (netcdfnm)'
+    call input_error('ainsetva','plots need the netCDF output: set netcdfnm="enabled" in '// &
+      'setup, or, for no plots, noplots="enabled1" in setup0')
   endif
 !     f is in the netCDF file for some steps only
-  if (noplots /= "enabled1" .and. pltd /= "disabled" .and. lroot) then
+  if (noplots /= "enabled1" .and. pltd /= "disabled") then
     if (netcdfshort == "enabled") then
-      write(*,*)'ainsetva/WARNING: no plots of f with netcdfshort="enabled"'
+      call warn('ainsetva','no plots of f with netcdfshort="enabled"')
     elseif (netcdfshort /= "longer_f") then
       do i=0,nplota
         j=nstop
@@ -1549,8 +1357,8 @@ subroutine ainsetva(kopt)
         if (j < 1 .or. j > nstop) cycle
         if (netcdfshort == "lngshrtf" .and. any(nsave == j)) cycle
         if (netcdfshort /= "lngshrtf" .and. j == nstop) cycle
-        write(*,*)'ainsetva/WARNING: no plot of f for step',j, &
-          '. Set netcdfshort="lngshrtf" and nsave'
+        call warn('ainsetva','no plot of f for step '//txt(j)// '. Set netcdfshort="lngshrtf" '// &
+          'and nsave')
       enddo
     endif
   endif
@@ -1558,8 +1366,8 @@ subroutine ainsetva(kopt)
 !     LU solver for soln_method="direct" !SF[2026-12-27]
   if (lu_method /= "auto" .and. lu_method /= "grid" .and. &
       lu_method /= "lapack") then
-    if (lroot) write(*,*)'ainsetva: lu_method should be auto, grid or lapack'
-    STOP 'ainsetva: wrong lu_method'
+    call input_error('ainsetva','lu_method="'//trim(lu_method)//'" should be "auto", "grid" or '// &
+      '"lapack"')
   endif
   if (lu_method == "auto") then
     lu_method="grid"
@@ -1568,11 +1376,7 @@ subroutine ainsetva(kopt)
 
 !     Necessary for some code logic:
   if (transp == "disabled" .and. soln_method == 'it3drv') then
-    if (lroot) then
-      write(*,*)'ainsetva: If transp.eq.disabled, then soln_method'
-      write(*,*)'ainsetva: should eq direct,itsol, or it3dv'
-      write(*,*)'ainsetva: Resetting soln_method it3drv ==> it3dv'
-    endif
+    call warn('ainsetva','soln_method="it3drv" needs transp="enabled": reset to "it3dv"')
     soln_method='it3dv'
   endif
 
@@ -1590,62 +1394,40 @@ subroutine ainsetva(kopt)
     enddo
   endif
   if (ikrf == 0) then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'Warning: setting urfmod=disabled, since'
-      write(*,*)'         lh, ech, and fw, =disabled, '
-      write(*,*)' and all rftype(1:nmodsa)= notset'
-      write(*,*)
-    endif
+    call warn('ainsetva','urfmod is reset to "disabled", since lh, ech, fw are "disabled" and '// &
+      'rftype is not set')
     urfmod="disabled"
   endif
   do krf=1,nmodsa
     if (nrfspecies(krf) > ngen) then
-      if (lroot) write(*,*) 'Check nrfspecies.lt.ngen'
-      stop
+      call input_error('ainsetva','nrfspecies('//txt(krf)//')='//txt(nrfspecies(krf))// &
+        ' is larger than ngen='//txt(ngen))
     endif
   enddo
 
-!     Checking consistency of netcdfvecXX settings:
-  if (netcdfvecc /= "disabled") then
-    if (netcdfvece /= "disabled" .and. netcdfvece /= netcdfvecc) &
-                      stop 'STOP:check netcdfvecXX for consistency'
-    if (netcdfvecrf /= "disabled" .and. netcdfvecrf /= netcdfvecc) &
-                      stop 'STOP:check netcdfvecXX for consistency'
-    if (netcdfvecal /= "disabled" .and. netcdfvecal /= netcdfvecc) &
-                      stop 'STOP:check netcdfvecXX for consistency'
-  endif
-  if (netcdfvece /= "disabled") then
-    if (netcdfvecrf /= "disabled" .and. netcdfvecrf /= netcdfvece) &
-                      stop 'STOP:check netcdfvecXX for consistency'
-    if (netcdfvecal /= "disabled" .and. netcdfvecal /= netcdfvece) &
-                      stop 'STOP:check netcdfvecXX for consistency'
-  endif
-
-  if (netcdfvecrf /= "disabled") then
-    if (netcdfvecal /= "disabled" .and. netcdfvecal /= netcdfvecrf) &
-                      stop 'STOP:check netcdfvecXX for consistency'
-  endif
+!     Checking consistency of netcdfvecXX settings: all that are on must be the same
+  if (netcdfvecc /= "disabled" .and. &
+    any([netcdfvece,netcdfvecrf,netcdfvecal] /= "disabled" .and. [netcdfvece,netcdfvecrf, &
+    netcdfvecal] /= netcdfvecc) .or. netcdfvece /= "disabled" .and. any([netcdfvecrf, &
+    netcdfvecal] /= "disabled" .and. [netcdfvecrf,netcdfvecal] /= netcdfvece) .or. &
+    netcdfvecrf /= "disabled" .and. netcdfvecal /= "disabled" .and. netcdfvecal /= netcdfvecrf) &
+    call input_error('ainsetva','netcdfvecal, netcdfvecrf, netcdfvece and netcdfvecc must be '// &
+    'the same, or "disabled"')
 
 !     Checking consistency of rdcmod and lrzdiff
   if (rdcmod /= "disabled" .and. lrzdiff /= "disabled") then
-    if (lroot) write(*,*)'ainsetva:  STOP, rdcmod requires lrzdiff=disabled'
-    stop
+    call input_error('ainsetva','rdcmod needs lrzdiff="disabled"')
   endif
 
 !     Make sure nrdc is not too large.
   if (nrdc > nrdca) then
-    if (lroot) write(*,*) "STOP: Need to increase nrdca in param_m.f90"
-    stop
+    call input_error('ainsetva','nrdc='//txt(nrdc)//' is larger than nrdca='//txt(nrdca)// &
+      ' in param_m.f90')
   endif
 
 !     Make sure nrdc=1, for rdcmod="format2"
   if (rdcmod == "format2" .and. nrdc /= 1) then
-    if (lroot) then
-      write(*,*) "STOP: Need nrdc=1 for rdcmod=format2"
-      write(*,*) "      Else, need to recode"
-    endif
-    stop
+    call input_error('ainsetva','rdcmod="format2" needs nrdc=1')
   endif
 
 !     Adjusting rdcscale(1) for backwards compatibility
@@ -1659,12 +1441,13 @@ subroutine ainsetva(kopt)
   endif
 
 !     Soft X-ray
+  if (relativ == "fully" .and. gamafac == "hesslow") then
+    call warn('ainsetva','gamafac="hesslow" has no effect with relativ="fully": there is no '// &
+      'partial screening')
+  endif
+
   if (softxry /= "disabled" .and. kelecg == 0) then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'**** ainsetva: Inappropriate calc of SXR ******'
-      write(*,*)
-    endif
+    call warn('ainsetva','softxry is on, but there are no general electrons')
   endif
 
 !     Check rd(),x_sxr(),z_sxr() for previous input method, in
@@ -1692,23 +1475,10 @@ subroutine ainsetva(kopt)
 
 !     NPA
   if (npa_diag /= "disabled" .and. niong == 0) then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'**** ainsetva: Inappropriate calc of NPA ******'
-      write(*,*)
-    endif
+    call warn('ainsetva','npa_diag is on, but there are no general ions')
   endif
   if (npa_diag /= "disabled" .and. softxry /= "disabled") then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'ainsetva: STOP'
-      write(*,*)'ainsetva: Code not complete set up for simultaneous'
-      write(*,*)'ainsetva: calc of SXR and NPA.  Need separate'
-      write(*,*)'ainsetva: storage for mx related variables, unless'
-      write(*,*)'ainsetva: the related data is recalculated for each'
-      write(*,*)'ainsetva: use of the diagnostics.'
-    endif
-    STOP
+    call input_error('ainsetva','softxry and npa_diag cannot both be on: they share storage')
   endif
 
 !     Check rd_npa(),x_npa(),z_npa() for previous input method, in
@@ -1748,34 +1518,18 @@ subroutine ainsetva(kopt)
 !          input.
 !.......................................................................
 
-  if (lroot) then
-    do k=1,ngen
-      if (fpld(1,k) /= zero) write(*,212)
-    enddo
-212 format(//,'WARNING: Have changed namelist input options',/, &
-               8x,    ' fpld_dsk ==> -1.0',/, &
-               8x,    ' fpld_ds1 ==> -2.0',//)
+  if (any(fpld(1,1:ngen) /= zero)) call warn('ainsetva','fpld(1,k) is a number now: use -1.0 '// &
+    'for "fpld_dsk" and -2.0 for "fpld_ds1"')
 
-    if (izeff /= "backgrnd") write(*,213)
-213 format(//,'WARNING:  Check use of izeff. See cqlinput_help',//)
-  endif
+  if (izeff /= "backgrnd") call warn('ainsetva','check the use of izeff="'//trim(izeff)// &
+    '", see cqlinput_help')
 
   if (nconteq /= "psigrid".and.nconteqn == 0) then
-    if (lroot) write(*,214)
-214 format(//,'Must set nconteqn, if nconteq.ne.psigrid',//)
-    stop 'Must set nconteqn; See cqlinput_help'
+    call input_error('ainsetva','nconteq="'//trim(nconteq)//'" needs nconteqn')
   endif
 
   if (nconteq == "psigrid".and.nconteqn /= 0) then
-    if (lroot) write(*,215)
-215 format(//,'Must reset nconteq, if nconteqn.ne.0',//)
-    stop 'Must reset nconteq: See cqlinput_help'
-  endif
-
-  if (nconteq == "psigrid".and.nconteqn /= 0) then
-    if (lroot) write(*,221)
-221 format(//,'NO LONGER RECOMMENDED: See cqlinput_help (BH171211)' &
-         ,//)
+    call input_error('ainsetva','nconteqn is set, so nconteq must not be "psigrid"')
   endif
 
 !.......................................................................
@@ -1787,7 +1541,7 @@ subroutine ainsetva(kopt)
   if (nrskip == 0) then
     do i=1,lrors
       if (irzplt(i) > lrors) then
-        if (lroot) write(*,*)'WARNING: irzplt(i).gt.lrors are set =0, i=',i
+        call warn('ainsetva','irzplt('//txt(i)//') is larger than the number of surfaces: ignored')
         irzplt(i)=0
       endif
     enddo
@@ -1795,8 +1549,7 @@ subroutine ainsetva(kopt)
       do j=i+1,lrors
         if (irzplt(j) == irzplt(i) .and. &
             irzplt(j) /= 0 ) then
-          if (lroot) write(*,*) &
-                 'WARNING: Non-distinct irzplt(j) set =0, j=',j
+          call warn('ainsetva','irzplt has a surface twice: ignored','(number '//txt(j)//')')
           irzplt(j)=0
         endif
       enddo
@@ -1831,12 +1584,8 @@ subroutine ainsetva(kopt)
     if (   lbdry(k) /= "conserv".and. lbdry(k) /= "consscal" &
       .and. lbdry(k) /= "fixed"  .and. lbdry(k) /= "scale" &
       .and. lbdry(k) /= "conscalm") then
-      if (lroot) then
-        write(*,*)"lbdry(k)=",lbdry(k)
-        write(*,*)"lbdry(k) can only be 'conserv', 'consscal'," // &
-          "'fixed', 'scale' or 'conscalm' "
-      endif
-      STOP
+      call input_error('ainsetva','lbdry('//txt(k)//')="'//trim(lbdry(k))// &
+        '" should be "conserv", "consscal", "fixed", "scale" or "conscalm"')
     endif
   enddo
   if(kopt == 1) return  ! the rest is for kopt=2  ===================
@@ -1850,22 +1599,20 @@ subroutine ainsetva(kopt)
   if (frmodp == 'enabled') then
      !NBI using FREYA
      !(or maybe a NUBEAM/FIDASIM list? - Check; Could be already shifted to g.c.)
-    if (lroot) then
-      write(*,*)
-      write(*,*)'WARNING: NBI using fr_gyro=',fr_gyrop
-      write(*,*)
-    endif
+    if (fr_gyrop /= 'enabled') call warn('ainsetva','beams with fr_gyro="'//trim(fr_gyrop)// &
+      '": the ions are at their birth points, not at the guiding centers')
   endif
 
   if (frmodp /= "disabled") then
-    if (nso /= 1) stop 'STOP: frmodp.ne.disabled, NEED nso=1'
+    if (nso /= 1) call input_error('ainsetva','beams (frmod) need nso=1')
     if(nsou < nstop)then !YuP[2023-02-16] added
-      if (lroot) write(*,*)'WARNING: nsou<nstop, NBI will reset to 0 at n=nsou+1'
+      call warn('ainsetva','nsou is below nstop: the beam source is 0 from step nsou+1 on')
     endif
-    if (nbeamsp > kb) stop 'STOP:frmod case, NEED nbeamsp.le.kb'
+    if (nbeamsp > kb) call input_stop('ainsetva','nbeams='//txt(nbeamsp)//' is larger than kb='// &
+      txt(kb)//' in param_m.f90')
     do ib=1,nbeamsp
-      if (kfrsou(ib) == 0 .or. kfrsou(ib) > ngen) &
-          stop 'STOP: frmod case, NEED to reset kfrsou(1:nbeamsp)'
+      if (kfrsou(ib) == 0 .or. kfrsou(ib) > ngen) call input_error('ainsetva','kfrsou('// &
+        txt(ib)//')='//txt(kfrsou(ib))//' must be the number of a general species')
     enddo
 !        Check kfrsou() for the beam lines properly grouped
     kbsp=1   !Number of different beamline species
@@ -1888,7 +1635,7 @@ subroutine ainsetva(kopt)
       do ks=1,kbsp
         do kss=ks+1,kbsp
           if(kblspecp(kss) == kblspecp(ks)) then
-            STOP 'kfrsou is improperly ordered'
+            call input_error('ainsetva','kfrsou: beams of the same species must follow each other')
           endif
         enddo
       enddo
@@ -1899,8 +1646,8 @@ subroutine ainsetva(kopt)
 !     In view of checking settings in sub frset, this condition
 !     should not (cannot) occur.
   if (beamplsep /= "disabled") then
-    if (frmodp == "disabled") &
-         stop 'STOP:frmod.eq.disabled but beamplse.ne.disabled'
+    if (frmodp == "disabled") call input_error('ainsetva','beamplse="enabled" needs '// &
+      'frmod="enabled"')
   endif
 
 ! Part of printed output re viz problem

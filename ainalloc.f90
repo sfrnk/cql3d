@@ -30,14 +30,13 @@ subroutine ainalloc
   use threads_m
   use urf_m
   use work_m
-  integer :: istat, istat1, istat_tot, iyjx2l, jfljx, l, ll, lndum, lnefnorz, lni, &
-    lni0lzlr, lnij, lnijp, lnincz, lninczp, lnip, lnipj, lnipjp, lnipjpxy, lniy, &
-    lniyjxlz, lniylzlr, lniylzlra, lniyp, lniyrmx, lniyrsp, lnj, lnj1, lnjf, lnjfp, &
-    lnjmpn, lnjmxp, lnjnsl, lnjp, lnjx, lnjxjf, lnjxmx5, lnjxng, lnjxngi, lnjxnglr, &
-    lnjxpng, lnlfield, lnlzgne, lnlzmx, lnlzmxp, lnmxpi, lnnonng, lnnonz, lnoncmx, &
-    lnoncrs, lnoncsx, lnrhs, lnrzt, lnxm, lnxngrs, lnxngrs5, lny2xp, lnylzm, lnylzm1, &
-    lnylzm2, lnyngmx, lnypx2, lnyxgrs, lnyxgrz, lnyxnrs, lnyxnrs2, lnyxrs, lnyxrz, &
-    lyxgsp2, ngone
+  integer :: iyjx2l, jfljx, l, ll, lndum, lnefnorz, lni, lni0lzlr, lnij, lnijp, lnincz, &
+      lninczp, lnip, lnipj, lnipjp, lnipjpxy, lniy, lniyjxlz, lniylzlr, lniylzlra, lniyp, &
+      lniyrmx, lniyrsp, lnj, lnj1, lnjf, lnjfp, lnjmpn, lnjmxp, lnjnsl, lnjp, lnjx, lnjxjf, &
+      lnjxmx5, lnjxng, lnjxngi, lnjxnglr, lnjxpng, lnlfield, lnlzgne, lnlzmx, lnlzmxp, &
+      lnmxpi, lnnonng, lnnonz, lnoncmx, lnoncrs, lnoncsx, lnrhs, lnrzt, lnxm, lnxngrs, &
+      lnxngrs5, lny2xp, lnylzm, lnylzm1, lnylzm2, lnyngmx, lnypx2, lnyxgrs, lnyxgrz, &
+      lnyxnrs, lnyxnrs2, lnyxrs, lnyxrz, lyxgsp2, ngone
 
 !dir$ nobounds
 
@@ -167,35 +166,22 @@ subroutine ainalloc
 !_pc     Using malloc for unix library libU77.a;  Allocates bytes.
 
 !..................................................................
-!     Check on the allocate by adding up istat.
-!     If not zero, problem has occurred.
-!BH100830:  But, this didn't work with gfortran when nraya parameter
-!BH100830:  is  made excessively large.  Code gets Segmentation fault
-!BH100830:  [presumably in urfalloc.f90].  But this indicates that
-!BH100830:  checking on istat is not sufficient to catch a problem
-!BH100830:  of using too much memory.
-
 !..................................................................
-  istat_tot=0
-  allocate(f(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(f(0:iy+1,0:jx+1,ngen,lrors))
   call bcast(f(0,0,1,1),zero,SIZE(f))
-  allocate(f_(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(f_(0:iy+1,0:jx+1,ngen,lrors))
   call bcast(f_(0,0,1,1),zero,SIZE(f_))
 
 !     Sources of the splitting between velocity and space
   if (transp == "enabled") then
     nspas=lrors
-    allocate(velsou(0:iy+1,0:jx+1,ngen,0:lrors+1),STAT=istat)
+    allocate(velsou(0:iy+1,0:jx+1,ngen,0:lrors+1))
   else
     nspas=1
-    allocate(velsou(1,1,1,1),STAT=istat)
+    allocate(velsou(1,1,1,1))
   endif
-  istat_tot=istat_tot+istat
   call bcast(velsou,zero,size(velsou))
-  allocate(spasou(0:iy+1,0:jx+1,ngen,nspas),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(spasou(0:iy+1,0:jx+1,ngen,nspas))
   call bcast(spasou,zero,size(spasou))
 
 !     Loss regions, with lossmode
@@ -204,8 +190,7 @@ subroutine ainalloc
   do ll=1,lrorsa
     lgone(ll)=min(ll,ngone)
   enddo
-  allocate(gone(0:iy+1,0:jx+1,ngen,ngone),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gone(0:iy+1,0:jx+1,ngen,ngone))
   call bcast(gone(0,0,1,1),zero,SIZE(gone))
 
 !YuP[2021-04] moved to subr.sourceko [used locally only]
@@ -243,33 +228,24 @@ subroutine ainalloc
     !Note: if no impurity ions are present, nstates is 0.
     allocate(temp_min(nmaxw_sp))
     allocate(temp_max(nmaxw_sp))
-    allocate(cfpm(3,nmaxw_sp,ntemp,jx),STAT=istat1)
-    if (istat1 /= 0) then
-      write(*,*) &
-        'ainalloc/cfpm, for cfp_integrals_maxw: allocation problem'
-      STOP
-    endif
+    allocate(cfpm(3,nmaxw_sp,ntemp,jx))
+
     temp_min=zero
     temp_max=zero
     cfpm=zero ! initialize
   endif ! cfp_integrals.eq.'enabled'
 
-  allocate(psi0bar(lrz,0:nstop),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psi0bar(lrz,0:nstop))
   call bcast(psi0bar,one,SIZE(psi0bar))
-  allocate(delecfld0(1:lrz,1:nstop),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(delecfld0(1:lrz,1:nstop))
   call bcast(delecfld0,zero,SIZE(delecfld0))
-  allocate(elecfldn(0:lrz+1,0:nstop,0:nampfmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(elecfldn(0:lrz+1,0:nstop,0:nampfmax))
   call bcast(elecfldn,zero,SIZE(elecfldn))
-  allocate(delecfld0n(1:lrz,1:nstop,1:nampfmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(delecfld0n(1:lrz,1:nstop,1:nampfmax))
   call bcast(delecfld0n,zero,SIZE(delecfld0n))
 !     nefitera=10, presently.
 !BH171231      Fixing write of elecn in tdoutput elecn(,nch(1),)
-  allocate(elecn(1:lrz,0:nstop+1,nefitera),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(elecn(1:lrz,0:nstop+1,nefitera))
   call bcast(elecn,zero,SIZE(elecn))
 
 !BH090810:  Think dyp5,dym5,eyp5, and eym5 are over-dimensioned
@@ -277,128 +253,100 @@ subroutine ainalloc
 !HB090826:  NO, at least for dyp5, through hfi(i-1,j) in impchk, i=1.
 !HB090826:    Although multiplied by df(i,j) which is 0. for i=0,
 !BH090826:    still the dyp5(0,j) needs to exist.
-  allocate(dym5(1:iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dym5(1:iy,lrors))
   call bcast(dym5,zero,SIZE(dym5))
-  allocate(dyp5(0:iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dyp5(0:iy,lrors))
   call bcast(dyp5,zero,SIZE(dyp5))
-  allocate(eym5(1:iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(eym5(1:iy,lrors))
   call bcast(eym5,zero,SIZE(eym5))
-  allocate(eyp5(0:iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(eyp5(0:iy,lrors))
   call bcast(eyp5,zero,SIZE(eyp5))
-  allocate(y(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(y(iy,lrors))
   call bcast(y,zero,SIZE(y))
-  allocate(dy(iy,lrors),dyi(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dy(iy,lrors),dyi(iy,lrors))
   call bcast(dy,zero,SIZE(dy))
   call bcast(dyi,zero,SIZE(dyi))
-  allocate(yptb(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(yptb(iy,lrors))
   call bcast(yptb,zero,SIZE(yptb))
-  allocate(coss(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(coss(iy,lrors))
   call bcast(coss,zero,SIZE(coss))
-  allocate(cynt2(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(cynt2(iy,lrors))
   call bcast(cynt2,zero,SIZE(cynt2))
-  allocate(batot(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(batot(iy,lrzmax))
   call bcast(batot,zero,SIZE(batot))
-  allocate(lmax(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(lmax(iy,lrzmax))
   call ibcast(lmax,0,SIZE(lmax))
-  allocate(vpint(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(vpint(iy,lrzmax))
   call bcast(vpint,zero,SIZE(vpint))
-  allocate(psiiv(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psiiv(iy,lrzmax))
   call bcast(psiiv,zero,SIZE(psiiv))
-  allocate(psiba(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psiba(iy,lrzmax))
   call bcast(psiba,zero,SIZE(psiba))
-  allocate(psisq(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psisq(iy,lrzmax))
   call bcast(psisq,zero,SIZE(psisq))
-  allocate(psicu(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psicu(iy,lrzmax))
   call bcast(psicu,zero,SIZE(psicu))
-  allocate(psiqu(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psiqu(iy,lrzmax))
   call bcast(psiqu,zero,SIZE(psiqu))
-  allocate(bavpd(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(bavpd(iy,lrzmax))
   call bcast(bavpd,zero,SIZE(bavpd))
-  allocate(bavdn(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(bavdn(iy,lrzmax))
   call bcast(bavdn,zero,SIZE(bavdn))
-  allocate(psiir(iy,lrzmax),STAT=istat)
+  allocate(psiir(iy,lrzmax))
   call bcast(psiir,zero,SIZE(psiir))
-  istat_tot=istat_tot+istat
-  allocate(vderb(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(vderb(iy,lrzmax))
   call bcast(vderb,zero,SIZE(vderb))
-  allocate(sinn(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(sinn(iy,lrors))
   call bcast(sinn,zero,SIZE(sinn))
-  allocate(tann(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tann(iy,lrors))
   call bcast(tann,zero,SIZE(tann))
-  allocate(ymid(iy,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(ymid(iy,lrors))
   call bcast(ymid,zero,SIZE(ymid))
-  allocate(tau(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tau(iy,lrzmax))
   call bcast(tau,zero,SIZE(tau))
-  allocate(vptb(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(vptb(iy,lrzmax))
   call bcast(vptb,zero,SIZE(vptb))
-  allocate(zboun(iy,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(zboun(iy,lrzmax))
   call bcast(zboun,zero,SIZE(zboun))
-  allocate(idx(iy,0:lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(idx(iy,0:lrors))
   call ibcast(idx,0,SIZE(idx))
 
   !YuP[2021-03-18] Added more pointers over lrors FPE grid.
   !These were statically dimensioned in the data modules
-  allocate(inew_(lrors),STAT=istat)
-  allocate(inewjx_(lrors),STAT=istat)
-  allocate(ieq_(lrors+1),STAT=istat)   !!!(lrors+1)
-  allocate(iytr(lrors),STAT=istat)
+  allocate(inew_(lrors))
+  allocate(inewjx_(lrors))
+  allocate(ieq_(lrors+1))   !!!(lrors+1)
+  allocate(iytr(lrors))
 
-  allocate(consn(lrors),STAT=istat)
-  allocate(consn0(lrors),STAT=istat)
-  allocate(currmtp(lrors),STAT=istat)
-  allocate(currmt(lrors),STAT=istat)
-  allocate(sgaint1(lrors),STAT=istat)
-  allocate(thb(lrors),STAT=istat)
-  allocate(rovsloc(lrors),STAT=istat)
-  allocate(sptzr(lrors),STAT=istat)
-  allocate(twoint(lrors),STAT=istat)
-  allocate(currmtz(lrors),STAT=istat)
-  allocate(currmtpz(lrors),STAT=istat)
-  allocate(vfluxz(lrors),STAT=istat)
+  allocate(consn(lrors))
+  allocate(consn0(lrors))
+  allocate(currmtp(lrors))
+  allocate(currmt(lrors))
+  allocate(sgaint1(lrors))
+  allocate(thb(lrors))
+  allocate(rovsloc(lrors))
+  allocate(sptzr(lrors))
+  allocate(twoint(lrors))
+  allocate(currmtz(lrors))
+  allocate(currmtpz(lrors))
+  allocate(vfluxz(lrors))
 
-  allocate(nefiter_(lrors),STAT=istat) ! counts iterations of el.field for each flux surface
+  allocate(nefiter_(lrors)) ! counts iterations of el.field for each flux surface
   !YuP[2021-04-09] Now pointer
   nefiter_(:)=0
   if (lserial) write(*,*)' shape(nefiter_)=', shape(nefiter_)
 
-  allocate(jchang(ngen,lrors),STAT=istat)
-  allocate(currm(ngen,lrors),STAT=istat)
-  allocate(energym(ngen,lrors),STAT=istat)
+  allocate(jchang(ngen,lrors))
+  allocate(currm(ngen,lrors))
+  allocate(energym(ngen,lrors))
 
   !YuP[2021-04-09] collected RE-related arrays, made them into pointers
-  allocate(jxcrit(ngen,lrors),STAT=istat)
-  allocate(ucrit(ngen,lrors),STAT=istat)
-  allocate(denra(ngen,lrors),STAT=istat)
-  allocate(curra(ngen,lrors),STAT=istat)
-  allocate(fdenra(ngen,lrors),STAT=istat)
-  allocate(fcurra(ngen,lrors),STAT=istat)
+  allocate(jxcrit(ngen,lrors))
+  allocate(ucrit(ngen,lrors))
+  allocate(denra(ngen,lrors))
+  allocate(curra(ngen,lrors))
+  allocate(fdenra(ngen,lrors))
+  allocate(fcurra(ngen,lrors))
   jxcrit=0
   ucrit=0.d0
   denra=0.d0
@@ -413,17 +361,17 @@ subroutine ainalloc
   !Anyway, they are set over full grid in the CQL3D or CQLP,
   !see, e.g. starnue(lr_) or starnue(ls_)
   if(cqlpmod /= "enabled")then
-    allocate(tauee(lrzmax),STAT=istat)
-    allocate(taueeh(lrzmax),STAT=istat)
-    allocate(starnue(lrzmax),STAT=istat)
-    allocate(zeff(lrzmax),STAT=istat)
-    allocate(zeff4(lrzmax),STAT=istat)
+    allocate(tauee(lrzmax))
+    allocate(taueeh(lrzmax))
+    allocate(starnue(lrzmax))
+    allocate(zeff(lrzmax))
+    allocate(zeff4(lrzmax))
   else !cqlpmod.eq."enabled"
-    allocate(tauee(lsmax),STAT=istat)
-    allocate(taueeh(lsmax),STAT=istat)
-    allocate(starnue(lsmax),STAT=istat)
-    allocate(zeff(lsmax),STAT=istat)
-    allocate(zeff4(lsmax),STAT=istat)
+    allocate(tauee(lsmax))
+    allocate(taueeh(lsmax))
+    allocate(starnue(lsmax))
+    allocate(zeff(lsmax))
+    allocate(zeff4(lsmax))
   endif
   tauee(:)=0.0
   taueeh(:)=0.0
@@ -454,149 +402,110 @@ subroutine ainalloc
   if (lserial) write(*,*)' shape(jchang)=', shape(jchang)
 
   !---- (lz,lrzmax) arrays (at pol. angle grid) ---!
-  allocate(imax(lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(imax(lz,lrzmax))
   call ibcast(imax,0,SIZE(imax))
-  allocate(dz(lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dz(lz,lrzmax))
   call bcast(dz,zero,SIZE(dz))
-  allocate(pol(lz+1,lrzmax),STAT=istat) !YuP[2021-04-09] lz-->lz+1
+  allocate(pol(lz+1,lrzmax)) !YuP[2021-04-09] lz-->lz+1
   if (lserial) write(*,*)' shape(pol)=', shape(pol)
-  istat_tot=istat_tot+istat
   call bcast(pol,zero,SIZE(pol))
-  allocate(solrz(lz,lrzmax),STAT=istat)
+  allocate(solrz(lz,lrzmax))
   if (lserial) write(*,*)' shape(solrz)=', shape(solrz)
-  istat_tot=istat_tot+istat
   call bcast(solrz,zero,SIZE(solrz))
-  allocate(solzz(lz,lrzmax),STAT=istat)
+  allocate(solzz(lz,lrzmax))
   if (lserial) write(*,*)' shape(solzz)=', shape(solzz)
-  istat_tot=istat_tot+istat
   call bcast(solzz,zero,SIZE(solzz))
-  allocate(thtab(lz,lrzmax),STAT=istat)
+  allocate(thtab(lz,lrzmax))
   if (lserial) write(*,*)' shape(thtab)=', shape(thtab)
-  istat_tot=istat_tot+istat
   call bcast(thtab,zero,SIZE(thtab))
-  allocate(z(lz+1,lrzmax),STAT=istat) !YuP[2021-04-09] lz-->lz+1
+  allocate(z(lz+1,lrzmax)) !YuP[2021-04-09] lz-->lz+1
   if (lserial) write(*,*)' shape(z)=', shape(z)
   !YuP[2021-04-09] See wploweq: lz+1 can get to lz+1
-  istat_tot=istat_tot+istat
   call bcast(z,zero,SIZE(z))
-  allocate(zmid(lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(zmid(lz,lrzmax))
   call bcast(zmid,zero,SIZE(zmid))
-  allocate(bbpsi(lz+1,lrzmax),STAT=istat) !YuP[2021-04-09] lz-->lz+1
+  allocate(bbpsi(lz+1,lrzmax)) !YuP[2021-04-09] lz-->lz+1
   if (lserial) write(*,*)' shape(bbpsi)=', shape(bbpsi)
-  istat_tot=istat_tot+istat
   call bcast(bbpsi,zero,SIZE(bbpsi))
-  allocate(bpolz(lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(bpolz(lz,lrzmax))
   call bcast(bpolz,zero,SIZE(bpolz))
-  allocate(btorz(lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(btorz(lz,lrzmax))
   call bcast(btorz,zero,SIZE(btorz))
 
-  allocate(consnp(nonch,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(consnp(nonch,lrors))
   call bcast(consnp,zero,SIZE(consnp))
-  allocate(ptime(nonch,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(ptime(nonch,lrors))
   call bcast(ptime,zero,SIZE(ptime))
 
 !BH120315: Prevent out of bounds reference:
-  allocate(sptzrp(nonch,max(lrors,lrzmax)),STAT=istat)
+  allocate(sptzrp(nonch,max(lrors,lrzmax)))
   if (lserial) write(*,*)' shape(sptzrp)=', shape(sptzrp)
-  istat_tot=istat_tot+istat
   call bcast(sptzrp,zero,SIZE(sptzrp))
 
-  allocate(pefld(nonch,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pefld(nonch,lrors))
   call bcast(pefld,zero,SIZE(pefld))
-  allocate(rovsp(nonch,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(rovsp(nonch,lrors))
   call bcast(rovsp,zero,SIZE(rovsp))
-  allocate(restp(nonch,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(restp(nonch,lrzmax))
   call bcast(restp,zero,SIZE(restp))
-  allocate(restnp(nonch,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(restnp(nonch,lrzmax))
   call bcast(restnp,zero,SIZE(restnp))
-  allocate(vpov(nonch,lrors),STAT=istat) ! Not used
-  istat_tot=istat_tot+istat
+  allocate(vpov(nonch,lrors)) ! Not used
   call bcast(vpov,zero,SIZE(vpov))
-  allocate(es(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(es(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(es,zero,SIZE(es))
-  allocate(bpsi(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(bpsi(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(bpsi,zero,SIZE(bpsi))
-  allocate(d2bpsi(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2bpsi(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(d2bpsi,zero,SIZE(d2bpsi))
-  allocate(d2solrz(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2solrz(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(d2solrz,zero,SIZE(d2solrz))
-  allocate(d2solzz(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2solzz(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(d2solzz,zero,SIZE(d2solzz))
-  allocate(d2bpolz(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2bpolz(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(d2bpolz,zero,SIZE(d2bpolz))
-  allocate(d2btorz(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2btorz(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(d2btorz,zero,SIZE(d2btorz))
-  allocate(d2thtpol(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2thtpol(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(d2thtpol,zero,SIZE(d2thtpol))
-  allocate(d2es(lfield,lrzmax),STAT=istat)   !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(d2es(lfield,lrzmax))   !YuP[2021-04] lfielda-->lfield
   call bcast(d2es,zero,SIZE(d2es))
-  allocate(thtpol(lfield,lrzmax),STAT=istat) !YuP[2021-04] lfielda-->lfield
-  istat_tot=istat_tot+istat
+  allocate(thtpol(lfield,lrzmax)) !YuP[2021-04] lfielda-->lfield
   call bcast(thtpol,zero,SIZE(thtpol))
-!YuP[2021-04] Not used:      allocate(esfi(incza,lrzmax),STAT=istat)
+!YuP[2021-04] Not used:      allocate(esfi(incza,lrzmax))
 !YuP[2021-04] Not used:      call bcast(esfi,zero,SIZE(esfi))
-!YuP[2021-04] Not used:      allocate(psiesfi(incza,lrzmax),STAT=istat)
+!YuP[2021-04] Not used:      allocate(psiesfi(incza,lrzmax))
 !YuP[2021-04] Not used:      call bcast(psiesfi,zero,SIZE(psiesfi))
-!YuP[2021-04] Not used:      allocate(psifi(inczpa,lrzmax),STAT=istat)
+!YuP[2021-04] Not used:      allocate(psifi(inczpa,lrzmax))
 !YuP[2021-04] Not used:      call bcast(psifi,zero,SIZE(psifi))
-!YuP[2021-04] Not used:      allocate(espsifi(inczpa,lrzmax),STAT=istat)
+!YuP[2021-04] Not used:      allocate(espsifi(inczpa,lrzmax))
 !YuP[2021-04] Not used:      call bcast(espsifi,zero,SIZE(espsifi))
-  allocate(soupp(jx,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(soupp(jx,lrzmax))
   call bcast(soupp,zero,SIZE(soupp))
-  allocate(waa(lz,0:mx,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(waa(lz,0:mx,lrzmax))
   call bcast(waa,zero,SIZE(waa))
-  allocate(wbb(lz,0:mx,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(wbb(lz,0:mx,lrzmax))
   call bcast(wbb,zero,SIZE(wbb))
-  allocate(cosz(iy,lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(cosz(iy,lz,lrzmax))
   call bcast(cosz,zero,SIZE(cosz))
-  allocate(dtau(iy,lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dtau(iy,lz,lrzmax))
   call bcast(dtau,zero,SIZE(dtau))
-  allocate(sinz(iy,lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(sinz(iy,lz,lrzmax))
   call bcast(sinz,zero,SIZE(sinz))
-  allocate(vflux(jx,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(vflux(jx,ngen,lrors))
   call bcast(vflux,zero,SIZE(vflux))
-  allocate(f_aveth(jx,ngen,lrors,5),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(f_aveth(jx,ngen,lrors,5))
   call bcast(f_aveth,zero,SIZE(f_aveth))
-  allocate(sincosba(iy,ngen,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(sincosba(iy,ngen,lrzmax))
   call bcast(sincosba,zero,SIZE(sincosba))
-  allocate(densz(lz,ngen+1,max(negyrg,1),lrzmax),STAT=istat)
+  allocate(densz(lz,ngen+1,max(negyrg,1),lrzmax))
   !YuP[2021-04-12] changed negyrga-->max(negyrg,1) [default of negyrg is 0]
-  istat_tot=istat_tot+istat
   call bcast(densz,zero,SIZE(densz))
 
   !YuP[2021-04-14] Remaining arrays related to lz are pointers now:
-  allocate(den_of_s2(lz),STAT=istat)
-  allocate(tz1(lz),STAT=istat)
-  allocate(tz2(lz),STAT=istat)
+  allocate(den_of_s2(lz))
+  allocate(tz1(lz))
+  allocate(tz2(lz))
   tz1(:)=0.d0
   tz2(:)=0.d0
 
@@ -608,288 +517,201 @@ subroutine ainalloc
 !     missing in the fusion rates.
   mmxp1=mmx+1
 
-  allocate(dcofleg(iy,lz,0:mmx,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dcofleg(iy,lz,0:mmx,lrz))
   call bcast(dcofleg,zero,SIZE(dcofleg))
 
-  allocate(pcurr(nonch,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pcurr(nonch,ngen,lrors))
   call bcast(pcurr,zero,SIZE(pcurr))
-  allocate(pcurrm(nonch,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pcurrm(nonch,ngen,lrors))
   call bcast(pcurrm,zero,SIZE(pcurrm))
 
-  allocate(pdens(nonch,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pdens(nonch,ngen,lrors))
   call bcast(pdens,zero,SIZE(pdens))
-  allocate(pdenm(nonch,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pdenm(nonch,ngen,lrors))
   call bcast(pdenm,zero,SIZE(pdenm))
 
-  allocate(pengy(nonch,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pengy(nonch,ngen,lrors))
   call bcast(pengy,zero,SIZE(pengy))
-  allocate(pengym(nonch,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pengym(nonch,ngen,lrors))
   call bcast(pengym,zero,SIZE(pengym))
 
-  allocate(pdenra(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pdenra(nonch,lrz))
   call bcast(pdenra,zero,SIZE(pdenra))
-  allocate(pcurra(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pcurra(nonch,lrz))
   call bcast(pcurra,zero,SIZE(pcurra))
-  allocate(pfdenra(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pfdenra(nonch,lrz))
   call bcast(pfdenra,zero,SIZE(pfdenra))
-  allocate(pfcurra(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pfcurra(nonch,lrz))
   call bcast(pfcurra,zero,SIZE(pfcurra))
-  allocate(pucrit(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pucrit(nonch,lrz))
   call bcast(pucrit,zero,SIZE(pucrit))
-  allocate(peoe0(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(peoe0(nonch,lrz))
   call bcast(peoe0,zero,SIZE(peoe0))
-  allocate(psrc(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(psrc(nonch,lrz))
   call bcast(psrc,zero,SIZE(psrc))
-  allocate(peoed(nonch,lrz),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(peoed(nonch,lrz))
   call bcast(peoed,zero,SIZE(peoed))
 
   jfljx=max(jfl,jx) !
-  allocate(cint2(jfljx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(cint2(jfljx))
   call bcast(cint2,zero,SIZE(cint2))
-  allocate(dx(jfljx),dxi(jfljx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dx(jfljx),dxi(jfljx))
   call bcast(dx,zero,SIZE(dx))
   call bcast(dxi,zero,SIZE(dxi))
 
-  allocate(ifp(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(ifp(jx))
   call ibcast(ifp,0,SIZE(ifp))
-  allocate(tam21(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam21(jx))
   call bcast(tam21,zero,SIZE(tam21))
-  allocate(tam22(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam22(jx))
   call bcast(tam22,zero,SIZE(tam22))
-  allocate(tam23(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam23(jx))
   call bcast(tam23,zero,SIZE(tam23))
-  allocate(tam24(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam24(jx))
   call bcast(tam24,zero,SIZE(tam24))
-  allocate(tam25(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam25(jx))
   call bcast(tam25,zero,SIZE(tam25))
-  allocate(tam26(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam26(jx))
   call bcast(tam26,zero,SIZE(tam26))
-  allocate(tam27(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam27(jx))
   call bcast(tam27,zero,SIZE(tam27))
-  allocate(tam28(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam28(jx))
   call bcast(tam28,zero,SIZE(tam28))
-  allocate(tam29(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tam29(jx))
   call bcast(tam29,zero,SIZE(tam29))
-  allocate(x(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(x(jx))
   call bcast(x,zero,SIZE(x))
-  allocate(xmidpt(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xmidpt(jx))
   call bcast(xmidpt,zero,SIZE(xmidpt))
-  allocate(xi(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xi(jx))
   call bcast(xi,zero,SIZE(xi))
-  allocate(xsq(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xsq(jx))
   call bcast(xsq,zero,SIZE(xsq))
-  allocate(x3i(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(x3i(jx))
   call bcast(x3i,zero,SIZE(x3i))
-  allocate(x2i(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(x2i(jx))
   call bcast(x2i,zero,SIZE(x2i))
-  allocate(xcu(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xcu(jx))
   call bcast(xcu,zero,SIZE(xcu))
-  allocate(xcenter(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xcenter(jx))
   call bcast(xcenter,zero,SIZE(xcenter))
-  allocate(xcensq(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xcensq(jx))
   call bcast(xcensq,zero,SIZE(xcensq))
-  allocate(xcent3(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xcent3(jx))
   call bcast(xcent3,zero,jx)
 
-  allocate(uoc(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(uoc(jx))
   call bcast(uoc,zero,SIZE(uoc))
-  allocate(enerkev(jx,ngen),STAT=istat) !YuP[2018-01-08] added 2nd index (k)
+  allocate(enerkev(jx,ngen)) !YuP[2018-01-08] added 2nd index (k)
   !YuP[2021-04-12] ngena-->ngen
-  istat_tot=istat_tot+istat
   call bcast(enerkev,zero,SIZE(enerkev))
-  allocate(gamma(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gamma(jx))
   call bcast(gamma,zero,SIZE(gamma))
-  allocate(gamsqr(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gamsqr(jx))
   call bcast(gamsqr,zero,SIZE(gamsqr))
-  allocate(gamcub(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gamcub(jx))
   call bcast(gamcub,zero,SIZE(gamcub))
-  allocate(gammi(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gammi(jx))
   call bcast(gammi,zero,SIZE(gammi))
-  allocate(gamm2i(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gamm2i(jx))
   call bcast(gamm2i,zero,SIZE(gamm2i))
-  allocate(gamm1(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(gamm1(jx))
   call bcast(gamm1,zero,SIZE(gamm1))
-  allocate(tcsgm1(jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tcsgm1(jx))
   call bcast(tcsgm1,zero,SIZE(tcsgm1))
-  allocate(ident(iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(ident(iy))
   call ibcast(ident,0,SIZE(ident))
-  allocate(itemc1(iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(itemc1(iy))
   call ibcast(itemc1,0,SIZE(itemc1))
-  allocate(itemc2(iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(itemc2(iy))
   call ibcast(itemc2,0,SIZE(itemc2))
-  allocate(l_lower(iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(l_lower(iy))
   call ibcast(l_lower,0,SIZE(l_lower))
-  allocate(lpt(iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(lpt(iy))
   call ibcast(lpt,0,SIZE(lpt))
-  allocate(mun(iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(mun(iy))
   call bcast(mun,zero,SIZE(mun)) !real*8
-  allocate(xpar(jpxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xpar(jpxy))
   call bcast(xpar,zero,SIZE(xpar))
-  allocate(dfvlle(jpxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dfvlle(jpxy))
   call bcast(dfvlle,zero,SIZE(dfvlle))
-  allocate(dfvlli(jpxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dfvlli(jpxy))
   call bcast(dfvlli,zero,SIZE(dfvlli))
-  allocate(xperp(ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xperp(ipxy))
   call bcast(xperp,zero,SIZE(xperp))
-  allocate(xl(1:jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xl(1:jfl))
   call bcast(xl,zero,SIZE(xl))
-  allocate(jmaxxl(1:jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(jmaxxl(1:jfl))
   call ibcast(jmaxxl,0,SIZE(jmaxxl))
-  allocate(xlm(0:jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xlm(0:jfl))
   call bcast(xlm,zero,SIZE(xlm))
-  allocate(dxl(0:jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dxl(0:jfl))
   call bcast(dxl,zero,SIZE(dxl))
-  allocate(fl(0:jfl,1:lrors),STAT=istat) ![2022-03-19] Added 2nd dim lrors
-  istat_tot=istat_tot+istat
+  allocate(fl(0:jfl,1:lrors)) ![2022-03-19] Added 2nd dim lrors
   call bcast(fl,zero,SIZE(fl))
-  allocate(ppars(jx,jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(ppars(jx,jfl))
   call bcast(ppars,zero,SIZE(ppars))
-  allocate(pprps(jx,jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pprps(jx,jfl))
   call bcast(pprps,zero,SIZE(pprps))
-  allocate(faci(jx,jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(faci(jx,jfl))
   call bcast(faci,zero,SIZE(faci))
-  allocate(pparea(jx,jfl),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pparea(jx,jfl))
   call bcast(pparea,zero,SIZE(pparea))
-  allocate(xm(jx,-5-mx:4+mx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xm(jx,-5-mx:4+mx))
   call bcast(xm,zero,SIZE(xm))
 
 
 
-  allocate(currv(jx,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(currv(jx,ngen,lrors))
   call bcast(currv,zero,SIZE(currv))
-  allocate(currvs(jx,ngen),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(currvs(jx,ngen))
   call bcast(currvs,zero,SIZE(currvs))
-  allocate(pwrrf(jx,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pwrrf(jx,ngen,lrors))
   call bcast(pwrrf,zero,SIZE(pwrrf))
-  allocate(tal(jx,ngen),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tal(jx,ngen))
   call bcast(tal,zero,SIZE(tal))
-  allocate(tbl(jx,ngen),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tbl(jx,ngen))
   call bcast(tbl,zero,SIZE(tbl))
-  allocate(tfl(jx,ngen),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tfl(jx,ngen))
   call bcast(tfl,zero,SIZE(tfl))
-  allocate(pwrrfs(jx,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pwrrfs(jx,ngen,lrors))
   call bcast(pwrrfs,zero,SIZE(pwrrfs))
-  allocate(pleg(0:mmx,iy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pleg(0:mmx,iy))
   call bcast(pleg,zero,SIZE(pleg))
 
-  allocate(wflux(jx,ngen,0:11),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(wflux(jx,ngen,0:11))
   call bcast(wflux,zero,SIZE(wflux))
-  allocate(sovt(jx,ngen,nso,lrzmax),STAT=istat) !YuP[2021-04] nsoa-->nso
-  istat_tot=istat_tot+istat
+  allocate(sovt(jx,ngen,nso,lrzmax)) !YuP[2021-04] nsoa-->nso
   call bcast(sovt,zero,SIZE(sovt))
-  allocate(sigsxr(jx,0:msxr,nen,2),STAT=istat) !YuP[2021-04] nena-->nen
-  istat_tot=istat_tot+istat
+  allocate(sigsxr(jx,0:msxr,nen,2)) !YuP[2021-04] nena-->nen
   call bcast(sigsxr,zero,SIZE(sigsxr))
-  allocate(item1(iyjx2),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(item1(iyjx2))
   call ibcast(item1,0,SIZE(item1))
-  allocate(item2(iyjx2),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(item2(iyjx2))
   call ibcast(item2,0,SIZE(item2))
-  allocate(item3(iyjx2),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(item3(iyjx2))
   call ibcast(item3,0,SIZE(item3))
-  allocate(item4(iyjx2),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(item4(iyjx2))
   call ibcast(item4,0,SIZE(item4))
-  allocate(item5(iyjx2),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(item5(iyjx2))
   call ibcast(item5,0,SIZE(item5))
-  allocate(item6(iyjx2),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(item6(iyjx2))
   call ibcast(item6,0,SIZE(item6))
-  allocate(dxm5(jxp1),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dxm5(jxp1))
   call bcast(dxm5,zero,SIZE(dxm5))
-  allocate(exm5(jxp1),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(exm5(jxp1))
   call bcast(exm5,zero,SIZE(exm5))
-  allocate(dxp5(0:jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(dxp5(0:jx))
   call bcast(dxp5,zero,SIZE(dxp5))
-  allocate(exp5(0:jx),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(exp5(0:jx))
   call bcast(exp5,zero,SIZE(exp5))
 
-  allocate(ix1(0:mx),ix2(0:mx),ix3(0:mx),ix4(0:mx),STAT=istat)
-  allocate(ix5(0:mx),ix6(0:mx),ix7(0:mx),ix8(0:mx),STAT=istat)
-  allocate(fctrl(0:2*mx+2),STAT=istat)
-  allocate(choose(0:2*mx+2,0:mx+2),STAT=istat)
-  allocate(cog(0:mx,15),STAT=istat)
-  allocate(pm(0:mmxp1,lrors),STAT=istat)
+  allocate(ix1(0:mx),ix2(0:mx),ix3(0:mx),ix4(0:mx))
+  allocate(ix5(0:mx),ix6(0:mx),ix7(0:mx),ix8(0:mx))
+  allocate(fctrl(0:2*mx+2))
+  allocate(choose(0:2*mx+2,0:mx+2))
+  allocate(cog(0:mx,15))
+  allocate(pm(0:mmxp1,lrors))
 
   call ibcast(ix1,0,SIZE(ix1))
   call ibcast(ix2,0,SIZE(ix2))
@@ -905,128 +727,106 @@ subroutine ainalloc
   call bcast(pm,zero,SIZE(pm))
 
 
-  allocate(ca(iy,jx),STAT=istat) !-YuP: changed from ca=>da
-  istat_tot=istat_tot+istat
+  allocate(ca(iy,jx)) !-YuP: changed from ca=>da
   call bcast(ca,zero,iyjx)
-  allocate(cb(iy,jx),STAT=istat) !-YuP: changed from cb=>db
-  istat_tot=istat_tot+istat
+  allocate(cb(iy,jx)) !-YuP: changed from cb=>db
   call bcast(cb,zero,iyjx)
-  allocate(cc(iy,jx),STAT=istat) !-YuP: changed from cc=>dc
-  istat_tot=istat_tot+istat
+  allocate(cc(iy,jx)) !-YuP: changed from cc=>dc
   call bcast(cc,zero,iyjx)
-  allocate(cd(iy,jx),STAT=istat) !-YuP: changed from cd=>dd
-  istat_tot=istat_tot+istat
+  allocate(cd(iy,jx)) !-YuP: changed from cd=>dd
   call bcast(cd,zero,iyjx)
-  allocate(ce(iy,jx),STAT=istat) !-YuP: changed from ce=>de
-  istat_tot=istat_tot+istat
+  allocate(ce(iy,jx)) !-YuP: changed from ce=>de
   call bcast(ce,zero,iyjx)
-  allocate(cf(iy,jx),STAT=istat) !-YuP: changed from cf=>df
-  istat_tot=istat_tot+istat
+  allocate(cf(iy,jx)) !-YuP: changed from cf=>df
   call bcast(cf,zero,iyjx)
 
-  allocate(bqlm(iy,jx),STAT=istat)
+  allocate(bqlm(iy,jx))
   call bcast(bqlm,zero,iyjx)
 
   iyjx2l=max(iy+2,lrz)*(jx+2)
-  allocate(tem3(iyjx2l),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tem3(iyjx2l))
   call bcast(tem3,zero,SIZE(tem3))
-  allocate(tem4(iyjx2l),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tem4(iyjx2l))
   call bcast(tem4,zero,SIZE(tem4))
-  allocate(tem5(iyjx2l),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tem5(iyjx2l))
   call bcast(tem5,zero,SIZE(tem5))
-  allocate(tem6(iyjx2l),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(tem6(iyjx2l))
   call bcast(tem6,zero,SIZE(tem6))
 
 
-  allocate(xhead(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xhead(jpxy,ipxy))
   call bcast(xhead,zero,SIZE(xhead))
-  allocate(yhead(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(yhead(jpxy,ipxy))
   call bcast(yhead,zero,SIZE(yhead))
-  allocate(fpn(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(fpn(jpxy,ipxy))
   call bcast(fpn,zero,SIZE(fpn))
 
 
-  allocate(xllji(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xllji(jpxy,ipxy))
   call bcast(xllji,zero,SIZE(xllji))
-  allocate(xppji(jpxy,ipxy),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(xppji(jpxy,ipxy))
   call bcast(xppji,zero,SIZE(xppji))
 
   if (relativ == "fully") then
-    allocate(gamman(jx,-2:mx+2),STAT=istat)
-    istat_tot=istat_tot+istat
+    allocate(gamman(jx,-2:mx+2))
     call bcast(gamman,zero,SIZE(gamman))
-    allocate(alphan(jx,-2:mx+2),STAT=istat)
-    istat_tot=istat_tot+istat
+    allocate(alphan(jx,-2:mx+2))
     call bcast(alphan,zero,SIZE(alphan))
-    allocate(asnha(jx),STAT=istat)
-    istat_tot=istat_tot+istat
+    allocate(asnha(jx))
     call bcast(asnha,zero,SIZE(asnha))
   endif
 
   if(ndeltarho /= "disabled")then !YuP[2020-10-20] Removed lossmode
      ! from if() below. deltarho-related arrays are not used in sub.losscone.
      !YuP[2017-11-21] Need lossmode(k), checking all k?
-    allocate(deltarho(iy,lz,lrzmax),STAT=istat)
+    allocate(deltarho(iy,lz,lrzmax))
     call bcast(deltarho,zero,SIZE(deltarho))
-    allocate(deltarhop(nt_delta,lz,lrzmax),STAT=istat)
+    allocate(deltarhop(nt_delta,lz,lrzmax))
     call bcast(deltarhop,zero,SIZE(deltarhop))
-    allocate(deltarz(nr_delta,nz_delta,nt_delta),STAT=istat)
+    allocate(deltarz(nr_delta,nz_delta,nt_delta))
     call bcast(deltarz,zero,SIZE(deltarz))
-    allocate(r_delta(nr_delta),STAT=istat)
+    allocate(r_delta(nr_delta))
     call bcast(r_delta,zero,SIZE(r_delta))
-    allocate(z_delta(nz_delta),STAT=istat)
+    allocate(z_delta(nz_delta))
     call bcast(z_delta,zero,SIZE(z_delta))
-    allocate(t_delta(nt_delta),STAT=istat)
+    allocate(t_delta(nt_delta))
     call bcast(t_delta,zero,SIZE(t_delta))
-    allocate(delta_bdb0(nr_delta,nz_delta),STAT=istat)
+    allocate(delta_bdb0(nr_delta,nz_delta))
     call bcast(delta_bdb0,zero,SIZE(delta_bdb0))
   endif
 
   if (tavg /= "disabled") then
-    allocate(favg(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
-    istat_tot=istat_tot+istat
+    allocate(favg(0:iy+1,0:jx+1,ngen,lrors))
     call bcast(favg(0,0,1,1),zero,SIZE(favg))
   endif
 
-  allocate(pentr(nonch,ngen,-1:15,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(pentr(nonch,ngen,-1:15,lrors))
   call bcast(pentr(1,1,-1,1),zero,SIZE(pentr))
 
-  allocate(constp(nonch,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(constp(nonch,lrors))
   call bcast(constp,zero,SIZE(constp))
 
-  allocate(sigmtt(nonch,4),sigftt(nonch,4),STAT=istat)
-  istat_tot=istat_tot+istat
+  allocate(sigmtt(nonch,4),sigftt(nonch,4))
   call bcast(sigmtt,zero,SIZE(sigmtt))
   call bcast(sigftt,zero,SIZE(sigftt))
 
-  allocate(sgaint(8,ngen,lrors),STAT=istat)
+  allocate(sgaint(8,ngen,lrors))
   call bcast(sgaint,zero,8*ngen*lrors)
-  allocate(entr(ngen,-1:15,lrors),STAT=istat)
+  allocate(entr(ngen,-1:15,lrors))
   call bcast(entr(1,-1,1),zero,ngen*17*lrors)
 
-  allocate(entrintr(ngen,-1:15),STAT=istat) !YuP[2023-01]set as pointer
+  allocate(entrintr(ngen,-1:15)) !YuP[2023-01]set as pointer
   call bcast(entrintr(1,-1),zero,ngen*17)
-  allocate(xlndnz(ngen+1,max(negyrg,1)),STAT=istat)
+  allocate(xlndnz(ngen+1,max(negyrg,1)))
   !YuP[2021-04-12] changed negyrga-->max(negyrg,1) [default of negyrg is 0]
   call bcast(xlndnz,zero,size(xlndnz))
-  allocate(sounor(ngen,nso,lz,lrz),STAT=istat) !YuP[2021-04] nsoa-->nso
+  allocate(sounor(ngen,nso,lz,lrz)) !YuP[2021-04] nsoa-->nso
   call bcast(sounor,zero,ngen*nso*lz*lrz)
 
   sgain=zero
   engain=zero
 
-  allocate(truncd(jx),STAT=istat)
+  allocate(truncd(jx))
   call bcast(truncd,one,jx)
 
   !YuP[07-2016] added: for neutron flux diagnostics (along view lines)
@@ -1044,16 +844,6 @@ subroutine ainalloc
     call luspini(max(lrors*ngen,nthreads))
   else
     call luspini(max(lrors,nthreads))
-  endif
-
-!     Check that allocations were OK
-  if (istat_tot /= 0) then
-    if (lroot) then
-      write(*,*)'ainalloc.f90:  Problem with allocation'
-      write(*,*)'ainalloc.f90:  Reduce param_m.f90 paramaters?'
-      write(*,*)'ainalloc.f90:  Stopping'
-    endif
-    STOP
   endif
 
 !dir$ bounds

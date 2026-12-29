@@ -15,7 +15,7 @@ subroutine wpalloc
   use cqlp_m
   use mpi_m
   use solver_m
-  integer :: istat, lndums, lnsbn2y, lny2gx, lnys2bn, lnyxgs2, lnyxms
+  integer :: lndums, lnsbn2y, lny2gx, lnys2bn, lnyxgs2, lnyxms
 
 !..............................................................
 !     Allocates arrays used by parallel transport routines.
@@ -47,28 +47,28 @@ subroutine wpalloc
     lndums=lndums+4*lnyxms
   endif
 
-  allocate(l_upper(1:iymax),STAT=istat)  !YuP[2021-03-12] iy-->iymax
-  allocate(ilpm1ef(0:iymax+1,0:ls+1,-1:+1),STAT=istat) ![2012-02] lsa1-->ls+1
+  allocate(l_upper(1:iymax))  !YuP[2021-03-12] iy-->iymax
+  allocate(ilpm1ef(0:iymax+1,0:ls+1,-1:+1)) ![2012-02] lsa1-->ls+1
   call ibcast(l_upper,0,SIZE(l_upper))
   call ibcast(ilpm1ef,0,SIZE(ilpm1ef))
 
   !YuP[2021-03-18] Made these arrays into pointers (note: ls is FPE grid)
-  allocate(lpm1eff(0:ls+1,-1:+1),STAT=istat) !(0:ls+1,-1:+1)
-  allocate(lsbtopr(0:ls+1),STAT=istat)
-  allocate(lsprtob(0:ls+1),STAT=istat)
-  allocate(sz(0:ls+1),STAT=istat)
-  allocate(dsz(0:ls+1),STAT=istat)
-  allocate(dszm5(0:ls+1),STAT=istat)
-  allocate(dszp5(0:ls+1),STAT=istat)
-  allocate(eszm5(0:ls+1),STAT=istat)
-  allocate(eszp5(0:ls+1),STAT=istat)
-  allocate(psis(0:ls+1),STAT=istat)
-  allocate(psisp(0:ls+1),STAT=istat)
-  allocate(psipols(0:ls+1),STAT=istat)
-  allocate(solrs(0:ls+1),STAT=istat)
-  allocate(solzs(0:ls+1),STAT=istat)
-  allocate(elparol(0:ls+1),STAT=istat)
-  allocate(elparnw(0:ls+1),STAT=istat)
+  allocate(lpm1eff(0:ls+1,-1:+1)) !(0:ls+1,-1:+1)
+  allocate(lsbtopr(0:ls+1))
+  allocate(lsprtob(0:ls+1))
+  allocate(sz(0:ls+1))
+  allocate(dsz(0:ls+1))
+  allocate(dszm5(0:ls+1))
+  allocate(dszp5(0:ls+1))
+  allocate(eszm5(0:ls+1))
+  allocate(eszp5(0:ls+1))
+  allocate(psis(0:ls+1))
+  allocate(psisp(0:ls+1))
+  allocate(psipols(0:ls+1))
+  allocate(solrs(0:ls+1))
+  allocate(solzs(0:ls+1))
+  allocate(elparol(0:ls+1))
+  allocate(elparnw(0:ls+1))
   lpm1eff(0:ls+1,-1:+1)=0 ! initialize
   lsbtopr(0:ls+1)=0   ! initialize
   lsprtob(0:ls+1)=0   ! initialize
@@ -87,29 +87,29 @@ subroutine wpalloc
   elparnw(0:ls+1)=0.d0   ! initialize
 
   !YuP[2021-03-12] iy-->iymax
-  allocate(fnhalf(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat)
+  allocate(fnhalf(0:iymax+1,0:jx+1,ngen,0:ls+1))
   call bcast(fnhalf,zero,SIZE(fnhalf))
-  allocate(fnp0(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat)
+  allocate(fnp0(0:iymax+1,0:jx+1,ngen,0:ls+1))
   call bcast(fnp0,zero,SIZE(fnp0))
-  allocate(fnp1(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat)
+  allocate(fnp1(0:iymax+1,0:jx+1,ngen,0:ls+1))
   call bcast(fnp1,zero,SIZE(fnp1))
-  allocate(dls(0:iymax+1,0:jx+1,ngen,0:ls+1),STAT=istat)
+  allocate(dls(0:iymax+1,0:jx+1,ngen,0:ls+1))
   call bcast(dls,zero,SIZE(dls))
 
-  allocate(fedge(iymax,jx,ngen,4),STAT=istat)
+  allocate(fedge(iymax,jx,ngen,4))
   call bcast(fedge,zero,SIZE(fedge))
 
   !YuP[2021-03-08] From subr. wptramu it follows that
   !the first dimension of rhspar should be 2*ls-2
   if(transp == "enabled")then !YuP[2021-03-08] extended size of rhspar
-    allocate(rhspar(0:2*ls+nbanda+1,max(jx,iymax),2),STAT=istat)
+    allocate(rhspar(0:2*ls+nbanda+1,max(jx,iymax),2))
     !         maybe 0:2*ls enough?
     !YuP[2021-03-12] also changed jx--> max(jx,iymax)
   else ! no parallel transport
-    allocate(rhspar(0:ls+nbanda+1,jx,2),STAT=istat)  !lsa-->ls
+    allocate(rhspar(0:ls+nbanda+1,jx,2))  !lsa-->ls
   endif
   call bcast(rhspar,zero,SIZE(rhspar))
-  allocate(bndmats(max(jx,iymax),0:ls+1,nbanda,2),STAT=istat) !lsa-->ls
+  allocate(bndmats(max(jx,iymax),0:ls+1,nbanda,2)) !lsa-->ls
   !YuP[2021-03-12] also changed jx--> max(jx,iymax)
   call bcast(bndmats,zero,SIZE(bndmats))
 

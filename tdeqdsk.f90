@@ -1,4 +1,5 @@
 module tdeqdsk_mod
+  use error_m, only: run_error, txt, warn
   use firstdrv_mod, only: firstdrv
   implicit none
   private
@@ -170,7 +171,7 @@ subroutine tdeqdsk
 !     ff' and f
 !..................................................................
     if(lrz < 4)then !YuP[2021-11-17] added check/stop for coeff1
-      STOP ' tdeqdsk: subr.coeff1(lrz,...) requires lrz>3'
+      call run_error('tdeqdsk','eqdskalt needs lrz of 4 or more, not '//txt(lrz))
       !Actually, it could work for lrz=3;
       !Use i1p()=2 (first derivative is given),
       !Need values of 1st derivatives at rho=0 and rho=1.
@@ -286,7 +287,7 @@ subroutine tdeqdsk
 !..................................................................
 
     nprim=nspc
-    if (lserial) write(6,'(/A/)') ' WARNING: nimp not defined in the data modules'
+    call warn('tdeqdsk','nimp is not defined with eqsource="tsc"')
     nion=nprim+nimp
   else if (eqsource == "eqdsk" .or. eqsource == "topeol") then
     ku=0

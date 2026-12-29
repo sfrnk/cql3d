@@ -1,5 +1,6 @@
 module baviorbt_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   use lookup_mod, only: lookup
   use micgnbnd_mod, only: micgnbnd
   use psif_mod, only: psif
@@ -461,7 +462,7 @@ subroutine baviorbto ! for taunew='disabled'
 
   character(8) :: bnc
 
-  if(eqsym == "none") STOP 'baviorbto not revised for eqsym.eq.none'
+  if(eqsym == "none") call run_error('baviorbto','tauf="orbit" is not ready for eqsym="none"')
 
 
 !...................................................................
@@ -706,7 +707,8 @@ subroutine deltar
 !     Trapped and transiting particles are treated separately.
 !     See BH notes: 090821.
 
-  if(cqlpmod == "enabled") STOP 'deltar is NA for CQLP' !YuP[2021-03]
+  if(cqlpmod == "enabled") &
+    call run_error('deltar','the orbit shift is not available for CQLP') !YuP[2021-03]
 
   if (lserial) write(*,*)'deltar: Beginning of deltarho orbit-shift calc'
   k=1  !ONLY setup for one species, ngen=1
@@ -741,7 +743,7 @@ subroutine deltar
 !     For transiting particles, setup partial integrals from
 !     z=0 to z=z(l) of dtau:
 !     Use temp1 storage, so check lz.le.jx+1
-    if (lz > jx+1) STOP 'In baviorbt: Check lz versus jx+1'
+    if (lz > jx+1) call run_error('deltar','lz='//txt(lz)//' must not be larger than jx+1')
     call bcast(temp1(0,0),zero,iyjx2)  !temp1(0:iyp1,0:jxp1)
     do i=1,itl
       temp1(i,1)=dtau(i,1,lr)
@@ -773,7 +775,7 @@ subroutine deltar
 
 !           lmax(i,lr) will be less than lz for trapped particles
 !BH160605: Try this change.  Not justified yet.
-        if (lmax(i,lr) > lz) STOP 'deltarho calc problem'
+        if (lmax(i,lr) > lz) call run_error('deltar','error in the program: lmax > lz')
         do l=lmax(i,lr),1,-1
           deltarho(i,l,lr)= deltarho(i,l+1,lr)+dtau(i,l,lr) &
                *tz1(l)*tz2(l)*(1.d0-0.5*sinz(i,l,lr)**2)
@@ -993,8 +995,7 @@ subroutine deltar
         endif
 
       else
-        write(*,*)"deltar:  Shouldn't happen!"
-        STOP
+        call run_error('deltar','error in the program: a point is not between two surfaces')
       endif
 
     enddo ! On iz

@@ -14,8 +14,7 @@ subroutine urfalloc
   use surf_m
   use mpi_m
   use urf_m
-  integer :: ipack16, istat, istat_tot, lni, lniyjx, lniylz, lnj, lnjj, &
-    lnurfdum, lnyxp2, nrm, nrnr2, nrnrm
+  integer :: ipack16, lni, lniyjx, lniylz, lnj, lnjj, lnurfdum, lnyxp2, nrm, nrnr2, nrnrm
 
   complex(dp) :: czero
 !dir$ nobounds
@@ -75,185 +74,121 @@ subroutine urfalloc
 !-YuP 101121: If istat=41 (not enough memory), cannot call bcast()
 !-YuP 101121: because array is not allocated => results in Seg.Fault.
 !..................................................................
-  istat_tot=0
 
-  allocate(urfb(iy,jx,lrz,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(urfb,zero,SIZE(urfb))
-  allocate(urfc(iy,jx,lrz,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(urfc,zero,SIZE(urfc))
+  allocate(urfb(iy,jx,lrz,mrfn))
+  call bcast(urfb,zero,SIZE(urfb))
+  allocate(urfc(iy,jx,lrz,mrfn))
+  call bcast(urfc,zero,SIZE(urfc))
 !YuP[03/18/2015] urfe,urff are expressed through urfb,urfc
 !No need to save them.
 
-  allocate(cosmz(iy,lz,lrzmax),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(cosmz,zero,SIZE(cosmz))
-  allocate(g_(0:iyp1,0:jxp1,ngen,lrors),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(g_,zero,SIZE(g_))
-  allocate(alfag(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(alfag,zero,SIZE(alfag))
-  allocate(argmnt(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(argmnt,zero,SIZE(argmnt))
-  !$omp parallel private(istat) reduction(+:istat_tot)
+  allocate(cosmz(iy,lz,lrzmax))
+  call bcast(cosmz,zero,SIZE(cosmz))
+  allocate(g_(0:iyp1,0:jxp1,ngen,lrors))
+  call bcast(g_,zero,SIZE(g_))
+  allocate(alfag(jx))
+  call bcast(alfag,zero,SIZE(alfag))
+  allocate(argmnt(jx))
+  call bcast(argmnt,zero,SIZE(argmnt))
+  !$omp parallel
   allocate(ilim1d(jx),ilim2d(jx),ilim1dd(jx),ilim2dd(jx), &
-    ilim1(jjx),ilim2(jjx),ifct1(jjx),ifct2(jjx),source=0,STAT=istat)
-  istat_tot=istat_tot+istat
+    ilim1(jjx),ilim2(jjx),ifct1(jjx),ifct2(jjx),source=0)
   !$omp end parallel
-  allocate(sx(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(sx,zero,SIZE(sx))
-  allocate(xmdx(jx),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(xmdx,zero,SIZE(xmdx))
-  allocate(cosz1(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ccast(cosz1,czero,SIZE(cosz1))
-  allocate(sinz1(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ccast(sinz1,czero,SIZE(sinz1))
-  allocate(sinz2(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ccast(sinz2,czero,SIZE(sinz2))
-  allocate(thtf1(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(thtf1,zero,SIZE(thtf1))
-  allocate(thtf2(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(thtf2,zero,SIZE(thtf2))
-  allocate(alfi(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(alfi,zero,SIZE(alfi))
-  allocate(alfa(iy),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(alfa,zero,SIZE(alfa))
-  allocate(urftmp(nrayelts*nrayn*5),STAT=istat)
+  allocate(sx(jx))
+  call bcast(sx,zero,SIZE(sx))
+  allocate(xmdx(jx))
+  call bcast(xmdx,zero,SIZE(xmdx))
+  allocate(cosz1(iy))
+  call ccast(cosz1,czero,SIZE(cosz1))
+  allocate(sinz1(iy))
+  call ccast(sinz1,czero,SIZE(sinz1))
+  allocate(sinz2(iy))
+  call ccast(sinz2,czero,SIZE(sinz2))
+  allocate(thtf1(iy))
+  call bcast(thtf1,zero,SIZE(thtf1))
+  allocate(thtf2(iy))
+  call bcast(thtf2,zero,SIZE(thtf2))
+  allocate(alfi(iy))
+  call bcast(alfi,zero,SIZE(alfi))
+  allocate(alfa(iy))
+  call bcast(alfa,zero,SIZE(alfa))
+  allocate(urftmp(nrayelts*nrayn*5))
   !urftmp is also used for MPI, to recv 5 arrays nrayelts*nrayn size
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(urftmp,zero,SIZE(urftmp))
-  allocate(urfpwr(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(urfpwr,zero,SIZE(urfpwr))
-  allocate(urfpwrc(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(urfpwrc,zero,SIZE(urfpwrc))
-  allocate(urfpwrl(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(urfpwrl,zero,SIZE(urfpwrl))
-  allocate(jminray(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
+  call bcast(urftmp,zero,SIZE(urftmp))
+  allocate(urfpwr(nrayelts,nrayn,mrfn))
+  call bcast(urfpwr,zero,SIZE(urfpwr))
+  allocate(urfpwrc(nrayelts,nrayn,mrfn))
+  call bcast(urfpwrc,zero,SIZE(urfpwrc))
+  allocate(urfpwrl(nrayelts,nrayn,mrfn))
+  call bcast(urfpwrl,zero,SIZE(urfpwrl))
+  allocate(jminray(nrayelts,nrayn,mrfn))
   if (lroot) write(*,*)'urfalloc: urfpwr* allocated'
 
-  if(istat == 0) call ibcast(jminray,0,SIZE(jminray))
-  allocate(jmaxray(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(jmaxray,0,SIZE(jmaxray))
-  allocate(lloc(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(lloc,0,SIZE(lloc))
-  allocate(llray(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ibcast(llray,0,SIZE(llray))
-  allocate(psiloc(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(psiloc,zero,SIZE(psiloc))
-  allocate(scalurf(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(scalurf,zero,SIZE(scalurf))
-  allocate(cwexde(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ccast(cwexde,czero,SIZE(cwexde))
-  allocate(cweyde(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ccast(cweyde,czero,SIZE(cweyde))
-  allocate(cwezde(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call ccast(cwezde,czero,SIZE(cwezde))
-  allocate(delpwr(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(delpwr,zero,SIZE(delpwr))
-  allocate(fluxn(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(fluxn,zero,SIZE(fluxn))
-  allocate(seikon(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(seikon,zero,SIZE(seikon))
-  allocate(spsi(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(spsi,zero,SIZE(spsi))
-  allocate(sdpwr(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(sdpwr,zero,SIZE(sdpwr))
-  allocate(sbtot(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(sbtot,zero,SIZE(sbtot))
-  allocate(sene(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(sene,zero,SIZE(sene))
-  allocate(salphac(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(salphac,zero,SIZE(salphac))
-  allocate(salphal(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(salphal,zero,SIZE(salphal))
-  allocate(ws(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(ws,zero,SIZE(ws))
-  allocate(wr(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(wr,zero,SIZE(wr))
-  allocate(wz(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(wz,zero,SIZE(wz))
-  allocate(wnpar(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(wnpar,zero,SIZE(wnpar))
-  allocate(wdnpar(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(wdnpar,zero,SIZE(wdnpar))
-  allocate(wnper(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(wnper,zero,SIZE(wnper))
-  allocate(wphi(nrayelts,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if(istat == 0) call bcast(wphi,zero,SIZE(wphi))
+  call ibcast(jminray,0,SIZE(jminray))
+  allocate(jmaxray(nrayelts,nrayn,mrfn))
+  call ibcast(jmaxray,0,SIZE(jmaxray))
+  allocate(lloc(nrayelts,nrayn,mrfn))
+  call ibcast(lloc,0,SIZE(lloc))
+  allocate(llray(nrayelts,nrayn,mrfn))
+  call ibcast(llray,0,SIZE(llray))
+  allocate(psiloc(nrayelts,nrayn,mrfn))
+  call bcast(psiloc,zero,SIZE(psiloc))
+  allocate(scalurf(nrayelts,nrayn,mrfn))
+  call bcast(scalurf,zero,SIZE(scalurf))
+  allocate(cwexde(nrayelts,nrayn,mrfn))
+  call ccast(cwexde,czero,SIZE(cwexde))
+  allocate(cweyde(nrayelts,nrayn,mrfn))
+  call ccast(cweyde,czero,SIZE(cweyde))
+  allocate(cwezde(nrayelts,nrayn,mrfn))
+  call ccast(cwezde,czero,SIZE(cwezde))
+  allocate(delpwr(nrayelts,nrayn,mrfn))
+  call bcast(delpwr,zero,SIZE(delpwr))
+  allocate(fluxn(nrayelts,nrayn,mrfn))
+  call bcast(fluxn,zero,SIZE(fluxn))
+  allocate(seikon(nrayelts,nrayn,mrfn))
+  call bcast(seikon,zero,SIZE(seikon))
+  allocate(spsi(nrayelts,nrayn,mrfn))
+  call bcast(spsi,zero,SIZE(spsi))
+  allocate(sdpwr(nrayelts,nrayn,mrfn))
+  call bcast(sdpwr,zero,SIZE(sdpwr))
+  allocate(sbtot(nrayelts,nrayn,mrfn))
+  call bcast(sbtot,zero,SIZE(sbtot))
+  allocate(sene(nrayelts,nrayn,mrfn))
+  call bcast(sene,zero,SIZE(sene))
+  allocate(salphac(nrayelts,nrayn,mrfn))
+  call bcast(salphac,zero,SIZE(salphac))
+  allocate(salphal(nrayelts,nrayn,mrfn))
+  call bcast(salphal,zero,SIZE(salphal))
+  allocate(ws(nrayelts,nrayn,mrfn))
+  call bcast(ws,zero,SIZE(ws))
+  allocate(wr(nrayelts,nrayn,mrfn))
+  call bcast(wr,zero,SIZE(wr))
+  allocate(wz(nrayelts,nrayn,mrfn))
+  call bcast(wz,zero,SIZE(wz))
+  allocate(wnpar(nrayelts,nrayn,mrfn))
+  call bcast(wnpar,zero,SIZE(wnpar))
+  allocate(wdnpar(nrayelts,nrayn,mrfn))
+  call bcast(wdnpar,zero,SIZE(wdnpar))
+  allocate(wnper(nrayelts,nrayn,mrfn))
+  call bcast(wnper,zero,SIZE(wnper))
+  allocate(wphi(nrayelts,nrayn,mrfn))
+  call bcast(wphi,zero,SIZE(wphi))
 
     ! if 1, it will use the original version
     !-YuP 101121:  These are usually large arrays:
-  allocate(ilowp(ipack16,nrayn,mrfn),STAT=istat)
+  allocate(ilowp(ipack16,nrayn,mrfn))
   !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
   !and allocation - accordingly.
-  istat_tot=istat_tot+istat
-  if (lroot) write(*,*)'urfalloc  ilowp: istat=',istat
-  allocate(iupp(ipack16,nrayn,mrfn),STAT=istat)
+  allocate(iupp(ipack16,nrayn,mrfn))
   !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
   !and allocation - accordingly.
-  istat_tot=istat_tot+istat
-  if (lroot) write(*,*)'urfalloc   iupp: istat=',istat
-  allocate(ifct1_(ipack16,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if (lroot) write(*,*)'urfalloc  ifct1_: istat=',istat
-  allocate(ifct2_(ipack16,nrayn,mrfn),STAT=istat)
-  istat_tot=istat_tot+istat
-  if (lroot) write(*,*)'urfalloc  ifct2_: istat=',istat
+  allocate(ifct1_(ipack16,nrayn,mrfn))
+  allocate(ifct2_(ipack16,nrayn,mrfn))
   ! istat=41 means not enough memory for allocation
   ilowp=0
   iupp=0
   ifct1_=0
   ifct2_=0
-
-!     Check that allocations were OK
-  if (istat_tot /= 0) then
-    if (lroot) then
-      write(*,*)'urfalloc.f90:  Problem with allocation'
-      write(*,*)'urfalloc.f90:  Reduce param_m.f90 paramaters?'
-      write(*,*)'urfalloc.f90:  Stopping'
-    endif
-    STOP
-  endif
 
 !..................................................................
 !     Sucessful allocation

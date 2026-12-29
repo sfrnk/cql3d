@@ -1,4 +1,5 @@
 module lookup_mod
+  use error_m, only: run_error, txt
   use urfb0_mod, only: luf_bin
   implicit none
   private
@@ -46,7 +47,7 @@ subroutine lookup(x,xarray,length,weightu,weightl,lement)
   endif
 
   lement=luf_bin(x,xarray,length)
-  if(lement <= 1) stop 'lookup: lement.le.1' ! should never happen
+  if(lement <= 1) call run_error('lookup','error in the program: '//txt(x)//' is below the table')
   weightl=(xarray(lement)-x)/(xarray(lement)-xarray(lement-1))
   weightu=1.-weightl
 

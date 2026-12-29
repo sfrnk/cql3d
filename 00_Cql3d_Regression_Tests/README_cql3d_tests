@@ -12,6 +12,8 @@ It compares all variables in the .nc files with test_results_261228.zip and
 prints PASSED or FAILED. Tolerances are based on the spread between serial
 gfortran, MPI gfortran and MPI Intel builds. After an intended change of
 results, make a new archive, see "check_results.py --help".
+A run that fails gives its reason in the file log, after ">>> ERROR in", and has
+exit status 1. Runs that must fail are in audit/error_test.py.
 
 test_results_261228.zip: present reference, version git_cql3d_261228.3, see
   c[366]-c[377], c[390], c[394], c[396], c[414], c[415] and, for test 3i,

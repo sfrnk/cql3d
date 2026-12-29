@@ -31,6 +31,7 @@ module pltfile_mod
   use coefstup_mod, only: coefstup
   use coefsyad_mod, only: coefsyad
   use diagentr_mod, only: gfi, gfu
+  use error_m, only: warn
   use fle_mod, only: fle_fsa, fle_pol
   use fr_input_m, only: nfrplt   ! number of birth points selected
   use ownsurf_mod, only: own_swap
@@ -453,7 +454,7 @@ subroutine pltf_input(iopt)
       ierr=nf_put_var_text(ncid,iv,tin)
       close(iu)
     else
-      write(*,*)'pltf_input: cannot read cqlinput'
+      call warn('pltfile','cannot read cqlinput for the output file')
     endif
   endif
   return
@@ -898,7 +899,7 @@ subroutine ddef(name,length,main)
   endif
   if (m /= length) then
     ierr=nf_def_dim(ncid,'plt_'//name,length,id)
-    if (ierr /= nf_noerr) write(*,*)'pltfile: ',name,' ',nf_strerror(ierr)
+    if (ierr /= nf_noerr) call warn('pltfile','plt_'//name//': '//trim(nf_strerror(ierr)))
   endif
   ndim=ndim+1
   dimname(ndim)=name
@@ -935,7 +936,7 @@ subroutine vdef(name,dims,text,units)
   enddo
   ierr=nf_def_var(ncid,'plt_'//name,nf_real,m,id,iv)
   if (ierr /= nf_noerr) then
-    write(*,*)'pltfile: ',name,' ',nf_strerror(ierr)
+    call warn('pltfile','plt_'//name//': '//trim(nf_strerror(ierr)))
     return
   endif
   ierr=nf_put_att_text(ncid,iv,'long_name',len(text),text)
@@ -965,8 +966,8 @@ subroutine put(name,a,is,ic)
   if (nf_inq_varid(ncid,'plt_'//name,iv) /= nf_noerr) return
   ierr=nf_put_vara_double(ncid,iv,is,ic,a)
 !     nf_erange: a number too large for 4 bytes; the others are written
-  if (ierr /= nf_noerr .and. ierr /= nf_erange) &
-    write(*,*)'pltfile: ',name,' ',nf_strerror(ierr)
+  if (ierr /= nf_noerr .and. ierr /= nf_erange) call warn('pltfile','plt_'//name//': '// &
+    trim(nf_strerror(ierr)))
   return
 end subroutine put
 

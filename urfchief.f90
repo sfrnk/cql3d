@@ -1,4 +1,5 @@
 module urfchief_mod
+  use error_m, only: run_error
   use tdnflxs_mod, only: tdnflxs
   use urfavg_mod, only: urfavg
   use urfb0_mod, only: urfb0
@@ -288,8 +289,7 @@ subroutine urfchief
     call tdnflxs(lmdpln(ll))
 !%os
     if (indxlr_ /= ll) then
-      if (lroot) print *,' error in defining l_,indxlr_,... in urfchief'
-      stop 'urfchief: error in defining l_,indxlr_,...'
+      call run_error('urfchief','error in the program: l_ and indxlr_ do not agree')
     endif
 !%os
   end do

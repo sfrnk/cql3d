@@ -80,7 +80,9 @@ Ranks and threads beyond the number of flux surfaces have nothing to do. Which l
 python3 audit/layout_scan.py --exe ./xcql3d_mpi.wsl_gfortran --grid 300x600x60      # iy x jx x lrz of your runs
 ```
 
-The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes the results to `<mnemonic>.nc` there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory. A complete run ends with `>>> END OF CQL3D PROGRAM <<<`.
+The program takes no arguments. It reads `cqlinput`, and the files named in it, from the current directory, and writes the results to `<mnemonic>.nc` there. Some cases also need links to `adas_dir` and `ADPAK_data` in that directory.
+
+**Errors and warnings.** A complete run ends with `>>> END OF CQL3D PROGRAM <<<` and exit status 0. Above it is a list of all warnings of the run, which says, for example, which input was reset. A run that fails prints `>>> ERROR in ...` with the reason, and ends with exit status 1. Mistakes in `cqlinput` are reported together, as `>>> INPUT ERROR`. The `.nc` file then has the time steps before the error.
 
 Files of RF diffusion coefficients from TORIC or AORSA (`rdcfile`) can be text or binary. Binary files are read about twice as fast: see [doc/rdc_binary_format.md](doc/rdc_binary_format.md).
 
@@ -114,6 +116,7 @@ The first command prints `ok` or `FAIL` for each case: whether it ran to the end
 - **Several cases at once:** `--jobs 2`. This uses jobs x ranks x threads cores.
 - `--out` can be any directory. Results of an earlier run in it (`test1.0`, `test2`, ...) are deleted.
 - **Radial transport:** `python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran` and `audit/tolerance_test.py`, with the same option, take half a minute each and also end with `PASSED`.
+- **Errors:** `python3 audit/error_test.py --exe ./xcql3d_mpi.wsl_gfortran --np 2` has runs that must fail, and checks that they do. It takes about 10 seconds and also ends with `PASSED`.
 
 The cases are described in `00_Cql3d_Regression_Tests/README_cql3d_tests`.
 

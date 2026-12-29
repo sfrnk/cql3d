@@ -1,11 +1,11 @@
 module tdxinitl_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   use micgetr_mod, only: micgetr
   use profaxis_mod, only: profaxis1
   use tdinterp_mod, only: tdinterp
   use tdpro_mod, only: tdpro
   use tdtscinp_mod, only: tdtscinp
-  use tdwrng_mod, only: tdwrng
   use tdxin13d_mod, only: tdxin13d
   use tdxin23d_mod, only: tdxin23d
   use tdxin33d_mod, only: tdxin33d
@@ -58,7 +58,8 @@ subroutine tdxinitl
     rrz(0)=0.
     do ll=1,lrzmax-1
       if (rya(ll) < rya(ll-1)) then
-        call tdwrng(3)
+        call run_error('tdxinitl','rya must increase: rya('//txt(ll-1)//')='//txt(rya(ll-1))// &
+          ', rya('//txt(ll)//')='//txt(rya(ll)))
       endif
       rrz(ll)=(rya(ll+1)+rya(ll))*.5
     end do
@@ -98,7 +99,7 @@ subroutine tdxinitl
     rrz(1)=hrz1
     rrmax=one
     call micgetr(lrzmax+1,rrmax,hrz1,ram,ksingul)
-    if (ksingul == 1) stop 'tdxinitl: problem with radial mesh'
+    if (ksingul == 1) call run_error('tdxinitl','no radial mesh with rfacz='//txt(rfacz))
     do ll=2,lrzmax
       rrz(ll)=rrz(ll-1)+ram*(rrz(ll-1)-rrz(ll-2))
     end do
@@ -326,21 +327,16 @@ subroutine tdxinitl
       !             using zeffin
       do ll=1,lrzmax
         if(zeff(ll) > fmaxx .or. zeff(ll) < fminn) then
-          if (lroot) then
-            write(*,*) &
-              'tdxinitl, max/min of bnumb(kionm(k)), fmaxx,fminn=', &
-              fmaxx,fminn
-            write(*,*)'tdxinitl.f90: ', &
-                 'Adjust bnumb(kion) for compatibility with zeff'
-          endif
-          stop
+          call run_error('tdxinitl','zeff='//txt(zeff(ll))//' at surface '//txt(ll)// &
+            ' is not between the smallest and largest bnumb of the Maxwellian ions, '// &
+            txt([fminn,fmaxx]))
         endif
       end do
     endif  !On iprozeff
 
 !     Check number of ion Maxwl species with different bnumb
 !     (Need at least two in order to fit zeff. Check ainsetva.f90.)
-    if (nionm < 2) stop 'tdxinitl: ion species problem'
+    if (nionm < 2) call run_error('tdxinitl','iprozeff needs two Maxwellian ion species')
     ndif_bnumb=1
     do k=2,nionm
       if (abs(bnumb(kionm(k))/bnumb(kionm(1))-1.) > 0.01) &
@@ -498,13 +494,7 @@ subroutine tdxinitl
     !The original namelist input is rescaled,
     !so that there is no need to rescale at each time step.
   else !Just in case, if new iprone is added but forgot to include
-    if (lroot) then
-      write(*,*)
-      write(*,*)'tdxinitl: Unrecognized iprone during rescaling'
-      write(*,*)'tdxinitl: iprone= ',iprone
-      write(*,*)
-    endif
-    STOP
+    call run_error('tdxinitl','iprone="'//trim(iprone)//'" is not an option')
   endif
 
 !     electron temperature
@@ -819,7 +809,7 @@ subroutine tdxinitl
     elseif (iproelec == "spline-t".or.iproelec == "prbola-t") then
       continue
     else
-      stop '   iproelec Problem'
+      call run_error('tdxinitl','iproelec="'//trim(iproelec)//'" is not an option')
     endif
 !     Scale electric field profile
     do ij=0,lrzmax

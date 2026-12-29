@@ -1,4 +1,5 @@
 module wpmshchk_mod
+  use error_m, only: run_error
   implicit none
   private
   public :: wpmshchk
@@ -120,7 +121,7 @@ subroutine wpmshchk
 9101 format(i3,1p10e12.4,/,(/,3x,1p10e12.4))
 9102 format(i3,1p9e12.4,/,(3x,1p9e12.4))
 
-  if (ls <= 10) stop 'wpmshchk: Need to set ls>10'
+  if (ls <= 10) call run_error('wpmshchk','ls must be larger than 10')
 
 999 return
 end subroutine wpmshchk

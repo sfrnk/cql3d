@@ -1,5 +1,6 @@
 module vlfsetup_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   use vlfalloc_mod, only: vlfalloc
   implicit none
   private
@@ -16,7 +17,7 @@ subroutine vlfsetup
   use equil_m
   use urf_m
   use mpi_m
-  integer :: i, istat, j, k, kk, krf, l, ncalc, nhabs, nharmx
+  integer :: i, j, k, kk, krf, l, ncalc, nhabs, nharmx
   real(dp) :: arg, bvalmin, deps, vlfpol_inrange, wcemin, xkp
 
 !..................................................................
@@ -36,9 +37,8 @@ subroutine vlfsetup
 
   mrf=vlfmodes   !i.e., number of wave types
 
-  if (mrf > nmodsa) then
-    if (lserial) write(*,*)'STOP:    vlfmodes.gt.nmodsa'
-  endif
+  if (mrf > nmodsa) call run_error('vlfsetup','vlfmodes='//txt(mrf)//' is larger than nmodsa='// &
+    txt(nmodsa)//' (param_m.f90)')
 
   deps=1.e-10
   do k=1,mrf
@@ -58,8 +58,8 @@ subroutine vlfsetup
   enddo
 
   if (mrfn > nmodsa) then
-    if (lserial) write(*,*)'vlfsetup: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
-    STOP 'Increase nmodsa.'
+    call run_error('vlfsetup','too many modes and harmonics: '//txt(mrfn)//', nmodsa='// &
+      txt(nmodsa)//' in param_m.f90')
   endif
 
 !.......................................................................
@@ -133,11 +133,8 @@ subroutine vlfsetup
   enddo
   if(vlfpol_inrange == 0.d0)then
     ! the above condition was not met for any vlfpol(k)
-    write(*,*)'vlfsetup: vlfpol is outside of pol.angle range.'
-    write(*,*)'vlfsetup: pol(1,lrz)=',pol(1,lrz), &
-                      '  pol(lz,lrz)=',pol(lz,lrz)
-    write(*,*)'vlfsetup: vlfpol(k)=',vlfpol ! print for all k
-    stop
+    call run_error('vlfsetup','no vlfpol is between the poloidal angles of the mesh, '// &
+      txt([pol(1,lrz),pol(lz,lrz)])//' rad')
   endif
 
 !..................................................................
@@ -173,13 +170,13 @@ subroutine vlfsetup
     nharmx=MAX(nharmx,abs(nharm(k)))
   enddo
   if (lserial) write(*,*)'vlfsetup:  Before allocate'
-  allocate(besl(nharmx+2),STAT=istat) !-YuP->added
+  allocate(besl(nharmx+2)) !-YuP->added
   call bcast(besl,0.0,SIZE(besl))     !-YuP->added
-  allocate(jbm1(nbssltbl,mrfn),STAT=istat) !-YuP-> modified to real
+  if (.not.allocated(jbm1)) allocate(jbm1(nbssltbl,mrfn)) !-YuP-> modified to real
   call bcast(jbm1,0.0,SIZE(jbm1))          !-YuP-> modified to real
-  allocate(jb0(nbssltbl,mrfn),STAT=istat)  !-YuP-> modified to real
+  if (.not.allocated(jb0)) allocate(jb0(nbssltbl,mrfn))  !-YuP-> modified to real
   call bcast(jb0,0.0,SIZE(jbm1))           !-YuP-> modified to real
-  allocate(jbp1(nbssltbl,mrfn),STAT=istat) !-YuP-> modified to real
+  if (.not.allocated(jbp1)) allocate(jbp1(nbssltbl,mrfn)) !-YuP-> modified to real
   call bcast(jbp1,0.0,SIZE(jbm1))          !-YuP-> modified to real
   if (lserial) write(*,*)'vlfsetup:  After allocate'
 !..................................................................
@@ -218,7 +215,8 @@ subroutine vlfsetup
     nhabs=abs(nharm(k)) !SF[2026-12-27] for nharm<0
     do i=1,nbssltbl
       call zzbeslri(arg,nhabs+2,0,besl,ncalc)
-      if (ncalc /= nhabs+2) stop ' in vlfsetup'
+      if (ncalc /= nhabs+2) call run_error('vlfsetup','cannot calculate the Bessel functions '// &
+        'for the argument '//txt(arg))
       if(nharm(k) == 0)  then
         jbm1(i,k)=-besl(2)
         jb0(i,k)=besl(1)

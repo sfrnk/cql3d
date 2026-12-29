@@ -1,5 +1,6 @@
 module wpcheck_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: wpcheck
@@ -629,7 +630,8 @@ subroutine wpcheck
     if (lserial) write(6,'(/," error(accuracy) in parallel transport equation =",&
     &    1pe11.3," time-step n =",i4,"  dn1/2= ",e11.3,"  dn1= ",      &
     &    e11.3)') zerror,n,sumleft,sumlftn
-    if (iactst == "abort") stop 'wpcheck'
+    if (iactst == "abort" .and. zerror > 1.e-8) call run_error('wpcheck','iactst="abort": the '// &
+      'error of the solution is '//txt(zerror)//', above 1.e-8')
 
   end do
 

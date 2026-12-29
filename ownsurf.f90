@@ -71,7 +71,7 @@ subroutine ownalloc
   use fpcoef_m
   use source_m
   use mpi_m
-  integer :: istat, l1, l2, lc1, lc2, lr1, lr2, nscr
+  integer :: l1, l2, lc1, lc2, lr1, lr2, nscr
   logical :: lalldj
   if (allocated(cal)) return
   call ownsurf
@@ -101,7 +101,7 @@ subroutine ownalloc
   if (lroot .and. .not.lkeepc) write(*,*) &
     'ownalloc: coefficients are kept for one surface per thread'
 
-  istat=0
+
   lc1=l1
   lc2=l2
   if (.not.lkeepc) then
@@ -112,8 +112,7 @@ subroutine ownalloc
     ccl(iy,jx,ngen,lc1:lc2),cdl(iy,jx,ngen,lc1:lc2), &
     cel(iy,jx,ngen,lc1:lc2),cfl(iy,jx,ngen,lc1:lc2), &
     eal(iy,jx,ngen,2,lc1:lc2),ebl(iy,jx,ngen,2,lc1:lc2), &
-    scal(iyjx*ngen,lc1:lc2),di(0:iy,0:jxp1,ngen,lc1:lc2),STAT=istat)
-  if (istat /= 0) goto 90
+    scal(iyjx*ngen,lc1:lc2),di(0:iy,0:jxp1,ngen,lc1:lc2))
   call bcast(cal,zero,size(cal))
   call bcast(cbl,zero,size(cbl))
   call bcast(ccl,zero,size(ccl))
@@ -125,26 +124,23 @@ subroutine ownalloc
   call bcast(scal,zero,size(scal))
   call bcast(di,zero,size(di))
   if (lalldj) then
-    allocate(dj(0:iyp1,0:jx,ngen,lrors),STAT=istat)
+    allocate(dj(0:iyp1,0:jx,ngen,lrors))
   else
-    allocate(dj(0:iyp1,0:jx,ngen,lc1:lc2),STAT=istat)
+    allocate(dj(0:iyp1,0:jx,ngen,lc1:lc2))
   endif
-  if (istat /= 0) goto 90
   call bcast(dj,zero,size(dj))
   if (transp == "enabled") then
-    allocate(fxsp(0:iy+1,0:jx+1,ngen,lrors),STAT=istat)
+    allocate(fxsp(0:iy+1,0:jx+1,ngen,lrors))
   else
-    allocate(fxsp(0:iy+1,0:jx+1,ngen,lc1:lc2),STAT=istat)
+    allocate(fxsp(0:iy+1,0:jx+1,ngen,lc1:lc2))
   endif
-  if (istat /= 0) goto 90
   call bcast(fxsp,zero,size(fxsp))
 !     No particle source with nso=0
   if (nso > 0) then
-    allocate(source(0:iy+1,0:jx+1,ngen,l1:l2),STAT=istat)
+    allocate(source(0:iy+1,0:jx+1,ngen,l1:l2))
   else
-    allocate(source(1,1,1,1),STAT=istat)
+    allocate(source(1,1,1,1))
   endif
-  if (istat /= 0) goto 90
   call bcast(source,zero,size(source))
 !     Legendre polynomials along the orbits, index lr_. The nscr surfaces
 !     before the first one are scratch space of the threads, in micxinil,
@@ -158,15 +154,11 @@ subroutine ownalloc
   nscr=0
   if (mpisize > 1) nscr=nthreads
   allocate(ss(iy,lz,0:mmxp1,lr1-nscr:lr2),ssy(iy,lz,0:mx,lr1-nscr:lr2), &
-    ssyy(iy,lz,0:mx,lr1-nscr:lr2),tot(iy,lz,lr1-nscr:lr2),STAT=istat)
-  if (istat /= 0) goto 90
+    ssyy(iy,lz,0:mx,lr1-nscr:lr2),tot(iy,lz,lr1-nscr:lr2))
   call bcast(ss,zero,size(ss))
   call bcast(ssy,zero,size(ssy))
   call bcast(ssyy,zero,size(ssyy))
   call bcast(tot,zero,size(tot))
-  return
-90 write(*,*)'ownalloc: not enough memory for the coefficients'
-  stop 'ownalloc'
 end subroutine ownalloc
 
 subroutine own_gthr(a,n1)

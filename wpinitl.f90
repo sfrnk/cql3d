@@ -1,6 +1,6 @@
 module wpinitl_mod
   use bcast_mod, only: bcast, ibcast
-  use wpwrng_mod, only: wpwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: wpinitl
@@ -136,28 +136,27 @@ subroutine wpinitl
 !     and l_upper(i)=ls for i<=itl_(1)
 !.......................................................................
 
-  if (iymax /= iy_(1)) call wpwrng(11)
+  if (iymax /= iy_(1)) call run_error('wpinitl','error in the program: iymax is not iy_(1)')
   do i=1,iymax
-    if (l_lower(i) /= 1) call wpwrng(12) !all l_lower(i)=1 for all i
+    if (l_lower(i) /= 1) call run_error('wpinitl','error in the program: l_lower is not '// &
+      '1') !all l_lower(i)=1 for all i
   end do
 
   do i=1,itl_(1) ! it is "one" in (1)
-    if (l_upper(i) /= ls) call wpwrng(13)
-    if (l_upper(iy_(1)+1-i) /= ls) call wpwrng(13)
+    if (l_upper(i) /= ls .or. l_upper(iy_(1)+1-i) /= ls) call run_error('wpinitl', &
+      'error in the program: l_upper is not ls for passing particles')
        !YuP[2021-03-11] iymax-->iy_(1)
        ![actually, it is verified above that iymax=iy_(1) ]
   end do
   do i=itl_(1)+1,iyh_(1) ! it is "one" in (1)
     if (l_upper(min(i+1,iyh_(1))) /= l_upper(i)) then
       if (i /= iyh_(l_upper(i))) then
-        if (lserial) write(*,*)'wpinitl: i, iyh_(l_upper(i))=',i,iyh_(l_upper(i))
-        call wpwrng(14)
+        call run_error('wpinitl','error in the program: iyh_ and l_upper do not agree at i='// &
+          txt(i))
       endif
       if (iy_(l_upper(i))+1-i /= iyh_(l_upper(iy_(1)+1-i))+1) then
-        if (lserial) write(*,*) &
-          'wpinitl iy_(l_upper(i))+1-i, iyh_(l_upper(iy_(1)+1-i))+1', &
-                 iy_(l_upper(i))+1-i, iyh_(l_upper(iy_(1)+1-i))+1
-        call wpwrng(14)
+        call run_error('wpinitl','error in the program: iyh_ and l_upper do not agree at i='// &
+          txt(iy_(1)+1-i))
       endif
        !YuP[2021-03-11] iymax-->iy_(1)
        ![actually, it is verified above that iymax=iy_(1) ]

@@ -1,4 +1,5 @@
 module runaout_mod
+  use error_m, only: run_error
   implicit none
   private
   public :: runaout
@@ -24,7 +25,7 @@ subroutine runaout
   iounit=35
   open(unit=iounit,file='runaway.out',status='unknown')
 
-  if (nch(1) > nonch) stop 'check dimensions in runaout'
+  if (nch(1) > nonch) call run_error('runaout','error in the program: nch(1) > nonch')
 
   write (iounit,20001)
 20001 format(3x,'time',12x,'runaway x'//)

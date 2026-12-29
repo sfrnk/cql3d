@@ -1,4 +1,5 @@
 module urfwrite_mod
+  use error_m, only: open_old
   use urfwrite__mod, only: urfwrite_
   implicit none
   private
@@ -24,17 +25,17 @@ subroutine urfwrite
   krf=0
   if (lh == "enabled") then
     krf=krf+1
-    open(unit=20,file='raylh',status='old')
+    call open_old(20,'raylh','urfwrite')
     call urfwrite_(krf,20)
   endif
   if (ech == "enabled") then
     krf=krf+1
-    open(unit=23,file='rayech',status='old')
+    call open_old(23,'rayech','urfwrite')
     call urfwrite_(krf,23)
   endif
   if (fw == "enabled") then
     krf=krf+1
-    open(unit=24,file='rayfw',status='old')
+    call open_old(24,'rayfw','urfwrite')
     call urfwrite_(krf,24)
   endif
   return

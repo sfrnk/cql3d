@@ -1,4 +1,5 @@
 module frinitl_mod
+  use error_m, only: run_error
   implicit none
   private
   public :: frinitl
@@ -273,8 +274,7 @@ subroutine frinitl
   nsourc=1
 !
   if (ke < 3) then
-    write(*,*)'frinitl:  parameter ke needs to be .ge.3'
-    stop
+    call run_error('frinitl','param_m.f90 must have ke >= 3')
   endif
 !
 !     DIII beam input
@@ -297,8 +297,7 @@ subroutine frinitl
     bvdiv(i)   = .45
     ebkev(i)   = 80.0
     if (ke < 3) then
-      write(*,*)'frinitl:  parameter ke needs to be .ge.3'
-      stop
+      call run_error('frinitl','param_m.f90 must have ke >= 3')
     else
       fbcur(1,i) = .6
       fbcur(2,i) = .3
@@ -314,8 +313,7 @@ subroutine frinitl
     rpivot(i)  = 270.
     zpivot(i)  = 89.
     if (nap < 2) then
-      write(*,*)'frinitl:  parameter nap needs to be .ge.2'
-      stop
+      call run_error('frinitl','param_m.f90 must have nap >= 2')
     else
       ashape(1,i)='s-vert'
       ashape(2,i)='b-horiz'
@@ -353,8 +351,7 @@ subroutine frinitl
     bhdiv(i)=.50
     bvdiv(i)=1.3
     if (ke < 3) then
-      write(*,*)'frinitl:  parameter ke needs to be .ge.3'
-      stop
+      call run_error('frinitl','param_m.f90 must have ke >= 3')
     else
       fbcur(1,i)=0.7
       fbcur(2,i)=0.2
@@ -373,8 +370,7 @@ subroutine frinitl
     rpivot(i)=286.6
     zpivot(i)=0.0d0
     if (nap < 4) then
-      write(*,*)'frinitl:  parameter nap needs to be .ge.4'
-      stop
+      call run_error('frinitl','param_m.f90 must have nap >= 4')
     else
       ashape(1,i)='s-rect'
       ashape(2,i)='s-rect'

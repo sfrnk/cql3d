@@ -1,4 +1,5 @@
 module tdtranspn_mod
+  use error_m, only: run_error
   use tdtravct_mod, only: tdtravct
   use tdtrvtor_mod, only: tdtrvtor
   use tdtrwtl_mod, only: tdtrwtl
@@ -352,7 +353,8 @@ subroutine tdtranspn(k)
       enddo    ! on indexsww
 
     enddo       ! on j
-    if (icoeff+1 /= icsr(l+1)) STOP 'tdtranspn: number of coefficients'
+    if (icoeff+1 /= icsr(l+1)) call run_error('tdtranspn','error in the program: number of '// &
+      'coefficients')
 
   enddo         ! on l
   !$omp end parallel do

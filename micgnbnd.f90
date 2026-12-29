@@ -1,4 +1,5 @@
 module micgnbnd_mod
+  use error_m, only: run_error
   use micgmbnd_mod, only: micgmbnd
   implicit none
   private
@@ -74,7 +75,8 @@ subroutine micgnbnd
   dtau(itl,ilzhfs,lr_)=xu-tau(itl,lr_)
   dtau(itu,ilzhfs,lr_)=dtau(itl,ilzhfs,lr_)
   if (lmax(itl,lr_)+1 == ilzhfs) go to 60
-  if (lmax(itl,lr_)+1 > lz) stop 'in micgnbnd: need to check this'
+  if (lmax(itl,lr_)+1 > lz) call run_error('micgnbnd','the turning point of the '// &
+    'trapped-passing boundary is beyond the mesh along B')
   dtau(itl,lmax(itl,lr_)+1,lr_)=0.
   dtau(itu,lmax(itl,lr_)+1,lr_)=0.
 60 continue

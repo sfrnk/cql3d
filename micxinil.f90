@@ -1,8 +1,9 @@
 module micxinil_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt, warn
   use psifp_mod, only: psiinv
   use tdinlegw_mod, only: tdinlegw
-  use wpwrng_mod, only: wpwrng
+
   implicit none
   private
   public :: micxinil, micxtab
@@ -161,7 +162,7 @@ subroutine micxtab
   if (taunew == "enabled") l=(l-1)/min(25,iy)
   if (nstps > l) then
     nstps=l
-    if (lroot) write(*,*) 'WARNING: nstps reduced to',nstps
+    call warn('micxtab','nstps is larger than the arrays: reduced to '//txt(nstps))
   endif
 end subroutine micxtab
 
@@ -232,7 +233,8 @@ subroutine micxinil
         endif
       end do
 212   continue
-      if (ilcqlp == 1 .and. ill /= indxls(l)) call wpwrng(6)
+      if (ilcqlp == 1 .and. ill /= indxls(l)) call run_error('micxinil','lsindx and indxls '// &
+        '(CQLP) do not agree at l='//txt(l))
     endif
 
     iiy=iy
@@ -437,7 +439,8 @@ subroutine micxinil
         endif
       end do
 3602  continue
-      if (ilcqlp == 1 .and. ill /= indxls(l)) call wpwrng(6)
+      if (ilcqlp == 1 .and. ill /= indxls(l)) call run_error('micxinil','lsindx and indxls '// &
+        '(CQLP) do not agree at l='//txt(l))
     endif
 
     iiy=iy

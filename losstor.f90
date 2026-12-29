@@ -1,4 +1,5 @@
 module losstor_mod
+  use error_m, only: run_error
   implicit none
   private
   public :: losstor
@@ -118,7 +119,8 @@ subroutine losstor(k)
 !     Magnetic fluctuation loss model, for given delta-B/B:
   elseif (torloss(k) == "flutter2" .or. &
         torloss(k) == "flutter3") then
-    if(k /= kelecg) stop 'flutter2-3 only set up for electrons'
+    if(k /= kelecg) call run_error('losstor','torloss="'//trim(torloss(k))// &
+      '" is only for electrons')
     c1=8.*pi*charge**4*zeff(lr_)*gama(kelec,kelec)* &
          reden(k,lr_)/fmass(k)**2/vnorm4
     c2=rhomax*rhomax*(1.-rya(lr_))**2/ &

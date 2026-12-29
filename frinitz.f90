@@ -1,5 +1,5 @@
 module frinitz_mod
-  use frwrong_mod, only: frwrong
+  use error_m, only: input_error, txt, warn
   implicit none
   private
   public :: frinitz
@@ -79,12 +79,7 @@ subroutine frinitz( &
     kelec=kelecm
   endif
   if (kelec == 0) then
-    if (lroot) then
-      write(*,*)
-      write(*,*) 'WARNING: Unphysical plasma: no electrons?'
-      write(*,*) '         Have not checked with NBI turned on.'
-      write(*,*)
-    endif
+    call warn('frinitz','unphysical plasma, no electrons. Not checked with neutral beams')
   endif
 
 !DIR$ NEXTSCALAR
@@ -129,8 +124,8 @@ subroutine frinitz( &
            !copy the species value from the previous beam "ib-1"
            !to the present:
           kfrsou(ib)=kfrsou(ib-1) ![2025-12-16]
-          if (lroot) write(*,*) 'frinitz/WARNING: for beam ib=',ib, &
-            ' resetting kfrsou(ib)=',kfrsou(ib)
+          call warn('frinitz','kfrsou('//txt(ib)//') is not set: '//txt(kfrsou(ib))// &
+            ' is taken, as for the beam before')
         endif
       endif
     endif !kfrsou(ib).eq.0
@@ -153,8 +148,8 @@ subroutine frinitz( &
         k,trim(namep(kk)), ib,ibion(ib)
     end do
     if(ibion(ib) <= 0)then
-      if (lroot) write(*,*)'frinitz:ibion()=0, prob kfrsou()=0; Set to proper k'
-      STOP
+      call input_error('frinitz','kfrsou('//txt(ib)//') must be the number of a general ion '// &
+        'species')
     endif
   enddo  !On ib
 
@@ -163,11 +158,7 @@ subroutine frinitz( &
 !BH081022:  Take impurities to be distinct species with atw.gt.4.
 
   if (nimp > 1) then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'STOP:  NBI (Freya setup) only for nimp.le.1.'
-    endif
-    STOP 'frinitz: nimp>1'
+    call input_error('frinitz','beams are only set up for nimp of 0 or 1')
   endif
   do kk=1,nimp
     do k=1,ntotal
@@ -204,7 +195,8 @@ subroutine frinitz( &
 
     if (lroot) write(*,*)'frinitz/primary_ion list: i, trim(namep(i)), atw(i)', &
                          i, trim(namep(i)), atw(i)
-    if(atw(i) == zero) call frwrong(1)
+    if(atw(i) == zero) call input_error('frinitz','namep: unknown ion "'//trim(namep(i))// &
+      '" (from kspeci)')
   end do !i=1,nprim
 
 !----------------------------------------------------------------
@@ -264,7 +256,8 @@ subroutine frinitz( &
        trim(namei(i)) == 'A' ) atw(k)=int(fmass(ksave)/proton +0.1)
                                         !Compatible with cql3d added
                                         !impurity, for given zeff.
-    if(atw(k) == zero) call frwrong(2)
+    if(atw(k) == zero) call input_error('frinitz','namei: unknown impurity "'//trim(namei(i))// &
+      '" (from kspeci)')
   end do
 3430 continue
 

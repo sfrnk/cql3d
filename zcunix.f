@@ -1473,18 +1473,3 @@ cmnt  two-term ascending series for small x
  240  b(n)=tempa*(1.e0+tempb/n)
  250  return
       end
-
-
- 
-c     Following two subroutines from ONETWO
-      subroutine allocate_error(var,myid,istat)
-c------------------------------------------------------------------
-      character *(*) var
-      integer istat,myid
-      write(*,1)var,istat,myid
- 1    format(2x,"Memory Allocation error encountered",/,
-     .       2x,"Unable to allocate ",a,/,
-     .       2x,"status =",i5)
-      istat =0 !reset for next case
-      return
-      end

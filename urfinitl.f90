@@ -1,4 +1,5 @@
 module urfinitl_mod
+  use error_m, only: input_error, input_stop, txt
   use netcdfrw2_mod, only: length_char
   implicit none
   private
@@ -53,7 +54,8 @@ subroutine urfinitl
 !     Check some input values
 !.......................................................................
 
-  if (nurftime > nbctimea) stop "nurftime.gt.nbctimea"
+  if (nurftime > nbctimea) call input_error('urfinitl','nurftime='//txt(nurftime)// &
+    ' is larger than nbctimea='//txt(nbctimea)//' in param_m.f90')
 
 !.......................................................................
 !     Check that rftype() or lh/fw/ech wave-type designators are used,
@@ -68,8 +70,7 @@ subroutine urfinitl
   enddo
   if ( (lh == "enabled" .or. fw == "enabled" .or. &
        ech == "enabled") .and. irftype == 1) then
-    write(*,*)"STOP: Can't set both lh/fw/ech and rftype()"
-    STOP
+    call input_error('urfinitl','set either lh, fw, ech, or rftype, not both')
   endif
 
 !.......................................................................
@@ -78,8 +79,7 @@ subroutine urfinitl
 !.......................................................................
 
   if (irftype == 1 .and. rfread /= "netcdf") then
-    write(*,*)"urfinitl STOP: Incompatible rftype and rfread"
-    STOP
+    call input_error('urfinitl','rftype needs rfread="netcdf"')
   endif
 
 !.......................................................................
@@ -113,7 +113,8 @@ subroutine urfinitl
 !     Make sure not attempting to damp/ql diffuse species which
 !     is not present.
   do krf=1,mrf
-    if (nrfspecies(krf) > ngen) STOP 'nrfspecies().gt.ngen'
+    if (nrfspecies(krf) > ngen) call input_error('urfinitl','nrfspecies('//txt(krf)//')='// &
+      txt(nrfspecies(krf))//' is larger than ngen='//txt(ngen))
   enddo
 
 !...................................................................
@@ -146,8 +147,8 @@ subroutine urfinitl
   enddo
 
   if (mrfn > nmodsa) then
-    write(*,*)'urfinitl: mrfn>nmodsa.  mrfn,nmodsa=',mrfn,nmodsa
-    STOP 'Increase nmodsa.'
+    call input_stop('urfinitl','too many RF modes and harmonics: '//txt(mrfn)// ', nmodsa='// &
+      txt(nmodsa)//' in param_m.f90')
   endif
 
 !.......................................................................
@@ -184,8 +185,8 @@ subroutine urfinitl
 !     Here we use achar(48+1)="1", etc., to name input files
       do i=1,mrf-1
         if (mrf > 10) then
-          write(*,*)'urfinitl:  Expand calc of file name'
-          STOP
+          call input_stop('urfinitl','the names of the ray files are set for up to 10 wave '// &
+            'types, not '//txt(mrf)//': set rffile')
         endif
         write(t_,111) mnemonic(1:length_char(mnemonic)),i
 111     format(a,"_rf.",i1,".nc")

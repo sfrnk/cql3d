@@ -1,5 +1,6 @@
 module tdtrvint_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdtrvint
@@ -78,7 +79,7 @@ subroutine tdtrvint ! CQL3D only (not CQLP)
       vptb_(itu-1,ilr)=0.
 
     elseif (ipacktp /= 0) then
-      stop 'STOP in tdtrvint:  Check ipacktp'
+      call run_error('tdtrvint','error in the program: ipacktp='//txt(ipacktp)//' should be 0 or 3')
     endif
 
   end do

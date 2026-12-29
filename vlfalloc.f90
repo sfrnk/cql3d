@@ -14,7 +14,7 @@ subroutine vlfalloc
   use urf_m
   use mpi_m
   use param_m, only: dp
-  integer :: istat, lni, lniylz, lnj, lnjj, lnurfdum
+  integer :: lni, lniylz, lnj, lnjj, lnurfdum
   complex(dp) :: czero
 !dir$ nobounds
 
@@ -41,39 +41,39 @@ subroutine vlfalloc
 !...................................................................
 
   lnurfdum=lniylz+8*lnj+(3*2+1)*lni+4*lnjj
-  allocate(cosmz(iy,lz,lrzmax),STAT=istat)
+  if (.not.allocated(cosmz)) allocate(cosmz(iy,lz,lrzmax))
   call bcast(cosmz,zero,SIZE(cosmz))
-  allocate(alfag(jx),STAT=istat)
+  if (.not.allocated(alfag)) allocate(alfag(jx))
   call bcast(alfag,zero,SIZE(alfag))
-  allocate(argmnt(jx),STAT=istat)
+  if (.not.allocated(argmnt)) allocate(argmnt(jx))
   call bcast(argmnt,zero,SIZE(argmnt))
-  allocate(ilim1d(jx),STAT=istat)
+  if (.not.allocated(ilim1d)) allocate(ilim1d(jx))
   call ibcast(ilim1d,0,SIZE(ilim1d))
-  allocate(ilim2d(jx),STAT=istat)
+  if (.not.allocated(ilim2d)) allocate(ilim2d(jx))
   call ibcast(ilim2d,0,SIZE(ilim2d))
-  allocate(ilim1dd(jx),STAT=istat)
+  if (.not.allocated(ilim1dd)) allocate(ilim1dd(jx))
   call ibcast(ilim1dd,0,SIZE(ilim1dd))
-  allocate(ilim2dd(jx),STAT=istat)
+  if (.not.allocated(ilim2dd)) allocate(ilim2dd(jx))
   call ibcast(ilim2dd,0,SIZE(ilim2dd))
-  allocate(sx(jx),STAT=istat)
+  if (.not.allocated(sx)) allocate(sx(jx))
   call bcast(sx,zero,SIZE(sx))
-  allocate(xmdx(jx),STAT=istat)
+  if (.not.allocated(xmdx)) allocate(xmdx(jx))
   call bcast(xmdx,zero,SIZE(xmdx))
-  allocate(cosz1(iy),STAT=istat)
+  if (.not.allocated(cosz1)) allocate(cosz1(iy))
   call ccast(cosz1,czero,SIZE(cosz1))
-  allocate(sinz1(iy),STAT=istat)
+  if (.not.allocated(sinz1)) allocate(sinz1(iy))
   call ccast(sinz1,czero,SIZE(sinz1))
-  allocate(sinz2(iy),STAT=istat)
+  if (.not.allocated(sinz2)) allocate(sinz2(iy))
   call ccast(sinz2,czero,SIZE(sinz2))
-  allocate(alfi(iy),STAT=istat)
+  if (.not.allocated(alfi)) allocate(alfi(iy))
   call bcast(alfi,zero,SIZE(alfi))
-  allocate(ilim1(jjx),STAT=istat)
+  if (.not.allocated(ilim1)) allocate(ilim1(jjx))
   call ibcast(ilim1,0,SIZE(ilim1))
-  allocate(ilim2(jjx),STAT=istat)
+  if (.not.allocated(ilim2)) allocate(ilim2(jjx))
   call ibcast(ilim2,0,SIZE(ilim2))
-  allocate(ifct1(jjx),STAT=istat)
+  if (.not.allocated(ifct1)) allocate(ifct1(jjx))
   call ibcast(ifct1,0,SIZE(ifct1))
-  allocate(ifct2(jjx),STAT=istat)
+  if (.not.allocated(ifct2)) allocate(ifct2(jjx))
   call ibcast(ifct2,0,SIZE(ifct2))
 
   if (lserial) write(*,*)'vlfalloc:  Leaving vlfalloc'

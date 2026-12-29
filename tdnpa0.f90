@@ -1,6 +1,7 @@
 module tdnpa0_mod
   use bcast_mod, only: bcast
   use eqfpsi_mod, only: eqfpsi
+  use error_m, only: run_error, txt, warn
   use pltfile_mod, only: pltf_view
   use tdnpa_mod, only: tdnpa
   use tdnpalam_mod, only: lam
@@ -26,9 +27,8 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   use plot_m
   use sxr_m
   use work_m
-  integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, &
-    iistep, iongrid, istart, istat1, istat4, istat5, istat6, istep, itempp, j, kk, l, lsav, &
-    nn
+  integer :: i, ibin1, ibin2, ichangebin13, ichangebin24, iclass12, iclass23, ien, iistep, &
+      iongrid, istart, istep, itempp, j, kk, l, lsav, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, den, dotprd, dpsidr, dpsidz, &
     ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, xcomp, xx, ycomp, &
     yy, zcomp, zz
@@ -123,11 +123,11 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
   if (lserial) print*, 'tdnpa0::Doing NPA diagnostic, CQL at step', n
   eflux_npa(:,:)=0.
 
-  if(nv_npa > nva) stop 'nv_npa.gt.nva in tdnpa0'
+  if(nv_npa > nva) call run_error('tdnpa0','nv_npa='//txt(nv_npa)//' is larger than nva='// &
+    txt(nva)//' in param_m.f90')
 
   if(nen_npa > nena) then
-    if (lroot) write(*,1000) nen_npa, nena
-1000 format("nen_npa = ",i3, "is too large. Reset to ",i5)
+    call warn('tdnpa0','nen_npa is larger than nena: reset to '//txt(nena))
     nen_npa=nena
   endif
 
@@ -135,12 +135,9 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !     Allocate temporary storage, to be deallocated at end of subroutine
 !.......................................................................
   itempp=int(100*lrzmax*nv_npa/fds)
-  allocate(tempp4(itempp),STAT=istat4)
-  allocate(tempp5(itempp),STAT=istat5)
-  allocate(tempp6(itempp),STAT=istat6)
-  if (istat4 /= 0 .or. istat5 /= 0 .or. istat6 /= 0) then
-    STOP 'tdnpa0: tempp4-tempp6 allocation problem'
-  endif
+  allocate(tempp4(itempp))
+  allocate(tempp5(itempp))
+  allocate(tempp6(itempp))
 !.......................................................................
 
   den=(enmax_npa-enmin_npa)/(nen_npa-1.) !energy bin width(keV)
@@ -207,7 +204,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !     average polidal position in the radial bin....
 !.......................................................................
 
-    if(fds_npa >= 1.)  stop 'tdfds_npa step size in npa too large'
+    if(fds_npa >= 1.) call run_error('tdnpa0','fds_npa='//txt(fds_npa)//' must be less than 1.')
     ibin1=lrzmax
     ibin2=1
 
@@ -279,7 +276,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       tempp5(iistep)=xs_(2)
       tempp6(iistep)=xs_(3)
     else
-      stop 'tdnpa0: TOO MANY STEPS to save in NPA cords'
+      call run_error('tdnpa0','too many steps along the sightlines: use a larger fds_npa')
     endif
 
 !.......................................................................
@@ -313,8 +310,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 
       if(istep > (1000/fds_npa).and.istart == 1)  then
-        if (lroot) write(*,*) 'Warning: NPA sightline',nn, &
-                   " missed or didn't reach plasma"
+        call warn('tdnpa0','NPA sightline '//txt(nn)//' does not reach the plasma')
         cycle
       endif
       if(rs >= radmin.and.istart == 1)  go to 100
@@ -352,7 +348,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !     Continuing in decreasing mode.
 !.......................................................................
       ibin1=ibin1-1
-      if(ibin1 < 1)  stop 'stop 1 in tdnpa0'
+      if(ibin1 < 1) call run_error('tdnpa0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 150
 !..................................................................
 !     Have changed directions in minor radius
@@ -383,7 +379,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 
       ibin1=ibin1+1
-      if(ibin1 > lrzmax)  stop 'stop 2 in tdnpa0'
+      if(ibin1 > lrzmax) call run_error('tdnpa0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 150
 
 !.......................................................................
@@ -396,7 +392,8 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 !     Add in ds, and increment weighted angles.
 !.......................................................................
-150   if(ibin2 > 4)  stop 'stop 3 in tdnpa0'
+150   if(ibin2 > 4) call run_error('tdnpa0','sightline '//txt(nn)//' changes its radial '// &
+  'direction too often')
       sxry(ibin1,ibin2)=sxry(ibin1,ibin2)+ds
 !.......................................................................
 !     Angle between viewing dirn. and toroidal (approx. b-field) direction
@@ -434,7 +431,8 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 
     else  ! eqmod.ne.disabled
 
-      if ((psimag-psilim) <= zero) stop 'psimag.lt.psilim in tdnpa0'
+      if ((psimag-psilim) <= zero) call run_error('tdnpa0','psi on the axis must be above psi '// &
+        'at the edge')
       tr(0)=zero
       do l=1,lrzmax
         tr(l)=psimag-psivalm(l)  !Increases from 0. to psimag-psilim at edge.
@@ -468,8 +466,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
 
 165   if(istep > (1000/fds_npa).and.istart == 1)  then
-        if (lroot) write(*,*) 'Warning: npa sightline',nn, &
-                   " missed or didn't reach plasma"
+        call warn('tdnpa0','NPA sightline '//txt(nn)//' does not reach the plasma')
         cycle
       endif
       if(((iongrid == 0).or.(ppsi <= psilim)).and. &
@@ -520,7 +517,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !.......................................................................
       ichangebin13=1 !cVT
       ibin1=ibin1-1
-      if(ibin1 < 1)  stop 'stop 4 in tdnpa0'
+      if(ibin1 < 1) call run_error('tdnpa0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 190
 !.......................................................................
 !     Have changed directions in minor radius
@@ -531,10 +528,6 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       iclass12=1 !cVT
       !Correction, similar to YuP[2021-11-05] in tdsxr0:
       ibin1=min(ibin1,lrzmax) !YuP[2023-08-10] added
-      if(ibin1 > lrzmax)then
-        if (lserial) write(*,*)' tdnpa0/170: rs1,rs2=',rs1,rs2, ibin1,ibin2
-        stop 'stop 170/ibin1>lrz in tdnpa0'
-      endif
 
       go to 190
 
@@ -561,7 +554,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
       ibin1=ibin1+1
       !Correction, similar to YuP[2021-11-05] in tdsxr0:
       ibin1=min(ibin1,lrzmax) !YuP[2023-08-10] added
-      if(ibin1 > lrzmax)  stop 'stop 5 in tdnpa0'
+      if(ibin1 > lrzmax) call run_error('tdnpa0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 190
 
 !.......................................................................
@@ -576,7 +569,8 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
 !     Add in ds, and increment weighted angles.
 !.......................................................................
 
-190   if(ibin2 > 4)  stop 'stop 6 in tdnpa0'
+190   if(ibin2 > 4) call run_error('tdnpa0','sightline '//txt(nn)//' changes its radial '// &
+  'direction too often')
       sxry(ibin1,ibin2)=sxry(ibin1,ibin2)+ds ! cumulative length (cms)
                                              ! in each radial bin.
       do ien=1,nen_npa
@@ -840,7 +834,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
     .and. iplotnbi == 'yes')) &
     call pltf_view(2,tempp4,tempp5,tempp6,lensxr,nv_npa)
 
-  deallocate(tempp4,tempp5,tempp6,STAT=istat1)
+  deallocate(tempp4,tempp5,tempp6)
 
 !.......................................................................
 !     Put eflux_npa into eflux in order to pass the data to netcdfrw2.

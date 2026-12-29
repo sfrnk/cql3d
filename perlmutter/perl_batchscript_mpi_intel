@@ -21,4 +21,4 @@ cd $SLURM_SUBMIT_DIR
 ##export LD_LIBRARY_PATH=/usr/lib64:$LD_LIBRARY_PATH
 
 #run the application (Perlmutter has 128cpucores per node)
-srun -n 128 -c 1 --cpu_bind=cores ./xcql3d_mpi_intel.perl
+srun -n 128 -c 1 --cpu_bind=cores --kill-on-bad-exit=1 ./xcql3d_mpi_intel.perl

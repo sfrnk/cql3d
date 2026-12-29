@@ -1,6 +1,6 @@
 # CQL3D audit
 
-State of 2026-12-28. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[429]; what that means for users, with the results that are different now, in [changes_since_251215.md](../doc/changes_since_251215.md). The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
+State of 2026-12-29. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[437]; what that means for users, with the results that are different now, in [changes_since_251215.md](../doc/changes_since_251215.md). The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
 
 | Report | Content |
 |---|---|
@@ -20,6 +20,8 @@ python3 audit/diffusion_test.py --exe EXE              # radial transport agains
 python3 audit/tolerance_test.py --exe EXE              # it3drv at its default gmres_tol against 1.d-12; PASSED or FAILED
 python3 audit/compare_nc.py A.nc B.nc                  # compare two outputs
 python3 audit/shared_writes.py                         # data that threads would share by mistake; must print 0 items
+python3 audit/error_sites.py                           # stop, unchecked calls, printed warnings outside of error_m; must print 0 items
+python3 audit/error_test.py --exe EXE                  # runs that must fail with one message and exit status 1; PASSED or FAILED
 python3 audit/timing_report.py RUN_timing.csv          # timer table
 python3 audit/layout_scan.py --exe EXE                 # fastest number of ranks and threads on this machine
 python3 audit/rdc_text2bin.py TEXTFILE BINARYFILE      # RF coefficients (rdcfile) from text to binary

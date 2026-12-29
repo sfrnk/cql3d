@@ -11,6 +11,7 @@ module netcdfrw2_mod
   use diagentr_mod, only: gfi, gfu
   use eqelpse_mod, only: eq_miller, eq_miller_rz_to_rpol
   use equilib_mod, only: equilib
+  use error_m, only: nc_check, check_err, run_error, txt, warn
   use lookup_mod, only: lookup_tdf
   use ownsurf_mod, only: own_swap
   use pack21_mod, only: ipack21, pack21
@@ -19,7 +20,7 @@ module netcdfrw2_mod
   use tdfinterp_mod, only: tdfinterp
   implicit none
   private
-  public :: check_err, f3dwrite, f4dwrite, length_char, ncaptc2, ncvdef2, &
+  public :: f3dwrite, f4dwrite, length_char, nc_outdim, nc_outvar, ncaptc2, ncvdef2, &
     ncvpt_doubl2, ncvpt_int2, ncvptc2, netcdfmain, netcdfrw2
 
 contains
@@ -47,9 +48,8 @@ subroutine netcdfrw2(kopt)
   use urf_m
   use work_m
   integer :: kopt
-  integer :: i, ielem, ii, istat, iymx, j, k, kbdim, kedim, kk, kkk, kzdim, l, ll, &
-    lrzadim, lsig, nampfmax_dim, ngenadim, nonch_dim, nrho_dim, nrho_dim1, numrec1, &
-    numrecsave, nwkpack
+  integer :: i, ielem, ii, iymx, j, k, kbdim, kedim, kk, kkk, kzdim, l, ll, lrzadim, lsig, &
+      nampfmax_dim, ngenadim, nonch_dim, nrho_dim, nrho_dim1, numrec1, numrecsave, nwkpack
   save
 
 !     This subroutine is only called from MPI rank=0.
@@ -196,7 +196,7 @@ subroutine netcdfrw2(kopt)
   do l=1,lrors !YuP[2021-03-11] was lrz  (in CQLP runs: 1:ls, CQL3D 1:lrz)
     iymx=max(iymx,iy_(l))
   enddo
-  if(iymx > iymax) stop 'netcdfrw2: iy_(l) should not exceed iy'
+  if(iymx > iymax) call run_error('netcdfrw2','error in the program: iy_ is larger than iymax')
   !Now All arrays are saved over iymax, not iy_(ll)
 
   if (.NOT.ALLOCATED(wkpack)) then ! allocate working array for pack21
@@ -205,7 +205,7 @@ subroutine netcdfrw2(kopt)
                 iymax*lrzmax, lrza*npaproca) +10 ! +10 just in case
        !YuP[2021-03-11] Changed iy-->iymax
        !(just in case if iy is changed by iy=iy_(l_) somewhere)
-    allocate(wkpack(nwkpack),STAT=istat)
+    allocate(wkpack(nwkpack))
     call bcast(wkpack,zero,SIZE(wkpack))
   endif
 
@@ -215,7 +215,7 @@ subroutine netcdfrw2(kopt)
                 iymax*lrzmax, lrza*npaproca) +10 ! +10 just in case
        !YuP[2021-03-11] Changed iy-->iymax
        !(just in case if iy is changed by iy=iy_(l_) somewhere)
-    allocate(iwkpack(nwkpack),STAT=istat)
+    allocate(iwkpack(nwkpack))
     call ibcast(iwkpack,0,SIZE(iwkpack))
   endif
 
@@ -381,55 +381,55 @@ subroutine netcdfrw2(kopt)
 !     The arrays for plots can pass the 2 GB of the classic format !SF[2026-12-28]
     i=NF_CLOBBER
     if (noplots /= "enabled1") i=ior(i,NF_64BIT_OFFSET)
-    istatus = NF_CREATE(t_, i, ncid) !-YuP: NetCDF-f77
-    call check_err(istatus)
+    istatus=NF_CREATE(t_,i,ncid)
+    call check_err(istatus,'cannot create the file "'//trim(t_)//'"')
 
 !.......................................................................
 !l    1.1.2 define dimensions
 !     p. 43 of netcdf-3 manual
 
-    istatus= NF_DEF_DIM(ncid, 'xdim',     jx,       xdim)
-    istatus= NF_DEF_DIM(ncid, 'ydim',     iymax,    ydim)
+    call nc_outdim(ncid, 'xdim',     jx,       xdim)
+    call nc_outdim(ncid, 'ydim',     iymax,    ydim)
 
     ! for 'f', corresp. to (1:iy),(1:jx):
-    istatus= NF_DEF_DIM(ncid, 'xdimf',    jx,     xdimf)
-    istatus= NF_DEF_DIM(ncid, 'ydimf',    iymax,  ydimf)
+    call nc_outdim(ncid, 'xdimf',    jx,     xdimf)
+    call nc_outdim(ncid, 'ydimf',    iymax,  ydimf)
 
-    istatus= NF_DEF_DIM(ncid, 'rdim',     lrz,      rdim)
-    istatus= NF_DEF_DIM(ncid, 'r0dim',    lrzmax,   r0dim)
-    istatus= NF_DEF_DIM(ncid, 'kzdim',     kz,      kzdim) ! JK: freya
-    istatus= NF_DEF_DIM(ncid, 'kedim',     ke,      kedim)
-    istatus= NF_DEF_DIM(ncid, 'kbdim',     kb,      kbdim)
-    istatus= NF_DEF_DIM(ncid, 'ngenadim',  ngena,   ngenadim)
-    istatus= NF_DEF_DIM(ncid, 'lrzadim',   lrza,    lrzadim)
-    istatus= NF_DEF_DIM(ncid, 'twodim',       2,    twodim)
-    istatus= NF_DEF_DIM(ncid, 'fourdim',      4,    fourdim)
-    istatus= NF_DEF_DIM(ncid, 'fivedim',      5,    fivedim)
-    istatus= NF_DEF_DIM(ncid, 'thirteendim', 13,    thirteendim)
-    istatus= NF_DEF_DIM(ncid, 'r00dim',   lrzmax+1, r00dim)
-    istatus= NF_DEF_DIM(ncid, 'zdim',     lz,       zdim)
-    istatus= NF_DEF_DIM(ncid, 'nendim',   nen,      nendim)
-    istatus= NF_DEF_DIM(ncid, 'nvdim',    nv,       nvdim)
-    istatus= NF_DEF_DIM(ncid, 'nen_npadim',   nen_npa,  nen_npadim)
-    istatus= NF_DEF_DIM(ncid, 'nv_npadim',    nv_npa,    nv_npadim)
-    istatus= NF_DEF_DIM(ncid, 'npaproc_dim',  npaproc, npaproc_dim)
-    istatus= NF_DEF_DIM(ncid, 'mrfnp1_dim', mrfn+1,   mrfnp1_dim)
-    istatus= NF_DEF_DIM(ncid, 'mrfnp3_dim', mrfn+3,   mrfnp3_dim)
-    istatus= NF_DEF_DIM(ncid, 'nmodsdim', nmodsa,    nmodsdim)
-    istatus= NF_DEF_DIM(ncid, 'ntavgdim', ntavga,    ntavgdim)
+    call nc_outdim(ncid, 'rdim',     lrz,      rdim)
+    call nc_outdim(ncid, 'r0dim',    lrzmax,   r0dim)
+    call nc_outdim(ncid, 'kzdim',     kz,      kzdim) ! JK: freya
+    call nc_outdim(ncid, 'kedim',     ke,      kedim)
+    call nc_outdim(ncid, 'kbdim',     kb,      kbdim)
+    call nc_outdim(ncid, 'ngenadim',  ngena,   ngenadim)
+    call nc_outdim(ncid, 'lrzadim',   lrza,    lrzadim)
+    call nc_outdim(ncid, 'twodim',       2,    twodim)
+    call nc_outdim(ncid, 'fourdim',      4,    fourdim)
+    call nc_outdim(ncid, 'fivedim',      5,    fivedim)
+    call nc_outdim(ncid, 'thirteendim', 13,    thirteendim)
+    call nc_outdim(ncid, 'r00dim',   lrzmax+1, r00dim)
+    call nc_outdim(ncid, 'zdim',     lz,       zdim)
+    call nc_outdim(ncid, 'nendim',   nen,      nendim)
+    call nc_outdim(ncid, 'nvdim',    nv,       nvdim)
+    call nc_outdim(ncid, 'nen_npadim',   nen_npa,  nen_npadim)
+    call nc_outdim(ncid, 'nv_npadim',    nv_npa,    nv_npadim)
+    call nc_outdim(ncid, 'npaproc_dim',  npaproc, npaproc_dim)
+    call nc_outdim(ncid, 'mrfnp1_dim', mrfn+1,   mrfnp1_dim)
+    call nc_outdim(ncid, 'mrfnp3_dim', mrfn+3,   mrfnp3_dim)
+    call nc_outdim(ncid, 'nmodsdim', nmodsa,    nmodsdim)
+    call nc_outdim(ncid, 'ntavgdim', ntavga,    ntavgdim)
 
-    istatus= NF_DEF_DIM(ncid, 'gen_species_dim', ngen,   gdim)
-    istatus= NF_DEF_DIM(ncid, 'species_dim',     ntotal, kdim)
+    call nc_outdim(ncid, 'gen_species_dim', ngen,   gdim)
+    call nc_outdim(ncid, 'species_dim',     ntotal, kdim)
 
-    istatus= NF_DEF_DIM(ncid,'nt_deltadim', nt_delta, nt_deltadim)
-    istatus= NF_DEF_DIM(ncid,'nr_deltadim', nr_delta, nr_deltadim)
-    istatus= NF_DEF_DIM(ncid,'nz_deltadim', nz_delta, nz_deltadim)
+    call nc_outdim(ncid,'nt_deltadim', nt_delta, nt_deltadim)
+    call nc_outdim(ncid,'nr_deltadim', nr_delta, nr_deltadim)
+    call nc_outdim(ncid,'nz_deltadim', nz_delta, nz_deltadim)
 
-    istatus= NF_DEF_DIM(ncid, 'chardim',      8,    chardim)
-    istatus= NF_DEF_DIM(ncid, 'char64dim',   64,    char64dim)
+    call nc_outdim(ncid, 'chardim',      8,    chardim)
+    call nc_outdim(ncid, 'char64dim',   64,    char64dim)
 
     !YuP[2019-09] Added, to save bnumb_imp(), dens_imp(), etc.
-    istatus= NF_DEF_DIM(ncid,'impur_dim', nstates+1,impur_nstates_dim)
+    call nc_outdim(ncid,'impur_dim', nstates+1,impur_nstates_dim)
     !Note: If no impurities are present, nstates is 0
 
     if(ampfmod == 'enabled')then
@@ -441,24 +441,24 @@ subroutine netcdfrw2(kopt)
       count_elecfldn(2)=nstop+1
       count_elecfldn(3)=nampfmax+1
       if (lserial) print*,'count_elecfldn(1:3)=',count_elecfldn
-      istatus= NF_DEF_DIM(ncid,'nampfmax_dim',nampfmax+1,nampfmax_dim)
-      istatus= NF_DEF_DIM(ncid,'nonch_dim',   nstop+1,   nonch_dim)
-      istatus= NF_DEF_DIM(ncid,'nrho_dim',    lrz+1,     nrho_dim)
-      istatus= NF_DEF_DIM(ncid,'nrho_dim1',   lrz+2,     nrho_dim1)
+      call nc_outdim(ncid,'nampfmax_dim',nampfmax+1,nampfmax_dim)
+      call nc_outdim(ncid,'nonch_dim',   nstop+1,   nonch_dim)
+      call nc_outdim(ncid,'nrho_dim',    lrz+1,     nrho_dim)
+      call nc_outdim(ncid,'nrho_dim1',   lrz+2,     nrho_dim1)
     endif
 
-    istatus= NF_DEF_DIM(ncid,'xlm_dim',jfl,xlm_dim) ![2022-03-19] For fl(jfl,lrors)
+    call nc_outdim(ncid,'xlm_dim',jfl,xlm_dim) ![2022-03-19] For fl(jfl,lrors)
 
 !     unlimited dimension for time, dimension name= 'tdim'
     !YuP: why NF_UNLIMITED needed?
-    istatus= NF_DEF_DIM(ncid, 'tdim',nstop+1,tdim) !YuP[2018-09-28]
+    call nc_outdim(ncid, 'tdim',nstop+1,tdim) !YuP[2018-09-28]
     !changed to nstop+1, to accomodate dimsf() logic, see below.
 
     !YuP[2018-09-28] Added 'tsavedim' to save timet
     ! at selected t steps (corr. to nsave(i)=n steps)
     ! Can have only one NF_UNLIMITED ?
     ! nsavet is counted in tdchief
-    istatus= NF_DEF_DIM(ncid,'tsavedim',nsavet+1,tsavedim)
+    call nc_outdim(ncid,'tsavedim',nsavet+1,tsavedim)
 
 !     define vector of dimensions, unlimited last
     dims(1)=ydim
@@ -587,6 +587,7 @@ subroutine netcdfrw2(kopt)
       npaenn_dims(2)=npaproc_dim
     endif
 !
+    hibr_dims(1)=kzdim  !SF[2026-12-29] was not set, and the file had no hibrz
     hibr_dims(2)=kedim
     hibr_dims(3)=kbdim
     sorpw_dims(1)=ngenadim
@@ -669,7 +670,7 @@ subroutine netcdfrw2(kopt)
 !--------------------------
 
     ltitle='Main netcdf output from CQL3D version: '//version
-    if( length_char(ltitle) > 100 ) stop 'Adjust ltitle in netcdfrw2'
+
     call ncaptc2(ncid,NCGLOBAL,'title',NCCHAR,length_char(ltitle), &
          ltitle,istatus)
 
@@ -735,12 +736,10 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'ngen',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
                'Number of general species',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'ntotal',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
                'Number of species: gen+max',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'kspeci',NCCHAR,3,kspeci_dims,istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,44, &
@@ -749,19 +748,16 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'bnumb',NCDOUBLE,1,[kdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
                'atomic number or each species',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'fmass',NCDOUBLE,1,[kdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,20, &
                'mass of each species',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,5, &
                          'grams',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'lrzmax',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,38, &
               'Number of radial bins(=r0dim, .ge.lrz)',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'radcoord',NCCHAR,1,[chardim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,45, &
@@ -772,16 +768,12 @@ subroutine netcdfrw2(kopt)
                'Normalized radial mesh at bin centers',istatus)
 
     vid=ncvdef2(ncid,'Rp',NCDOUBLE,1,[r0dim],istatus)   ! rpcon(lrz) array
-    call check_err(istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
                'Major radius of bin centers at outerboard',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'Rm',NCDOUBLE,1,[r0dim],istatus)   ! rmcon(lrz) array
-    call check_err(istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
                'Major radius of bin centers at innerboard',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,31, &
@@ -953,7 +945,6 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
                 'Number of FPd radial surface bins (=rdim)',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'lrindx',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,30, &
@@ -962,7 +953,6 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'jx',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,35, &
                 'momentum-per-mass dimension (=xdim)',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'x',NCDOUBLE,1,[xdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,28, &
@@ -1003,7 +993,6 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'iy',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
                 'max Pitch angle dimension (=ydim)',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'y',NCDOUBLE,2,y_dims,istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,11, &
@@ -1024,7 +1013,6 @@ subroutine netcdfrw2(kopt)
     !depending on cqlpmod
     call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
                 'Pitch angle dimension at each r (le ydim)',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'itl',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,32, &
@@ -1037,7 +1025,6 @@ subroutine netcdfrw2(kopt)
     vid=ncvdef2(ncid,'lz',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,27, &
                 'dimension of z-grid along B',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'z',NCDOUBLE,2,z_dims(2),istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,16, &
@@ -1238,7 +1225,6 @@ subroutine netcdfrw2(kopt)
           'Data for 1st and last step is output' ,istatus)
     call ncaptc2(ncid,vid,'long_name2',NCCHAR,35, &
           'or, data for all steps for ncdf_all' ,istatus)
-    call check_err(istatus)
 
     if (softxry /= "disabled") then
 
@@ -1275,17 +1261,14 @@ subroutine netcdfrw2(kopt)
       vid=ncvdef2(ncid,'nv',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
            'Number of X-ray viewing cords',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'nen',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
            'Number of equispaced energies in spectra',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'msxr',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,47, &
            'Highest order of Legendre poly in f expr for XR',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'enmin',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,31, &
@@ -1331,7 +1314,6 @@ subroutine netcdfrw2(kopt)
        'exp, ennl exponential falloff with dist from radmin' ,istatus)
     call ncaptc2(ncid,vid,'long_name1',NCCHAR,46, &
        'spline, give neutral density profiles vs ryain' ,istatus)
-    call check_err(istatus)
 
     !YuP[2019-09] added [[
     vid=ncvdef2(ncid,'gamafac',NCCHAR,1,[chardim],istatus)
@@ -1406,7 +1388,6 @@ subroutine netcdfrw2(kopt)
 !     NPA data:
 
     vid=ncvdef2(ncid,'npa_diag',NCCHAR,1,[chardim],istatus)
-    call check_err(istatus)
     call ncaptc2(ncid,vid,'long_name0',NCCHAR,47, &
           'NPA diagnostic is disabled,enabled, or ncdf_all' ,istatus)
     call ncaptc2(ncid,vid,'long_name1',NCCHAR,45, &
@@ -1419,14 +1400,12 @@ subroutine netcdfrw2(kopt)
       if (x_npa(1) /= zero  .or. z_npa(1) /= zero) then
 
         vid=ncvdef2(ncid,'x_npa',NCDOUBLE,1,[nv_npadim],istatus)
-        call check_err(istatus)
         call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
              'NPA detector major radius (tor angle=0.)',istatus)
         call ncaptc2(ncid,vid,'units',NCCHAR,3, &
              'cms',istatus)
 
         vid=ncvdef2(ncid,'z_npa',NCDOUBLE,1,[nv_npadim],istatus)
-        call check_err(istatus)
         call ncaptc2(ncid,vid,'long_name',NCCHAR,19, &
              'NPA detector height',istatus)
         call ncaptc2(ncid,vid,'units',NCCHAR,3, &
@@ -1435,7 +1414,6 @@ subroutine netcdfrw2(kopt)
       else ! rd_npa/thetd_npa input
 
         vid=ncvdef2(ncid,'rd_npa',NCDOUBLE,1,[nv_npadim],istatus)
-        call check_err(istatus)
         call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
              'NPA detector minor radius ',istatus)
         call ncaptc2(ncid,vid,'units',NCCHAR,3, &
@@ -1451,17 +1429,14 @@ subroutine netcdfrw2(kopt)
       vid=ncvdef2(ncid,'nv_npa',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,27, &
         'Number of NPA viewing cords',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'nen_npa',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
         'Number of equispaced energies in spectra',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'npaproc',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
         'Maximum number of CX processes considered',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'enmin_npa',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
@@ -1481,16 +1456,14 @@ subroutine netcdfrw2(kopt)
           istatus)
       call ncaptc2(ncid,vid,'long_name1',NCCHAR,40, &
          'Indicates which CX process(es) are included:' ,istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'atten_npa',NCCHAR,1,[chardim],istatus)
       call ncaptc2(ncid,vid,'long_name0',NCCHAR,42, &
          'enabled, normal calculation of attenuation' ,istatus)
       call ncaptc2(ncid,vid,'long_name1',NCCHAR,40, &
          'disabled, for numerical testing purposes' ,istatus)
-      call check_err(istatus)
 
-      vid=ncvdef2(ncid,'en_',NCDOUBLE,1,[nendim],istatus)
+      vid=ncvdef2(ncid,'en_',NCDOUBLE,1,[nen_npadim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,17, &
            'CX Neutral Energy',istatus)
       call ncaptc2(ncid,vid,'units',NCCHAR,3, &
@@ -1526,36 +1499,29 @@ subroutine netcdfrw2(kopt)
 
 !     Fusion reaction rate data
     vid=ncvdef2(ncid,'sigmamod',NCCHAR,1,[chardim],istatus)
-    call check_err(istatus)
     call ncaptc2(ncid,vid,'long_name0',NCCHAR,46, &
           'fusion rates diagnostic is disabled or enabled', &
           istatus)
     call ncaptc2(ncid,vid,'long_name1',NCCHAR,45, &
           'Data for Rx 1:4 is output (see cqlinput_help)' ,istatus)
-    call check_err(istatus)
 
     if (sigmamod /= "disabled") then ! define netcdf names
 
       vid=ncvdef2(ncid,'isigmas',NCLONG,1,[fourdim],istatus)
-      call check_err(istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
            'Indicators of the particular rates calcd',istatus)
 
       vid=ncvdef2(ncid,'mmsv',NCLONG,0,[0],istatus)
-      call check_err(istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,44, &
            'Max order Legendre expansion of Rx cross-sec',istatus)
 
       vid=ncvdef2(ncid,'isigsgv1',NCLONG,0,[0],istatus)
-      call check_err(istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,47, &
            'Indicator of Rx due to gen distn with self, =0 ',istatus)
 
       vid=ncvdef2(ncid,'isigsgv2',NCLONG,0,[0],istatus)
-      call check_err(istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
            'Indicator of Bgrnd Max not included, =0 ',istatus)
-      call check_err(istatus)
 
     endif  !  On sigmamod
 
@@ -1759,11 +1725,8 @@ subroutine netcdfrw2(kopt)
 !     mrfn=number of modes =1, in subroutine rdc_multi.
     if (rdcmod /= "disabled") then
       if (rdcmod == "enabled" .and. urfmod /= "disabled") then
-        write(*,*)
-        write(*,*)'Warning: netcdfrw2 not set up for both'
-        write(*,*)'Warning: rdcmod and urfmod.ne.disabled.'
-        write(*,*)'Warning: urfmod output will overwrite rdcmod o/p'
-        write(*,*)
+        call warn('netcdfrw2','rdcmod and urfmod are both on: the output has only the RF power '// &
+          'of urfmod')
       endif
       vid=ncvdef2(ncid,'rfpwr',NCDOUBLE,3,rfpwr_dims,istatus)
       call ncaptc2(ncid,vid,'long_name0',NCCHAR,40, &
@@ -1852,7 +1815,6 @@ subroutine netcdfrw2(kopt)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,60, &
         'nrfspecies(nmodsa)= general species index for each wave type', &
         istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'powrfl',NCDOUBLE,3,dims_powrf,istatus)
       call ncaptc2(ncid,vid,'long_name0',NCCHAR,45, &
@@ -2277,8 +2239,8 @@ subroutine netcdfrw2(kopt)
 !     p. 51-2 of manual
 
     call pltf_def(ncid) ! data for plots !SF[2026-12-28]
-    istatus= NF_ENDDEF(ncid) !-YuP: NetCDF-f77
-    call check_err(istatus)
+    istatus=NF_ENDDEF(ncid)
+    call check_err(istatus,'definition of the output file')
 
 !-----------------------------------------------------------------------
 !l    1.2 Write data:   First call to netcdfrw2
@@ -2311,279 +2273,277 @@ subroutine netcdfrw2(kopt)
 !     p. 52,, 54-65 of netcdf-3 manual
 !
 
-    istatus= NF_INQ_VARID(ncid,'version',vid)
+    call nc_outvar(ncid,'version',vid)
     ll=length_char(version)
     call ncvptc2(ncid,vid,[1],[ll],version,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'mnemonic',vid)
-    ll=length_char(mnemonic)
+    call nc_outvar(ncid,'mnemonic',vid)
+    ll=min(64,length_char(mnemonic))  ! char64dim
     call ncvptc2(ncid,vid,[1],[ll],mnemonic,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ampfmod',vid)
+    call nc_outvar(ncid,'ampfmod',vid)
     ll=length_char(ampfmod) !YuP[2019-06-21] was a BUG
     call ncvptc2(ncid,vid,[1],[ll],ampfmod,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'urfmod',vid)
+    call nc_outvar(ncid,'urfmod',vid)
     ll=length_char(urfmod)
     call ncvptc2(ncid,vid,[1],[ll],urfmod,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rdcmod',vid)
+    call nc_outvar(ncid,'rdcmod',vid)
     ll=length_char(rdcmod)
     call ncvptc2(ncid,vid,[1],[ll],rdcmod,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'frmod',vid)
+    call nc_outvar(ncid,'frmod',vid)
     ll=length_char(frmodp)
     call ncvptc2(ncid,vid,[1],[ll],frmodp,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'beamplse',vid)
+    call nc_outvar(ncid,'beamplse',vid)
     ll=length_char(beamplsep)
     call ncvptc2(ncid,vid,[1],[ll],beamplsep,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'transp',vid)
+    call nc_outvar(ncid,'transp',vid)
     ll=length_char(transp)
     call ncvptc2(ncid,vid,[1],[ll],transp,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'tavg',vid)
+    call nc_outvar(ncid,'tavg',vid)
     ll=length_char(tavg)
     call ncvptc2(ncid,vid,[1],[ll],tavg,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'f4d_out',vid)
+    call nc_outvar(ncid,'f4d_out',vid)
     ll=length_char(f4d_out)
     call ncvptc2(ncid,vid,[1],[ll],f4d_out,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'f3d_out',vid)
+    call nc_outvar(ncid,'f3d_out',vid)
     ll=length_char(f3d_out)
     call ncvptc2(ncid,vid,[1],[ll],f3d_out,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'netcdfshort',vid)
+    call nc_outvar(ncid,'netcdfshort',vid)
     ll=length_char(netcdfshort)
     call ncvptc2(ncid,vid,[1],[ll],netcdfshort,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'eqdskin',vid)
-    ll=length_char(eqdskin)
+    call nc_outvar(ncid,'eqdskin',vid)
+    ll=min(64,length_char(eqdskin))  ! char64dim
     call ncvptc2(ncid,vid,[1],[ll],eqdskin,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ngen',vid)
+    call nc_outvar(ncid,'ngen',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[ngen],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ntotal',vid)
+    call nc_outvar(ncid,'ntotal',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[ntotal],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'kspeci',vid)
+    call nc_outvar(ncid,'kspeci',vid)
     call ncvptc2(ncid,vid,start,kspeci_count,kspeci(1,1),8,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'bnumb',vid)
+    call nc_outvar(ncid,'bnumb',vid)
     call ncvpt_doubl2(ncid,vid,[1],[ntotal],bnumb,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'fmass',vid)
+    call nc_outvar(ncid,'fmass',vid)
     call ncvpt_doubl2(ncid,vid,[1],[ntotal],fmass,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'lrzmax',vid)
+    call nc_outvar(ncid,'lrzmax',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[lrzmax],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'radcoord',vid)
+    call nc_outvar(ncid,'radcoord',vid)
     call ncvptc2(ncid,vid,[1],[8],radcoord,8,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rya',vid)
+    call nc_outvar(ncid,'rya',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rya(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'Rp',vid)  ! rpcon(1:lrz) array
+    call nc_outvar(ncid,'Rp',vid)  ! rpcon(1:lrz) array
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rpcon,istatus)
-    call check_err(istatus)
 
-    istatus= NF_INQ_VARID(ncid,'Rm',vid)  ! rmcon(1:lrz) array
+    call nc_outvar(ncid,'Rm',vid)  ! rmcon(1:lrz) array
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rmcon,istatus)
-    call check_err(istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rhomax',vid)
+    call nc_outvar(ncid,'rhomax',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'radmaj',vid)
+    call nc_outvar(ncid,'radmaj',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[radmaj],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rpmconz',vid)
+    call nc_outvar(ncid,'rpmconz',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax+1],rpmconz(0),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'btor',vid)
+    call nc_outvar(ncid,'btor',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[btor],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'toteqd',vid)
+    call nc_outvar(ncid,'toteqd',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[toteqd/3.e9],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rgeomp',vid)
+    call nc_outvar(ncid,'rgeomp',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[rgeomp],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'r0geomp',vid)
+    call nc_outvar(ncid,'r0geomp',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[r0geomp],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rmag',vid)
+    call nc_outvar(ncid,'rmag',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[rmag],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zmag',vid)
+    call nc_outvar(ncid,'zmag',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[zmag],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'eqsym',vid)
+    call nc_outvar(ncid,'eqsym',vid)
     call ncvptc2(ncid,vid,[1],[8],eqsym,8,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zshift',vid)
+    call nc_outvar(ncid,'zshift',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[zshift],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'eps0',vid)
+    call nc_outvar(ncid,'eps0',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[eps0],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'elong',vid)
+    call nc_outvar(ncid,'elong',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[zgeomp/rgeomp],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'area',vid)
+    call nc_outvar(ncid,'area',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],area(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'darea',vid)
+    call nc_outvar(ncid,'darea',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],darea(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'vol',vid)
+    call nc_outvar(ncid,'vol',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],vol(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'dvol',vid)
+    call nc_outvar(ncid,'dvol',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],dvol(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'equilpsi',vid)
+    call nc_outvar(ncid,'equilpsi',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],equilpsi(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'psivalm',vid)
+    call nc_outvar(ncid,'psivalm',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],psivalm(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'psimag',vid)
+    call nc_outvar(ncid,'psimag',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[psimag],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'psilim',vid)
+    call nc_outvar(ncid,'psilim',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[psilim],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'dpsi',vid)
+    call nc_outvar(ncid,'dpsi',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],dpsi(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'h_r',vid)
+    call nc_outvar(ncid,'h_r',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],h_r(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'qsafety',vid)
+    call nc_outvar(ncid,'qsafety',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],qsafety(1),istatus)
 
     if (eqmod == "enabled") then
-      istatus= NF_INQ_VARID(ncid,'curreq',vid)
+      call nc_outvar(ncid,'curreq',vid)
       call ncvpt_doubl2(ncid,vid,[1],[lrzmax],curreq(1),istatus)
     endif
 
-    istatus= NF_INQ_VARID(ncid,'lrz',vid)
+    call nc_outvar(ncid,'lrz',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'lrindx',vid)
+    call nc_outvar(ncid,'lrindx',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],lrindx(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'jx',vid)
+    call nc_outvar(ncid,'jx',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[jx],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'x',vid)
+    call nc_outvar(ncid,'x',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'xl',vid)  ![2022-03-19] for saving fl()
+    call nc_outvar(ncid,'xl',vid)  ![2022-03-19] for saving fl()
     call ncvpt_doubl2(ncid,vid,[1],[jfl],xlm,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'enerkev',vid)
+    call nc_outvar(ncid,'enerkev',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],enerkev(1:jx,1),istatus) ![2020-10-20] For k=1 species
 
-    istatus= NF_INQ_VARID(ncid,'uoc',vid)
+    call nc_outvar(ncid,'uoc',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],uoc,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'dx',vid)
+    call nc_outvar(ncid,'dx',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],dx,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'cint2',vid)
+    call nc_outvar(ncid,'cint2',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],cint2,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'vnorm',vid)
+    call nc_outvar(ncid,'vnorm',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'enorm',vid)
+    call nc_outvar(ncid,'enorm',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'iy',vid)
+    call nc_outvar(ncid,'iy',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[iymax],istatus)
           !YuP[2021-03-11] Changed iy-->iymax
           !(just in case if iy is changed by iy=iy_(l_) somewhere)
 
     call pack21(y,1,iymax,1,lrors,wkpack,iymax,lrors)
-    istatus= NF_INQ_VARID(ncid,'y',vid)
+    call nc_outvar(ncid,'y',vid)
     call ncvpt_doubl2(ncid,vid,start,y_count,wkpack,istatus)
 
     call pack21(dy,1,iymax,1,lrors,wkpack,iymax,lrors)
-    istatus= NF_INQ_VARID(ncid,'dy',vid)
+    call nc_outvar(ncid,'dy',vid)
     call ncvpt_doubl2(ncid,vid,start,y_count,wkpack,istatus)
 
     call pack21(cynt2,1,iymax,1,lrors,wkpack,iymax,lrors)
-    istatus= NF_INQ_VARID(ncid,'cynt2',vid)
+    call nc_outvar(ncid,'cynt2',vid)
     call ncvpt_doubl2(ncid,vid,start,y_count,wkpack,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'iy_',vid)
+    call nc_outvar(ncid,'iy_',vid)
     call ncvpt_int2(ncid,vid,[1],y_count(2),iy_,istatus)
     !changed to y_count(2) which can be either lrz or lz
     !depending on cqlpmod
 
-    istatus= NF_INQ_VARID(ncid,'itl',vid)
+    call nc_outvar(ncid,'itl',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],itl_,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'itu',vid)
+    call nc_outvar(ncid,'itu',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],itu_,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'lz',vid)
+    call nc_outvar(ncid,'lz',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[lz],istatus)
 
     call pack21(z,1,lz+1,1,lrzmax,wkpack,lz,lrzmax)
     !SF[2026-12-27] was 1,lz: but z is allocated as (lz+1,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'z',vid)
+    call nc_outvar(ncid,'z',vid)
     call ncvpt_doubl2(ncid,vid,start(2:3),z_count(2:3),wkpack,istatus)
 
     call pack21(dz,1,lz,1,lrzmax,wkpack,lz,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'dz',vid)
+    call nc_outvar(ncid,'dz',vid)
     call ncvpt_doubl2(ncid,vid,start(2:3),z_count(2:3),wkpack,istatus)
 
     call pack21(solrz,1,lz,1,lrzmax,wkpack,lz,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'solrz',vid)
+    call nc_outvar(ncid,'solrz',vid)
     call ncvpt_doubl2(ncid,vid,start(2:3),z_count(2:3),wkpack,istatus)
 
     call pack21(solzz,1,lz,1,lrzmax,wkpack,lz,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'solzz',vid)
+    call nc_outvar(ncid,'solzz',vid)
     call ncvpt_doubl2(ncid,vid,start(2:3),z_count(2:3),wkpack,istatus)
 
     call pack21(pol,1,lz+1,1,lrzmax,wkpack,lz,lrzmax)
     !SF[2026-12-27] was 1,lz: but pol is allocated as (lz+1,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'pol',vid)
+    call nc_outvar(ncid,'pol',vid)
     call ncvpt_doubl2(ncid,vid,start(2:3),z_count(2:3),wkpack,istatus)
 
     call pack21(bbpsi,1,lz+1,1,lrzmax,wkpack,lz,lrzmax)
     !SF[2026-12-27] was 1,lz: but bbpsi is allocated as (lz+1,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'bbpsi',vid)
+    call nc_outvar(ncid,'bbpsi',vid)
     call ncvpt_doubl2(ncid,vid,start(2:3),z_count(2:3),wkpack,istatus)
 
     call ipack21(imax,1,lz,1,lrzmax,iwkpack,lz,lrzmax) !YuP[2019-06-19] was wkpack. BUG?
-    istatus= NF_INQ_VARID(ncid,'imax',vid)
+    call nc_outvar(ncid,'imax',vid)
     call ncvpt_int2(ncid,vid,start(2:3),z_count(2:3),iwkpack,istatus)
     !YuP: the result is quite different when using pack21 or writing directly
 
     call ipack21(lmax,1,iymax,1,lrzmax,item1,iymax,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'lmax',vid)
+    call nc_outvar(ncid,'lmax',vid)
     call ncvpt_int2(ncid,vid,start,tau_count,item1,istatus)
 
     call pack21(zboun,1,iymax,1,lrzmax,wkpack,iymax,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'zboun',vid)
+    call nc_outvar(ncid,'zboun',vid)
     call ncvpt_doubl2(ncid,vid,start,tau_count,wkpack,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zmaxpsi',vid)
+    call nc_outvar(ncid,'zmaxpsi',vid)
     call ncvpt_doubl2(ncid,vid,start,tau_count(2),zmaxpsi(1),istatus)
 
     call pack21(tau,1,iymax,1,lrzmax,wkpack,iymax,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'tau',vid)
+    call nc_outvar(ncid,'tau',vid)
     call ncvpt_doubl2(ncid,vid,start,tau_count,wkpack,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'dtau',vid)
+    call nc_outvar(ncid,'dtau',vid)
     do ll=1,lrzmax
       start1(3)=ll
       call ncvpt_doubl2(ncid,vid,start1(1:3),z_count1(1:3), &
@@ -2592,39 +2552,39 @@ subroutine netcdfrw2(kopt)
           !YuP[2021-03-11] Changed iy-->iymax
           !(just in case if iy is changed by iy=iy_(l_) somewhere)
 
-    istatus= NF_INQ_VARID(ncid,'beampon',vid)
+    call nc_outvar(ncid,'beampon',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[beamponp],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'beampoff',vid)
+    call nc_outvar(ncid,'beampoff',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[beampoffp],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'tavg1',vid)
+    call nc_outvar(ncid,'tavg1',vid)
     call ncvpt_doubl2(ncid,vid,[1],[ntavga],tavg1,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'tavg2',vid)
+    call nc_outvar(ncid,'tavg2',vid)
     call ncvpt_doubl2(ncid,vid,[1],[ntavga],tavg2,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ndeltarho',vid)
+    call nc_outvar(ncid,'ndeltarho',vid)
     call ncvptc2(ncid,vid,[1],[8],ndeltarho,8,istatus)
 
     if( (ndeltarho /= "disabled").and.(ndelta_op == "enabled"))then
        !YuP[2020-10-20] Removed lossmode from if() below.
        !deltarho-related arrays are not used in sub.losscone, for now.
-      istatus= NF_INQ_VARID(ncid,'deltarho',vid)
+      call nc_outvar(ncid,'deltarho',vid)
 !  Don't need above temp1 flail, since deltarho dynamically
 !  dimensioned to size deltarho(iymax,lz,lrzmax)
       call ncvpt_doubl2(ncid,vid,start,z_count,deltarho,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'r_delta',vid)
+      call nc_outvar(ncid,'r_delta',vid)
       call ncvpt_doubl2(ncid,vid,[1],[nr_delta],r_delta(1),istatus)
 
-      istatus= NF_INQ_VARID(ncid,'z_delta',vid)
+      call nc_outvar(ncid,'z_delta',vid)
       call ncvpt_doubl2(ncid,vid,[1],[nz_delta],z_delta(1),istatus)
 
-      istatus= NF_INQ_VARID(ncid,'t_delta',vid)
+      call nc_outvar(ncid,'t_delta',vid)
       call ncvpt_doubl2(ncid,vid,[1],[nt_delta],t_delta(1),istatus)
 
-      istatus= NF_INQ_VARID(ncid,'deltarz',vid)
+      call nc_outvar(ncid,'deltarz',vid)
       call ncvpt_doubl2(ncid,vid,delta_start,delta_count,deltarz, &
            istatus)
       write(*,*)'netcdfrw2:start,z_count1=', &
@@ -2632,76 +2592,76 @@ subroutine netcdfrw2(kopt)
       write(*,*)'netcdfrw2:delta_start,delta_count=', &
            delta_start(1:3),delta_count(1:3)
 
-      istatus= NF_INQ_VARID(ncid,'delta_bdb0',vid)
+      call nc_outvar(ncid,'delta_bdb0',vid)
       call ncvpt_doubl2(ncid,vid,delta_start,delta_count,delta_bdb0, &
            istatus)
 
     endif  ! On ndeltarho
 
-    istatus= NF_INQ_VARID(ncid,'bthr',vid)
+    call nc_outvar(ncid,'bthr',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],bthr(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'btoru',vid)
+    call nc_outvar(ncid,'btoru',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],btoru(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'btor0',vid)
+    call nc_outvar(ncid,'btor0',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],btor0(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'bmidplne',vid)
+    call nc_outvar(ncid,'bmidplne',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],bmidplne(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'softxry',vid)
+    call nc_outvar(ncid,'softxry',vid)
     call ncvptc2(ncid,vid,[1],[8],softxry,8,istatus)
 
     if (softxry /= "disabled") then
 
       if (x_sxr(1) /= zero  .or. z_sxr(1) /= zero) then
 
-        istatus= NF_INQ_VARID(ncid,'x_sxr',vid)
+        call nc_outvar(ncid,'x_sxr',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv],x_sxr(1),istatus)
 
-        istatus= NF_INQ_VARID(ncid,'z_sxr',vid)
+        call nc_outvar(ncid,'z_sxr',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv],z_sxr(1),istatus)
 
       else
 
-        istatus= NF_INQ_VARID(ncid,'rd',vid)
+        call nc_outvar(ncid,'rd',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv],rd(1),istatus)
 
-        istatus= NF_INQ_VARID(ncid,'thetd',vid)
+        call nc_outvar(ncid,'thetd',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv],thetd(1),istatus)
 
       endif
 
-      istatus= NF_INQ_VARID(ncid,'nv',vid)
+      call nc_outvar(ncid,'nv',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[nv],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'nen',vid)
+      call nc_outvar(ncid,'nen',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[nen],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'msxr',vid)
+      call nc_outvar(ncid,'msxr',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[msxr],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'enmin',vid)
+      call nc_outvar(ncid,'enmin',vid)
       call ncvpt_doubl2(ncid,vid,[1],[1],[enmin],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'enmax',vid)
+      call nc_outvar(ncid,'enmax',vid)
       call ncvpt_doubl2(ncid,vid,[1],[1],[enmax],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'en_',vid)
+      call nc_outvar(ncid,'en_',vid)
       call ncvpt_doubl2(ncid,vid,[1],[nen],en_(1),istatus)
 
-      istatus= NF_INQ_VARID(ncid,'eflux',vid)
+      call nc_outvar(ncid,'eflux',vid)
       call pack21(eflux,1,nena,1,nva,wkpack,nen,nv)
       call ncvpt_doubl2(ncid,vid,start_xr,count_xr,wkpack,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'efluxt',vid)
+      call nc_outvar(ncid,'efluxt',vid)
       call ncvpt_doubl2(ncid,vid,start_xr(2),count_xr(2),efluxt(1), &
            istatus)
 
     endif  ! On softxry .ne. "disabled"
 
-    istatus= NF_INQ_VARID(ncid,'npa_diag',vid)
+    call nc_outvar(ncid,'npa_diag',vid)
     call ncvptc2(ncid,vid,[1],[8],npa_diag,8,istatus)
 
     !YuP[2019-09] Moved this section outside of
@@ -2709,26 +2669,26 @@ subroutine netcdfrw2(kopt)
     ! Let the *.nc file contain this information
     ! regardless of npa_dia,
     ! in case we want to use neutral density for other purpose.
-    istatus= NF_INQ_VARID(ncid,'ipronn',vid)
+    call nc_outvar(ncid,'ipronn',vid)
     call ncvptc2(ncid,vid,[1],[8],ipronn,8,istatus)
 
     !YuP[2019-09] added [[
-    istatus= NF_INQ_VARID(ncid,'gamafac',vid)
+    call nc_outvar(ncid,'gamafac',vid)
     call ncvptc2(ncid,vid,[1],[8],gamafac,8,istatus)
-    istatus= NF_INQ_VARID(ncid,'pellet',vid)
+    call nc_outvar(ncid,'pellet',vid)
     call ncvptc2(ncid,vid,[1],[8],pellet,8,istatus)
-    istatus= NF_INQ_VARID(ncid,'imp_type',vid)
+    call nc_outvar(ncid,'imp_type',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[imp_type],istatus)
-    istatus= NF_INQ_VARID(ncid,'nstates',vid)
+    call nc_outvar(ncid,'nstates',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[nstates],istatus)
-    istatus= NF_INQ_VARID(ncid,'fmass_imp',vid)
+    call nc_outvar(ncid,'fmass_imp',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[fmass_imp],istatus)
-    istatus= NF_INQ_VARID(ncid,'pellet_M0',vid)
+    call nc_outvar(ncid,'pellet_M0',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[pellet_M0],istatus)
-    istatus= NF_INQ_VARID(ncid,'pellet_Cablation',vid)
+    call nc_outvar(ncid,'pellet_Cablation',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[pellet_Cablation],istatus)
     if(nstates > 0)then ! If no impurities, nstates=0.
-      istatus= NF_INQ_VARID(ncid,'bnumb_imp',vid)
+      call nc_outvar(ncid,'bnumb_imp',vid)
       call ncvpt_doubl2(ncid,vid,[1],[nstates+1],bnumb_imp(0:nstates), &
         istatus)
     endif
@@ -2738,83 +2698,81 @@ subroutine netcdfrw2(kopt)
 
       if (x_npa(1) /= zero  .or. z_npa(1) /= zero) then
 
-        istatus= NF_INQ_VARID(ncid,'x_npa',vid)
+        call nc_outvar(ncid,'x_npa',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv_npa],x_npa(1),istatus)
 
-        istatus= NF_INQ_VARID(ncid,'z_npa',vid)
+        call nc_outvar(ncid,'z_npa',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv_npa],z_npa(1),istatus)
 
       else
 
-        istatus= NF_INQ_VARID(ncid,'rd_npa',vid)
+        call nc_outvar(ncid,'rd_npa',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv_npa],rd_npa(1),istatus)
 
-        istatus= NF_INQ_VARID(ncid,'thetd_npa',vid)
+        call nc_outvar(ncid,'thetd_npa',vid)
         call ncvpt_doubl2(ncid,vid,[1],[nv_npa],thetd_npa(1),istatus)
 
       endif
 
-      istatus= NF_INQ_VARID(ncid,'nv_npa',vid)
+      call nc_outvar(ncid,'nv_npa',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[nv_npa],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'nen_npa',vid)
+      call nc_outvar(ncid,'nen_npa',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[nen_npa],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'npaproc',vid)
+      call nc_outvar(ncid,'npaproc',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[npaproc],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'enmin_npa',vid)
+      call nc_outvar(ncid,'enmin_npa',vid)
       call ncvpt_doubl2(ncid,vid,[1],[1],[enmin_npa],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'enmax_npa',vid)
+      call nc_outvar(ncid,'enmax_npa',vid)
       call ncvpt_doubl2(ncid,vid,[1],[1],[enmax_npa],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'npa_process',vid)
+      call nc_outvar(ncid,'npa_process',vid)
       call ncvptc2(ncid,vid,start_npaproc,count_npaproc, &
                   npa_process(1),8*npaproc,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'atten_npa',vid)
+      call nc_outvar(ncid,'atten_npa',vid)
       call ncvptc2(ncid,vid,[1],[8],atten_npa,8,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'ennscal',vid)
+      call nc_outvar(ncid,'ennscal',vid)
       call ncvpt_doubl2(ncid,vid,[1],[npaproc],ennscal(1),istatus)
 
-      istatus= NF_INQ_VARID(ncid,'en_',vid)
+      call nc_outvar(ncid,'en_',vid)
       call ncvpt_doubl2(ncid,vid,[1],[nen_npa],en_(1),istatus)
 
-      istatus= NF_INQ_VARID(ncid,'enn',vid)
+      call nc_outvar(ncid,'enn',vid)
       call pack21(enn,1,lrza,1,npaproca,wkpack,lrzmax,npaproc)
       call ncvpt_doubl2(ncid,vid,start_npaenn,count_npaenn,wkpack, &
            istatus)
 
-      istatus= NF_INQ_VARID(ncid,'eflux_npa',vid)
+      call nc_outvar(ncid,'eflux_npa',vid)
       call pack21(eflux,1,nena,1,nva,wkpack,nen_npa,nv_npa)
       call ncvpt_doubl2(ncid,vid,start_npa,count_npa,wkpack,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'efluxt',vid)
+      call nc_outvar(ncid,'efluxt',vid)
       call ncvpt_doubl2(ncid,vid,start_npa(2),count_npa(2),efluxt(1), &
            istatus)
 
     endif  ! On npa_diag .ne. "disabled"
 
-    istatus= NF_INQ_VARID(ncid,'sigmamod',vid)
+    call nc_outvar(ncid,'sigmamod',vid)
     call ncvptc2(ncid,vid,[1],[8],sigmamod,8,istatus)
-    call check_err(istatus)
 
-    call check_err(istatus)
 
     if (sigmamod == "enabled") then ! n=0: save values
 
-      istatus= NF_INQ_VARID(ncid,'isigmas',vid)
+      call nc_outvar(ncid,'isigmas',vid)
       call ncvpt_int2(ncid,vid,[1],[4],isigmas,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'isigsgv1',vid)
+      call nc_outvar(ncid,'isigsgv1',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[isigsgv1],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'isigsgv2',vid)
+      call nc_outvar(ncid,'isigsgv2',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[isigsgv2],istatus)
 
-      istatus= NF_INQ_VARID(ncid,'mmsv',vid)
+      call nc_outvar(ncid,'mmsv',vid)
       call ncvpt_int2(ncid,vid,[1],[1],[mmsv],istatus)
 
     endif  !  On sigmamod
@@ -2825,83 +2783,83 @@ subroutine netcdfrw2(kopt)
 !.......................................................................
 !     Time-Dependent data (numrec1=1)
 
-    istatus= NF_INQ_VARID(ncid,'time',vid)
+    call nc_outvar(ncid,'time',vid)
     call ncvpt_doubl2(ncid,vid,start(4),[1],[timet],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'bctshift',vid)
+    call nc_outvar(ncid,'bctshift',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[bctshift],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'bctimescal',vid)
+    call nc_outvar(ncid,'bctimescal',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[bctimescal],istatus)
 
     !YuP[2018-09-28] added for 'lngshrtf' option,
     !for saving f() distr.func. at selected t steps only.
     if((netcdfshort == 'lngshrtf').and.isave /= 0) then  !isave/nsavet set in tdchief
       !YuP[2019-06-08] Added (netcdfshort.eq.'lngshrtf') in if()
-      istatus= NF_INQ_VARID(ncid,'nsave',vid) !here n=0
+      call nc_outvar(ncid,'nsave',vid) !here n=0
       call ncvpt_int2(ncid,vid,[isave],[1],nsave,istatus)
-      istatus= NF_INQ_VARID(ncid,'tsave',vid) !here n=0
+      call nc_outvar(ncid,'tsave',vid) !here n=0
       call ncvpt_doubl2(ncid,vid,startg(5),[1],[timet],istatus) !here startg(5)=1
     endif
 
     do ll=0,lrzmax
       tr(ll)=reden(kelec,ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'den_e',vid)
+    call nc_outvar(ncid,'den_e',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r00_count,tr(0:lrzmax), &
       istatus)
 
     call pack21(reden,1,ntotala,0,lrza,wkpack,ntotal,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'density',vid)
+    call nc_outvar(ncid,'density',vid)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zeff',vid)
+    call nc_outvar(ncid,'zeff',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,zeff,istatus)
 
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'consn',vid) ! for k=1 only, for now
+    call nc_outvar(ncid,'consn',vid) ! for k=1 only, for now
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrors), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_e_gen',vid)
+    call nc_outvar(ncid,'bscurr_e_gen',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,1,2), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_e_maxw',vid)
+    call nc_outvar(ncid,'bscurr_e_maxw',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,1,1), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_i_gen',vid)
+    call nc_outvar(ncid,'bscurr_i_gen',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,2,2), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_i_maxw',vid)
+    call nc_outvar(ncid,'bscurr_i_maxw',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,2,1), &
       istatus)
     !YuP[2019-12-23] Added:
-    istatus= NF_INQ_VARID(ncid,'currpar_starnue',vid)
+    call nc_outvar(ncid,'currpar_starnue',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
       currpar_starnue_n(1:lrza),istatus)
     !YuP[2019-12-23] Added:
-    istatus= NF_INQ_VARID(ncid,'currpar_starnue0',vid)
+    call nc_outvar(ncid,'currpar_starnue0',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
       currpar_starnue0_n(1:lrza),istatus)
 
     call pack21(temp,1,ntotala,0,lrza,wkpack,ntotal,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'temp',vid)
+    call nc_outvar(ncid,'temp',vid)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
     call pack21(energy,1,ntotala,1,lrza,wkpack,ntotal,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'energy',vid) !<..>_FSA
+    call nc_outvar(ncid,'energy',vid) !<..>_FSA
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
     if (ngen == 1) then
       call pack21(wpar,1,ngena,1,lrza,wkpack,ngen,lrz)
-      istatus= NF_INQ_VARID(ncid,'wpar',vid)
+      call nc_outvar(ncid,'wpar',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
       call pack21(wperp,1,ngena,1,lrza,wkpack,ngen,lrz)
-      istatus= NF_INQ_VARID(ncid,'wperp',vid)
+      call nc_outvar(ncid,'wperp',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
     else  !  ngen.ge.2
@@ -2911,7 +2869,7 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrz)=wpar(k,lrindx(ll))
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'wpar',vid)
+      call nc_outvar(ncid,'wpar',vid)
       call ncvpt_doubl2(ncid,vid,start_rk,count_rk,tem1,istatus)
 
       do ll=1,lrz
@@ -2919,46 +2877,46 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrz)=wperp(k,lrindx(ll))
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'wperp',vid)
+      call nc_outvar(ncid,'wperp',vid)
       call ncvpt_doubl2(ncid,vid,start_rk,count_rk,tem1,istatus)
 
     endif !  on ngen
 
-    istatus= NF_INQ_VARID(ncid,'elecfld',vid)
+    call nc_outvar(ncid,'elecfld',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r00_count,elecfld,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'edreicer',vid)
+    call nc_outvar(ncid,'edreicer',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,elecr,istatus)
 
     tr=zero
     do ll=1,lrz
       tr(ll)=vfluxz(lrindx(ll))
     enddo
-    istatus= NF_INQ_VARID(ncid,'runaway_rate',vid)
+    call nc_outvar(ncid,'runaway_rate',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     tr=zero
     do ll=1,lrors !YuP[2021-04] lrz --> lrors
       tr(ll)=denra(1,ll) !YuP[2018-09-24]
     enddo
-    istatus= NF_INQ_VARID(ncid,'denra',vid)
+    call nc_outvar(ncid,'denra',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     tr=zero
     do ll=1,lrors !YuP[2021-04] lrz --> lrors
       tr(ll)=curra(1,ll)/3.e9  !Scaling from statA/cm**2 ==> A/cm**2
     enddo
-    istatus= NF_INQ_VARID(ncid,'curra',vid)
+    call nc_outvar(ncid,'curra',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     tr=zero !YuP[2019-06-08]was call bcast(tr(1),zero,lrzmax)
     do ll=1,lrors ! !YuP[2021-04] (lrz) --> (lrors)
       tr(ll)=ucrit(1,ll) !YuP[2018-09-24]
     enddo
-    istatus= NF_INQ_VARID(ncid,'ucrit',vid)
+    call nc_outvar(ncid,'ucrit',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'knockon',vid)
+    call nc_outvar(ncid,'knockon',vid)
     call ncvptc2(ncid,vid,[1],[8],knockon,8,istatus)
 
     if (knockon /= "disabled") then
@@ -2967,22 +2925,22 @@ subroutine netcdfrw2(kopt)
       do ll=1,lrz
         tr(ll)=eoe0(1,ll) !YuP[2018-09-24]
       enddo
-      istatus= NF_INQ_VARID(ncid,'eoe0',vid)
+      call nc_outvar(ncid,'eoe0',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),tr(1:lrz), &
         istatus)
 
-      istatus= NF_INQ_VARID(ncid,'srckotot',vid)
+      call nc_outvar(ncid,'srckotot',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),srckotot, &
         istatus)
 
-      istatus= NF_INQ_VARID(ncid,'denfl',vid)
+      call nc_outvar(ncid,'denfl',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count(1:2),denfl, &
         istatus)
 
     endif                     ! on knockon
 
     if(read_data == 'nimrod')then
-      istatus= NF_INQ_VARID(ncid,'dbb2',vid) !(deltaB/B)^2 from data files
+      call nc_outvar(ncid,'dbb2',vid) !(deltaB/B)^2 from data files
       call ncvpt_doubl2(ncid,vid,start(3:4),count(3:4),dbb2, &
         istatus)
     endif
@@ -2990,15 +2948,15 @@ subroutine netcdfrw2(kopt)
 !...new Freya stuff
 !
     if (frmodp == "enabled") then
-      istatus= NF_INQ_VARID(ncid,'hibrz',vid)
+      call nc_outvar(ncid,'hibrz',vid)
       call ncvpt_doubl2(ncid,vid,start_hibr,count_hibr, &
                   hibrzp,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'sorpw_nbi',vid)
+      call nc_outvar(ncid,'sorpw_nbi',vid)
       call ncvpt_doubl2(ncid,vid,start_sorpw,count_sorpw, &
                   sorpw_nbi,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'sorpw_nbii',vid)
+      call nc_outvar(ncid,'sorpw_nbii',vid)
       call ncvpt_doubl2(ncid,vid,start_sorpw,count_sorpw, &
                   sorpw_nbii,istatus)
 
@@ -3006,8 +2964,8 @@ subroutine netcdfrw2(kopt)
 !
 
     if (rdcmod /= "disabled") then
-      if ((mrfn+3)*lrz > iyjx2) stop &
-        'netcdfrw2:  Need  (mrfn+3)*lrz<(iy+2)*(jx+2)'
+      if ((mrfn+3)*lrz > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the '// &
+        'output of all surfaces: use a larger iy or jx')
       call bcast(tem1,zero,(mrfn+3)*lrz)
       do ll=1,lrz
         do kk=1,mrfn
@@ -3018,15 +2976,15 @@ subroutine netcdfrw2(kopt)
         tem1(ll+(kkk+1)*lrz)=sorpwt(lrindx(ll))
         tem1(ll+(kkk+2)*lrz)=sorpwti(lrindx(ll))
       enddo
-      istatus= NF_INQ_VARID(ncid,'rfpwr',vid)
+      call nc_outvar(ncid,'rfpwr',vid)
       call ncvpt_doubl2(ncid,vid,start_rfpwr,count_rfpwr,tem1,istatus)
 
     endif  !On rdcmod
 
     if (urfmod /= "disabled") then
-      if ((mrfn+3)*lrz > iyjx2) stop &
-           'netcdfrw2:  Need  (mrfn+3)*lrz<(iy+2)*(jx+2)'
-      istatus= NF_INQ_VARID(ncid,'mrfn',vid)  !-YuP[2017]added
+      if ((mrfn+3)*lrz > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the '// &
+        'output of all surfaces: use a larger iy or jx')
+      call nc_outvar(ncid,'mrfn',vid)  !-YuP[2017]added
       call ncvpt_int2(ncid,vid,[1],[1],[mrfn],istatus)
       !number of rf modes (sum over all wave types and all nharms)
       call bcast(tem1,zero,(mrfn+3)*lrz)
@@ -3040,7 +2998,7 @@ subroutine netcdfrw2(kopt)
         tem1(ll+(kkk+1)*lrz)=sorpwt(lrindx(ll))
         tem1(ll+(kkk+2)*lrz)=sorpwti(lrindx(ll))
       enddo
-      istatus= NF_INQ_VARID(ncid,'rfpwr',vid)
+      call nc_outvar(ncid,'rfpwr',vid)
       call ncvpt_doubl2(ncid,vid,start_rfpwr,count_rfpwr,tem1,istatus)
 
       call bcast(tem1,zero,mrfn+1)
@@ -3048,7 +3006,7 @@ subroutine netcdfrw2(kopt)
         tem1(kk)=powurf(kk)
       enddo
       tem1(mrfn+1)=powurf(0)
-      istatus= NF_INQ_VARID(ncid,'powurf',vid)
+      call nc_outvar(ncid,'powurf',vid)
       call ncvpt_doubl2(ncid,vid,start_powurf,count_powurf,tem1,istatus)
 
 !BH120202:  Should only store mrfn*lrz, at most: NEEDS ADJUSTMENT
@@ -3060,10 +3018,10 @@ subroutine netcdfrw2(kopt)
         enddo
       enddo
 
-      istatus= NF_INQ_VARID(ncid,'powrfl',vid)
+      call nc_outvar(ncid,'powrfl',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf,count_powrf,tem1,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'powurfl',vid)
+      call nc_outvar(ncid,'powurfl',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf(2),count_powrf(2), &
                  powurfl(1),istatus)
 
@@ -3074,7 +3032,7 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(kk-1)*lrz)=powrf(lrindx(ll),kk)
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'powrf',vid)
+      call nc_outvar(ncid,'powrf',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf,count_powrf,tem1,istatus)
 
 !BH120202:  Should only store mrfn*lrz, at most: NEEDS ADJUSTMENT
@@ -3084,10 +3042,10 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(kk-1)*lrz)=powrfc(lrindx(ll),kk)
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'powrfc',vid)
+      call nc_outvar(ncid,'powrfc',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf,count_powrf,tem1,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'powurfc',vid)
+      call nc_outvar(ncid,'powurfc',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf(2),count_powrf(2), &
                  powurfc(1),istatus)
 
@@ -3095,23 +3053,23 @@ subroutine netcdfrw2(kopt)
       do ll=1,lrz
         tem1(ll)=powrft(lrindx(ll))
       enddo
-      istatus= NF_INQ_VARID(ncid,'powrft',vid)
+      call nc_outvar(ncid,'powrft',vid)
       call ncvpt_doubl2(ncid,vid,start_powrft,count_powrft,tem1,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'nrfspecies',vid)  !YuP[11-2017]
+      call nc_outvar(ncid,'nrfspecies',vid)  !YuP[11-2017]
       call ncvpt_int2(ncid,vid,[1],count_powrf(2),nrfspecies,istatus)
     endif  !On urfmod
 
-    istatus= NF_INQ_VARID(ncid,'curtor',vid)
+    call nc_outvar(ncid,'curtor',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,curtor,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ccurtor',vid)
+    call nc_outvar(ncid,'ccurtor',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,ccurtor(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'curpol',vid)
+    call nc_outvar(ncid,'curpol',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,curpol,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ccurpol',vid)
+    call nc_outvar(ncid,'ccurpol',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,ccurpol(1),istatus)
 
     if (ngen == 1) then
@@ -3120,13 +3078,13 @@ subroutine netcdfrw2(kopt)
       do ll=1,lrzmax
         tr(ll)=curr(k,ll)/3.e9  !Scaling statA/cm**2 ==> A/cm**2
       enddo
-      istatus= NF_INQ_VARID(ncid,'curr',vid)
+      call nc_outvar(ncid,'curr',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
       !YuP[07-31-2014] Added:
       do ll=1,lrzmax
         tr(ll)=energym(k,ll)
       enddo
-      istatus= NF_INQ_VARID(ncid,'energym',vid)
+      call nc_outvar(ncid,'energym',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     else  !  ngen.ge.2
@@ -3136,7 +3094,7 @@ subroutine netcdfrw2(kopt)
        ! 1/3e9 is for statA/cm**2 ==> A/cm**2
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'curr',vid)
+      call nc_outvar(ncid,'curr',vid)
       call ncvpt_doubl2(ncid,vid,start_r0k,count_r0k,tem1,istatus)
       !YuP[07-2017] added
       do k=1,ngen
@@ -3144,12 +3102,12 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrzmax)=energym(k,ll) !YuP[07-31-2014] Added
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'energym',vid)
+      call nc_outvar(ncid,'energym',vid)
       call ncvpt_doubl2(ncid,vid,start_r0k,count_r0k,tem1,istatus)
 
     endif ! ngen>1
 
-    istatus= NF_INQ_VARID(ncid,'efflag',vid)
+    call nc_outvar(ncid,'efflag',vid)
     call ncvptc2(ncid,vid,[1],[8],efflag,8,istatus)
 
     kk=1
@@ -3158,69 +3116,69 @@ subroutine netcdfrw2(kopt)
       tr(ll)=currm(kk,ll)/3.e9  !Scaling statA/cm**2 ==> A/cm**2
     enddo
     if (kelecg /= 0) then ! e as gen.species
-      istatus= NF_INQ_VARID(ncid,'currm_e',vid)
+      call nc_outvar(ncid,'currm_e',vid)
     else ! ion as general species
-      istatus= NF_INQ_VARID(ncid,'currm_i',vid)
+      call nc_outvar(ncid,'currm_i',vid)
     endif
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
       tr(ll)=restp(nch(ll),ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'restp',vid)
+    call nc_outvar(ncid,'restp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
       tr(ll)=restnp(nch(ll),ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'restnp',vid)
+    call nc_outvar(ncid,'restnp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
       tr(ll)=sptzrp(nch(ll),ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'sptzrp',vid)
+    call nc_outvar(ncid,'sptzrp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rovsc',vid)
+    call nc_outvar(ncid,'rovsc',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,rovsc,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rovsc_hi',vid)
+    call nc_outvar(ncid,'rovsc_hi',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,rovsc,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zreskim',vid)
+    call nc_outvar(ncid,'zreskim',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,zreskim,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'taueeh',vid)
+    call nc_outvar(ncid,'taueeh',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,taueeh,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'nuestar',vid)
+    call nc_outvar(ncid,'nuestar',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,starnue,istatus)
 
     !YuP[2019-09] added time-dep. data. HERE n=0 [[
     !Note:       start(2:4)= {1,         1,   numrec1} HERE: n=0
     !Note: impur_count(1:3)= {nstates+1, lrz, 1      }
     if(nstates > 0)then ! If no impurities, nstates=0.
-      istatus= NF_INQ_VARID(ncid,'dens_imp_allstates',vid)
+      call nc_outvar(ncid,'dens_imp_allstates',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),impur_count(2:3), &
          dens_imp_allstates, istatus)
-      istatus= NF_INQ_VARID(ncid,'dens_imp',vid)
+      call nc_outvar(ncid,'dens_imp',vid)
       call ncvpt_doubl2(ncid,vid,start(2:4),impur_count(1:3), &
          dens_imp, istatus)
-      istatus= NF_INQ_VARID(ncid,'pellet_rho',vid)
+      call nc_outvar(ncid,'pellet_rho',vid)
       call ncvpt_doubl2(ncid,vid,start(4:4),impur_count(3:3), &
          [pellet_rho], istatus)
-      istatus= NF_INQ_VARID(ncid,'Gablation',vid)
+      call nc_outvar(ncid,'Gablation',vid)
       call ncvpt_doubl2(ncid,vid,start(4:4),impur_count(3:3), &
          [Gablation], istatus)
-      istatus= NF_INQ_VARID(ncid,'pellet_Mrem',vid)
+      call nc_outvar(ncid,'pellet_Mrem',vid)
       call ncvpt_doubl2(ncid,vid,start(4:4),impur_count(3:3), &
          [pellet_Mrem], istatus)
     endif
     !YuP[2019-09] added time-dep. data ]]
 
-    if (13*lrz*ngen > iyjx2) stop &
-            'netcdfrw2: Need 13*lrz*ngen<(iy+2)*(jx+2)'
+    if (13*lrz*ngen > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the output '// &
+      'of all surfaces: use a larger iy or jx')
     tem1=0.d0 !YuP[2023] moved zero-ing of tem1 here.
     do k=1,ngen
       kkk=(k-1)*13*lrz
@@ -3253,11 +3211,11 @@ subroutine netcdfrw2(kopt)
         tem1(ll+(kk-1)*lrz+kkk)=entr(k,4,ll)
       enddo
     enddo
-    istatus= NF_INQ_VARID(ncid,'powers',vid)
+    call nc_outvar(ncid,'powers',vid)
     call ncvpt_doubl2(ncid,vid,start_powers,count_powers,tem1,istatus)
 
-    if (13*ngen > iyjx2) stop &
-         'netcdfrw2: Need 13*ngen<(iy+2)*(jx+2)'
+    if (13*ngen > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the output of '// &
+      'all surfaces: use a larger iy or jx')
     tem1=0.d0 !YuP[2022-12-16] moved zero-ing of tem1 here.
     write(*,*) '8.1.1', maxval(entrintr),minval(entrintr)
     do k=1,ngen
@@ -3289,12 +3247,12 @@ subroutine netcdfrw2(kopt)
       kk=13
       tem1(kk+kkk)=entrintr(k,4)
     enddo
-    istatus= NF_INQ_VARID(ncid,'powers_int',vid)
+    call nc_outvar(ncid,'powers_int',vid)
     call ncvpt_doubl2(ncid,vid,start_powers(2),count_powers(2), &
                       tem1,istatus)
 
     if (sigmamod == "enabled") then ! here n=0: save sigftt
-      istatus= NF_INQ_VARID(ncid,'sigftt',vid)
+      call nc_outvar(ncid,'sigftt',vid)
       do lsig=1,4
         tem2(lsig)=sigftt(nch(1),lsig)
       enddo
@@ -3313,7 +3271,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=currv(j,k,lrindx(ll))/3.e9
           enddo
         enddo
-        istatus= NF_INQ_VARID(ncid,'currv',vid)
+        call nc_outvar(ncid,'currv',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1, &
           istatus)
 
@@ -3323,7 +3281,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=pwrrf(j,k,lrindx(ll))
           enddo
         enddo
-        istatus= NF_INQ_VARID(ncid,'pwrrf',vid)
+        call nc_outvar(ncid,'pwrrf',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1, &
           istatus)
 
@@ -3353,7 +3311,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=tam4(j) ! Save favr_thet0(j), each ll
           enddo
         enddo ! ll
-        istatus= NF_INQ_VARID(ncid,'favr_thet0',vid)
+        call nc_outvar(ncid,'favr_thet0',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1, &
           istatus)
         !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -3370,7 +3328,7 @@ subroutine netcdfrw2(kopt)
           start(4)=k ! and start(3) is not changed, it is 1
           !Note: count(3)=lrz
           !Note: count(4)=1
-          istatus= NF_INQ_VARID(ncid,'currv',vid)
+          call nc_outvar(ncid,'currv',vid)
           call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
                             istatus)
 
@@ -3383,7 +3341,7 @@ subroutine netcdfrw2(kopt)
           start(4)=k ! and start(3) is not changed, it is 1
           !Note: count(3)=lrz
           !Note: count(4)=1
-          istatus= NF_INQ_VARID(ncid,'pwrrf',vid)
+          call nc_outvar(ncid,'pwrrf',vid)
           call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
                             istatus)
 
@@ -3417,7 +3375,7 @@ subroutine netcdfrw2(kopt)
           start(4)=k ! and start(3) is not changed, it is 1
           !Note: count(3)=lrz
           !Note: count(4)=1
-          istatus= NF_INQ_VARID(ncid,'favr_thet0',vid)
+          call nc_outvar(ncid,'favr_thet0',vid)
           call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
             istatus)
           !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -3428,7 +3386,7 @@ subroutine netcdfrw2(kopt)
 
       !YuP[2022-03-19] Added fl()==F_par reduced distr.func.
       !One species, for now.
-      istatus= NF_INQ_VARID(ncid,'fl',vid) !here: 'long_jp', n=0
+      call nc_outvar(ncid,'fl',vid) !here: 'long_jp', n=0
       call ncvpt_doubl2(ncid,vid,start(1:2),count_fl(1:2), &
            fl(1:jfl,1:lrors),istatus) !count_fl={jfl; lrz or lz; 1}
 
@@ -3440,7 +3398,7 @@ subroutine netcdfrw2(kopt)
          (netcdfshort == 'lngshrtf')    ) then
        !---> Here n=0. Should we record f() even if isave=0?
        !---> If-yes, do not use ".and.(isave.ne.0)" as in n>0 case.
-      istatus= NF_INQ_VARID(ncid,'f',vid)
+      call nc_outvar(ncid,'f',vid)
       if (ngen == 1) then
 
         if(netcdfshort == 'lngshrtf') then
@@ -3508,7 +3466,7 @@ subroutine netcdfrw2(kopt)
            (netcdfshort /= 'longer_f') .and. &
            (netcdfshort /= 'lngshrtf')       ) then ! here n=0 (nstop=0)
 
-        istatus= NF_INQ_VARID(ncid,'f',vid)
+        call nc_outvar(ncid,'f',vid)
 !BH011221: This storage is set up for constant iy as function of radius.
 !BH011221: Needs generalizing. Should we store in reg array to max(iy_)?
 
@@ -3516,9 +3474,7 @@ subroutine netcdfrw2(kopt)
 
           k=1 !
           if (tavg /= "disabled") then
-            print *,'netcdfrw2 WARNING: favg is saved (NOT f)'
-            print *,'netcdfrw2 WARN:  but if time(nstop)<tavg1(1)'
-            print *,'netcdfrw2 WARNING: then favg = f.'
+            write(*,*)'netcdfrw2: the output has favg, the average over time, and not f'
           endif
           do ll=1,lrors !YuP[2022-02-11] was lrz
             if (tavg == "disabled") then
@@ -3649,7 +3605,7 @@ subroutine netcdfrw2(kopt)
       startg(5)=numrecsave ! for (netcdfshort.eq.'lngshrtf')
       !YuP[2018-09-28] added for 'lngshrtf' option,
       !for saving f() distr.func. at selected t steps only.
-      istatus= NF_INQ_VARID(ncid,'tsave',vid) ! here n>0
+      call nc_outvar(ncid,'tsave',vid) ! here n>0
       call ncvpt_doubl2(ncid,vid,startgsave(4),[1],[timet],istatus) !can use startg(5) here
       !Note: for netcdfshort.ne.'lngshrtf' startgsave(4) remains =1
       !and 'tsave' was recorded for n=0 only
@@ -3658,67 +3614,67 @@ subroutine netcdfrw2(kopt)
 !.......................................................................
 !l    3.2 Variables saved at each time-step (numrec1.gt.1)
 
-    istatus= NF_INQ_VARID(ncid,'time',vid)
+    call nc_outvar(ncid,'time',vid)
     call ncvpt_doubl2(ncid,vid,start(4),[1],[timet],istatus)
 
     do ll=0,lrzmax
       tr(ll)=reden(kelec,ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'den_e',vid)
+    call nc_outvar(ncid,'den_e',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r00_count,tr(0:lrzmax), &
       istatus)
 
     call pack21(reden,1,ntotala,0,lrza,wkpack,ntotal,lrzmax)
-    istatus= NF_INQ_VARID(ncid,'density',vid)
+    call nc_outvar(ncid,'density',vid)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zeff',vid)
+    call nc_outvar(ncid,'zeff',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,zeff,istatus)
 
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'consn',vid) ! for k=1, for now
+    call nc_outvar(ncid,'consn',vid) ! for k=1, for now
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,consn(1:lrors), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_e_gen',vid)
+    call nc_outvar(ncid,'bscurr_e_gen',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,1,2), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_e_maxw',vid)
+    call nc_outvar(ncid,'bscurr_e_maxw',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,1,1), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_i_gen',vid)
+    call nc_outvar(ncid,'bscurr_i_gen',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,2,2), &
       istatus)
     !YuP[07-31-2014] Added:
-    istatus= NF_INQ_VARID(ncid,'bscurr_i_maxw',vid)
+    call nc_outvar(ncid,'bscurr_i_maxw',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,bscurm(1:lrza,2,1), &
       istatus)
     !YuP[2019-12-23] Added:
-    istatus= NF_INQ_VARID(ncid,'currpar_starnue',vid)
+    call nc_outvar(ncid,'currpar_starnue',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
       currpar_starnue_n(1:lrza),istatus)
     !YuP[2019-12-23] Added:
-    istatus= NF_INQ_VARID(ncid,'currpar_starnue0',vid)
+    call nc_outvar(ncid,'currpar_starnue0',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count, &
       currpar_starnue0_n(1:lrza),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'temp',vid)
+    call nc_outvar(ncid,'temp',vid)
     call pack21(temp,1,ntotala,0,lrza,wkpack,ntotal,lrzmax)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'energy',vid)
+    call nc_outvar(ncid,'energy',vid)
     call pack21(energy,1,ntotala,1,lrza,wkpack,ntotal,lrzmax)
     call ncvpt_doubl2(ncid,vid,start(2),species_count,wkpack,istatus)
 
     if (ngen == 1) then
       call pack21(wpar,1,ngena,1,lrza,wkpack,ngen,lrz)
-      istatus= NF_INQ_VARID(ncid,'wpar',vid)
+      call nc_outvar(ncid,'wpar',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
       call pack21(wperp,1,ngena,1,lrza,wkpack,ngen,lrz)
-      istatus= NF_INQ_VARID(ncid,'wperp',vid)
+      call nc_outvar(ncid,'wperp',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r_count,wkpack,istatus)
 
     else  !  ngen.ge.2
@@ -3728,7 +3684,7 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrz)=wpar(k,lrindx(ll))
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'wpar',vid)
+      call nc_outvar(ncid,'wpar',vid)
       call ncvpt_doubl2(ncid,vid,start_rk,count_rk,tem1,istatus)
 
       do ll=1,lrz
@@ -3736,43 +3692,43 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrz)=wperp(k,lrindx(ll))
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'wperp',vid)
+      call nc_outvar(ncid,'wperp',vid)
       call ncvpt_doubl2(ncid,vid,start_rk,count_rk,tem1,istatus)
 
     endif ! ngen
 
-    istatus= NF_INQ_VARID(ncid,'elecfld',vid)
+    call nc_outvar(ncid,'elecfld',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r00_count,elecfld,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'edreicer',vid)
+    call nc_outvar(ncid,'edreicer',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,elecr,istatus)
 
     tr=zero
     do ll=1,lrz
       tr(ll)=vfluxz(lrindx(ll))
     enddo
-    istatus= NF_INQ_VARID(ncid,'runaway_rate',vid)
+    call nc_outvar(ncid,'runaway_rate',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     tr=zero
     do ll=1,lrz
       tr(ll)=denra(1,ll) !YuP[2018-09-24]
     enddo
-    istatus= NF_INQ_VARID(ncid,'denra',vid)
+    call nc_outvar(ncid,'denra',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     tr=zero
     do ll=1,lrz
       tr(ll)=curra(1,ll)/3.e9
     enddo
-    istatus= NF_INQ_VARID(ncid,'curra',vid)
+    call nc_outvar(ncid,'curra',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     tr=zero
     do ll=1,lrors !YuP[2021-04] lrz --> lrors
       tr(ll)=ucrit(1,ll) !YuP[2018-09-24]
     enddo
-    istatus= NF_INQ_VARID(ncid,'ucrit',vid)
+    call nc_outvar(ncid,'ucrit',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r_count,tr(1:lrz),istatus)
 
     if (knockon /= "disabled") then
@@ -3781,20 +3737,20 @@ subroutine netcdfrw2(kopt)
       do ll=1,lrz
         tr(ll)=eoe0(1,ll) !YuP[2018-09-24]
       enddo
-      istatus= NF_INQ_VARID(ncid,'eoe0',vid)
+      call nc_outvar(ncid,'eoe0',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count,tr(1:lrz), &
         istatus)
 
-      istatus= NF_INQ_VARID(ncid,'srckotot',vid)
+      call nc_outvar(ncid,'srckotot',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count,srckotot,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'denfl',vid)
+      call nc_outvar(ncid,'denfl',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),r_count,denfl,istatus)
 
     endif                     ! on knockon
 
     if(read_data == 'nimrod')then
-      istatus= NF_INQ_VARID(ncid,'dbb2',vid) !(deltaB/B)^2 from data files
+      call nc_outvar(ncid,'dbb2',vid) !(deltaB/B)^2 from data files
       call ncvpt_doubl2(ncid,vid,start(3:4),count(3:4),dbb2, &
         istatus)
     endif
@@ -3802,15 +3758,15 @@ subroutine netcdfrw2(kopt)
 !...new Freya stuff
 !
     if (frmodp == "enabled") then
-      istatus= NF_INQ_VARID(ncid,'hibrz',vid)
+      call nc_outvar(ncid,'hibrz',vid)
       call ncvpt_doubl2(ncid,vid,start_hibr,count_hibr, &
                     hibrzp,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'sorpw_nbi',vid)
+      call nc_outvar(ncid,'sorpw_nbi',vid)
       call ncvpt_doubl2(ncid,vid,start_sorpw,count_sorpw, &
                     sorpw_nbi,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'sorpw_nbii',vid)
+      call nc_outvar(ncid,'sorpw_nbii',vid)
       call ncvpt_doubl2(ncid,vid,start_sorpw,count_sorpw, &
                         sorpw_nbii,istatus)
     endif
@@ -3818,8 +3774,8 @@ subroutine netcdfrw2(kopt)
 
     if (rdcmod /= "disabled") then
 
-      if ((mrfn+3)*lrz > iyjx2) stop &
-           'netcdfrw2:  Need  (mrfn+3)*lrz<(iy+2)*(jx+2)'
+      if ((mrfn+3)*lrz > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the '// &
+        'output of all surfaces: use a larger iy or jx')
       call bcast(tem1,zero,(mrfn+3)*lrz)
 !BH120223:  Removed erroneous divide by dvol(ll) from powrf/powrft
       do ll=1,lrz
@@ -3832,15 +3788,15 @@ subroutine netcdfrw2(kopt)
         tem1(ll+(kkk+2)*lrz)=sorpwti(lrindx(ll))
       enddo
 !     -YuP:      vid=ncvid(ncid,'rfpwr',istatus)
-      istatus= NF_INQ_VARID(ncid,'rfpwr',vid)
+      call nc_outvar(ncid,'rfpwr',vid)
       call ncvpt_doubl2(ncid,vid,start_rfpwr,count_rfpwr,tem1,istatus)
 
     endif  !On rdcmod
 
     if (urfmod /= "disabled") then
 
-      if ((mrfn+3)*lrz > iyjx2) stop &
-           'netcdfrw2:  Need  (mrfn+3)*lrz<(iy+2)*(jx+2)'
+      if ((mrfn+3)*lrz > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the '// &
+        'output of all surfaces: use a larger iy or jx')
       call bcast(tem1,zero,(mrfn+3)*lrz)
 !BH120223:  Removed erroneous divide by dvol(ll) from powrf/powrft
       do ll=1,lrz
@@ -3852,7 +3808,7 @@ subroutine netcdfrw2(kopt)
         tem1(ll+(kkk+1)*lrz)=sorpwt(lrindx(ll))
         tem1(ll+(kkk+2)*lrz)=sorpwti(lrindx(ll))
       enddo
-      istatus= NF_INQ_VARID(ncid,'rfpwr',vid)
+      call nc_outvar(ncid,'rfpwr',vid)
       call ncvpt_doubl2(ncid,vid,start_rfpwr,count_rfpwr,tem1,istatus)
 
       call bcast(tem1,zero,mrfn+1)
@@ -3860,7 +3816,7 @@ subroutine netcdfrw2(kopt)
         tem1(kk)=powurf(kk)
       enddo
       tem1(mrfn+1)=powurf(0)
-      istatus= NF_INQ_VARID(ncid,'powurf',vid)
+      call nc_outvar(ncid,'powurf',vid)
       call ncvpt_doubl2(ncid,vid,start_powurf,count_powurf,tem1,istatus)
 
 !BH120202:  Should only store mrfn*lrz, at most: NEEDS ADJUSTMENT
@@ -3870,10 +3826,10 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(kk-1)*lrz)=powrfl(lrindx(ll),kk)
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'powrfl',vid)
+      call nc_outvar(ncid,'powrfl',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf,count_powrf,tem1,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'powurfl',vid)
+      call nc_outvar(ncid,'powurfl',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf(2),count_powrf(2), &
                  powurfl(1),istatus)
 
@@ -3884,7 +3840,7 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(kk-1)*lrz)=powrf(lrindx(ll),kk)
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'powrf',vid)
+      call nc_outvar(ncid,'powrf',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf,count_powrf,tem1,istatus)
 
 !BH120202:  Should only store mrfn*lrz, at most: NEEDS ADJUSTMENT
@@ -3895,10 +3851,10 @@ subroutine netcdfrw2(kopt)
         enddo
       enddo
 
-      istatus= NF_INQ_VARID(ncid,'powrfc',vid)
+      call nc_outvar(ncid,'powrfc',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf,count_powrf,tem1,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'powurfc',vid)
+      call nc_outvar(ncid,'powurfc',vid)
       call ncvpt_doubl2(ncid,vid,start_powrf(2),count_powrf(2), &
                  powurfc(1),istatus)
 
@@ -3906,21 +3862,21 @@ subroutine netcdfrw2(kopt)
       do ll=1,lrz
         tem1(ll)=powrft(lrindx(ll))
       enddo
-      istatus= NF_INQ_VARID(ncid,'powrft',vid)
+      call nc_outvar(ncid,'powrft',vid)
       call ncvpt_doubl2(ncid,vid,start_powrft,count_powrft,tem1,istatus)
 
     endif ! urfmod.ne."disabled"
 
-    istatus= NF_INQ_VARID(ncid,'curtor',vid)
+    call nc_outvar(ncid,'curtor',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,curtor,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ccurtor',vid)
+    call nc_outvar(ncid,'ccurtor',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,ccurtor(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'curpol',vid)
+    call nc_outvar(ncid,'curpol',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,curpol,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'ccurpol',vid)
+    call nc_outvar(ncid,'ccurpol',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,ccurpol(1),istatus)
 
     if (ngen == 1) then
@@ -3928,13 +3884,13 @@ subroutine netcdfrw2(kopt)
       do ll=1,lrzmax
         tr(ll)=curr(k,ll)/3.e9
       enddo
-      istatus= NF_INQ_VARID(ncid,'curr',vid)
+      call nc_outvar(ncid,'curr',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
       !YuP[07-31-2014] Added:
       do ll=1,lrzmax
         tr(ll)=energym(k,ll)
       enddo
-      istatus= NF_INQ_VARID(ncid,'energym',vid)
+      call nc_outvar(ncid,'energym',vid)
       call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
     else  !  ngen.ge.2
       do k=1,ngen
@@ -3942,7 +3898,7 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrzmax)=curr(k,ll)/3.e9
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'curr',vid)
+      call nc_outvar(ncid,'curr',vid)
       call ncvpt_doubl2(ncid,vid,start_r0k,count_r0k,tem1,istatus)
       !YuP[07-2017] added
       !YuP[07-2017] added
@@ -3951,7 +3907,7 @@ subroutine netcdfrw2(kopt)
           tem1(ll+(k-1)*lrzmax)=energym(k,ll)
         enddo
       enddo
-      istatus= NF_INQ_VARID(ncid,'energym',vid)
+      call nc_outvar(ncid,'energym',vid)
       call ncvpt_doubl2(ncid,vid,start_r0k,count_r0k,tem1,istatus)
     endif ! ngen
 
@@ -3961,68 +3917,69 @@ subroutine netcdfrw2(kopt)
       tr(ll)=currm(kk,ll)/3.e9
     enddo
     if (kelecg /= 0) then ! e as gen.species
-      istatus= NF_INQ_VARID(ncid,'currm_e',vid)
+      call nc_outvar(ncid,'currm_e',vid)
     else ! ion as general species
-      istatus= NF_INQ_VARID(ncid,'currm_i',vid)
+      call nc_outvar(ncid,'currm_i',vid)
     endif
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
       tr(ll)=restp(nch(ll),ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'restp',vid)
+    call nc_outvar(ncid,'restp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
       tr(ll)=restnp(nch(ll),ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'restnp',vid)
+    call nc_outvar(ncid,'restnp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
     do ll=1,lrzmax
       tr(ll)=sptzrp(nch(ll),ll)
     enddo
-    istatus= NF_INQ_VARID(ncid,'sptzrp',vid)
+    call nc_outvar(ncid,'sptzrp',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,tr(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rovsc',vid)
+    call nc_outvar(ncid,'rovsc',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,rovsc,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rovsc_hi',vid)
+    call nc_outvar(ncid,'rovsc_hi',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,rovsc_hi,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'zreskim',vid)
+    call nc_outvar(ncid,'zreskim',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,zreskim,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'taueeh',vid)
+    call nc_outvar(ncid,'taueeh',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,taueeh,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'nuestar',vid)
+    call nc_outvar(ncid,'nuestar',vid)
     call ncvpt_doubl2(ncid,vid,start(3),r0_count,starnue,istatus)
 
     !YuP[2019-09] added time-dep. data. HERE n>0 [[
     !Note:       start(2:4)= {1,         1,   numrec1} HERE: n>0
     !Note: impur_count(1:3)= {nstates+1, lrz, 1      }
     if(nstates > 0)then ! If no impurities, nstates=0.
-      istatus= NF_INQ_VARID(ncid,'dens_imp_allstates',vid)
+      call nc_outvar(ncid,'dens_imp_allstates',vid)
       call ncvpt_doubl2(ncid,vid,start(3:4),impur_count(2:3), &
          dens_imp_allstates, istatus)
-      istatus= NF_INQ_VARID(ncid,'dens_imp',vid)
+      call nc_outvar(ncid,'dens_imp',vid)
       call ncvpt_doubl2(ncid,vid,start(2:4),impur_count(1:3), &
          dens_imp, istatus)
-      istatus= NF_INQ_VARID(ncid,'pellet_rho',vid)
+      call nc_outvar(ncid,'pellet_rho',vid)
       call ncvpt_doubl2(ncid,vid,start(4:4),impur_count(3:3), &
          [pellet_rho], istatus)
-      istatus= NF_INQ_VARID(ncid,'Gablation',vid)
+      call nc_outvar(ncid,'Gablation',vid)
       call ncvpt_doubl2(ncid,vid,start(4:4),impur_count(3:3), &
          [Gablation], istatus)
-      istatus= NF_INQ_VARID(ncid,'pellet_Mrem',vid)
+      call nc_outvar(ncid,'pellet_Mrem',vid)
       call ncvpt_doubl2(ncid,vid,start(4:4),impur_count(3:3), &
          [pellet_Mrem], istatus)
     endif
     !YuP[2019-09] added time-dep. data ]]
 
-    if (13*lrz > iyjx2) stop 'netcdfrw2: Need 13*lrz<(iy+2)*(jx+2)'
+    if (13*lrz > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the output of '// &
+      'all surfaces: use a larger iy or jx')
     tem1=0.d0
     do k=1,ngen
       kkk=(k-1)*13*lrz
@@ -4055,11 +4012,12 @@ subroutine netcdfrw2(kopt)
         tem1(ll+(kk-1)*lrz+kkk)=entr(k,4,ll)
       enddo
     enddo
-    istatus= NF_INQ_VARID(ncid,'powers',vid)
+    call nc_outvar(ncid,'powers',vid)
 
     call ncvpt_doubl2(ncid,vid,start_powers,count_powers,tem1,istatus)
 
-    if (lrz > iyjx2) stop 'netcdfrw2: Need lrz<(iy+2)*(jx+2)'
+    if (lrz > iyjx2) call run_error('netcdfrw2', 'the mesh is too small for the output of all '// &
+      'surfaces: use a larger iy or jx')
     tem1=0.d0
     do k=1,ngen
       kkk=(k-1)*13
@@ -4090,27 +4048,27 @@ subroutine netcdfrw2(kopt)
       kk=13
       tem1(kk+kkk)=entrintr(k,4)
     enddo  !  on k=1,ngen
-    istatus= NF_INQ_VARID(ncid,'powers_int',vid)
+    call nc_outvar(ncid,'powers_int',vid)
     call ncvpt_doubl2(ncid,vid,start_powers(2),count_powers(2), &
                       tem1,istatus)
 
     if (sigmamod == "enabled") then ! n>0: save sigftt
-      istatus= NF_INQ_VARID(ncid,'sigftt',vid)
+      call nc_outvar(ncid,'sigftt',vid)
       do lsig=1,4
         tem2(lsig)=sigftt(nch(1),lsig)
       enddo
       call ncvpt_doubl2(ncid,vid,start_fus(2),count_fus(2), &
                         tem2,istatus)
-      call check_err(istatus)
     endif ! sigmamod
 
-    if (npa_diag /= "disabled" .and. numrec1 >= 2) then
+    if (npa_diag /= "disabled" .and. npa_diag /= "ncdf_all" .and. n == nstop) then
 
-      istatus= NF_INQ_VARID(ncid,'eflux_npa',vid)
+      start_npa(3)=2  !SF[2026-12-29] was the time step: not saved for nstop > 1
+      call nc_outvar(ncid,'eflux_npa',vid)
       call pack21(eflux,1,nena,1,nva,wkpack,nen_npa,nv_npa)
       call ncvpt_doubl2(ncid,vid,start_npa,count_npa,wkpack,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'efluxt',vid)
+      call nc_outvar(ncid,'efluxt',vid)
       call ncvpt_doubl2(ncid,vid,start_npa(2),count_npa(2),efluxt(1), &
            istatus)
 
@@ -4118,11 +4076,11 @@ subroutine netcdfrw2(kopt)
 
     if (softxry == "ncdf_all") then
 
-      istatus= NF_INQ_VARID(ncid,'eflux',vid)
+      call nc_outvar(ncid,'eflux',vid)
       call pack21(eflux,1,nena,1,nva,wkpack,nen,nv)
       call ncvpt_doubl2(ncid,vid,start_xr,count_xr,wkpack,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'efluxt',vid)
+      call nc_outvar(ncid,'efluxt',vid)
       call ncvpt_doubl2(ncid,vid,start_xr(2),count_xr(2),efluxt(1), &
            istatus)
 
@@ -4130,11 +4088,11 @@ subroutine netcdfrw2(kopt)
 
     if (npa_diag == "ncdf_all") then
 
-      istatus= NF_INQ_VARID(ncid,'eflux_npa',vid)
+      call nc_outvar(ncid,'eflux_npa',vid)
       call pack21(eflux,1,nena,1,nva,wkpack,nen_npa,nv_npa)
       call ncvpt_doubl2(ncid,vid,start_npa,count_npa,wkpack,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'efluxt',vid)
+      call nc_outvar(ncid,'efluxt',vid)
       call ncvpt_doubl2(ncid,vid,start_npa(2),count_npa(2),efluxt(1), &
            istatus)
 
@@ -4146,7 +4104,7 @@ subroutine netcdfrw2(kopt)
        !YuP[2018-09-27] Added option to save f() only at nsave() steps,
        !rather than at every step.
        ! Here: n>0
-      istatus= NF_INQ_VARID(ncid,'f',vid)
+      call nc_outvar(ncid,'f',vid)
 
       if (ngen == 1) then
 
@@ -4227,7 +4185,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=currv(j,k,lrindx(ll))/3.e9
           enddo
         enddo
-        istatus= NF_INQ_VARID(ncid,'currv',vid)
+        call nc_outvar(ncid,'currv',vid)
         call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1,istatus)
         do ll=1,lrz
           do j=1,jx
@@ -4235,7 +4193,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=pwrrf(j,k,lrindx(ll))
           enddo
         enddo
-        istatus= NF_INQ_VARID(ncid,'pwrrf',vid)
+        call nc_outvar(ncid,'pwrrf',vid)
         call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1,istatus)
 
            !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -4264,7 +4222,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=tam4(j) ! Save favr_thet0(j), each ll
           enddo
         enddo ! ll
-        istatus= NF_INQ_VARID(ncid,'favr_thet0',vid)
+        call nc_outvar(ncid,'favr_thet0',vid)
         call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
           istatus)
         !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -4285,7 +4243,7 @@ subroutine netcdfrw2(kopt)
               tem1(i)=currv(j,k,lrindx(ll))/3.e9
             enddo
           enddo
-          istatus= NF_INQ_VARID(ncid,'currv',vid)
+          call nc_outvar(ncid,'currv',vid)
           call ncvpt_doubl2(ncid,vid,startg(2:5),countg(2:5),tem1, &
             istatus)
           do ll=1,lrz
@@ -4294,7 +4252,7 @@ subroutine netcdfrw2(kopt)
               tem1(i)=pwrrf(j,k,lrindx(ll))
             enddo
           enddo
-          istatus= NF_INQ_VARID(ncid,'pwrrf',vid)
+          call nc_outvar(ncid,'pwrrf',vid)
           call ncvpt_doubl2(ncid,vid,startg(2:5),countg(2:5),tem1, &
             istatus)
 
@@ -4324,7 +4282,7 @@ subroutine netcdfrw2(kopt)
               tem1(i)=tam4(j) ! Save favr_thet0(j), each ll
             enddo
           enddo ! ll
-          istatus= NF_INQ_VARID(ncid,'favr_thet0',vid)
+          call nc_outvar(ncid,'favr_thet0',vid)
           call ncvpt_doubl2(ncid,vid,startg(2:5),countg(2:5),tem1, &
             istatus)
           !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -4338,7 +4296,7 @@ subroutine netcdfrw2(kopt)
 
       !YuP[2022-03-19] Added fl()==F_par reduced distr.func.
       !One species, for now.
-      istatus= NF_INQ_VARID(ncid,'fl',vid) !here: 'long_jp', n>0
+      call nc_outvar(ncid,'fl',vid) !here: 'long_jp', n>0
       call ncvpt_doubl2(ncid,vid,start(2:4),count_fl(1:3), &
            fl(1:jfl,1:lrors),istatus) !count_fl={jfl; lrz or lz; 1}
 
@@ -4356,10 +4314,9 @@ subroutine netcdfrw2(kopt)
 ! --- full update of data file (last time-step only) ---
 
     if (sigmamod == 'enabled') then ! n=nstop: save fuspwrvt,flux_neutron_f,...
-      istatus= NF_INQ_VARID(ncid,'fuspwrvt',vid)
+      call nc_outvar(ncid,'fuspwrvt',vid)
       call ncvpt_doubl2(ncid,vid,[1],[4],fuspwrvt,istatus)
-      call check_err(istatus)
-      istatus= NF_INQ_VARID(ncid,'fuspwrv',vid)
+      call nc_outvar(ncid,'fuspwrv',vid)
       do ii=1,4
         do ll=1,lrzmax
           ielem=ll+(ii-1)*lrzmax
@@ -4367,11 +4324,10 @@ subroutine netcdfrw2(kopt)
         enddo
       enddo
       call ncvpt_doubl2(ncid,vid,start_fus,count_fus,tem2,istatus)
-      call check_err(istatus)
     endif
 
     if(ampfmod == 'enabled')then !elecfldn(0:,0:,0:) saved at the last t step
-      istatus= NF_INQ_VARID(ncid,'elecfldn',vid)
+      call nc_outvar(ncid,'elecfldn',vid)
       if (ioutput(1) >= 1) then !YuP[2020] Useful diagnostic printout
         if (lserial) write(*,*)'netcdfrw2: n=1,it=0,elecfldn(:,n,0)*300=', &
                                    elecfldn(0:lrz+1,1,0)*300
@@ -4386,7 +4342,7 @@ subroutine netcdfrw2(kopt)
          (netcdfshort /= 'longer_f') .and. &
          (netcdfshort /= 'lngshrtf')        ) then ! here: n=nstop
 
-      istatus= NF_INQ_VARID(ncid,'f',vid)
+      call nc_outvar(ncid,'f',vid)
 !BH011221: This storage is set up for constant iy as function of radius.
 !BH011221: Needs generalizing. Should we store in reg array to max(iy_)?
 !BH011221: For now, simply stop.
@@ -4395,9 +4351,7 @@ subroutine netcdfrw2(kopt)
 
         k=1 !
         if (tavg /= "disabled") then
-          print *,'netcdfrw2 WARNING: favg is saved (NOT f)'
-          print *,'netcdfrw2 WARNING: but if time(nstop) < tavg1(1)'
-          print *,'netcdfrw2 WARNING: then favg == f.'
+          write(*,*)'netcdfrw2: the output has favg, the average over time, and not f'
         endif
         write(*,*) &
           'netcdfrw2[netcdfshort=disabled]:Write f into mnemonic.nc'
@@ -4484,11 +4438,11 @@ subroutine netcdfrw2(kopt)
     if (softxry /= "disabled" .and. softxry /= "ncdf_all") then
 
       start_xr(3)=2
-      istatus= NF_INQ_VARID(ncid,'eflux',vid)
+      call nc_outvar(ncid,'eflux',vid)
       call pack21(eflux,1,nena,1,nva,wkpack,nen,nv)
       call ncvpt_doubl2(ncid,vid,start_xr,count_xr,wkpack,istatus)
 
-      istatus= NF_INQ_VARID(ncid,'efluxt',vid)
+      call nc_outvar(ncid,'efluxt',vid)
       call ncvpt_doubl2(ncid,vid,start_xr(2),count_xr(2),efluxt(1), &
            istatus)
 
@@ -4503,7 +4457,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=currv(j,k,lrindx(ll))/3.e9
           enddo
         enddo
-        istatus= NF_INQ_VARID(ncid,'currv',vid)
+        call nc_outvar(ncid,'currv',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1,istatus)
         do ll=1,lrz
           do j=1,jx
@@ -4511,7 +4465,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=pwrrf(j,k,lrindx(ll))
           enddo
         enddo
-        istatus= NF_INQ_VARID(ncid,'pwrrf',vid)
+        call nc_outvar(ncid,'pwrrf',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1,istatus)
 
            !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -4540,7 +4494,7 @@ subroutine netcdfrw2(kopt)
             tem1(i)=tam4(j) ! Save favr_thet0(j), each ll
           enddo
         enddo ! ll
-        istatus= NF_INQ_VARID(ncid,'favr_thet0',vid)
+        call nc_outvar(ncid,'favr_thet0',vid)
         call ncvpt_doubl2(ncid,vid,start(2:3),count(2:3),tem1, &
           istatus)
         !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -4557,7 +4511,7 @@ subroutine netcdfrw2(kopt)
           start(4)=k ! and start(3) is not changed, it is 1
           !Note: count(3)=lrz
           !Note: count(4)=1
-          istatus= NF_INQ_VARID(ncid,'currv',vid)
+          call nc_outvar(ncid,'currv',vid)
           call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
             istatus)
           do ll=1,lrz
@@ -4569,7 +4523,7 @@ subroutine netcdfrw2(kopt)
           start(4)=k ! and start(3) is not changed, it is 1
           !Note: count(3)=lrz
           !Note: count(4)=1
-          istatus= NF_INQ_VARID(ncid,'pwrrf',vid)
+          call nc_outvar(ncid,'pwrrf',vid)
           call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
             istatus)
 
@@ -4599,7 +4553,7 @@ subroutine netcdfrw2(kopt)
               tem1(i)=tam4(j) ! Save favr_thet0(j), each ll
             enddo
           enddo ! ll
-          istatus= NF_INQ_VARID(ncid,'favr_thet0',vid)
+          call nc_outvar(ncid,'favr_thet0',vid)
           call ncvpt_doubl2(ncid,vid,start(2:4),count(2:4),tem1, &
             istatus)
           !YuP[2020-04-07] Added INTEGR{f*sin(theta0)dtheta0} /2
@@ -4610,7 +4564,7 @@ subroutine netcdfrw2(kopt)
 
       !YuP[2022-03-19] Added fl()==F_par reduced distr.func.
       !One species, for now. Here - saved at last time step only.
-      istatus= NF_INQ_VARID(ncid,'fl',vid) !here: 'ne.long_jp', n=nstop
+      call nc_outvar(ncid,'fl',vid) !here: 'ne.long_jp', n=nstop
       call ncvpt_doubl2(ncid,vid,start(1:2),count_fl(1:2), &
            fl(1:jfl,1:lrors),istatus) !count_fl={jfl; lrz or lz; 1}
 
@@ -4621,26 +4575,20 @@ subroutine netcdfrw2(kopt)
 
 !-----------------------------------------------------------------------
 !
-!l    4. Close netCDF file
+!l    4. Close netCDF file, or write this step to disk: if the run
+!        stops with an error, the file has all steps before it
 !
   if (n == nstop) then
-    istatus = NF_CLOSE(ncid) !-YuP: NetCDF-f77
-    call check_err(istatus)
+    istatus=NF_CLOSE(ncid)
+    call check_err(istatus,'close the output file')
+  else
+    istatus=NF_SYNC(ncid)
+    call check_err(istatus,'write the output file')
   endif
 
   return
 end subroutine netcdfrw2
 !=======================================================================
-
-subroutine check_err(iret)
-  integer :: iret
-  include 'netcdf.inc'
-  if (iret /= NF_NOERR) then
-    print *, 'netCDF error:', iret
-    print *, NF_STRERROR(iret) ! print error explanation
-    stop 'netCDF error'
-  endif
-end subroutine check_err
 
 subroutine netcdfmain
   use input_m
@@ -4709,7 +4657,7 @@ subroutine netcdfvec(lefct,igrid)
   use trans_m
   use work_m
   integer :: lefct, igrid
-  integer :: i, ipxjpx, istat, j, k, ll, llcount, n_netcdf, nwkpack
+  integer :: i, ipxjpx, j, k, ll, llcount, n_netcdf, nwkpack
   real(dp) :: pltlimmm, xll, xlu, xmaxq, xpl, xpu, xrf
 
 !...................................................................
@@ -4752,7 +4700,8 @@ subroutine netcdfvec(lefct,igrid)
 
   real(dp), allocatable :: wkpack(:) ! local working array for pack21
 
-  if ((lefct < 1) .or. (lefct > 4)) stop 'pltvec:lefct'
+  if ((lefct < 1) .or. (lefct > 4)) call run_error('netcdfvec','error in the program: lefct='// &
+    txt(lefct))
 
 !...................................................................
 !     Set up netCDF output on last time step, if
@@ -4773,12 +4722,12 @@ subroutine netcdfvec(lefct,igrid)
 !...................................................................
 
   if (cqlpmod == "enabled") then
-    stop "netcdfrw2: Need to adapt sub for cqlpmod.eq.enabled"
+    call run_error('netcdfvec','netCDF output of fluxes (netcdfvec*) is not ready for CQLP')
   endif
 
   if (.NOT.ALLOCATED(wkpack)) then ! allocate working array for pack21
     nwkpack=max(iyjx2, jpxy*ipxy) + 10   ! +10 just in case
-    allocate(wkpack(nwkpack),STAT=istat)
+    allocate(wkpack(nwkpack))
     call bcast(wkpack,zero,SIZE(wkpack))
   endif
 
@@ -4792,8 +4741,8 @@ subroutine netcdfvec(lefct,igrid)
     write(t_,235) mnemonic(1:length_char(mnemonic)),lefct
 235 format(a,"_flux_",i1,".nc")
 
-    istatus = NF_CREATE(t_, NF_CLOBBER, ncid) !-YuP: NetCDF-f77
-    call check_err(istatus)
+    istatus=NF_CREATE(t_,NF_CLOBBER,ncid)
+    call check_err(istatus,'cannot create the file "'//trim(t_)//'"')
 
     call ncaptc2(ncid,NCGLOBAL,'title',NCCHAR,18, &
       fluxcmpt(lefct),istatus)
@@ -4826,12 +4775,12 @@ subroutine netcdfvec(lefct,igrid)
 
     if(igrid == 0) then
 
-      istatus= NF_DEF_DIM(ncid, 'jpxydim', jpxy,     jpxydim)
-      istatus= NF_DEF_DIM(ncid, 'ipxydim', ipxy,     ipxydim)
-      istatus= NF_DEF_DIM(ncid, 'rdim',    n_netcdf, rdim)
-      istatus= NF_DEF_DIM(ncid, 'gdim',    ngen,     gdim)
-      istatus= NF_DEF_DIM(ncid, 'chardim',     8,    chardim)
-      istatus= NF_DEF_DIM(ncid, 'char64dim',  64,    char64dim)
+      call nc_outdim(ncid, 'jpxydim', jpxy,     jpxydim)
+      call nc_outdim(ncid, 'ipxydim', ipxy,     ipxydim)
+      call nc_outdim(ncid, 'rdim',    n_netcdf, rdim)
+      call nc_outdim(ncid, 'gdim',    ngen,     gdim)
+      call nc_outdim(ncid, 'chardim',     8,    chardim)
+      call nc_outdim(ncid, 'char64dim',  64,    char64dim)
 
       dims(1)=jpxydim
       dims(2)=ipxydim
@@ -4861,27 +4810,22 @@ subroutine netcdfvec(lefct,igrid)
       vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
            'Number of FPd radial surface bins',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'n_netcdf',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,44, &
            'Number of radial surfaces for output (=rdim)',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'ll_netcdf',NCLONG,1,[rdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
            'Radial bin numbers where data is stored',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'jpxy',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,45, &
            'Number of parallel momentum points (=jpxydim)',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'ipxy',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
         'Number of perp momentum points (=ipxydim)',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'xll',NCDOUBLE,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,32, &
@@ -4957,17 +4901,17 @@ subroutine netcdfvec(lefct,igrid)
 !BH021028: Needs generalizing. Should we store in reg array to max(iy_)?
 !BH021028: For now, simply stop.
       do ll=1,lrz
-        if (iy_(ll) /= iymax) &
-             stop 'netcdfrw2/netcdfvec: Cant handle iy.ne.iymax'
+        if (iy_(ll) /= iymax) call run_error('netcdfvec','netCDF output of fluxes (netcdfvec*) '// &
+          'needs the same number of pitch angles on all surfaces')
         !YuP[2021-03] Could be relaxed now?
       enddo
 
-      istatus= NF_DEF_DIM(ncid, 'xdim',    jx,       xdim)
-      istatus= NF_DEF_DIM(ncid, 'ydim',    iymax,       ydim)
-      istatus= NF_DEF_DIM(ncid, 'rdim',    n_netcdf, rdim)
-      istatus= NF_DEF_DIM(ncid, 'gdim',    ngen,     gdim)
-      istatus= NF_DEF_DIM(ncid, 'chardim',     8,    chardim)
-      istatus= NF_DEF_DIM(ncid, 'char64dim',  64,    char64dim)
+      call nc_outdim(ncid, 'xdim',    jx,       xdim)
+      call nc_outdim(ncid, 'ydim',    iymax,       ydim)
+      call nc_outdim(ncid, 'rdim',    n_netcdf, rdim)
+      call nc_outdim(ncid, 'gdim',    ngen,     gdim)
+      call nc_outdim(ncid, 'chardim',     8,    chardim)
+      call nc_outdim(ncid, 'char64dim',  64,    char64dim)
 
       dims(1)=ydim
       dims(2)=xdim
@@ -5003,22 +4947,18 @@ subroutine netcdfvec(lefct,igrid)
       vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
            'Number of FPd radial surface bins',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'n_netcdf',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,44, &
            'Number of radial surfaces for output (=rdim)',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'ll_netcdf',NCLONG,1,[rdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
            'Radial bin numbers where data is stored',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'jx',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,35, &
            'momentum-per-mass dimension (=xdim)',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'x',NCDOUBLE,1,[xdim],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,28, &
@@ -5039,7 +4979,6 @@ subroutine netcdfvec(lefct,igrid)
       vid=ncvdef2(ncid,'iy',NCLONG,0,[0],istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
            'max Pitch angle dimension (=ydim)',istatus)
-      call check_err(istatus)
 
       vid=ncvdef2(ncid,'y',NCDOUBLE,2,y_dims(1:2),istatus)
       call ncaptc2(ncid,vid,'long_name',NCCHAR,36, &
@@ -5101,9 +5040,10 @@ subroutine netcdfvec(lefct,igrid)
 
     endif   !end igrid options
 
-    istatus= NF_ENDDEF(ncid) !-YuP: NetCDF-f77
-    call check_err(istatus)
-    istatus = NF_CLOSE(ncid) !-YuP: NetCDF-f77
+    istatus=NF_ENDDEF(ncid)
+    call check_err(istatus,'definition of the output file')
+    istatus=NF_CLOSE(ncid)
+    call check_err(istatus,'close the output file')
 
   endif
 
@@ -5317,56 +5257,57 @@ subroutine netcdfvec(lefct,igrid)
       write(t_,236) mnemonic(1:length_char(mnemonic)),lefct
 236   format(a,"_flux_",i1,".nc")
 !     Open the correct netcdf file, to get ncid.
-      istatus = NF_OPEN(t_, NF_WRITE, ncid) !-YuP: NetCDF-f77
+      istatus=NF_OPEN(t_,NF_WRITE,ncid)
+      call check_err(istatus,'cannot open the file "'//trim(t_)//'"')
 
 !     Write some data at head of the file:
 
       if (igrid == 0) then
 
-        istatus= NF_INQ_VARID(ncid,'mnemonic',vid)
-        ll=length_char(mnemonic)
+        call nc_outvar(ncid,'mnemonic',vid)
+        ll=min(64,length_char(mnemonic))  ! char64dim
         call ncvptc2(ncid,vid,[1],[ll],mnemonic,ll,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'grid_type',vid)
+        call nc_outvar(ncid,'grid_type',vid)
         call ncvptc2(ncid,vid,[1],[8],'xpar-prp',8,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'lrz',vid)
+        call nc_outvar(ncid,'lrz',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'n_netcdf',vid)
+        call nc_outvar(ncid,'n_netcdf',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[n_netcdf],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'ll_netcdf',vid)
+        call nc_outvar(ncid,'ll_netcdf',vid)
         call ncvpt_int2(ncid,vid,[1],[n_netcdf],ll_netcdf,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'jpxy',vid)
+        call nc_outvar(ncid,'jpxy',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[jpxy],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'ipxy',vid)
+        call nc_outvar(ncid,'ipxy',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[ipxy],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'xll',vid)
+        call nc_outvar(ncid,'xll',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[xll],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'xlu',vid)
+        call nc_outvar(ncid,'xlu',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[xlu],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'xpl',vid)
+        call nc_outvar(ncid,'xpl',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[xpl],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'xpu',vid)
+        call nc_outvar(ncid,'xpu',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[xpu],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'xpar',vid)
+        call nc_outvar(ncid,'xpar',vid)
         call ncvpt_doubl2(ncid,vid,[1],[jpxy],xpar,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'xperp',vid)
+        call nc_outvar(ncid,'xperp',vid)
         call ncvpt_doubl2(ncid,vid,[1],[ipxy],xperp,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'rhomax',vid)
+        call nc_outvar(ncid,'rhomax',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'rya_netcdf',vid)
+        call nc_outvar(ncid,'rya_netcdf',vid)
         call ncvpt_doubl2(ncid,vid,[1],[n_netcdf],rya_netcdf(1),istatus)
 
 !     Write the fluxes:
@@ -5381,59 +5322,59 @@ subroutine netcdfvec(lefct,igrid)
                     wkpack(1:jpxy*ipxy),jpxy,ipxy)
 
 ! sgbaek, I want to see the start and count variables
-        istatus= NF_INQ_VARID(ncid,'gamma_par',vid)
+        call nc_outvar(ncid,'gamma_par',vid)
         call ncvpt_doubl2(ncid,vid,start,count, &
                         wkpack(1:jpxy*ipxy),istatus)
 
         call pack21(yhead(1:jpxy,1:ipxy),1,jpxy,1,ipxy, &
                     wkpack(1:jpxy*ipxy),jpxy,ipxy)
 
-        istatus= NF_INQ_VARID(ncid,'gamma_perp',vid)
+        call nc_outvar(ncid,'gamma_perp',vid)
         call ncvpt_doubl2(ncid,vid,start,count,wkpack,istatus)
 
       else   ! igrid.ne.0 case
 
-        istatus= NF_INQ_VARID(ncid,'mnemonic',vid)
-        ll=length_char(mnemonic)
+        call nc_outvar(ncid,'mnemonic',vid)
+        ll=min(64,length_char(mnemonic))  ! char64dim
         call ncvptc2(ncid,vid,[1],[ll],mnemonic,ll,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'grid_type',vid)
+        call nc_outvar(ncid,'grid_type',vid)
         call ncvptc2(ncid,vid,[1],[7],'x-theta',7,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'lrz',vid)
+        call nc_outvar(ncid,'lrz',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'n_netcdf',vid)
+        call nc_outvar(ncid,'n_netcdf',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[n_netcdf],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'ll_netcdf',vid)
+        call nc_outvar(ncid,'ll_netcdf',vid)
         call ncvpt_int2(ncid,vid,[1],[n_netcdf],ll_netcdf,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'jx',vid)
+        call nc_outvar(ncid,'jx',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[jx],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'x',vid)
+        call nc_outvar(ncid,'x',vid)
         call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
-        istatus= NF_INQ_VARID(ncid,'vnorm',vid)
+        call nc_outvar(ncid,'vnorm',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'enorm',vid)
+        call nc_outvar(ncid,'enorm',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'iy',vid)
+        call nc_outvar(ncid,'iy',vid)
         call ncvpt_int2(ncid,vid,[1],[1],[iymax],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'itl_netcdf',vid)
+        call nc_outvar(ncid,'itl_netcdf',vid)
         call ncvpt_int2(ncid,vid,[1],[n_netcdf],itl_netcdf(1),istatus)
 
-        istatus= NF_INQ_VARID(ncid,'itu_netcdf',vid)
+        call nc_outvar(ncid,'itu_netcdf',vid)
         call ncvpt_int2(ncid,vid,[1],[n_netcdf],itu_netcdf(1),istatus)
 
-        istatus= NF_INQ_VARID(ncid,'rhomax',vid)
+        call nc_outvar(ncid,'rhomax',vid)
         call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
-        istatus= NF_INQ_VARID(ncid,'rya_netcdf',vid)
+        call nc_outvar(ncid,'rya_netcdf',vid)
         call ncvpt_doubl2(ncid,vid,[1],[n_netcdf],rya_netcdf(1),istatus)
 
 !     Write the fluxes (and the pitch angle mesh y):
@@ -5446,7 +5387,7 @@ subroutine netcdfvec(lefct,igrid)
         enddo
         start(4)=k  !For ngen.ge.2 case.
 
-        istatus= NF_INQ_VARID(ncid,'y',vid)
+        call nc_outvar(ncid,'y',vid)
         call ncvpt_doubl2(ncid,vid,y_start(1:2),y_count(1:2),y(1,l_) &
           ,istatus)
 
@@ -5455,19 +5396,20 @@ subroutine netcdfvec(lefct,igrid)
         !YuP[2021-03-11] Changed iy-->iymax
         !(just in case if iy is changed by iy=iy_(l_) somewhere)
 
-        istatus= NF_INQ_VARID(ncid,'gamma_x',vid)
+        call nc_outvar(ncid,'gamma_x',vid)
         call ncvpt_doubl2(ncid,vid,start,count,wkpack,istatus)
 
         call pack21(temp4(0:iyp1,0:jx+1),0,iyp1,0,jxp1, &
                     wkpack(1:iymax*jx),iymax,jx) ! for gamma_theta
         !YuP[2021-03-11] Changed iy-->iymax
         !(just in case if iy is changed by iy=iy_(l_) somewhere)
-        istatus= NF_INQ_VARID(ncid,'gamma_theta',vid)
+        call nc_outvar(ncid,'gamma_theta',vid)
         call ncvpt_doubl2(ncid,vid,start,count,wkpack,istatus)
 
       endif   !end igrid options
 
-      istatus = NF_CLOSE(ncid) !-YuP: NetCDF-f77
+      istatus=NF_CLOSE(ncid)
+      call check_err(istatus,'close the output file')
 
     endif
 
@@ -5503,8 +5445,43 @@ integer function ncvdef2(NCID,VARNAM,VARTYP,NDIMS,VDIMS,istatus)
   if (VARTYP == NCSHORT)  XTYPE=NF_SHORT    ! 16 BITS
   if (VARTYP == NCLONG)   XTYPE=NF_INT      ! 32 BITS
   istatus = NF_DEF_VAR(NCID,VARNAM,XTYPE,NDIMS,VDIMS,vid)
+  call nc_outcheck(istatus,NCID,vid,VARNAM)
   ncvdef2 = vid
 end function ncvdef2
+
+subroutine nc_outvar(ncid,name,vid)
+!     Find a variable of an output file. If the file does not have it, this is an error in the
+!     program, but no reason to lose the run: vid=-1, and the variable is not written.
+  integer :: ncid, vid
+  character(*) :: name
+  include 'netcdf.inc'
+  if (NF_INQ_VARID(ncid,name,vid) == NF_NOERR) return
+  vid=-1
+  call warn('netCDF','the output file has no variable "'//name//'", which is not written')
+end subroutine nc_outvar
+
+subroutine nc_outdim(ncid,name,length,id)
+!     Define a dimension of an output file
+  integer :: ncid, length, id
+  character(*) :: name
+  include 'netcdf.inc'
+  call check_err(NF_DEF_DIM(ncid,name,length,id),'output file, dimension "'//name//'"')
+end subroutine nc_outdim
+
+subroutine nc_outcheck(istatus,ncid,vid,name)
+!     Check a write to variable vid. name: for a variable without vid
+  integer :: istatus, ncid, vid
+  character(*), optional :: name
+  include 'netcdf.inc'
+  if (istatus == NF_NOERR) return
+  if (present(name)) then
+    call check_err(istatus,'output file, variable "'//name//'"')
+  elseif (istatus == NF_ERANGE) then
+    call warn('netCDF','a number is too large for its variable in the output file')
+  else
+    call nc_check(istatus,ncid,vid)
+  endif
+end subroutine nc_outcheck
 
 subroutine ncaptc2(NCID, vid, NAME, ATTYPE, LEN, TEXT, istatus)
   INCLUDE 'netcdf.inc'
@@ -5512,15 +5489,16 @@ subroutine ncaptc2(NCID, vid, NAME, ATTYPE, LEN, TEXT, istatus)
   character(*) :: TEXT
   integer :: istatus,vid,NCID, LEN, ATTYPE
   istatus = NF_PUT_ATT_TEXT(NCID, vid, NAME, LEN, TEXT)
-  return
+  call nc_outcheck(istatus,NCID,vid)
 end subroutine ncaptc2
 
 subroutine ncvptc2(NCID, vid, START, COUNTS, TEXT, LEN, istatus)
   INCLUDE 'netcdf.inc'
   character(*) :: TEXT
   integer :: istatus,vid,NCID, LEN, START(*), COUNTS(*)
+  if (vid < 0) return   ! not in the file, see nc_outvar
   istatus = NF_PUT_VARA_TEXT(NCID, vid, START, COUNTS, TEXT)
-  return
+  call nc_outcheck(istatus,NCID,vid)
 end subroutine ncvptc2
 
 subroutine ncvpt_doubl2(NCID, vid, START, COUNTS,  DVALS, istatus)
@@ -5528,16 +5506,18 @@ subroutine ncvpt_doubl2(NCID, vid, START, COUNTS,  DVALS, istatus)
   INCLUDE 'netcdf.inc'
   integer :: istatus,vid,NCID, START(*), COUNTS(*)
   real(dp) :: DVALS(*)
+  if (vid < 0) return   ! not in the file, see nc_outvar
   istatus=NF_PUT_VARA_DOUBLE(NCID, vid, START, COUNTS, DVALS)
-  return
+  call nc_outcheck(istatus,NCID,vid)
 end subroutine ncvpt_doubl2
 
 subroutine ncvpt_int2(NCID, vid, START, COUNTS,  IVALS, istatus)
   INCLUDE 'netcdf.inc'
   integer :: istatus,vid,NCID, START(*), COUNTS(*)
   integer :: IVALS(*)
+  if (vid < 0) return   ! not in the file, see nc_outvar
   istatus=NF_PUT_VARA_INT(NCID, vid, START, COUNTS, IVALS)
-  return
+  call nc_outcheck(istatus,NCID,vid)
 end subroutine ncvpt_int2
 
  ! No similar routine in NetCDF-3
@@ -5571,7 +5551,7 @@ subroutine f4dwrite
   use equil_m
   use mpi_m
   use work_m
-  integer :: ir, istat1, istat2, istat3, istat4, istat5, istat6, istat7, it, iv, iz, &
+  integer :: ir, it, iv, iz, &
     j, k
   real(dp) :: arg1, arg2, avg, dr, dt, dv, dz_, pitch, polang, ppsi, rhoin, rr, terp2, &
     vn, zz
@@ -5600,28 +5580,20 @@ subroutine f4dwrite
 
 !     Only set up for one (the first) general species:
   if (ngen > 1) then
-    write(*,*)
-    write(*,*)'WARNING: Output f4d dist ftn for 1st gen spec only'
-    write(*,*)
+    call warn('f4dwrite','f4d has only the first general species')
     k=1 ! First general species only, for now
   endif
 
 !.......................................................................
 !     Allocate temporary storage, to be deallocated at end of subroutine
 !.......................................................................
-  allocate(f4dr(nr_f4d),STAT=istat1)
-  allocate(f4dz(nz_f4d),STAT=istat2)
-  allocate(f4dv(nv_f4d),STAT=istat3)
-  allocate(f4dt(nt_f4d),STAT=istat4)
-  allocate(f4ddv(nv_f4d),STAT=istat5)
-  allocate(f4ddt(nt_f4d),STAT=istat6)
-  allocate(f4d(nr_f4d,nz_f4d,nv_f4d,nt_f4d),STAT=istat7)
-  if (istat1 /= 0 .or. istat2 /= 0 .or. istat3 /= 0 .or. &
-      istat4 /= 0 .or. istat5 /= 0 .or. &
-      istat6 /= 0 .or. istat7 /= 0) then
-    write(*,*)'f4dwrite: allocation problem'
-    STOP
-  endif
+  allocate(f4dr(nr_f4d))
+  allocate(f4dz(nz_f4d))
+  allocate(f4dv(nv_f4d))
+  allocate(f4dt(nt_f4d))
+  allocate(f4ddv(nv_f4d))
+  allocate(f4ddt(nt_f4d))
+  allocate(f4d(nr_f4d,nz_f4d,nv_f4d,nt_f4d))
 
 !.......................................................................
 !     Form grids:  R,Z grids fitting plasma; v in [0,1], pitch in [0,pi]
@@ -5671,10 +5643,7 @@ subroutine f4dwrite
 !.......................................................................
 
   if (eqsource /= "eqdsk") then
-    write(*,*)
-    write(*,*) 'f4dwrite only set up for eqsource=eqdsk'
-    write(*,*) 'Easy to generalize, if useful'
-    STOP
+    call run_error('f4dwrite','f4d_out needs eqsource="eqdsk"')
   endif
 
   if(fow == 'disabled')then
@@ -5723,10 +5692,9 @@ subroutine f4dwrite
     enddo ! ir
 
   elseif(fow == 'hybrid' .or. fow == 'full')then
-! Not applicable in this version
-    STOP 'f4dwrite: only setup for fow=disabled'
+    call run_error('f4dwrite','f4d_out needs fow="disabled"')
   else
-    STOP 'f4dwrite: only setup for fow=disabled'
+    call run_error('f4dwrite','f4d_out needs fow="disabled"')
   endif ! fow
 
 !.......................................................................
@@ -5757,12 +5725,7 @@ subroutine f4dwrite
   enddo
 
   if (eqsym == "none") then
-    write(*,*)
-    write(*,*)'************************************************'
-    write(*,*)'WARNING:  NPA CALC ASSUMING UP-DOWN SYMM'
-    write(*,*)'          and eqsym=none.  Need to check coding'
-    write(*,*)'************************************************'
-    write(*,*)
+    call warn('f4dwrite','f4d assumes up-down symmetry, but eqsym="none"')
   endif
 
 !.......................................................................
@@ -5791,7 +5754,7 @@ subroutine f3dwrite
   use mpi_m
   use urf_m
   use param_m, only: dp
-  integer :: imu, ip, ipol, ir, istat, iunit, iv, ivpar, k
+  integer :: imu, ip, ipol, ir, iunit, iv, ivpar, k
   real(dp) :: akappa, amu_max, bmag, bmin, bphi0, bphie, br0, bre, bz0, bze, cospitch, &
     delta_c, delta_e, den_loc, dmu, dpol, dpsidr, dpsidr0, drr0, dvpar, dvpeak, e_c, &
     epsvac, f3d_norm, fpeak, fpsieq, fsource, pitch, polang, polang_miller, polrz, &
@@ -5826,9 +5789,7 @@ subroutine f3dwrite
 
 !     Only set up for one (the first) general species:
   if (ngen > 1) then
-    write(*,*)
-    write(*,*)'WARNING: Output f3d dist ftn for 1st gen spec only'
-    write(*,*)
+    call warn('f3dwrite','f3d has only the first general species')
     k=1 ! First general species only, for now
   endif
 
@@ -5839,16 +5800,8 @@ subroutine f3dwrite
   allocate(f3d_b(npol_f3d))  ! Magnetic field at pol.angle grid points
   allocate(f3d_vpar(nvpar_f3d)) ! Vpar
   allocate(f3d_mu(nmu_f3d))  ! 0.5*m*Vper^2/B
-  allocate(f3d(npol_f3d, nvpar_f3d, nmu_f3d),STAT=istat)
-  if (istat /= 0) then
-    write(*,*)'f3dwrite: allocation problem'
-    STOP
-  endif
-  allocate(f3d_tau(npol_f3d, nvpar_f3d, nmu_f3d),STAT=istat)
-  if (istat /= 0) then
-    write(*,*)'f3dwrite: allocation problem'
-    STOP
-  endif
+  allocate(f3d(npol_f3d, nvpar_f3d, nmu_f3d))
+  allocate(f3d_tau(npol_f3d, nvpar_f3d, nmu_f3d))
 
   proton_kg= 1.672621777e-27   ! [kg]
   e_C=       1.602176565e-19   ! [C]
@@ -5979,7 +5932,7 @@ subroutine f3dwrite
         ! Call with index=1 for PSI,BR,BPHI,BZ return (cgs units)
         !                   for a given Requil,Zequil coordinate.
       else ! eqmod.eq."disabled" (circular-shaped plasma eq. model)
-        STOP 'f3dwrite: not set for eqmod.eq."disabled" '
+        call run_error('f3dwrite','f3d_out needs eqmod="enabled"')
       endif
       write(*,'(a,2f12.3,7f11.3)') &
         'R,Z,polrz,f3d_pol,pol_miller,  BR0,BRe,BZ0,BZe', &
@@ -6011,10 +5964,7 @@ subroutine f3dwrite
 !.......................................................................
 
   if (eqsource /= "eqdsk") then
-    write(*,*)
-    write(*,*) 'f3dwrite only set up for eqsource=eqdsk'
-    write(*,*) 'Easy to generalize, if useful'
-    STOP
+    call run_error('f3dwrite','f3d_out needs eqsource="eqdsk"')
   endif
 
   if(fow == 'disabled')then ! .or. fow.eq.'hybrid')then
@@ -6069,16 +6019,11 @@ subroutine f3dwrite
     enddo ! ipol
 
   else
-    STOP 'f3dwrite: only setup for fow=disabled' ! or hybrid'
+    call run_error('f3dwrite','f3d_out needs fow="disabled"')
   endif ! fow
 
   if (eqsym == "none") then
-    write(*,*)
-    write(*,*)'************************************************'
-    write(*,*)'WARNING:  f3dwrite ASSUMING UP-DOWN SYMM'
-    write(*,*)'          and eqsym=none.  Need to check coding'
-    write(*,*)'************************************************'
-    write(*,*)
+    call warn('f3dwrite','f3d assumes up-down symmetry, but eqsym="none"')
   endif
 
 !.......................................................................
@@ -6307,7 +6252,7 @@ subroutine f3dwrite
     close(iunit)
 
   else
-    STOP 'f3dwrite: only ready for f3d_format=ascii'
+    call run_error('f3dwrite','f3d_format="'//trim(f3d_format)//'" should be "ascii"')
   endif
 
 1000 format(5(1pe16.7))
@@ -6363,16 +6308,16 @@ subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
 !     Create netCDF file
   write(t_,1000) mnemonic(1:length_char(mnemonic))
 1000 format(a,"_f4d.nc")
-  istatus = NF_CREATE(t_, NF_CLOBBER, ncid)
-  call check_err(istatus)
+  istatus=NF_CREATE(t_,NF_CLOBBER,ncid)
+  call check_err(istatus,'cannot create the file "'//trim(t_)//'"')
 
 !     Define dimensions
-  istatus= NF_DEF_DIM(ncid, 'dim_nr_f4d', nr_f4d, dim_nr_f4d)
-  istatus= NF_DEF_DIM(ncid, 'dim_nz_f4d', nz_f4d, dim_nz_f4d)
-  istatus= NF_DEF_DIM(ncid, 'dim_nv_f4d', nv_f4d, dim_nv_f4d)
-  istatus= NF_DEF_DIM(ncid, 'dim_nt_f4d', nt_f4d, dim_nt_f4d)
-  istatus= NF_DEF_DIM(ncid, 'chardim',      8,    chardim)
-  istatus= NF_DEF_DIM(ncid, 'char64dim',   64,    char64dim)
+  call nc_outdim(ncid, 'dim_nr_f4d', nr_f4d, dim_nr_f4d)
+  call nc_outdim(ncid, 'dim_nz_f4d', nz_f4d, dim_nz_f4d)
+  call nc_outdim(ncid, 'dim_nv_f4d', nv_f4d, dim_nv_f4d)
+  call nc_outdim(ncid, 'dim_nt_f4d', nt_f4d, dim_nt_f4d)
+  call nc_outdim(ncid, 'chardim',      8,    chardim)
+  call nc_outdim(ncid, 'char64dim',   64,    char64dim)
 
 !     Define vector of dimensions
   dims(1)=dim_nr_f4d
@@ -6383,7 +6328,6 @@ subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
 !     Define netCDF variables
 
   ltitle='CQL3D 4D Distn Function (R,Z,v,pitch): '//version
-  if( length_char(ltitle) > 128 ) stop 'Adjust ltitle in f4dwrite'
   call ncaptc2(ncid,NCGLOBAL,'title',NCCHAR,length_char(ltitle), &
        ltitle,istatus)
 
@@ -6440,65 +6384,54 @@ subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
             'Maximum major radius at outer contour',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3, &
              'cms',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'zmincon',NCDOUBLE,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
             'Minimum axial (z-dirn) at outer contour',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3, &
             'cms',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'zmaxcon',NCDOUBLE,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
             'Maximum axial (Z-dirn) at outer contour',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3, &
             'cms',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'nr_f4d',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
             'Major radius grid dimension(=dim_nr_f4d)',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'nz_f4d',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,35, &
             'Axial Z-grid dimension(=dim_nz_f4d)',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'nv_f4d',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,42, &
             'Normalized vel grid dimension(=dim_nv_f4d)',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'nt_f4d',NCLONG,0,[0],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
             'Pitch angle grid dimension(=dim_nt_f4d)',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'f4dr',NCDOUBLE,1,[dim_nr_f4d],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,40, &
             'Major Radius mesh (presently equispaced)',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3,'cms',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'f4dz',NCDOUBLE,1,[dim_nz_f4d],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,35, &
             'Axial Z-mesh (presently equispaced)',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,3,'cms',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'f4dv',NCDOUBLE,1,[dim_nv_f4d],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,41, &
             'Normalized to vnorm vel mesh (equispaced)',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,8,'unitless',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'f4dt',NCDOUBLE,1,[dim_nt_f4d],istatus)
   call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
             'Pitch angle mesh (presently equispaced)',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,7,'radians',istatus)
-  call check_err(istatus)
 
   vid=ncvdef2(ncid,'f4ddv',NCDOUBLE,1,[dim_nv_f4d],istatus)
   call ncaptc2(ncid,vid,'long_name1',NCCHAR,7, &
@@ -6517,85 +6450,84 @@ subroutine ncwritef4d(f4dr,f4dz,f4dv,f4dt,f4ddv,f4ddt,f4d)
             'Distribution function on R,Z,v,pitch grid',istatus)
   call ncaptc2(ncid,vid,'units',NCCHAR,28, &
             'vnorm**3/(cm**3*(cm/sec)**3)',istatus)
-  call check_err(istatus)
 
 !     End the define-mode
-  istatus= NF_ENDDEF(ncid)
-  call check_err(istatus)
+  istatus=NF_ENDDEF(ncid)
+  call check_err(istatus,'definition of the output file')
 
 !.......................................................................
 !     Put data in the file
 !.......................................................................
 
-  istatus= NF_INQ_VARID(ncid,'version',vid)
+  call nc_outvar(ncid,'version',vid)
   ll=length_char(version)
   call ncvptc2(ncid,vid,[1],[ll],version,ll,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'mnemonic',vid)
-  ll=length_char(mnemonic)
+  call nc_outvar(ncid,'mnemonic',vid)
+  ll=min(64,length_char(mnemonic))  ! char64dim
   call ncvptc2(ncid,vid,[1],[ll],mnemonic,ll,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'vnorm',vid)
+  call nc_outvar(ncid,'vnorm',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'enorm',vid)
+  call nc_outvar(ncid,'enorm',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'rmag',vid)
+  call nc_outvar(ncid,'rmag',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[rmag],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'zmag',vid)
+  call nc_outvar(ncid,'zmag',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[zmag],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'eqsym',vid)
+  call nc_outvar(ncid,'eqsym',vid)
   call ncvptc2(ncid,vid,[1],[8],eqsym,8,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'zshift',vid)
+  call nc_outvar(ncid,'zshift',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[zshift],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'rmincon',vid)
+  call nc_outvar(ncid,'rmincon',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[rmincon],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'rmaxcon',vid)
+  call nc_outvar(ncid,'rmaxcon',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[rmaxcon],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'zmincon',vid)
+  call nc_outvar(ncid,'zmincon',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[zmincon],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'zmaxcon',vid)
+  call nc_outvar(ncid,'zmaxcon',vid)
   call ncvpt_doubl2(ncid,vid,[1],[1],[zmaxcon],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'nr_f4d',vid)
+  call nc_outvar(ncid,'nr_f4d',vid)
   call ncvpt_int2(ncid,vid,[1],[1],[nr_f4d],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'nz_f4d',vid)
+  call nc_outvar(ncid,'nz_f4d',vid)
   call ncvpt_int2(ncid,vid,[1],[1],[nz_f4d],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'nv_f4d',vid)
+  call nc_outvar(ncid,'nv_f4d',vid)
   call ncvpt_int2(ncid,vid,[1],[1],[nv_f4d],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'nt_f4d',vid)
+  call nc_outvar(ncid,'nt_f4d',vid)
   call ncvpt_int2(ncid,vid,[1],[1],[nt_f4d],istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4dr',vid)
+  call nc_outvar(ncid,'f4dr',vid)
   call ncvpt_doubl2(ncid,vid,[1],[nr_f4d],f4dr,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4dz',vid)
+  call nc_outvar(ncid,'f4dz',vid)
   call ncvpt_doubl2(ncid,vid,[1],[nz_f4d],f4dz,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4dv',vid)
+  call nc_outvar(ncid,'f4dv',vid)
   call ncvpt_doubl2(ncid,vid,[1],[nv_f4d],f4dv,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4dt',vid)
+  call nc_outvar(ncid,'f4dt',vid)
   call ncvpt_doubl2(ncid,vid,[1],[nt_f4d],f4dt,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4ddv',vid)
+  call nc_outvar(ncid,'f4ddv',vid)
   call ncvpt_doubl2(ncid,vid,[1],[nv_f4d],f4ddv,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4ddt',vid)
+  call nc_outvar(ncid,'f4ddt',vid)
   call ncvpt_doubl2(ncid,vid,[1],[nt_f4d],f4ddt,istatus)
 
-  istatus= NF_INQ_VARID(ncid,'f4d',vid)
+  call nc_outvar(ncid,'f4d',vid)
   call ncvpt_doubl2(ncid,vid,start,count,f4d,istatus)
 
   return

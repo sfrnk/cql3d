@@ -104,6 +104,17 @@ def launcher(a):
     return a.mpirun.split() + free + ['-n', str(a.np)]    # not -np, which srun does not know
 
 
+def stage(links, d):
+    """Put the input files into the run directory d. Copies, since urfwrray="enabled" writes to the
+    ray file, and would change the original through a link. Only very large files are linked."""
+    for link, target in links.items():
+        source, path = os.path.join(TESTS, target), os.path.join(d, link)
+        if os.path.exists(source) and os.path.getsize(source) < 2e7:
+            shutil.copyfile(source, path)
+        else:
+            os.symlink(source, path)
+
+
 def run_case(name, a, settings):
     base, sets, adds = VARIANTS.get(name, (name, {}, []))
     settings, adds = {**sets, **settings}, adds + a.add     # command line wins
@@ -112,8 +123,7 @@ def run_case(name, a, settings):
     if os.path.exists(d):
         shutil.rmtree(d)
     os.makedirs(d)
-    for link, target in links.items():
-        os.symlink(os.path.join(TESTS, target), os.path.join(d, link))
+    stage(links, d)
     for tables in ('adas_dir', 'ADPAK_data'):
         os.symlink(os.path.join(REPO, tables), os.path.join(d, tables))
     if base == '7':

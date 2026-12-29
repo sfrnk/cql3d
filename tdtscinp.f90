@@ -1,4 +1,5 @@
 module tdtscinp_mod
+  use error_m, only: open_old, run_error, txt
   implicit none
   private
   public :: tdtscinp
@@ -34,7 +35,7 @@ subroutine tdtscinp
 !     Open the TSC output file
 !..................................................................
 
-  open(unit=11,file='tscinp',status='old')
+  call open_old(11,'tscinp','tdtscinp')
 
 !..................................................................
 !     Description of variables:
@@ -88,7 +89,8 @@ subroutine tdtscinp
   read(11,1001) (names(i),i=1,10)
   read(11,1002) npsitm,nspc,kcycle,times
 
-  if (npsitm > nrada) stop ' in tdtscinp, increase nrada'
+  if (npsitm > nrada) call run_error('tdtscinp','the file tscinp has '//txt(npsitm)// &
+    ' surfaces, more than nrada='//txt(nrada)//' in param_m.f90')
 
   read(11,1003) (anecc(l),l=1,npsitm)
   read(11,1003) (tekev(l),l=1,npsitm)
@@ -105,7 +107,7 @@ subroutine tdtscinp
   read(11,1003) (fpsiar_(l),l=1,npsitm)
   read(11,1003) (gpary(l),l=1,npsitm)
   read(11,1004) nx,nz,isym,iplim
-  if (isym /= 1) stop 'tdtscinp:  up-down symmtry assumed'
+  if (isym /= 1) call run_error('tdtscinp','the file tscinp must have isym=1 (up-down symmetry)')
   read(11,1003) rleft,rright,zbot_,ztop_
   zbot_=-ztop_
   read(11,1003) psimag,psilim,raxis,zaxis
@@ -114,7 +116,8 @@ subroutine tdtscinp
   read(11,1003) psep1,xsep1,zsep1
   nnr=nx
   nnz=2*nz-1
-  if (nnr > nnra.or.nnz > nnza) stop 'tdtscinp: check nnr,nnz'
+  if (nnr > nnra.or.nnz > nnza) call run_error('tdtscinp','the mesh in the file tscinp, '// &
+    txt([nnr,nnz])//', is larger than nnra, nnza in param_m.f90')
   read(11,1003) ((epsi(i,j),i=1,nx),j=nz,2*nz-1)
 
 !..................................................................

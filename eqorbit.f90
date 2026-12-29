@@ -4,7 +4,7 @@ module eqorbit_mod
   use eqfpsi_mod, only: eqfpsi
   use eqjac_mod, only: eqjac
   use eqrhs_mod, only: eqrhs
-  use eqwrng_mod, only: eqwrng
+  use error_m, only: run_error, txt, warn
   use exlin_mod, only: exlin
   implicit none
   private
@@ -22,7 +22,7 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   use mpi_m
   use work_m
   real(dp) :: epsicon_
-  integer :: i, iless, imore, iopt, istat, istop, itask, iter, itol, ivalue, iwarn, l, &
+  integer :: i, iless, imore, iopt, istop, itask, iter, itol, ivalue, l, &
     lbad, liw, lpi2, lrw, mf, neq, nn
   real(dp) :: a, az, bpoltst, bval, delz, des_new, dpsidr, dpsidz, drdsl, drdsu, &
     drdsval, epsitst, err, es_min_, psi1, psi2, qsafty, rad, rcon, s, sl, sout, su, &
@@ -45,7 +45,7 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   real(dp), pointer :: d2bpsi_(:), d2solr_(:), d2solz_(:)
   real(dp), pointer :: es_new(:), bpsi_new(:), solr_new(:), solz_new(:)
 
-  data iwarn/0/
+
 
 !................................................................
 !     This routine determines field line data, namely B(s)/B(0)
@@ -58,27 +58,20 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
 
 !     Setup temp storage for non-updown-symm case
   if (eqsym == "none") then
-    allocate( d2bpsi_(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( d2bpsi_(lfield))
     call bcast(d2bpsi_,zero,SIZE(d2bpsi_))
-    allocate( d2solr_(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( d2solr_(lfield))
     call bcast(d2solr_,zero,SIZE(d2solr_))
-    allocate( d2solz_(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( d2solz_(lfield))
     call bcast(d2solz_,zero,SIZE(d2solz_))
 
-    allocate( es_new(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( es_new(lfield))
     call bcast(es_new,zero,SIZE(es_new))
-    allocate( bpsi_new(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( bpsi_new(lfield))
     call bcast(bpsi_new,zero,SIZE(bpsi_new))
-    allocate( solr_new(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( solr_new(lfield))
     call bcast(solr_new,zero,SIZE(solr_new))
-    allocate( solz_new(lfield),STAT=istat)
-    if (istat /= 0)  STOP 'eqorbit allocate problem'
+    allocate( solz_new(lfield))
     call bcast(solz_new,zero,SIZE(solz_new))
   endif
 
@@ -91,13 +84,9 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   ! and zmag coordinate, see below.
 
     if(epsicon_ <= psilim) then ! YuP[2015/05/03] Just in case:
-      if (lroot) then
-        write(*,*)'eqorbit: WARNING: epsicon_.le.psilim'
-        write(*,*)'eqorbit: epsicon_, psilim =', epsicon_, psilim
-        write(*,*)'eqorbit: Resetting epsicon_ to be inside LCFS'
-      endif
+      call warn('eqorbit','a surface is not inside of the last closed one: moved there', '(psi='// &
+        txt(epsicon_)//', at the edge '//txt(psilim)//')')
       epsicon_= psilim + 0.001*(psimag-psilim)
-      if (lroot) write(*,*)'eqorbit: epsicon_, psilim =', epsicon_, psilim
     endif
 
     !Determine f(psi) and df(psi)/dpsi.
@@ -120,7 +109,8 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
         iless=i
         go to 11
       elseif (i == nnr) then
-        call eqwrng(1)
+        call run_error('eqorbit','no point outside of the surface psi='//txt(epsicon_)// &
+          ' in the equilibrium data')
       endif
     end do
 11  continue
@@ -156,7 +146,8 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     if (err < 1.e-6) go to 20 !Excellent, rcon is found
     iter=iter+1
     if (iter > 100 .and. err < 0005) go to 20 !Good enough, rcon is found
-    if (iter > 150) call eqwrng(2) !Could not be found.
+    if (iter > 150) call run_error('eqorbit','no convergence for the outer radius of the '// &
+      'surface psi='//txt(epsicon_))
     go to 15 ! Another Iteration to find rcon
 20  continue !----------------------- Here: rcon is found.
 
@@ -304,10 +295,11 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
       nmag=0
 
 !..................................................................
-!     If zstep has been changed too often, call eqwrng.
+!     Error if zstep has been changed too often.
 !..................................................................
 
-      if (iter > 25) call eqwrng(3)
+      if (iter > 25) call run_error('eqorbit','cannot follow the surface psi='//txt(epsicon_)// &
+        ': the step was changed too often')
       go to 30
     endif
 
@@ -327,7 +319,8 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
     slrz(2)=zmag
     iter=iter+1
     nmag=0
-    if (iter > 10) call eqwrng(3)
+    if (iter > 10) call run_error('eqorbit','cannot follow the surface psi='//txt(epsicon_)// &
+      ': the step was changed too often')
     go to 30
 
 !..................................................................
@@ -480,12 +473,9 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
 !     YuP[2015/05/03]: adjusting bpsi_(l) to maintain monoticity.
 !.......................................................................
       if (bpsi_(l-1) > bpsi_(l)) then
-        iwarn=iwarn+1
-        if (iwarn == 1) then
-          if (lroot) write(*,1000),l,rmag,rcon
-        end if
+        call warn('eqorbit','B along a field line does not increase everywhere: corrected', &
+          '(R='//txt(rcon)//', point '//txt(l)//')')
         bpsi_(l)=bpsi_(l-1)+em40 !YuP[2015/05/03] redefine: increasing
-1000    format(//,1x,'eqorbit/WARNING: Non-Monoton B(s)/B(0)',i6,2e17.10)
       endif
     endif ! eqsym
 
@@ -764,8 +754,8 @@ subroutine eqorbit(kopt,epsicon_,rstart,zstart)
   btor0_=fpsi_/rpcon_
 
   if (eqsym == "none") then
-    deallocate(d2bpsi_,d2solr_,d2solz_,STAT=istat)
-    deallocate(es_new,bpsi_new,solr_new,solz_new,STAT=istat)
+    deallocate(d2bpsi_,d2solr_,d2solz_)
+    deallocate(es_new,bpsi_new,solr_new,solz_new)
   endif
 
   return

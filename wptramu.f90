@@ -1,5 +1,6 @@
 module wptramu_mod
   use bcast_mod, only: bcast
+  use error_m, only: txt, warn
   use wpbdry_mod, only: wpbdry
   use wpcheck_mod, only: wpcheck
   implicit none
@@ -502,8 +503,8 @@ subroutine wptramu
           zerr=1.0e-08
           call nonsym(zmat,zxdumy,rhspar(1,j,iic),ilslen,ileft &
             ,iright,zerr,icond)
-          if (lserial .and. icond /= 0) write(6,'(/," WARNING: bad condition in"&
-          &          ," nonsym: icond = ",i4)') icond
+          if (icond /= 0) call warn('wptramu','bad condition of the matrix in nonsym', '(icond='// &
+            txt(icond)//')')
 
 !%OS  check solution
 !YuP[2021-03-08] Something is wrong here: l-ileft-1+jcol gets to -1

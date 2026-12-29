@@ -1,5 +1,6 @@
 module aingeom_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error
+
   use eqalloc_mod, only: eqalloc
   use eqcoord_mod, only: eqcoord
   use eqelpse_mod, only: eq_miller_set, eqelpse
@@ -78,7 +79,7 @@ subroutine aingeom
     elseif (eqsource == "miller") then
       call eq_miller_set ! Set er(ir),ez(iz) grids and epsi(ir,iz)
     elseif (eqsource == "mirror1") then
-      STOP 'eqsource=mirror1 is not available in this CQL3D version'
+      call run_error('aingeom','eqsource="mirror1" is not available in this version')
     elseif (eqsource == "eqdsk"   .or. &  !Includes machine="mirror"
             eqsource == "topeol"  .or. &
             eqsource == "tsc"   ) then
@@ -87,8 +88,8 @@ subroutine aingeom
       call equilib(dum,dum,0,dum,dum,dum,dum) ! setup
       ! Called with index=0 for setup.
     else
-      write(*,*)'aingeom: wrong eqsource? eqsource=',eqsource
-      stop
+      call run_error('aingeom','eqsource="'//trim(eqsource)//'" should be "ellipse", "miller", '// &
+        '"eqdsk", "topeol" or "tsc"')
     endif
 
     call eqcoord !-> eqfndpsi -> eqorbit -> trace flux surface
@@ -335,7 +336,7 @@ subroutine aingeom
         gsnm=1.+2.*gsb*gseb
       else
         niter=niter+1
-        if (niter > 100) call diagwrng(2)
+        if (niter > 100) call run_error('aingeom','psimodel="smith": no convergence for rmirror')
         goto 20
       endif
     endif ! (psimodel.eq."smith")
@@ -349,7 +350,7 @@ subroutine aingeom
 
   else  ! machine=...
 
-    call diagwrng(3)
+    call run_error('aingeom','machine="'//trim(machine)//'" should be "toroidal" or "mirror"')
 
   endif ! machine=...
 

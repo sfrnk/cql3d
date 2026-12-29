@@ -1,4 +1,5 @@
 module frsplft_mod
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: frsplft
@@ -22,7 +23,7 @@ subroutine frsplft(lrz,oldx,oldf,npts,ynewx,ynewf)
   i1p(1)=4 !=4 means cubic spline; requires at least 4 points
   i1p(2)=4
   if(lrz < 4)then !YuP[2021-11-17] added check/stop for coeff1
-    STOP ' frsplft: subr.coeff1(lrz,...) requires lrz>3'
+    call run_error('frsplft','beams need lrz of 4 or more, not '//txt(lrz))
     !Actually, it could work for lrz=3;
     !Use i1p()=2 (first derivative is given),
     !Need values of 1st derivatives at rho=0 and rho=1.

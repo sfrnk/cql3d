@@ -32,9 +32,14 @@ for f in src:                                            # library files, not in
                 cur.body.append((num, line.lower()))
 code = [u for u in units if u.kind != 'module']
 names = {u.name for u in code}
+generic = {}                                             # interface txt: module procedure txt_i, ...
+for f in f90:
+    for m in re.finditer(r'^\s*interface\s+(\w+)\s*\n((?:\s*module procedure .*\n)+)', rd(f), re.I | re.M):
+        generic[m[1].lower()] = set(NAME.findall(re.sub(r'module procedure', '', m[2].lower())))
 refs = {}
 for u in code:
     words = {w for _, s in u.body for w in NAME.findall(STRING.sub('', s))}
+    words |= {p for w in words & set(generic) for p in generic[w]}
     refs.setdefault(u.name, set()).update((words & names) - {u.name})
 seen, todo = set(), [u.name for u in code if u.kind == 'program' or u.kind.startswith('block')]
 while todo:

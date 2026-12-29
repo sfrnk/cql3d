@@ -60,6 +60,12 @@
 **              &fsetup, are no longer converted. Rename the first
 **              &setup (or &fsetup) to &setup0.
 **
+**   Errors and warnings (SF261229): Mistakes in cqlinput are listed in 
+**              the output as ">>> INPUT ERROR", and then the run stops
+**              with exit status 1. Input that is reset or has no effect 
+**              gives a line "WARNING from ...". All warnings are listed 
+**              again at the end of the run.
+**
 **   Descriptions follow immediately below.
 **
 *************************************************************
@@ -156,6 +162,8 @@
 **               ending value of elecfld().
 **               BH+YuP191029: If iprozeff='curr_fit', then also restore 
 **               prior ending value of the zeff profile.
+**               The run stops if the file is missing, has another mesh, 
+**               or if f cannot be read (SF261229).
 **          ='ncregrid', same as 'ncdfdist', except the momentum-per-
 **               mass grid can be reset from that used in distrfunc.nc,
 **               by changing enorm, jx and xfac (only enabled changes
@@ -244,9 +252,9 @@
 **  iactst="enabled" means certain debugging diagnostics are called:
 **     subroutines diagimpd, exsweepx, and exsweept are utilized.
 **     This option should be used only in debugging mode. 
-**     iactst="abort" means abort the code if the computed 
-**     error is .gt. 1.e-8 (relative difference between integrated
-**     rhs and lhs of difference equation).
+**     iactst="abort" means that the run stops with an error message
+**     if the computed error is .gt. 1.e-8 (relative difference between 
+**     integrated rhs and lhs of difference equation).
 **     default: "disabled"
 **
 **************************************************************
@@ -764,11 +772,11 @@
 **********************************************************************
 **
 **  ngen is the number of general species. It must not exceed
-**    parameter value ngena or code will abort with error message.
+**    parameter value ngena, else the run stops with an error message.
 **    default:ngen=ngena
 **
 **  nmax is the number of Maxwellian species. It must not exceed
-**    parameter nmaxa or the code will abort with an error message.
+**    parameter nmaxa, else the run stops with an error message.
 **    default: nmax=nmaxa
 **
 **  kspeci(1,k) is the name of species(k) for k=1,ntotal(=nmax+ngen).
@@ -1554,8 +1562,8 @@
       Max number of files is 1000, for now. 
       For coupling with NIMROD, each file contains data at one time slice.
       Therefore, it is recommended to match the max number of files
-      with value of nbctimea [set in param_m.f90]. If too many, the run will be
-      stopped with a warning message.
+      with value of nbctimea [set in param_m.f90]. If too many, the run 
+      stops with an error message.
       See subr. read_data_files() for details on processing data
       from NIMROD data files.  In this subroutine,
       the data from each file is copied into CQL3D time-dependent arrays 
@@ -1867,7 +1875,8 @@
 **    For example, 1.05 increases the radius by 5%.  (The physical 
 **    distance will depend somewhat on the value of radcoord.)
 **    default: simpbfct=1.0
-**  "frm_file"==> then read lossfile, specified as below.
+**  "frm_file"==> then read lossfile, specified as below. Does not work at
+**     present: the run stops with an error message (SF261229).
 **     [future options could be "file1",  etc. for different formats].
 **  default: lossmode(k)="disabled"
 **
@@ -3136,13 +3145,14 @@
 **  knockon.ne."disabled", gives source of "knock-on" electrons
  
 **    ="fpld_dsk" also writes disk file "fpld_dsk" with source*dtr 
-**                for test of source (see sourceko.f90 and finit.f90),
-**                then exits.
+**                for test of source (see sourceko.f90 and finit.f90).
+**                The run ends normally after the step in which the file
+**                is written.
 **    ="fpld_ds1" also writes disk file "fpld_dsk1" with source*dtr
 **                PLUS f(i,j,1,1) (no-renormalization), 
 **                for test of source (see sourceko.f90 and finit.f90),
-**                and another file "fpld_dsk2" containing only f,
-**                then exits.
+**                and another file "fpld_dsk2" containing only f.
+**                The run ends as with "fpld_dsk".
 **  komodel="mr", Marshall Rosenbluth mode, with primary electrons
 **                approximated by pitch-angle averaged distribution,
 **                and source directly from MR expression, averaged
@@ -3200,7 +3210,8 @@
 **    The region +/-[xlmdl,xmax] will have the balance of the jfl points.
 **    default: xlfac=1.
 **   For knock-on source:
-**    Need to have nso.ne.0 to turn it on.  nsou is as for the
+**    Need to have nso.ne.0 to turn it on (a warning is given if nso=0
+**    and knockon is on).  nsou is as for the
 **    analytic sources. Need soucoord="disabled" to turn
 **    off above analytic sources, when nso.ne.0. 
 **    pltso controls the output for plots.  

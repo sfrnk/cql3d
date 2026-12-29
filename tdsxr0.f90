@@ -1,6 +1,7 @@
 module tdsxr0_mod
   use bcast_mod, only: bcast
   use eqfpsi_mod, only: eqfpsi
+  use error_m, only: run_error, txt, warn
   use tdsetsxr_mod, only: tdsetsxr
   use pltfile_mod, only: pltf_view
   use tdsxr_mod, only: tdsxr
@@ -24,8 +25,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   use timers_m
   use sxr_m
   use work_m
-  integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istat1, istat4, istat5, &
-    istat6, istep, itempp, j, l, lsav, nn
+  integer :: i, ibin1, ibin2, ien, iistep, iongrid, istart, istep, itempp, j, l, lsav, nn
   real(dp) :: angle, apsi, arg1, arg2, bbmag, cospitch, dedotee, dedotei, den, dotprd, &
     dpsidr, dpsidz, ds, phis, polang, ppsi, rr, rs, rs1, rs2, s, sinpitch, t, terp2, &
     xcomp, xx, ycomp, yy, zcomp, zz
@@ -97,18 +97,16 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   real(dp) :: efluxwk(nen,lrzmax)  ! local working array
   real(dp), allocatable, dimension(:) :: tempp4,tempp5,tempp6
 
-  if(nv > nva) stop 'nv.gt.nva in tdsxr0'
+  if(nv > nva) call run_error('tdsxr0','nv='//txt(nv)//' is larger than nva='//txt(nva)// &
+    ' in param_m.f90')
 
 !.......................................................................
 !     Allocate temporary storage, to be deallocated at end of subroutine
 !.......................................................................
   itempp=int(100*lrzmax*nv/fds)
-  allocate(tempp4(itempp),STAT=istat4)
-  allocate(tempp5(itempp),STAT=istat5)
-  allocate(tempp6(itempp),STAT=istat6)
-  if (istat4 /= 0 .or. istat5 /= 0 .or. istat6 /= 0) then
-    STOP 'tdsxr0: tempp4-tempp6 allocation problem'
-  endif
+  allocate(tempp4(itempp))
+  allocate(tempp5(itempp))
+  allocate(tempp6(itempp))
 !.......................................................................
 
   icalls=icall
@@ -145,7 +143,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !     average polidal position in the radial bin....
 !.......................................................................
 
-    if(fds >= 1.)  stop 'fds step size in sxr too large'
+    if(fds >= 1.) call run_error('tdsxr0','fds='//txt(fds)//' must be less than 1.')
     ibin1=lrzmax
     ibin2=1
 
@@ -203,7 +201,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
       tempp5(iistep)=xs_(2)
       tempp6(iistep)=xs_(3)
     else
-      stop 'tdsxr0: TOO MANY STEPS to save in SXR cords'
+      call run_error('tdsxr0','too many steps along the sightlines: use a larger fds')
     endif
 
 !.......................................................................
@@ -233,8 +231,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
 !BH180207: Needed a few more steps for a difficult case.
       if(istep > (2000/fds).and.istart == 1)  then
-        if (lroot) write(*,*) 'Warning: SXR sightline',nn, &
-                   " missed or didn't reach plasma"
+        call warn('tdsxr0','SXR sightline '//txt(nn)//' does not reach the plasma')
         cycle
       endif
       if(rs >= radmin.and.istart == 1)  go to 100
@@ -272,7 +269,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !     Continuing in decreasing mode.
 !.......................................................................
       ibin1=ibin1-1
-      if(ibin1 < 1)  stop 'stop 1 in tdsxr0'
+      if(ibin1 < 1) call run_error('tdsxr0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 150
 !..................................................................
 !     Have changed directions in minor radius
@@ -280,7 +277,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
 115   ibin2=ibin2+1
       ibin1=ibin1+1
-      if(ibin1 > lrzmax)  stop 'stop 115/ibin1>lrz in tdsxr0'
+      if(ibin1 > lrzmax) call run_error('tdsxr0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 150
 
 !..................................................................
@@ -304,7 +301,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 
       ibin1=ibin1+1
-      if(ibin1 > lrzmax)  stop 'stop 2 in tdsxr0'
+      if(ibin1 > lrzmax) call run_error('tdsxr0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 150
 
 !.......................................................................
@@ -317,7 +314,8 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 !     Add in ds, and increment weighted angles.
 !.......................................................................
-150   if(ibin2 > 4)  stop 'stop 3 in tdsxr0'
+150   if(ibin2 > 4) call run_error('tdsxr0','sightline '//txt(nn)//' changes its radial '// &
+  'direction too often')
       sxry(ibin1,ibin2)=sxry(ibin1,ibin2)+ds
 !.......................................................................
 !     Angle between viewing dirn. and toroidal (approx. b-field) direction
@@ -355,7 +353,8 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
     else
 
-      if ((psimag-psilim) <= 0.0) stop 'psimag.lt.psilim in tdsxr0'
+      if ((psimag-psilim) <= zero) call run_error('tdsxr0','psi on the axis must be above psi '// &
+        'at the edge')
       tr(0)=zero
       do l=1,lrzmax
         tr(l)=psimag-psivalm(l)  !Increases from 0. to psimag-psilim at edge.
@@ -390,8 +389,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
 !BH180207: Needed a few more steps for a difficult case.
 165   if(istep > (2000/fds).and.istart == 1)  then
-        if (lroot) write(*,*) 'Warning: SXR sightline',nn, &
-                   " missed or didn't reach plasma"
+        call warn('tdsxr0','SXR sightline '//txt(nn)//' does not reach the plasma')
         cycle
       endif
 
@@ -442,7 +440,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
       ibin1=ibin1-1
       if(ibin1 < 1) then
-        stop 'stop 4 in tdsxr0'
+        call run_error('tdsxr0','sightline '//txt(nn)//' leaves the radial mesh')
       endif
       go to 190
 
@@ -452,10 +450,6 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 170   ibin2=ibin2+1
       ibin1=ibin1+1
       ibin1=min(ibin1,lrzmax) !YuP[2021-11-05] added
-      if(ibin1 > lrzmax)then
-        if (lserial) write(*,*)' tdsxr0/170: rs1,rs2=',rs1,rs2, ibin1,ibin2
-        stop 'stop 170/ibin1>lrz in tdsxr0'
-      endif
       go to 190
 
 !.......................................................................
@@ -480,7 +474,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 
       ibin1=ibin1+1
       ibin1=min(ibin1,lrzmax) !YuP[2021-11-05] added
-      if(ibin1 > lrzmax)  stop 'stop 5 in tdsxr0'
+      if(ibin1 > lrzmax) call run_error('tdsxr0','sightline '//txt(nn)//' leaves the radial mesh')
       go to 190
 
 !.......................................................................
@@ -493,7 +487,8 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
 !.......................................................................
 !     Add in ds, and increment weighted angles.
 !.......................................................................
-190   if(ibin2 > 4)  stop 'stop 6 in tdsxr0'
+190   if(ibin2 > 4) call run_error('tdsxr0','sightline '//txt(nn)//' changes its radial '// &
+  'direction too often')
       sxry(ibin1,ibin2)=sxry(ibin1,ibin2)+ds
 !.......................................................................
 !     Angle between (negative) viewing dirn, and b-field direction,
@@ -716,7 +711,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
     call pltf_view(1,tempp4,tempp5,tempp6,lensxr,nv)
   endif
 
-  deallocate(tempp4,tempp5,tempp6,STAT=istat1)
+  deallocate(tempp4,tempp5,tempp6)
 
   return
 end subroutine tdsxr0

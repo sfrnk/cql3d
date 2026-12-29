@@ -1,6 +1,6 @@
 module tdtrchk_mod
   use bcast_mod, only: bcast
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: tdtrchk
@@ -89,7 +89,8 @@ subroutine tdtrchk
     end do
     error=2*abs(sumleft-sumright)/(sumleft+sumright)
     if (iactst == "abort") then
-      if (error > 1.e-8) call diagwrng(15)
+      if (error > 1.e-8) call run_error('tdtrchk','iactst="abort": the error of the solution '// &
+        'is '// txt(error)//', above 1.e-8')
     endif
   end do
   return

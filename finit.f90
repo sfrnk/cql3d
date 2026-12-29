@@ -1,5 +1,6 @@
 module finit_mod
   use bcast_mod, only: bcast
+  use error_m, only: open_old
   use lossorbm_mod, only: lossorbm
   use tdreadf_mod, only: tdreadf
   implicit none
@@ -57,7 +58,7 @@ subroutine finit
   if ((n == 0) .and. (fpld(1,1) == -1.0)) then
     iunit=20
     if (l_ == lrors) then
-      open (unit=iunit,file='fpld_dsk',status='old')
+      call open_old(iunit,'fpld_dsk','finit')
     endif
     do k=1,ngen
       read (iunit,1000) ((f(i,j,k,l_),i=1,iymax),j=1,jx)
@@ -159,7 +160,7 @@ subroutine finit
             end do
           else
             iunit=20
-            open (unit=iunit,file='fpld_dsk',status='old')
+            call open_old(iunit,'fpld_dsk','finit')
             read (iunit,1000) ((temp2(i,j),i=1,iymax),j=1,jx)
             close(unit=iunit)
           endif

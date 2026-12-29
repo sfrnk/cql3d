@@ -1,5 +1,6 @@
 module frset_mod
   use bcast_mod, only: bcast
+  use error_m, only: input_check, input_error, nml_check, txt
   use frinitz_mod, only: frinitz
   use zfreya_mod, only: random_my
   implicit none
@@ -14,8 +15,10 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   use fr_m
   use mpi_m
   integer :: lrz, ngen
-  integer :: ib, istat, j, k
+  integer :: ib, j, k
   real(dp) :: dummy, fd
+  integer :: ios
+  character(200) :: msg
 
   character(8) :: noplots,nmlstout
   integer :: kfrsou(kb)
@@ -33,7 +36,8 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 
   if (lrz == 1) then
     ranseed=dble(7**7) !YuP[2021-01-10] Added dble
-    read(2,frsetup)
+    read(2,frsetup,iostat=ios,iomsg=msg)
+    call nml_check('frsetup',ios,msg)
     if (lserial .and. nmlstout == "enabled") write(6,frsetup)
     dummy=RANDOM_my(ranseed)
     goto 300 !-> allocate vars. and return
@@ -64,7 +68,8 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 !     Read in data for NFREYA
 !..................................................................
 
-  read(2,frsetup)
+  read(2,frsetup,iostat=ios,iomsg=msg)
+  call nml_check('frsetup',ios,msg)
   if (lserial .and. nmlstout == "enabled") write(6,frsetup)
 
   if (frmod == "disabled") return
@@ -80,8 +85,7 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 !even when nprim is set to 1 in cqlinput (by mistake).
 
   if (nprim > ngen) then !YuP[2023-01-09] added this basic check
-    if (lroot) write(*,*)'frset: Check nprim in cqlinput. Should not exceed ngen'
-    STOP 'nprim>ngen  Check cqlinput'
+    call input_error('frset','nprim='//txt(nprim)//' is larger than ngen='//txt(ngen))
   endif
 
      !YuP[2022-06-30] Added a scan over gen.species, to determine nprim
@@ -96,27 +100,19 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
 
 !     Check nbeams not too large.
   if (nbeams > kb) then
-    if (lroot) then
-      write(*,*)
-      write(*,*)'Namelist nbeams.gt.kb:  increase parameter kb'
-    endif
-    stop 'frset: increase kb in param_m.f90'
+    call input_error('frset','nbeams='//txt(nbeams)//' is larger than kb='//txt(kb)// &
+      ' in param_m.f90')
   endif
 
   if (multiply /= "disabled".and.multiplyn == 0) then
-    write(*,214)
-214 format(//,'Must set multiplyn, if multiply.ne.disabled',//)
-    stop 'frset: Must set multiplyn'
+    call input_error('frset','multiply needs multiplyn')
   endif
 
   if((ne_tk /= 0) .and. (ksge <= 2))then !YuP[2023-01-24] added check/stop
-    if (lroot) then
-      write(*,*)
-      write(*,*) &
-        'frset: For ne_tk>0 (tor.rotation) increase ksge to 20 or more'
-    endif
-    stop 'frset: ksge is too low'
+    call input_error('frset','ne_tk > 0 (toroidal rotation) needs ksge of 20 or more, not '// &
+      txt(ksge))
   endif
+  call input_check  ! frinitz needs correct input
 
 !
 !     ION PARAMETERS
@@ -176,34 +172,20 @@ subroutine frset(lrz,noplots,nmlstout,ngen,kfrsou)
   half=0.5d0
   pi=atan2(zero,-one)
 
-  allocate(rpts(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  rpts: istat=',istat
-  if(istat == 0) call bcast(rpts,zero,npart)
-
-  allocate(xpts(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  xpts: istat=',istat
-  if(istat == 0) call bcast(xpts,zero,npart)
-
-  allocate(ypts(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  ypts: istat=',istat
-  if(istat == 0) call bcast(ypts,zero,npart)
-
-  allocate(zpts(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  zpts: istat=',istat
-  if(istat == 0) call bcast(zpts,zero,npart)
-
-  allocate(vx(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  vx: istat=',istat
-  if(istat == 0) call bcast(vx,zero,npart)
-
-  allocate(vy(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  vy: istat=',istat
-  if(istat == 0) call bcast(vy,zero,npart)
-
-  allocate(vz(npart),STAT=istat)
-  if (lserial) write(*,*)'frset  vz: istat=',istat
-  if(istat == 0) call bcast(vz,zero,npart)
-
+  allocate(rpts(npart))
+  call bcast(rpts,zero,npart)
+  allocate(xpts(npart))
+  call bcast(xpts,zero,npart)
+  allocate(ypts(npart))
+  call bcast(ypts,zero,npart)
+  allocate(zpts(npart))
+  call bcast(zpts,zero,npart)
+  allocate(vx(npart))
+  call bcast(vx,zero,npart)
+  allocate(vy(npart))
+  call bcast(vy,zero,npart)
+  allocate(vz(npart))
+  call bcast(vz,zero,npart)
   return
 end subroutine frset
 

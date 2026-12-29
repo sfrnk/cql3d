@@ -15,6 +15,10 @@ end subroutine mpi_start
 subroutine mpi_finish
 end subroutine mpi_finish
 
+subroutine mpi_stop
+  call exit(1)
+end subroutine mpi_stop
+
 subroutine mpi_sync
 end subroutine mpi_sync
 
@@ -70,6 +74,12 @@ subroutine mpi_gather_r(a,n,b)
   real(dp), intent(in) :: a(*)
   real(dp), intent(inout) :: b(*)
 end subroutine mpi_gather_r
+
+subroutine mpi_gather_c(a,n,b)
+  integer, intent(in) :: n
+  character(*), intent(in) :: a(*)
+  character(*), intent(inout) :: b(*)
+end subroutine mpi_gather_c
 
 subroutine mpi_allgatherv_r(a,n,m)
   real(dp), intent(inout) :: a(*)

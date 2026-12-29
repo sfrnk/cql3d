@@ -1,4 +1,5 @@
 module ainsetpa_mod
+  use error_m, only: input_check, input_error, txt, warn
   implicit none
   private
   public :: ainsetpa
@@ -15,7 +16,7 @@ subroutine ainsetpa
   use diag_m
   use mpi_m
   use source_m
-  integer :: istat, l, ll
+  integer :: l, ll
   real(dp) :: alp, r0
   save
 
@@ -43,25 +44,17 @@ subroutine ainsetpa
 !.......................................................................
 
   if (nlwritf == "enabled") then
-    if (lroot) then
-      write(*,*)'WARNING: nlwritf="enabled" is reset to "ncdfdist".'
-      write(*,*)'         The text file distrfunc is not written any'
-      write(*,*)'         more. Use the .nc file for a restart.'
-    endif
+    call warn('ainsetpa','nlwritf="enabled" is reset to "ncdfdist": the text file distrfunc is '// &
+      'not written any more. Use the .nc file for a restart')
     nlwritf="ncdfdist"
   endif
   if (nlrestrt /= "disabled" .and. nlrestrt /= "ncdfdist" .and. &
       nlrestrt /= "ncregrid") then
-    if (lroot) then
-      write(*,*)'STOP: nlrestrt must be "disabled", "ncdfdist" or'
-      write(*,*)'      "ncregrid". "enabled", the restart from the'
-      write(*,*)'      text file distrfunc, has been removed.'
-    endif
-    stop 'ainsetpa: check nlrestrt'
+    call input_error('ainsetpa','nlrestrt="'//trim(nlrestrt)//'" should be "disabled", '// &
+      '"ncdfdist" or "ncregrid" ("enabled", the text file distrfunc, was removed)')
   endif
   if (nlrestrt /= "disabled" .and. cqlpmod == "enabled") then
-    if (lroot) write(*,*)'STOP: no restart with cqlpmod="enabled".'
-    stop 'ainsetpa: nlrestrt is not available for cqlpmod'
+    call input_error('ainsetpa','restart (nlrestrt) is not possible with cqlpmod="enabled"')
   endif
 
 !.......................................................................
@@ -69,11 +62,16 @@ subroutine ainsetpa
 !.......................................................................
 
   if (lrz == 0) lrz=lrza
-  if (lrza < lrz) stop 'ainsetpa: lrz.lt.lrza'
-  if (lrzmax > lrza) stop 'ainsetpa: lrzmax.gt.lrza'
+  if (lrz > lrza) call input_error('ainsetpa','lrz='//txt(lrz)//' is larger than lrza='// &
+    txt(lrza)//' in param_m.f90')
+  if (lrzmax > lrza) call input_error('ainsetpa','lrzmax='//txt(lrzmax)//' is larger than lrza='// &
+    txt(lrza)//' in param_m.f90')
   if (ls == 0) ls=lsa
-  if(lsa < ls)stop 'ainsetpa: ls>lsa; Increase lsa in param_m.f90'
-  if(lsmax > lsa) stop 'ainsetpa: lsmax>lsa; Increase lsa'
+  if (ls > lsa) call input_error('ainsetpa','ls='//txt(ls)//' is larger than lsa='// txt(lsa)// &
+    ' in param_m.f90')
+  if (lsmax > lsa) call input_error('ainsetpa','lsmax='//txt(lsmax)//' is larger than lsa='// &
+    txt(lsa)//' in param_m.f90')
+  call input_check  ! these are sizes of arrays
 
   if (lrzdiff /= "enabled") lrzmax=lrz
 
@@ -99,8 +97,7 @@ subroutine ainsetpa
 !     shift lrindx if lrindx(0).ne.0
 !     (assume error in namelist:lrindx=... instead of lrindx(1)=...)
     if (lrindx(0) /= 0) then
-      if (lroot) write(*,'(/"  WARNING: lrindx has been shifted by one index"  &
-      &      ," as lrindx(0).ne.0",/)')
+      call warn('ainsetpa','lrindx is shifted by one index, as lrindx(0) is set')
 !dir$ novector
       do ll=lrz,1,-1
         lrindx(ll) = lrindx(ll-1)
@@ -162,14 +159,14 @@ subroutine ainsetpa
   !need to do some allocation here.
   !(just after lrors is defined, see above)
   if(.NOT.allocated(itl_))then
-    allocate(itl_(lrors),STAT=istat)
-    allocate(itu_(lrors),STAT=istat)
-    allocate(iy_(lrors),STAT=istat)
-    allocate(iyh_(lrors),STAT=istat)
-    allocate(iyjx_(lrors),STAT=istat)
-    allocate(n_(lrors),STAT=istat)
-    allocate(nch(lrors),STAT=istat)
-    allocate(time_(lrors),STAT=istat)
+    allocate(itl_(lrors))
+    allocate(itu_(lrors))
+    allocate(iy_(lrors))
+    allocate(iyh_(lrors))
+    allocate(iyjx_(lrors))
+    allocate(n_(lrors))
+    allocate(nch(lrors))
+    allocate(time_(lrors))
   endif
   itl_(:)=0
   itu_(:)=0

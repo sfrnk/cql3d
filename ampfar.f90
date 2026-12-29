@@ -1,5 +1,6 @@
 module ampfar_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt, warn
   use restcon_mod, only: restcon
   use resthks_mod, only: resthks
   use tdboothi_mod, only: starnue_sptz, tdboothi
@@ -101,7 +102,6 @@ subroutine ampfalloc
   use surf_m
   use ampf_m
   use dist_m
-  integer :: istat
 
 !..............................................................
 !     Allocates arrays used in Ampere-Faraday routines.
@@ -112,40 +112,37 @@ subroutine ampfalloc
 
 !     fh and fg are the Kupfer functions. Only needed for electrons.
   if(.NOT.allocated(fh)) then
-    allocate(fh(0:iy+1,0:jx+1,1,1:lrz),STAT=istat)
-    if(istat /= 0) STOP 'ampfalloc: fh alloc problem'
+    allocate(fh(0:iy+1,0:jx+1,1,1:lrz))
   endif
   call bcast(fh,zero,SIZE(fh))
 
   if(.NOT.allocated(fg)) then
-    allocate(fg(0:iy+1,0:jx+1,1,1:lrz),STAT=istat)
-    if(istat /= 0) STOP 'ampfalloc: fg alloc problem'
+    allocate(fg(0:iy+1,0:jx+1,1,1:lrz))
   endif
   call bcast(fg,zero,SIZE(fg))
 
-  allocate(ampfln(1:lrz),STAT=istat)
-  if(istat /= 0) STOP 'ampfalloc: ampfln alloc problem'
+  allocate(ampfln(1:lrz))
   call bcast(ampfln,zero,SIZE(ampfln))
 
-  allocate(ampflh(1:lrz),STAT=istat)
+  allocate(ampflh(1:lrz))
   call bcast(ampflh,zero,SIZE(ampflh))
 
-  allocate(ampflg(1:lrz),STAT=istat)
+  allocate(ampflg(1:lrz))
   call bcast(ampflg,zero,SIZE(ampflg))
 
-  allocate(ampfa(1:lrz,1:lrz),STAT=istat)
+  allocate(ampfa(1:lrz,1:lrz))
   call bcast(ampfa,zero,SIZE(ampfa))
 
-  allocate(ampfb(1:lrz,1:lrz),STAT=istat)
+  allocate(ampfb(1:lrz,1:lrz))
   call bcast(ampfb,zero,SIZE(ampfb))
 
-  allocate(ampfaa(1:lrz,1:lrz),STAT=istat)
+  allocate(ampfaa(1:lrz,1:lrz))
   call bcast(ampfaa,zero,SIZE(ampfaa))
 
-  allocate(ampfc(1:lrz),STAT=istat)
+  allocate(ampfc(1:lrz))
   call bcast(ampfc,zero,SIZE(ampfc))
 
-  allocate(ampf2ebar(1:lrz),STAT=istat)
+  allocate(ampf2ebar(1:lrz))
   call bcast(ampf2ebar,zero,SIZE(ampf2ebar))
 
   return
@@ -272,8 +269,7 @@ subroutine ampfefldb(nn,timett)
       !       elecfld(1),lrzmax)
       elecfldn(lrz+1,nn,0)=elecfldb/300.d0 !here: ampfefldb(nn.ge.nonampf)
     else
-      STOP &
-        'ampfefldb: only setup for iproelec.eq."parabola" or "spline" '
+      call run_error('ampfefldb','iproelec="'//trim(iproelec)//'" should be "parabola" or "spline"')
     endif
 
   else  !That is, time-dependent, nbctime.gt.0
@@ -549,8 +545,9 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
      !The values of reden(), reden_n[based on f_], reden_h[based on f_h]
      !are same or very close.
       if(reden(kelec,lll) <= zero)then
-        write(*,*)'ampfsoln/WARN: reden<0', ampf_reden_h(lll), &
-          ampf_reden_g(lll)*delecfld0n(lll,nn,it-1)
+        call warn('ampfsoln','negative electron density in the iteration for the electric field', &
+          '(surface '//txt(lll)//': '//txt([ampf_reden_h(lll), &
+          ampf_reden_g(lll)*delecfld0n(lll,nn,it-1)])//')')
           ! the last one may be large negative ==> reden becomes negative
           ! if ampf_reden_g()*delecfld0n() is included
       endif
@@ -658,9 +655,7 @@ subroutine ampfsoln(it,nn) ! Called from tdchief
   !evaluated at bin centers ll=1:lrz.
 
   if (info /= 0) then
-    print *,' warning after dgesv in ampfsoln: mpirank,info= ', &
-       mpirank,info
-    stop 'ampfsoln: info.ne.0'
+    call run_error('ampfsoln','no solution for the electric field: dgesv gives info='//txt(info))
   endif
 
 !     Update elecfld (tor elec fld) to present iteration

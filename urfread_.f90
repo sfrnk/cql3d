@@ -1,5 +1,5 @@
 module urfread__mod
-  use urfwrong_mod, only: urfwrong
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: urfread_, urfread_i
@@ -148,9 +148,8 @@ subroutine urfread_(krf,i_)
 !     is determined in urfsetup from reading the rays' data file.
 !..................................................................
 
-    if (nrayelt(iray,krf) > nrayelts) then
-      call urfwrong(6)
-    endif
+    if (nrayelt(iray,krf) > nrayelts) call run_error('urfread_','more ray elements than when '// &
+      'the ray file was first read: ray '//txt(iray)//', wave '//txt(krf))
     if (nrayelt(iray,krf) == 0) then
       write(*,*) 'urfread_: nrayelt(iray,krf)=0, iray,krf= ', &
                   iray,krf
@@ -299,9 +298,8 @@ subroutine urfread_(krf,i_)
 !     is determined in urfsetup from reading the rays' data file.
 !..................................................................
 
-      if (nrayelt(iray,krf) > nrayelts) then
-        call urfwrong(6)
-      endif
+      if (nrayelt(iray,krf) > nrayelts) call run_error('urfread_','more ray elements than when '// &
+        'the ray file was first read: ray '//txt(iray)//', wave '//txt(krf))
       if (nrayelt(iray,krf) == 0) then
         write(*,*) 'urfread_: nrayelt(iray,krf)=0, iray,krf= ', &
                     iray,krf
@@ -392,7 +390,7 @@ subroutine urfread_i(krf,i_)
   use urf_m
   use param_m, only: dp
   integer :: krf, i_
-  integer :: iformat1, iformat2, io1, io2, iray, is, istat, nrayelti
+  integer :: iformat1, iformat2, io1, io2, iray, is, nrayelti
 
   ! working array for dummy read
   real(dp), allocatable, dimension(:) :: urfwk
@@ -451,7 +449,7 @@ subroutine urfread_i(krf,i_)
     endif
 
     nrayelti= nrayelt(iray,krf)
-    allocate(urfwk(nrayelti),STAT=istat) ! real*8
+    allocate(urfwk(nrayelti)) ! real*8
     ! dummy read for iformat2=0:
     read(i_,2) (urfwk(is),is=1,nrayelti) ! #1
     read(i_,2) (urfwk(is),is=1,nrayelti) ! #2
@@ -472,7 +470,7 @@ subroutine urfread_i(krf,i_)
     read(i_,2) (urfwk(is),is=1,nrayelti) ! #17
     read(i_,2) (urfwk(is),is=1,nrayelti) ! #18
     read(i_,2) (urfwk(is),is=1,nrayelti) ! #19
-    deallocate(urfwk,STAT=istat)
+    deallocate(urfwk)
 
   end do ! iray=1,nray(krf)
 
@@ -510,7 +508,7 @@ subroutine urfread_i(krf,i_)
       endif
 
       nrayelti= nrayelt(iray,krf)
-      allocate(urfwk(nrayelti),STAT=istat) ! real*8
+      allocate(urfwk(nrayelti)) ! real*8
       ! dummy read for iformat2=1:
       read(i_,2) (urfwk(is),is=1,nrayelti) ! #1
       read(i_,2) (urfwk(is),is=1,nrayelti) ! #2
@@ -533,7 +531,7 @@ subroutine urfread_i(krf,i_)
       read(i_,2) (urfwk(is),is=1,nrayelti) ! #19
       read(i_,2) (urfwk(is),is=1,nrayelti) ! #20
       read(i_,2) (urfwk(is),is=1,nrayelti) ! #21
-      deallocate(urfwk,STAT=istat)
+      deallocate(urfwk)
 
     end do ! iray=1,nray(krf)  for iformat2 = 1
 

@@ -1,4 +1,5 @@
 module rdc_multi_mod
+  use error_m, only: run_error, txt
   use netcdfrf_mod, only: netcdf_rdcb
   use rdc_read_mod, only: rdc_read
   use tdnflxs_mod, only: tdnflxs
@@ -18,8 +19,8 @@ subroutine rdc_multi
   use work_m
   use mpi_m
   use param_m, only: dp, i8
-  integer :: i, i_psi, i_upar, i_uprp, icoef, ii, ioff, istat, istep, iunit, j, kode, &
-    krf, l1, l2, ll, n_psi, n_upar, n_uprp, nval
+  integer :: i, i_psi, i_upar, i_uprp, icoef, ii, ioff, istep, iunit, j, kode, krf, l1, l2, &
+      ll, n_psi, n_upar, n_uprp, nval
   real(dp) :: b0f0, c0e0, dxpar, dxpdxp, dxprp, enormc, gammac, &
     rdcbmax, rdcbmax0, rdcbmax1, scaled, &
     sum_neg_dtt, sum_neg_duu, sum_pos_dtt, sum_pos_duu, upar_max, upar_min, uprp_max, &
@@ -54,8 +55,7 @@ subroutine rdc_multi
   l1=l1own
   l2=min(l2own,lrz)
   allocate(rdcb(iy,jx,nrdc,l1:l2),rdcc(iy,jx,nrdc,l1:l2), &
-    rdce(iy,jx,nrdc,l1:l2),rdcf(iy,jx,nrdc,l1:l2),STAT=istat)
-  if (istat /= 0) call allocate_error("rdcb, sub rdc_multi",0,istat)
+    rdce(iy,jx,nrdc,l1:l2),rdcf(iy,jx,nrdc,l1:l2))
   !$omp parallel do private(ll)
   do ll=l1,l2
     rdcb(:,:,:,ll)=zero
@@ -90,20 +90,12 @@ subroutine rdc_multi
     elseif (rdcmod == 'format1' .or. rdcmod == 'aorsa') then
       open(unit=iunit,file=rdcfile(krf),status='old',iostat=kode, &
          action='read',access='stream',form='formatted')
-      if (kode /= 0) then
-        write(*,*) &
-            'File rdcfile(krf) cannot be opened, rdcmod.ne.disabled'
-        STOP
-      endif
+      if (kode /= 0) call run_error('rdc_multi','cannot open rdcfile "'//trim(rdcfile(krf))//'"')
     else
 !       format2: coding only set up for nrdc=1.
       open(unit=iunit,file='du0u0_grid',status='old',iostat=kode, &
          action='read',access='stream',form='formatted')
-      if (kode /= 0) then
-        write(*,*) &
-          'File du0u0_grid cannot be opened, rdcmod.ne.disabled'
-        STOP
-      endif
+      if (kode /= 0) call run_error('rdc_multi','cannot open the file "du0u0_grid"')
     endif
 
     if (lbin) then
@@ -113,10 +105,9 @@ subroutine rdc_multi
       if (kode /= 0 .or. min(n_uprp,n_upar,n_psi) < 1 .or. nzero /= 0 .or. &
         lfile /= 48+8*(int(n_psi,i8)+n_uprp+n_upar) &
         +32*int(n_uprp,i8)*n_upar*n_psi) then
-        write(*,*)'rdc_multi: wrong size or byte order of the binary file ', &
-          trim(rdcfile(krf)),'. n_uprp,n_upar,n_psi,bytes=', &
-          n_uprp,n_upar,n_psi,lfile
-        STOP 'rdc_multi: see doc/rdc_binary_format.md'
+        call run_error('rdc_multi','wrong size or byte order of the binary file "'// &
+          trim(rdcfile(krf))//'", see doc/rdc_binary_format.md: n_uprp, n_upar, n_psi='// &
+          txt([n_uprp,n_upar,n_psi]))
       endif
     else
       read (iunit, 309) n_uprp   !number of uprp points
@@ -152,15 +143,13 @@ subroutine rdc_multi
     istep=1
     if (n_psi /= lrz .and. int((n_psi+1.1)/2) == lrz) istep=2
     if (n_psi/istep /= lrz) then
-      write(*,*)'rdc_multi:  n_psi.ne.lrz'
-      STOP
+      call run_error('rdc_multi','rdcfile "'//trim(rdcfile(krf))//'" has '//txt(n_psi)// &
+        ' surfaces. It must have lrz='//txt(lrz)//', or two times as many')
     endif
 
     nplane=int(n_uprp,8)*n_upar
     nvals=nplane*n_psi
-    allocate(uprp(n_uprp),upar(n_upar),rho_a(n_psi),STAT=istat)
-    if (istat /= 0) call allocate_error("upar, sub rdc_multi",0, &
-      istat)
+    allocate(uprp(n_uprp),upar(n_upar),rho_a(n_psi))
 
 !     The velocity grids are assumed to be equi-spaced.  Renormalize
 !     to account for possible vc_cgs.ne.vnorm
@@ -198,7 +187,8 @@ subroutine rdc_multi
       !$omp&  reduction(max:vmax)
       allocate(plane(n_uprp,n_upar),tmp(n_uprp,n_upar),buf(nplane))
       open(newunit=iu,file=rdcfile(krf),status='old',action='read', &
-        access='stream',form='unformatted')
+        access='stream',form='unformatted',iostat=kode)
+      if (kode /= 0) call run_error('rdc_multi','cannot open rdcfile "'//trim(rdcfile(krf))//'"')
       !$omp do collapse(2) schedule(dynamic)
       do icoef=1,4
         do i_psi=1,n_psi
@@ -297,11 +287,7 @@ subroutine rdc_multi
         write(i_psi_index,'(i3.3)') i_psi
         open(unit=iunit,file='du0u0_r'//i_psi_index,status='old', &
            iostat=kode,action='read',access='stream',form='formatted')
-        if (kode /= 0) then
-          write(*,*) &
-            'File du0u0_r### for i_psi=',i_psi,' cannot be opened'
-          STOP
-        endif
+        if (kode /= 0) call run_error('rdc_multi','cannot open the file "du0u0_r'//i_psi_index//'"')
 !         Normalized radius rho_a, uprp, upar (normalized to vc_cgs)
         read (iunit, 3310) rho_a(i_psi)
         read (iunit, 3310) (uprp(i_uprp), i_uprp = 1,n_uprp)
@@ -313,11 +299,8 @@ subroutine rdc_multi
         call setgrid
         do icoef=1,4
           call rdc_read('du0u0_r'//i_psi_index,ipos,buf,nplane,kode)
-          if (kode /= 0) then
-            write(*,*)'rdc_multi: error reading du0u0_r###. ', &
-              'coefficient,radius=',icoef,i_psi
-            STOP
-          endif
+          if (kode /= 0) call run_error('rdc_multi','cannot read coefficient '//txt(icoef)// &
+            ' in the file "du0u0_r'//i_psi_index//'"')
           call setplane(icoef,ll,0,buf,plane,tmp,vmax)
         enddo
       enddo
@@ -442,7 +425,7 @@ subroutine rdc_multi
 !..................................................................
 
       if (ineg == "trunc_d") then
-        if (jx <= 11) stop 'rdc_multi:  Need jx>11'
+        if (jx <= 11) call run_error('rdc_multi','ineg="trunc_d" needs jx > 11')
         do j=jx-11,jx
           do i=1,iy
             rdcb(i,j,krf,ll)=truncd(j)*rdcb(i,j,krf,ll)
@@ -500,9 +483,8 @@ contains
 
   subroutine readcheck
     if (kode == 0) return
-    write(*,*)'rdc_multi: error reading rdcfile. krf,', &
-      'coefficient,radius=',krf,icoef,i_psi
-    STOP
+    call run_error('rdc_multi','cannot read rdcfile "'//trim(rdcfile(krf))//'": coefficient '// &
+      txt(icoef)//', surface '//txt(i_psi))
   end subroutine readcheck
 
   subroutine setplane(ic,ls1,io,buf,plane,tmp,vmax)

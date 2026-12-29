@@ -1,5 +1,6 @@
 module tdreadf_mod
   use bcast_mod, only: bcast, ibcast
+  use error_m, only: nc_check, nc_dim, nc_var, check_err, run_error, txt, warn
   use netcdfrw2_mod, only: length_char
   use pack21_mod, only: unpack21
   use tdnflxs_mod, only: tdnflxs
@@ -24,7 +25,7 @@ subroutine tdreadf(kopt)
   use work_m
   use param_m, only: dp
   integer :: kopt
-  integer :: i, ist1, istat, iy_rstrt, j, j1, j2, jx_rstrt, k, ll, lrz_rstrt, &
+  integer :: i, iy_rstrt, j, j1, j2, jx_rstrt, k, ll, lrz_rstrt, &
     ngen_rstrt, nwkpack
   real(dp) :: enorm_rstrt, f1, f2, fj0, fof_fj0, foverf, hn, hnr, reden_code, &
     reden_eps, reden_rat, redenr, renorm_f, senergy_code, senergy_eps, senergyr, sn, &
@@ -44,14 +45,13 @@ subroutine tdreadf(kopt)
   include 'netcdf.inc'
 
   integer :: ncid,istatus
-  integer :: xdim,ydim,rdim,gen_species_dim,vid, dimid, dimlen
+  integer :: vid
   integer :: count(4),start(4)
   integer :: startf(4),countf(4)
-  integer :: tdim,r00dim,tdim_rstrt,r00dim_rstrt
+  integer :: tdim_rstrt, r00dim_rstrt
   integer :: r00_count(2)
-  integer :: r0dim,r0dim_rstrt
+  integer :: r0dim_rstrt
   integer :: r0_count(2)
-  character(128) :: name
 
 !     Pointers for dynamic memory allocation, local usage:
   real(dp), dimension(:), pointer :: x_rstrt,v_rstrt,v_rstrt2,y_rstrt
@@ -86,82 +86,56 @@ subroutine tdreadf(kopt)
     istatus = NF_OPEN('distrfunc.nc', 0, ncid)
     if (istatus /= NF_NOERR) then
       t_=trim(mnemonic(1:length_char(mnemonic)))//'.nc' !YuP added trim
-      if (lroot) then
-        write(*,*)'tdreadf: distrfunc.nc missing/problem'
-        write(*,*)'tdreadf: CHECKING for mnemonic file : ',t_
-        write(*,*)'tdreadf: BUT BE CAREFUL, the file will be '
-        write(*,*)'tdreadf:     overwritten at end of present run. '
-      endif
+      call warn('tdreadf','cannot open distrfunc.nc: '//trim(t_)//' is read, and overwritten later')
       ! YuP[03-01-2016] Added: if distrfunc.nc is missing,
       ! try reading the mnemonic.nc file.
       ! But be careful: the file will be overwritten by the end
       ! of present run !
       istatus = NF_OPEN(t_, 0, ncid)
-      if (istatus /= NF_NOERR) then
-        if (lroot) then
-          write(*,*)
-          write(*,*)'tdreadf: Cannot open/missing mnemonic.nc'// &
-               ' for which opening has been attempted in lieu'// &
-               ' of distrfunc.nc'
-          write(*,*)
-        endif
-      else ! found the file
-        if (lroot) write(*,*)'tdreadf: found mnemonic file: ',t_
-      endif
+      call check_err(istatus,'nlrestrt="ncdfdist": cannot open distrfunc.nc or "'//trim(t_)//'"')
     endif ! On istatus
 
     if (kopt == 3) then
 !     Restore zeff profile, close .nc file and return.
 !     (This special read is needed for iprozeff.eq.curr_fit cases,
 !     varying zeff in time to achieve target total plasma current.)
-      istatus= NF_INQ_DIMID(ncid,'tdim',tdim)
-      istatus= NF_INQ_DIMID(ncid,'r0dim',r0dim)
-      istatus= NF_INQ_DIM(ncid,tdim,name,tdim_rstrt)
-      istatus= NF_INQ_DIM(ncid,r0dim,name,r0dim_rstrt)
-      istatus= NF_INQ_VARID(ncid,'zeff',vid)
+      call nc_dim(ncid,'tdim',tdim_rstrt)
+      call nc_dim(ncid,'r0dim',r0dim_rstrt)
+      call nc_var(ncid,'zeff',vid)
       start(1)=1
       start(2)=tdim_rstrt
       r0_count(1)=r0dim_rstrt !==lrzmax
       r0_count(2)=1
       istatus= NF_GET_VARA_DOUBLE( &
                ncid,vid,start,r0_count,zeff)
+      call nc_check(istatus,ncid,vid)
 
       istatus=NF_CLOSE(ncid)
+      call check_err(istatus,'close the input file')
       if (lroot) write(*,*)'tdreadf/kopt=3  zeff(:)=',zeff(1:lrz)
       return
     endif  !On kopt.eq.3
 
-!     read in dimension IDs and sizes
-    istatus= NF_INQ_DIMID(ncid,'xdim',xdim) !-YuP: NetCDF-f77
-    istatus= NF_INQ_DIMID(ncid,'ydim',ydim) !-YuP: NetCDF-f77
-    istatus= NF_INQ_DIMID(ncid,'rdim',rdim) !-YuP: NetCDF-f77
-    istatus= NF_INQ_DIMID(ncid,'gen_species_dim',gen_species_dim)
-
-!     --- inquire about dimension sizes ---
-    istatus= NF_INQ_DIM(ncid,ydim,name,iy_rstrt)  !-YuP: NetCDF-f77
-    istatus= NF_INQ_DIM(ncid,xdim,name,jx_rstrt)  !-YuP: NetCDF-f77
-    istatus= NF_INQ_DIM(ncid,rdim,name,lrz_rstrt) !-YuP: NetCDF-f77
-    istatus= NF_INQ_DIM(ncid,gen_species_dim,name,ngen_rstrt)
+    call nc_dim(ncid,'xdim',jx_rstrt)
+    call nc_dim(ncid,'ydim',iy_rstrt)
+    call nc_dim(ncid,'rdim',lrz_rstrt)
+    call nc_dim(ncid,'gen_species_dim',ngen_rstrt)
 
     if (iy_rstrt /= iy &
          .or. jx_rstrt /= jx &
          .or. lrz_rstrt /= lrz .or. ngen_rstrt /= ngen) then
-      if (lroot) then
-        write(*,*)'Problem with distrfunc.nc file'
-        write(*,*)'  iy,jx,lrz,ngen=',iy,jx,lrz,ngen, &
-             ' iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt=', &
-             iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt
-      endif
-      STOP ' in tdreadf'
+      call run_error('tdreadf','the restart file has another mesh: iy,jx,lrz,ngen='// &
+        txt([iy_rstrt,jx_rstrt,lrz_rstrt,ngen_rstrt])//', not '//txt([iy,jx,lrz,ngen])// &
+        '. nlrestrt="ncregrid" allows another jx')
     endif
 
 !-----pitch angle variable y
-    istatus= NF_INQ_VARID(ncid,'iy_',vid)
+    call nc_var(ncid,'iy_',vid)
     istatus= NF_GET_VARA_INT(ncid,vid,(1),(lrz),iy_) !-YuP: NetCDF-f77
+    call nc_check(istatus,ncid,vid)
     do ll=1,lrz
       if (iy_(ll) /= iy) then
-        if (lroot) write(*,*)'tdreadf:Variable iy_(ll), but only cnst setup'
-        stop 'in tdtreadf'
+        call run_error('tdreadf','a restart needs the same number of pitch angles on all surfaces')
       endif
     enddo
 
@@ -169,36 +143,40 @@ subroutine tdreadf(kopt)
     if (ampfmod == "enabled" .or. (efswtch == "method6")) then
        !YuP[2023-02-02] Added "method6" - it also needs elecfld()
        !from the end of previous run.
-      istatus= NF_INQ_DIMID(ncid,'tdim',tdim)
-      istatus= NF_INQ_DIMID(ncid,'r00dim',r00dim)
-      istatus= NF_INQ_DIM(ncid,tdim,name,tdim_rstrt)
-      istatus= NF_INQ_DIM(ncid,r00dim,name,r00dim_rstrt)
-      istatus= NF_INQ_VARID(ncid,'elecfld',vid)
+      call nc_dim(ncid,'tdim',tdim_rstrt)
+      call nc_dim(ncid,'r00dim',r00dim_rstrt)
+      call nc_var(ncid,'elecfld',vid)
       start(1)=1
       start(2)=tdim_rstrt
       r00_count(1)=r00dim_rstrt
       r00_count(2)=1
       istatus= NF_GET_VARA_DOUBLE( &
                ncid,vid,start,r00_count,elecfld)
+      call nc_check(istatus,ncid,vid)
       elecfldc=elecfld(0)
-      istatus=NF_INQ_VARID(ncid,'elecfldb',vid)
-      istatus= NF_GET_VAR1_DOUBLE( &
-               ncid,vid,(1),elecfldb)
+      !SF[2026-12-29] The output of this version does not have elecfldb
+      if (NF_INQ_VARID(ncid,'elecfldb',vid) == NF_NOERR) then
+        istatus= NF_GET_VAR1_DOUBLE(ncid,vid,(1),elecfldb)
+        call nc_check(istatus,ncid,vid)
+      else
+        call warn('tdreadf','the restart file has no elecfldb: the electric field at the edge '// &
+          'comes from the input')
+      endif
     endif
 
 !-----distribution function f: restore after checking that
 !-----there is only one time-set.  [BH181025: Could adjust code
 !-----for netcdfshort multiple time f, but not much need.]
 
-    istatus=NF_INQ_VARID(ncid,'netcdfshort',vid)
-    istatus= NF_GET_VAR_TEXT(ncid,vid,netcdfshort)
+    if (NF_INQ_VARID(ncid,'netcdfshort',vid) == NF_NOERR) then  ! older files may not have it
+      istatus= NF_GET_VAR_TEXT(ncid,vid,netcdfshort)
+      call nc_check(istatus,ncid,vid)
+    endif
     if (netcdfshort == "enabled" .or. &
         netcdfshort == "longer_f" .or. &
         netcdfshort == "lngshrtf") then
-      write(*,*)
-      write(*,*)'STOP: distrfunc.nc not setup for single time f'
-      write(*,*)
-      stop
+      call run_error('tdreadf','the restart file has netcdfshort="'//trim(netcdfshort)// &
+        '". A restart needs a file with f at the last step only')
     endif
 
     !The structure of 'f' in mnemonic.nc file can be different
@@ -243,16 +221,12 @@ subroutine tdreadf(kopt)
     !YuP[2019-02-07] added wkpack and temp_rstrt
     if (.NOT.ALLOCATED(wkpack)) then !allocate working array for pack21
       nwkpack=(iy+2)*(jx+2)
-      allocate(wkpack(nwkpack),STAT=istat)
-      if(istat /= 0) &
-         call allocate_error("wkpack, sub tdreadf",0,istat)
+      allocate(wkpack(nwkpack))
     endif
     wkpack=zero
     if (.NOT.ALLOCATED(temp_rstrt)) then !allocate working array for pack21
-      allocate(temp_rstrt(0:iymax+1,0:jx+1),STAT=istat)
+      allocate(temp_rstrt(0:iymax+1,0:jx+1))
       !YuP[2021-03-12] iy-->iymax
-      if(istat /= 0) &
-         call allocate_error("temp_rstrt, sub tdreadf",0,istat)
     endif
     temp_rstrt=zero
 
@@ -262,9 +236,8 @@ subroutine tdreadf(kopt)
     startf(2)=1
     countf(1)=iy
     countf(2)=jx
-    istatus= NF_INQ_VARID(ncid,'f',vid)
-    istatus= NF_INQ_DIMID(ncid,'f', dimid)
-    istatus= NF_INQ_DIMLEN(ncid, dimid, dimlen)
+    call nc_var(ncid,'f',vid)
+
     call bcast(f,zero,(iy+2)*(jx+2)*ngen*lrors)  !This f is f_code
 
     !YuP[2019-02-07] Replaced by this version
@@ -283,12 +256,11 @@ subroutine tdreadf(kopt)
         countf(3)=1
         countf(4)=1
         istatus= NF_GET_VARA_DOUBLE(ncid,vid,startf,countf,wkpack)
+        call nc_check(istatus,ncid,vid)
         !YuP[2019-02-07] unpack wkpack(:) into temp_rstrt(i,j)
         call unpack21(temp_rstrt(1:iy,1:jx),1,iy,1,jx, &
                       wkpack(1:iy*jx),iy,jx)
-        if(istatus /= 0)then
-          write(*,*)'tdreadf: WARNING: reading f() error. k,ll=',k,ll
-        endif
+
         do j=1,jx !0,jx+1 !1,jx
           do i=1,iy !0,iy+1 !1,iy
             f(i,j,k,ll)=temp_rstrt(i,j)
@@ -298,6 +270,7 @@ subroutine tdreadf(kopt)
     enddo  !on k=1,ngen
 
     istatus=NF_CLOSE(ncid)
+    call check_err(istatus,'close the input file')
     if (lroot) write(*,*)'tdreadf[nlrestrt="ncdfdist"]:Done reading f'
 
 !.......................................................................
@@ -320,43 +293,30 @@ subroutine tdreadf(kopt)
         'tdreadf[nlrestrt.eq."ncregrid"]: Reading distfunc.nc (netcdf)'
 
       istatus = NF_OPEN('distrfunc.nc', 0, ncid)
-      if (istatus /= NF_NOERR) then
-        if (lroot) write(*,*)'tdreadf:  distrfunc.nc missing/problem'
-      endif
+      call check_err(istatus,'nlrestrt="ncregrid": cannot open distrfunc.nc')
 
-!     read in dimension IDs and sizes
-      istatus= NF_INQ_DIMID(ncid,'xdim',xdim)
-      istatus= NF_INQ_DIMID(ncid,'ydim',ydim)
-      istatus= NF_INQ_DIMID(ncid,'rdim',rdim)
-      istatus= NF_INQ_DIMID(ncid,'gen_species_dim',gen_species_dim)
-
-!     --- inquire about dimension sizes ---
-      istatus= NF_INQ_DIM(ncid,xdim,name,jx_rstrt)
-      istatus= NF_INQ_DIM(ncid,ydim,name,iy_rstrt)
-      istatus= NF_INQ_DIM(ncid,rdim,name,lrz_rstrt)
-      istatus= NF_INQ_DIM(ncid,gen_species_dim,name,ngen_rstrt)
+      call nc_dim(ncid,'xdim',jx_rstrt)
+      call nc_dim(ncid,'ydim',iy_rstrt)
+      call nc_dim(ncid,'rdim',lrz_rstrt)
+      call nc_dim(ncid,'gen_species_dim',ngen_rstrt)
 
 !        for nlrestrt.eq.'ncregrid', jx_rstrt can be different from jx
 !        Also enforce that ngen is .le. gen_species_dim.
       if (iy_rstrt /= iy &
 !     1        .or. jx_rstrt.ne.jx
            .or. lrz_rstrt /= lrz .or. ngen_rstrt /= ngen) then
-        if (lroot) then
-          write(*,*)'Problem with distrfunc.nc file'
-          write(*,*)'  iy,lrz,ngen=',iy,lrz,ngen, &
-               ' iy_rstrt,lrz_rstrt,ngen_rstrt=', &
-               iy_rstrt,lrz_rstrt,ngen_rstrt
-        endif
-        STOP ' in tdreadf'
+        call run_error('tdreadf','distrfunc.nc has another mesh: iy,lrz,ngen='// &
+          txt([iy_rstrt,lrz_rstrt,ngen_rstrt])//', not '//txt([iy,lrz,ngen]))
       endif
 
 !-----pitch angle variable y
-      istatus= NF_INQ_VARID(ncid,'iy_',vid)
+      call nc_var(ncid,'iy_',vid)
       istatus= NF_GET_VARA_INT(ncid,vid,(1),(lrz),iy_)
+      call nc_check(istatus,ncid,vid)
       do ll=1,lrz
         if (iy_(ll) /= iy) then
-          if (lroot) write(*,*)'tdreadf: Variable iy_(ll), only cnst setup'
-          stop 'in tdtreadf'
+          call run_error('tdreadf','a restart needs the same number of pitch angles on all '// &
+            'surfaces')
         endif
       enddo
 
@@ -367,94 +327,67 @@ subroutine tdreadf(kopt)
 !                      in and restored.
 
 !     Allocate temporary space
-      allocate (f_rstrt(iy,jx_rstrt,lrz),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("f_rstrt, sub tdreadf",0,istat)
+      allocate(f_rstrt(iy,jx_rstrt,lrz))
       call bcast(f_rstrt,zero,SIZE(f_rstrt))
 
-      allocate (x_rstrt(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("x_rstrt, sub tdreadf",0,istat)
+      allocate(x_rstrt(jx_rstrt))
       call bcast(x_rstrt,zero,SIZE(x_rstrt))
 
-      allocate (v_rstrt(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("v_rstrt, sub tdreadf",0,istat)
+      allocate(v_rstrt(jx_rstrt))
       call bcast(v_rstrt,zero,SIZE(v_rstrt))
 
-      allocate (v_rstrt2(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("v_rstrt2, sub tdreadf",0,istat)
+      allocate(v_rstrt2(jx_rstrt))
       call bcast(v_rstrt2,zero,SIZE(v_rstrt2))
 
-      allocate (y_rstrt(iy),STAT = istat)  !Could just use y()
-      if(istat /= 0) &
-           call allocate_error("y_rstrt, sub tdreadf",0,istat)
+      allocate(y_rstrt(iy))  !Could just use y()
       call bcast(y_rstrt,zero,SIZE(y_rstrt))
 
-      allocate (jf_rstrt(iy),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("jf_rstrt, sub tdreadf",0,istat)
+      allocate(jf_rstrt(iy))
       call ibcast(jf_rstrt,0,SIZE(jf_rstrt))
 
-      allocate (aa(iy),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("aa, sub tdreadf",0,istat)
+      allocate(aa(iy))
       call bcast(aa,zero,SIZE(aa))
 
-      allocate (bb(iy),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("bb, sub tdreadf",0,istat)
+      allocate(bb(iy))
       call bcast(bb,zero,SIZE(bb))
 
-      allocate (f_rstrt_ln(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("f_rstrt_ln, sub tdreadf",0,istat)
+      allocate(f_rstrt_ln(jx_rstrt))
       call bcast(f_rstrt_ln,zero,SIZE(f_rstrt_ln))
 
-      allocate (d2fparr(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("d2fparr, sub tdreadf",0,istat)
+      allocate(d2fparr(jx_rstrt))
       call bcast(d2fparr,zero,SIZE(d2fparr))
 
-      allocate (workk(3*jx_rstrt+1),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("workk, sub tdreadf",0,istat)
+      allocate(workk(3*jx_rstrt+1))
       call bcast(workk,zero,SIZE(workk))
 
-      allocate (v(jx),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("v, sub tdreadf",0,istat)
+      allocate(v(jx))
       call bcast(v,zero,SIZE(v))
 
-      allocate (v2(jx),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("v2, sub tdreadf",0,istat)
+      allocate(v2(jx))
       call bcast(v2,zero,SIZE(v2))
 
       !YuP[2019-02-07] added wkpack and temp_rstrt
       if (.NOT.ALLOCATED(wkpack)) then !allocate working array for pack21
         nwkpack=(iy_rstrt+2)*(jx_rstrt+2) !and iy_rstrt=iy, see above
-        allocate(wkpack(nwkpack),STAT=istat)
-        if(istat /= 0) &
-           call allocate_error("wkpack, sub tdreadf",0,istat)
+        allocate(wkpack(nwkpack))
         wkpack=zero
       endif
       if (.NOT.ALLOCATED(temp_rstrt)) then !allocate working array for pack21
-        allocate(temp_rstrt(0:iy_rstrt+1,0:jx_rstrt+1),STAT=istat)
-        if(istat /= 0) &
-           call allocate_error("temp_rstrt, sub tdreadf",0,istat)
+        allocate(temp_rstrt(0:iy_rstrt+1,0:jx_rstrt+1))
         temp_rstrt=zero
       endif
 
-      istatus= NF_INQ_VARID(ncid,'enorm',vid)
+      call nc_var(ncid,'enorm',vid)
       istatus= NF_GET_VAR1_DOUBLE(ncid,vid,(1),enorm_rstrt)
+      call nc_check(istatus,ncid,vid)
 
-      istatus= NF_INQ_VARID(ncid,'vnorm',vid)
+      call nc_var(ncid,'vnorm',vid)
       istatus= NF_GET_VAR1_DOUBLE(ncid,vid,(1),vnorm_rstrt)
+      call nc_check(istatus,ncid,vid)
 
-      istatus= NF_INQ_VARID(ncid,'x',vid)
+      call nc_var(ncid,'x',vid)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,(1),(jx_rstrt),x_rstrt)
+      call nc_check(istatus,ncid,vid)
 
       if (lroot) write(*,*)'tdreadf: re-grid, vnorm, vnorm_rstrt =', &
            vnorm,vnorm_rstrt
@@ -473,16 +406,13 @@ subroutine tdreadf(kopt)
       call bcast(f,zero,(iy+2)*(jx+2)*ngen*lrors)
 
 !        Allocate space and read data for density calc below.
-      allocate (tam2r(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("tam2r, sub tdreadf",0,istat)
+      allocate(tam2r(jx_rstrt))
 
-      allocate (cint2r(jx_rstrt),STAT = istat)
-      if(istat /= 0) &
-           call allocate_error("cint2r, sub tdreadf",0,istat)
+      allocate(cint2r(jx_rstrt))
       call bcast(cint2r,zero,jx_rstrt)
-      istatus= NF_INQ_VARID(ncid,'cint2',vid)
+      call nc_var(ncid,'cint2',vid)
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,(1),(jx_rstrt),cint2r)
+      call nc_check(istatus,ncid,vid)
 
     endif  !  On l_.eq.lrors
 
@@ -529,9 +459,10 @@ subroutine tdreadf(kopt)
       startf(4)=k
       countf(3)=1
       countf(4)=1
-      istatus= NF_INQ_VARID(ncid,'f',vid)
+      call nc_var(ncid,'f',vid)
       !YuP: had errors with using f_rstrt; changed to wkpack
       istatus= NF_GET_VARA_DOUBLE(ncid,vid,startf,countf,wkpack)
+      call nc_check(istatus,ncid,vid)
                                   !This netCDF 'f' is a 4D object,
                                   !gen_species_dim, rdim, xdim, ydim.
                                   !Read it in to 3D f_rstrt
@@ -542,9 +473,7 @@ subroutine tdreadf(kopt)
       call unpack21(temp_rstrt(1:iy_rstrt,1:jx_rstrt), &
                     1,iy_rstrt,1,jx_rstrt, &
                     wkpack(1:iy_rstrt*jx_rstrt),iy_rstrt,jx_rstrt)
-      if(istatus /= 0)then
-        write(*,*)'tdreadf: WARNING: reading f() error. k,l_=',k,l_
-      endif
+
       do j=1,jx_rstrt
         do i=1,iy_rstrt
           f_rstrt(i,j,l_)=temp_rstrt(i,j)
@@ -586,11 +515,8 @@ subroutine tdreadf(kopt)
         enddo
 10      continue
         if (jf_rstrt(i) < 10) then
-          if (lroot) then
-            write(*,*) 'tdreadf: i,jf_rstrt(i)=',i,jf_rstrt(i)
-            write(*,*) 'tdreadf: Need jf_rstrt(i).ge.10'
-          endif
-          stop
+          call run_error('tdreadf','f in distrfunc.nc falls to zero within '//txt(jf_rstrt(i))// &
+            ' momentum points on surface '//txt(ll)//', at least 10 are needed')
         endif
 
         j1=0.75*jf_rstrt(i)
@@ -701,13 +627,10 @@ subroutine tdreadf(kopt)
     if (l_ == 1) then
 
       istatus=NF_CLOSE(ncid)
+      call check_err(istatus,'close the input file')
       deallocate(f_rstrt,f_rstrt_ln,x_rstrt,v_rstrt,v_rstrt2, &
            y_rstrt,jf_rstrt,aa,bb,d2fparr,workk,v,v2, &
-           tam2r,cint2r,STAT=ist1)
-      if (ist1 /= 0) then
-        write(*,*)'rdc_multi: dallocation error'
-        STOP
-      endif
+           tam2r,cint2r)
 
     endif  !On l_.eq.1
 

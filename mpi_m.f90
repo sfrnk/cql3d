@@ -15,10 +15,10 @@ module mpi_m
   integer, public, protected :: mpirank = 0, mpisize = 1
   logical, public, protected :: lroot = .true.
   logical, public, parameter :: lserial = .false.
-  public :: mpi_start, mpi_finish, mpi_sync, mpi_worker
+  public :: mpi_start, mpi_finish, mpi_stop, mpi_sync, mpi_worker
   public :: mpi_share_r, mpi_share_i, mpi_share_c, mpi_share_n
   public :: mpi_send_r, mpi_recv_r, mpi_halo_r
-  public :: mpi_sum_r, mpi_gather_r, mpi_allgatherv_r
+  public :: mpi_sum_r, mpi_gather_r, mpi_gather_c, mpi_allgatherv_r
   integer :: mpiierr, mpithread, mpistatus(MPI_STATUS_SIZE)
   real(dp) :: tstart
 
@@ -40,6 +40,13 @@ subroutine mpi_finish
   if (lroot) write(*,*) 'MPI Full time =',MPI_WTIME()-tstart
   call MPI_FINALIZE(mpiierr)
 end subroutine mpi_finish
+
+subroutine mpi_stop
+! End all ranks after an error, with exit status 1. Only run_error (error_m) calls this.
+! It is the one MPI call that a thread may make, since nothing follows it.
+  call MPI_ABORT(MPI_COMM_WORLD,1,mpiierr)
+  call exit(1)
+end subroutine mpi_stop
 
 subroutine mpi_sync
 ! Wait for all ranks.
@@ -145,6 +152,14 @@ subroutine mpi_gather_r(a,n,b)
   call MPI_GATHER(a,n,MPI_DOUBLE_PRECISION,b,n,MPI_DOUBLE_PRECISION,0, &
     MPI_COMM_WORLD,mpiierr)
 end subroutine mpi_gather_r
+
+subroutine mpi_gather_c(a,n,b)
+! The same for n characters
+  integer, intent(in) :: n
+  character(*), intent(in) :: a(*)
+  character(*), intent(inout) :: b(*)
+  call MPI_GATHER(a,n,MPI_CHARACTER,b,n,MPI_CHARACTER,0,MPI_COMM_WORLD,mpiierr)
+end subroutine mpi_gather_c
 
 subroutine mpi_allgatherv_r(a,n,m)
 ! Each rank has the part a(m(rank)+1:m(rank)+n(rank)). All get all parts.

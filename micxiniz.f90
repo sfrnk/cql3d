@@ -1,5 +1,6 @@
 module micxiniz_mod
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
+
   use micgetr_mod, only: micgetr
   use psif_mod, only: psif
   use psifp_mod, only: psifp
@@ -64,7 +65,8 @@ subroutine micxiniz
     htfg=tfacz*(zmax(lr_)/(lz-1))
     z(2,lr_)=htfg
     call micgetr(lz,zmax(lr_),htfg,ram,ksingul)
-    if (ksingul == 1) call diagwrng(8)
+    if (ksingul == 1) call run_error('micxiniz','no mesh along B with tfacz='//txt(tfacz)// &
+      ', lz='//txt(lz))
     do l=3,lz-1
       z(l,lr_)=z(l-1,lr_)+ram*(z(l-1,lr_)-z(l-2,lr_))
     end do

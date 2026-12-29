@@ -5,84 +5,6 @@ module frsubs_mod
 
 contains
 
-subroutine uertst1 (ier, obsolete)
-  use mpi_m
-  integer :: ier
-  integer :: ier1, ier2
-  save
-!
-! --- changed name from UERTST to UERTST1 so that only IMSL routines
-! --- with sources in ONETWO will call UERTST1. Other IMSL routines used
-! --- in ONETWO which are linked from the IMSL library will thus not
-! --- be involved with this subroutine.
-!
-! --- uertst1 ---------------- library 2 -------------------------------
-
-!   function            - error message generation
-!   usage               - call uertst1 (ier, obsolete)
-!   parameters   ier    - error parameter. type + n  where
-!                           type = 128 implies terminal error
-!                                   64 implies warning with fix
-!                                   32 implies warning
-!                              n = error code relevant to calling routine
-!              obsolete - input scalar (double precision on dec)
-!                         containing the name of the calling routine
-!                         as a 6-character literal string. --- OBSOLETE
-!   language            - Fortran
-!                         DEC
-!
-! ----------------------------------------------------------------------
-!
-!   latest revision     - october 1, 1975
-!
-  integer :: warn, warf, term
-  integer :: ibit(4)
-  character(*) :: obsolete
-  equivalence   (ibit(1), warn), (ibit(2), warf), (ibit(3), term)
-  data           ibit / 32, 64, 128, 0 /
-!
-  ier2 = ier
-  if (ier2 >= warn)  go to 5
-!
-!     non-defined
-!
-  ier1 = 4
-  go to 20
-5 if (ier2 < term)  go to 10
-!
-!     terminal
-!
-  ier1 = 3
-  go to 20
-10 if (ier2 < warf)  go to 15
-!
-!     warning (with fix)
-!
-  ier1 = 2
-  go to 20
-!
-!     warning
-!
-15 ier1 = 1
-!
-!     extract 'n'
-!
-20 ier2 = ier2 - ibit(ier1)
-!
-!     print error message
-!     disable undefined error output (it's not an error)
-!
-  if (ier1 == 4)  return
-!
-  if (lserial) write  (*, 26)  'imslmd', ier
-  if (lserial) write  (*, 26)  'imslmd', ier
-  if (lserial) write  (*, 26)  'imslmd', ier
-26 format (/ ' IMSL (uertst1) ERROR message from ', a, &
-            ':  ier (error code) =', i5)
-  return
-
-end subroutine uertst1
-
 !======================================================================
 !   IMSL ROUTINE NAME   - ZBRENT
 ! YuP[2020-07-13] Imported by Yu.Petrov, changed to real*8
@@ -130,7 +52,7 @@ end subroutine uertst1
 !   PRECISION/HARDWARE  - SINGLE AND DOUBLE/H32
 !                       - SINGLE/H36,H48,H60
 !
-!   REQD. IMSL ROUTINES - UERTST,UGETIO
+!   (The caller must check IER: no message is printed here.)
 !
 !   NOTATION            - INFORMATION ON SPECIAL NOTATION AND
 !                           CONVENTIONS IS AVAILABLE IN THE MANUAL
@@ -257,13 +179,11 @@ SUBROUTINE ZBRENT(F,EPS,NSIG,A,B,MAXFN,IER)
 45 IER = 129
   A = C
   MAXFN = IC
-  GO TO 9000
+  GO TO 9005
 !                                  TERMINAL ERROR - F(A) AND F(B) HAVE
 !                                  THE SAME SIGN
 50 IER = 130
   MAXFN = IC
-9000 CONTINUE
-  CALL UERTST1(IER,'ZBRENT')
 9005 RETURN
 end subroutine zbrent
 

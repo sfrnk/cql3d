@@ -5,7 +5,7 @@ module eqrhopsi_mod
   use eqonovrp_mod, only: eqonovrp
   use eqorbit_mod, only: eqorbit
   use eqvolpsi_mod, only: eqvolpsi
-  use eqwrng_mod, only: eqwrng
+  use error_m, only: run_error, txt
   use exlin_mod, only: exlin
   implicit none
   private
@@ -271,7 +271,8 @@ subroutine eqrhopsi(generate)
 !..................................................................
 
     if ( (eqsource == "ellipse")  ) then
-      if (ez(nnz) < radmin) call eqwrng(9)
+      if (ez(nnz) < radmin) call run_error('eqrhopsi','radmin='//txt(radmin)// &
+        ' is larger than the half height of the mesh, '//txt(ez(nnz)))
       do i=nzc,nnz
         if (ez(i) >= radmin) go to 6
       end do
@@ -389,8 +390,8 @@ subroutine eqrhopsi(generate)
         if (lserial) write(*,'(a,i4,e16.8)')' j,eqpsi(j)-psilim=',j,eqpsi(j)-psilim
       endif
       if(eqpsi(j)-eqpsi(j-1) >= 0.d0)then
-        write(*,*)'eqrhopsi: eqpsi is not descending for j,j-1=',j,j-1
-        stop
+        call run_error('eqrhopsi','psi of the surfaces must decrease, but not from '//txt(j-1)// &
+          ' to '//txt(j)//': '//txt(eqpsi(j-1:j)))
       endif
     enddo
 
@@ -427,11 +428,8 @@ subroutine eqrhopsi(generate)
       ! For the original design, use kopt=1,
       ! which means: find the starting point from knowledge of epsicon_
       ! and zmag coordinate (stored in the data modules).
-    elseif(machine == "mirror")then
-      STOP 'machine=mirror not available in this version'
     else
-      write(*,*)'calling eqorbit: machine="toroidal" '
-      stop
+      call run_error('eqrhopsi','machine="'//trim(machine)//'" should be "toroidal"')
     endif
 
     eqfopsi(j)=fpsi_

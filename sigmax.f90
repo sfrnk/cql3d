@@ -1,5 +1,6 @@
 module sigmax_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error
   implicit none
   private
   public :: sigmax
@@ -22,8 +23,7 @@ subroutine sigmax(kk)
 !mnt  "kk".
 
   if(kk == 0) then
-    write(*,*)'sigmax: invalid species number kk=0'
-    stop
+    call run_error('sigmax','fusion rates with a Maxwellian (isigsgv2=1) need this ion species')
   endif
 
   fxllm2=2./3.*energy(kk,lr_)/fions(kk)

@@ -1,4 +1,5 @@
 module wptrmuy_mod
+  use error_m, only: run_error
   implicit none
   private
   public :: wptrmuy
@@ -72,7 +73,8 @@ subroutine wptrmuy
     if (lserial) write(6,'(/," y-mid mesh in trap region :",/,(1p10e13.4))') &
       (zmidth0(l),l=1,ilshalf)
     do l=1,ilshalf-2
-      if (zyfix(l+1) <= zyfix(l)) stop 'bad yfix'
+      if (zyfix(l+1) <= zyfix(l)) call run_error('wptrmuy','the pitch angle mesh is not '// &
+        'monotonic: change the mesh along the field line (z, lz)')
     end do
 !     insert in sin**2 array
     do l=1,itrap

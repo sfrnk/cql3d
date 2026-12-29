@@ -1,4 +1,5 @@
 module vlhd_mod
+  use error_m, only: run_error, warn
   implicit none
   private
   public :: vlhd
@@ -31,7 +32,7 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
     xvpr=0.
   endif
   if (vdalp < 1.e-8) then
-    if (lserial) write(*,*)'vlhd: ***WARNING***  vdalp.lt.1.e-8, reset to 0.03'
+    call warn('vlhd','vdalp < 1.e-8 is reset to 0.03')
     vdalp=.03
   endif
 !
@@ -87,7 +88,7 @@ real(dp) function vlhd(vll,vprp,thp,nmod)
       taucoll=2.08507e7*ti**1.5 &
           /(zeff(lr_)*dene*bnumb(kiong(1))**2*xlog)
     else
-      stop 'in vlhd'
+      call run_error('vlhd','no collision time: species 1 must be a general species')
     endif
     difus=dlndau(nmod)/taucoll*(vth(1,lr_)/vnorm)**2
 

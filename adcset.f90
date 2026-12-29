@@ -1,6 +1,7 @@
 module adcset_mod
   use adcfnm_mod, only: adcfnm
   use adctip_mod, only: adctip
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: adcset
@@ -24,11 +25,12 @@ SUBROUTINE ADCSET(KNUCZ)
 !
   CALL ADCAPN
 !
-  IF(LADEN /= 0 .AND. LADEN /= 1) STOP
+  IF(LADEN /= 0 .AND. LADEN /= 1) CALL run_error('adcset','laden='//txt(laden)//' must be 0 or 1')
   IF(LADEN == 0) CALL ADCMAYR
   IF(LADEN == 1) CALL ADCMORE
 !
-  IF(LADTIP /= 0 .AND. LADTIP /= 1) STOP
+  IF(LADTIP /= 0 .AND. LADTIP /= 1) &
+    CALL run_error('adcset','ladtip='//txt(ladtip)//' must be 0 or 1')
   LTIPOK = 0
   IF(LADTIP == 1) CALL ADCTIP(LTIPOK)
 !

@@ -3,7 +3,7 @@
 ! depend on which other surfaces are already solved.
 module fle_mod
   use bcast_mod, only: bcast
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   use micgetr_mod, only: micgetr
   use param_m, only: dp
   implicit none
@@ -54,7 +54,7 @@ subroutine fle_pol(kinit,lp) !called by pltf_fpar
   character(8) :: ifirst
   data ifirst/"first"/
 
-  if (lrz > 1) stop 'in fle_pol: only set up for lrz=1.'
+  if (lrz > 1) call run_error('fle_pol','flemodel="pol" is only set up for lrz=1')
 
     !YuP[2021-04] I think, for CQLP, we should not do
     ! bounce-averaging, so need to
@@ -88,7 +88,8 @@ subroutine fle_pol(kinit,lp) !called by pltf_fpar
         xl(jflh+1)=hxfg
         xl(jflh-1)=-hxfg
         call micgetr(jflh,xmax,hxfg,ram,ksingul)
-        if (ksingul == 1) call diagwrng(8)
+        if (ksingul == 1) call run_error('fle','no mesh with xlfac='//txt(xlfac)//', jfl='// &
+          txt(jfl))
         do j=jflh+2,jfl-1
           xl(j)=xl(j-1)+ram*(xl(j-1)-xl(j-2))
           jj=jfl+1-j
@@ -137,7 +138,7 @@ subroutine fle_pol(kinit,lp) !called by pltf_fpar
       ! so I would use ll=lr_ here (or l_). [YuP]
       ll=l_ !YuP[2020-01] No effect from this change (matters for CQLP)
 
-      if (lrz /= 1) stop 'lrz.ne.1 in fle_pol'
+
 
       do l=1,lz
       !YuP[2021-03-08] Corrected ll:
@@ -300,7 +301,7 @@ subroutine fle_fsa(kinit)
   character(8) :: ifirst
   data ifirst/"first"/
 
-  if (lrz > lz) stop 'in fle_fsa:  Need to adjust lrz.le.lz'
+  if (lrz > lz) call run_error('fle_fsa','lz must be at least lrz')
 
   if (kinit == "setup") then
 !     At the first call, set up the mesh, binning and weighting factors.
@@ -320,7 +321,8 @@ subroutine fle_fsa(kinit)
         xl(jflh+1)=hxfg
         xl(jflh-1)=-hxfg
         call micgetr(jflh,xmax,hxfg,ram,ksingul)
-        if (ksingul == 1) call diagwrng(8)
+        if (ksingul == 1) call run_error('fle','no mesh with xlfac='//txt(xlfac)//', jfl='// &
+          txt(jfl))
         do j=jflh+2,jfl-1
           xl(j)=xl(j-1)+ram*(xl(j-1)-xl(j-2))
           jj=jfl+1-j
@@ -464,7 +466,7 @@ subroutine fle(kinit,lp) !called by sourceko, for each lr_
   character(8) :: ifirst
   data ifirst/"first"/
 
-  if (lrz > lz) stop 'in fle:  Need to adjust lrz.le.lz'
+  if (lrz > lz) call run_error('fle','lz must be at least lrz')
 
   if (kinit == "setup") then
 !     At the first call, set up the mesh.  This is independent of lp.
@@ -554,10 +556,7 @@ subroutine flealloc
   use mesh_m
   use surf_m
   use plot_m
-  integer :: istat
-  allocate(wtfl0(iy,jx,lz),wtflm(iy,jx,lz),jflbin(iy,jx,lz), &
-    STAT=istat)
-  if (istat /= 0) stop 'flealloc: not enough memory'
+  allocate(wtfl0(iy,jx,lz),wtflm(iy,jx,lz),jflbin(iy,jx,lz))
   wtfl0=zero
   wtflm=zero
   jflbin=0

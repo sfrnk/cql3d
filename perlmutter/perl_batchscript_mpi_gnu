@@ -19,4 +19,4 @@ export OMP_PROC_BIND=spread
 cd $SLURM_SUBMIT_DIR
 
 #run the application (Perlmutter has 128x2 cpucores per node)
-srun -n 128 -c 2 --cpu_bind=cores ./xcql3d_mpi_gnu.perl
+srun -n 128 -c 2 --cpu_bind=cores --kill-on-bad-exit=1 ./xcql3d_mpi_gnu.perl

@@ -63,6 +63,10 @@ RUNS = {
     'beam': ('beam', []), 'iters': ('iter', ['--set', 'iy=60', '--set', 'jx=80']),
     'one': ('2', ['--add', 'setup0:lrz=1,lrzmax=1', '--add', 'setup:rya(1)=0.4']),    # one surface
     'restart': ('1.0', []),
+    'miller': ('4', ['--add', 'eqsetup:eqsource="miller",eq_miller_rmag=90.,eq_miller_zmag=0.,'
+                     'eq_miller_btor=5.e3,eq_miller_radmin=55.,eq_miller_cursign=1.,eq_miller_psimag=1.e7,'
+                     'eq_miller_psilim=0.,eq_miller_psi_n=2.,eq_miller_psi_m=1.,eq_miller_deltaedge=0.3,'
+                     'eq_miller_kappa=1.6,eq_miller_drr0=-0.1', '--add', 'rfsetup:urfmod="disabled"']),
 }
 
 

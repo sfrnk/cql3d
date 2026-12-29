@@ -1,5 +1,6 @@
 module frstup_mod
   use bcast_mod, only: bcast
+  use error_m, only: run_error, txt
   use frsplft_mod, only: frsplft
   implicit none
   private
@@ -158,8 +159,7 @@ subroutine frstup(mf,mfm1,mi,mj,nion,potsid,codeid,rin, &
     !(i.e., take impurity ion from Maxwellian_ion list
     ! and primary ion(s) from general_ion list)
     if(kionm(nionm)-kionm(1)+1 < nimp) then
-      write(*,*)'frstup: Need to have nimp ion Maxwellian species'
-      STOP 'frstup'
+      call run_error('frstup','fewer Maxwellian ion species than nimp='//txt(nimp))
     endif
   else !nionm=0
     if (lroot) then

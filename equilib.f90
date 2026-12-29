@@ -1,6 +1,6 @@
 module equilib_mod
   use eqtopeol_mod, only: eqtopeol
-  use eqwrng_mod, only: eqwrng
+  use error_m, only: open_old, run_error, txt, warn
   implicit none
   private
   public :: equilib
@@ -20,7 +20,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
   use mpi_m
   integer :: index
   real(dp) :: requil, zequil, psiequil, breq, bphieq, bzeq
-  integer :: i, ii, ilim, io1, ipestg, istat, ix, iz, j, kr1, kr2, kz1, kz2, nn
+  integer :: i, ii, ilim, io1, ipestg, ix, iz, j, kr1, kr2, kz1, kz2, nn
   real(dp) :: delpsi, der, dez, dpsiar, dpsidr, dpsidz, dr_ex, drr, dz_ex, dzz, f1eq, &
     f2eq, fpsieq, psimx1, psimx2, psisep, raxis, rdim_ex, rval, t2, val, xax1, xax2, &
     xma_ex, xsep, ymideqd, zax1, zax2, zaxis, zdim_ex, zma_ex, zmid_ex, zsep, zval
@@ -148,16 +148,21 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !BH020822  although is is available in cql3d.
 !BH020822  Bonoli uses it for ACCOME eqdsk output.
 
-      open(unit=10,file=eqdskin,status='old')
+      call open_old(10,eqdskin,'equilib')
       read(10,110,iostat=io1)(ntitle(i),i=1,5),dat,ipestg,nnr,nnz,nnv
       if (io1 /= 0) then
-        rewind 30
+        rewind 10  !SF[2026-12-29] was: rewind 30
         read(10,110,iostat=io1)(ntitle(i),i=1,5),dat,ipestg,nnr,nnz
+        if (io1 /= 0) call run_error('equilib','cannot read the first line of the eqdsk file "'// &
+          trim(eqdskin)//'"')
         nnv=0
       endif
       if (nnv == 0) nnv=nnr
-      if (nnv > nnr) call eqwrng(11)
-      if(nnr > nnra .or. nnz > nnza) call eqwrng(12)
+      if (nnv > nnr) call run_error('equilib','eqdsk file "'//trim(eqdskin)//'": nnv='//txt(nnv)// &
+        ' is larger than nnr='//txt(nnr))
+      if(nnr > nnra .or. nnz > nnza) call run_error('equilib','eqdsk file "'//trim(eqdskin)// &
+        '": the mesh '//txt(nnr)//' x '//txt(nnz)//' is larger than nnra x nnza = '//txt(nnra)// &
+        ' x '//txt(nnza)//' in param_m.f90')
       read(10,120) rbox,zbox,radmaj,rboxdst,ymideqd
       read(10,120) raxis,zaxis,psimag,psilim,btor
       read(10,120) toteqd,psimx1,psimx2,xax1,xax2
@@ -174,15 +179,15 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 8210  format (2i5)
 
       if (ncontr > 0) then  !-> LCFS
-        allocate(rcontr(ncontr),STAT=istat)
-        allocate(zcontr(ncontr),STAT=istat)
+        allocate(rcontr(ncontr))
+        allocate(zcontr(ncontr))
         read (10, 8200) &
           (rcontr(i), zcontr(i),i = 1,ncontr) ! [m]
       else
         !-YuP: Set LCFS = outer boundary of equilibrium grid
         ncontr=5
-        allocate(rcontr(ncontr),STAT=istat)
-        allocate(zcontr(ncontr),STAT=istat)
+        allocate(rcontr(ncontr))
+        allocate(zcontr(ncontr))
         rcontr(1) = rboxdst
         zcontr(1) = -0.5*zbox
         rcontr(2) = rboxdst
@@ -196,15 +201,15 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
       endif
 
       if (nlimiter > 0) then !-> Limiter
-        allocate(rlimiter(nlimiter),STAT=istat)
-        allocate(zlimiter(nlimiter),STAT=istat)
+        allocate(rlimiter(nlimiter))
+        allocate(zlimiter(nlimiter))
         read (10, 8200) &
           (rlimiter(i), zlimiter(i), i = 1,nlimiter) ![m]
       else
         !-YuP: Set limiter = outer boundary of equilibrium grid
         nlimiter=5
-        allocate(rlimiter(nlimiter),STAT=istat)
-        allocate(zlimiter(nlimiter),STAT=istat)
+        allocate(rlimiter(nlimiter))
+        allocate(zlimiter(nlimiter))
         rlimiter(1) = rboxdst
         zlimiter(1) = -0.5*zbox
         rlimiter(2) = rboxdst
@@ -238,18 +243,13 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !     to keep track of the sign for RF QL diffusion coeff purposes.
 !.......................................................................
       if (btor >= 0. .and. bsign < 0.) then
-        stop "BTOR .gt.0, but bsign.lt.0. Check BSIGN"
+        call run_error('equilib','Btor in the eqdsk file is positive, so bsign must be 1., not '// &
+          txt(bsign))
       endif
       if (btor < 0.) then
         if (rdcmod /= "disabled") then
-          if (lserial) write(*,*) " "
-          if (lserial) write(*,*) " "
-          if (lserial) write(*,*) "   *******************************************"
-          if (lserial) write(*,*) "   **BTOR .lt.0, Check RDC_UPAR_SIGN,      ***"
-          if (lserial) write(*,*) "   **when using rdcmod.  DC coeffs use  -1.***"
-          if (lserial) write(*,*) "   *******************************************"
-          if (lserial) write(*,*) " "
-          if (lserial) write(*,*) " "
+          call warn('equilib','Btor in the eqdsk file is negative: check rdc_upar_sign. '// &
+            'Coefficients from the DC code need -1.')
         endif
         if ( bsign < 0. ) then
           btor=bsign * btor
@@ -258,14 +258,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           enddo
           if (lserial) write(*,*)'equilib: Sign of btor and fpsiar is reversed'
         else
-          if (lserial) write(*,*) " "
-          if (lserial) write(*,*) " "
-          if (lserial) write(*,*) "   *******************************************"
-          if (lserial) write(*,*) "   ****BTOR .lt.0, Check BSIGN if using urf***"
-          if (lserial) write(*,*) "   *******************************************"
-          if (lserial) write(*,*) " "
-          if (lserial) write(*,*) " "
-          stop "BTOR .lt.0, Check BSIGN"
+          call run_error('equilib','Btor in the eqdsk file is negative, so bsign must be -1.')
         endif
       endif
 !
@@ -306,8 +299,8 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
         psimag=-psimag
         psilim=-psilim ! now psimag < psilim
 
-        if (lserial) write(*,1000)
-1000    format(//,1x,'WARNING: Sign of epsi,psilim,psimag reversed')
+        call warn('equilib','the eqdsk file has the largest psi on the magnetic axis: sign of '// &
+          'psi reversed')
 
       endif
 
@@ -341,13 +334,13 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !.......................................................................
 
       if (eqsym == "none") then
-        if(ymideqd /= zero) &
-           stop 'equilib/eqsym=none: Consider effect ymideqd.ne.0'
+        if(ymideqd /= zero) call run_error('equilib','not ready for an eqdsk mesh with ymideqd='// &
+          txt(ymideqd))
         zshift=0.d0
 !          Do nothing.
       else if (eqsym == "average") then
-        if(ymideqd /= zero) &
-           stop 'equilib/eqsym=average: Consider effect ymideqd.ne.0'
+        if(ymideqd /= zero) call run_error('equilib','not ready for an eqdsk mesh with ymideqd='// &
+          txt(ymideqd))
         zaxis=0.d0 ! YuP[2014] added
 !          Average psi values above and below z=0. This is nmlst deflt.
         do j=1,nnz/2
@@ -463,7 +456,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           enddo
 
         else if (eqsym == "top") then
-          STOP 'Need to fix eqsym=top'
+          call run_error('equilib','eqsym="top" does not work at present')
 !          Reflect top to bottom
           do i=1,nnr
             j=nnz/2+1
@@ -481,7 +474,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           enddo
 
         else if (eqsym == "bottom") then
-          STOP 'Need to fix eqsym=bottom'
+          call run_error('equilib','eqsym="bottom" does not work at present')
 !          Reflect bottom to top
           do i=1,nnr
             j=nnz/2+1
@@ -559,7 +552,8 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
           epsi(i,j)=-epsi(i,j)*1.e8  ! reversed !
         end do ! now psimag > psilim;  epsi has min. at edge !
       end do
-      if (lserial) write(*,1000)
+      call warn('equilib','the eqdsk file has the largest psi on the magnetic axis: sign of '// &
+        'psi reversed')
 
       btor=btor*1.e+4
       rbox=rbox*1.e+2
@@ -596,7 +590,8 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
 !     Assumes ymideqd=0.
 !..................................................................
 
-      if(ymideqd /= zero) stop 'equilib:Consider effect ymideqd.ne.0'
+      if(ymideqd /= zero) call run_error('equilib','not ready for an eqdsk mesh with ymideqd='// &
+        txt(ymideqd))
       dzz=zbox/(nnz-1) ! cgs
       drr=rbox/(nnr-1) ! cgs
       er(1)=rboxdst    ! cgs
@@ -648,7 +643,7 @@ subroutine equilib(Requil,Zequil,index,PSIequil,BReq,BPHIeq,BZeq)
     elseif (eqsource == "topeol") then
       call eqtopeol
     else
-      call eqwrng(10)
+      call run_error('equilib','eqsource="'//trim(eqsource)//'" should be "eqdsk" or "topeol"')
     endif
 
     if (lserial) write(*,*)

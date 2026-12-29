@@ -1,6 +1,7 @@
 module tdtrdfus_mod
   use bcast_mod, only: bcast
-  use netcdfrw2_mod, only: check_err, length_char, ncaptc2, ncvdef2, ncvpt_doubl2, &
+  use error_m, only: nc_check, nc_dim, nc_var, check_err, run_error, txt
+  use netcdfrw2_mod, only: length_char, nc_outdim, nc_outvar, ncaptc2, ncvdef2, ncvpt_doubl2, &
     ncvpt_int2, ncvptc2
   use pack21_mod, only: pack21, unpack21
   use tdnflxs_mod, only: tdnflxs
@@ -483,8 +484,7 @@ subroutine diffus_io(kopt)
   use trans_m
   use work_m
   integer :: kopt
-  integer :: i, istat, iy_file, iymx, j, jx_file, k, l, ll, lrz_file, n_d_rr_file, &
-    nwkpack
+  integer :: i, iy_file, iymx, j, jx_file, k, l, ll, lrz_file, n_d_rr_file, nwkpack
   save
 
 !.......................................................................
@@ -503,7 +503,7 @@ subroutine diffus_io(kopt)
   integer :: ncid,vid,istatus
   integer :: xdim,ydim,rdim,r0dim,gdim
   integer :: char64dim
-  character(128) :: name,ltitle
+  character(128) :: ltitle
 
   integer :: dims(3),count1(3),start1(3)  !for ngen=1 case
   integer :: dimsg(4),countg(4),startg(4)  !for ngen.gt.1 case
@@ -526,11 +526,11 @@ subroutine diffus_io(kopt)
   do l=1,lrz
     iymx=max(iymx,iy_(l))
   enddo
-  if(iymx > iy) stop 'difus_io: iy_(l) should not exceed iy'
+  if(iymx > iy) call run_error('diffus_io','error in the program: iy_ is larger than iy')
 
   if (.NOT.ALLOCATED(wkpack)) then ! allocate working array for pack21
     nwkpack=iyjx2 +10 ! +10 just in case
-    allocate(wkpack(nwkpack),STAT=istat)
+    allocate(wkpack(nwkpack))
     call bcast(wkpack,zero,SIZE(wkpack))
   endif
 
@@ -563,23 +563,23 @@ subroutine diffus_io(kopt)
       t_=difus_io_file
     endif
 
-    istatus = NF_CREATE(t_, NF_CLOBBER, ncid)
-    call check_err(istatus)
+    istatus=NF_CREATE(t_,NF_CLOBBER,ncid)
+    call check_err(istatus,'cannot create the file "'//trim(t_)//'"')
 
 !     Define dimensions
 
-    istatus= NF_DEF_DIM(ncid, 'xdim',     jx,       xdim)
-    istatus= NF_DEF_DIM(ncid, 'ydim',     iymax,    ydim)
-    istatus= NF_DEF_DIM(ncid, 'rdim',     lrz,      rdim)
-    istatus= NF_DEF_DIM(ncid, 'r0dim', lrzmax, r0dim)
+    call nc_outdim(ncid, 'xdim',     jx,       xdim)
+    call nc_outdim(ncid, 'ydim',     iymax,    ydim)
+    call nc_outdim(ncid, 'rdim',     lrz,      rdim)
+    call nc_outdim(ncid, 'r0dim', lrzmax, r0dim)
 !     Number of general species treated by the _difus_io.nc file
     n_d_rr=0
     do k=1,ngen
       if (difus_io(k) /= "disabled") n_d_rr=n_d_rr+1
     enddo
-    istatus= NF_DEF_DIM(ncid, 'drr_gen_species_dim', n_d_rr,  gdim)
+    call nc_outdim(ncid, 'drr_gen_species_dim', n_d_rr,  gdim)
 
-    istatus= NF_DEF_DIM(ncid, 'char64dim',   64,    char64dim)
+    call nc_outdim(ncid, 'char64dim',   64,    char64dim)
 
 !     Define vectors of dimensions
     dims(1)=ydim
@@ -601,7 +601,6 @@ subroutine diffus_io(kopt)
 !     by calling the netCDF routine ncvid.
 
     ltitle='NetCDF output/input of diffusion/pinch coeffs'
-    if( length_char(ltitle) > 128 ) stop 'Adjust ltitle in difus_io'
     call ncaptc2(ncid,NCGLOBAL,'title',NCCHAR,length_char(ltitle), &
          ltitle,istatus)
 
@@ -618,27 +617,22 @@ subroutine diffus_io(kopt)
     vid=ncvdef2(ncid,'lrzmax',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
                 'Number of radial surfaces',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'rya',NCDOUBLE,1,[r0dim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,22, &
                'Normalized radial mesh',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'rpconz',NCDOUBLE,1,[r0dim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,39, &
                'Major radius at outside of flux surface',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'rhomax',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                'cms',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'lrz',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,29, &
                 'Number of FPd radial surfaces',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'lrindx',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,30, &
@@ -647,43 +641,36 @@ subroutine diffus_io(kopt)
     vid=ncvdef2(ncid,'jx',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,27, &
                 'momentum-per-mass dimension',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'x',NCDOUBLE,1,[xdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,28, &
                'normalized momentum-per-mass',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'vnorm',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,33, &
                'velocity (momentum-per-mass) norm',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                          'cms/sec',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'enorm',NCDOUBLE,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,20, &
                          'Energy normalization',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,3, &
                          'keV',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'iy',NCLONG,0,[0],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,25, &
                 'Max pitch angle dimension',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'y',NCDOUBLE,2,y_dims,istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,11, &
                'pitch angle',istatus)
     call ncaptc2(ncid,vid,'units',NCCHAR,7, &
                'radians',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'iy_',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,36, &
                 'Pitch angle dimension at each radius',istatus)
-    call check_err(istatus)
 
     vid=ncvdef2(ncid,'itl',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
@@ -692,7 +679,6 @@ subroutine diffus_io(kopt)
     vid=ncvdef2(ncid,'itu',NCLONG,1,[rdim],istatus)
     call ncaptc2(ncid,vid,'long_name',NCCHAR,26, &
                'upper trapped-passing bndy',istatus)
-    call check_err(istatus)
 
 !  d_rr diffusion coeff, and d_r pinch (kopt.eq.2)
 !  Could use ngen.gt.1 coding for ngen=1 case, if turns out preferable.
@@ -732,13 +718,13 @@ subroutine diffus_io(kopt)
     endif
 
 !  End define mode
-    istatus= NF_ENDDEF(ncid)
+    istatus=NF_ENDDEF(ncid)
+    call check_err(istatus,'definition of the output file')
+
+    istatus=NF_CLOSE(ncid)
+    call check_err(istatus,'close the output file')
 
   endif  !On kopt.eq.0
-
-!  Close file
-
-  istatus= NF_CLOSE(ncid)
 
 !.......................................................................
 !  Write data  (assuming prior call with kopt=0)
@@ -746,69 +732,71 @@ subroutine diffus_io(kopt)
 
   if (kopt == 1 .or. kopt == 2) then   !Down to 818
 
-    istatus=NF_OPEN(t_, NF_WRITE, ncid)
+    istatus=NF_OPEN(t_,NF_WRITE,ncid)
+    call check_err(istatus,'cannot open the file "'//trim(t_)//'"')
 
 !  Write version, mnemonic,and grid related quantities
 
-    istatus= NF_INQ_VARID(ncid,'version',vid)
+    call nc_outvar(ncid,'version',vid)
     ll=length_char(version)
     call ncvptc2(ncid,vid,[1],[ll],version,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'mnemonic',vid)
-    ll=length_char(mnemonic)
+    call nc_outvar(ncid,'mnemonic',vid)
+    ll=min(64,length_char(mnemonic))  ! char64dim
     call ncvptc2(ncid,vid,[1],[ll],mnemonic,ll,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'lrzmax',vid)
+    call nc_outvar(ncid,'lrzmax',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[lrzmax],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rya',vid)
+    call nc_outvar(ncid,'rya',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rya(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rpconz',vid)
+    call nc_outvar(ncid,'rpconz',vid)
     call ncvpt_doubl2(ncid,vid,[1],[lrzmax],rpconz(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'rhomax',vid)
+    call nc_outvar(ncid,'rhomax',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[rhomax],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'lrz',vid)
+    call nc_outvar(ncid,'lrz',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[lrz],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'lrindx',vid)
+    call nc_outvar(ncid,'lrindx',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],lrindx(1),istatus)
 
-    istatus= NF_INQ_VARID(ncid,'jx',vid)
+    call nc_outvar(ncid,'jx',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[jx],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'x',vid)
+    call nc_outvar(ncid,'x',vid)
     call ncvpt_doubl2(ncid,vid,[1],[jx],x,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'vnorm',vid)
+    call nc_outvar(ncid,'vnorm',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[vnorm],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'enorm',vid)
+    call nc_outvar(ncid,'enorm',vid)
     call ncvpt_doubl2(ncid,vid,[1],[1],[enorm],istatus)
 
-    istatus= NF_INQ_VARID(ncid,'iy',vid)
+    call nc_outvar(ncid,'iy',vid)
     call ncvpt_int2(ncid,vid,[1],[1],[iymax],istatus)
 
-    if (iy*lrors > iyjx2) stop 'netcdfrf:  Need to set jx>lrza'
+    if (iy*lrors > iyjx2) call run_error('diffus_io', 'the mesh is too small for the output of '// &
+      'all surfaces: use a larger iy or jx')
     call pack21(y,1,iy,1,lrors,tem1,iymax,lrors)
-    istatus= NF_INQ_VARID(ncid,'y',vid)
+    call nc_outvar(ncid,'y',vid)
     call ncvpt_doubl2(ncid,vid,start1,y_count,tem1,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'iy_',vid)
+    call nc_outvar(ncid,'iy_',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],iy_,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'itl',vid)
+    call nc_outvar(ncid,'itl',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],itl_,istatus)
 
-    istatus= NF_INQ_VARID(ncid,'itu',vid)
+    call nc_outvar(ncid,'itu',vid)
     call ncvpt_int2(ncid,vid,[1],[lrz],itu_,istatus)
 
 !  n_d_rr is the number of diffused general species
     if (n_d_rr == 1) then
 
-      istatus= NF_INQ_VARID(ncid,'d_rr',vid)
+      call nc_outvar(ncid,'d_rr',vid)
       do ll=1,lrz
         do j=1,jx
           do i=1,iy
@@ -820,7 +808,7 @@ subroutine diffus_io(kopt)
         call ncvpt_doubl2(ncid,vid,start1,count1,wkpack,istatus)
       enddo
       if (kopt == 2) then
-        istatus= NF_INQ_VARID(ncid,'d_r',vid)
+        call nc_outvar(ncid,'d_r',vid)
         do ll=1,lrz
           do j=1,jx
             do i=1,iy
@@ -835,7 +823,7 @@ subroutine diffus_io(kopt)
 
     else                      !n_d_rr.ge.2
 
-      istatus= NF_INQ_VARID(ncid,'d_rr',vid)
+      call nc_outvar(ncid,'d_rr',vid)
       do k=1,n_d_rr
         do ll=1,lrz
           do j=1,jx
@@ -850,7 +838,7 @@ subroutine diffus_io(kopt)
         enddo               !  On ll
       enddo                  !  On k
       if (kopt == 2) then
-        istatus= NF_INQ_VARID(ncid,'d_r',vid)
+        call nc_outvar(ncid,'d_r',vid)
         do k=1,n_d_rr
           do ll=1,lrz
             do j=1,jx
@@ -868,8 +856,8 @@ subroutine diffus_io(kopt)
 
     endif                     ! on n_d_rr
 
-    istatus = NF_CLOSE(ncid)
-    call check_err(istatus)
+    istatus=NF_CLOSE(ncid)
+    call check_err(istatus,'close the output file')
 
   endif  !On kopt.eq.1 .or. kopt.eq.2
 
@@ -881,26 +869,19 @@ subroutine diffus_io(kopt)
   if (kopt == 3 .or. kopt == 4) then
 
     if (difus_io_file == "mnemonic") then
-      t_=mnemonic//"_difus_io.nc"
+      t_=trim(mnemonic)//"_difus_io.nc"  !SF[2026-12-29] was without trim
     else
       t_=difus_io_file
     endif
 
     istatus=NF_OPEN(t_,NF_NOWRITE,ncid)
-    if (istatus /= NF_NOERR) then
-      write(*,*)'   ***   Problem opening d_rr .nc data file   ***'
-      Stop
-    endif
+    call check_err(istatus,'cannot open difus_io_file "'//trim(t_)//'"')
 
 !  Checking dimensions
-    istatus= NF_INQ_DIMID(ncid,'xdim',xdim)
-    istatus= NF_INQ_DIMID(ncid,'ydim',ydim)
-    istatus= NF_INQ_DIMID(ncid,'rdim',rdim)
-    istatus= NF_INQ_DIMID(ncid,'drr_gen_species_dim',gdim)
-    istatus= NF_INQ_DIM(ncid,xdim,name,jx_file) !name should ='xdim', etc.
-    istatus= NF_INQ_DIM(ncid,ydim,name,iy_file)
-    istatus= NF_INQ_DIM(ncid,rdim,name,lrz_file)
-    istatus= NF_INQ_DIM(ncid,gdim,name,n_d_rr_file)
+    call nc_dim(ncid,'xdim',jx_file)
+    call nc_dim(ncid,'ydim',iy_file)
+    call nc_dim(ncid,'rdim',lrz_file)
+    call nc_dim(ncid,'drr_gen_species_dim',n_d_rr_file)
 
 !     Number of general species treated by the _difus_io.nc file
     n_d_rr=0
@@ -910,9 +891,9 @@ subroutine diffus_io(kopt)
 
 !     Check the data dimensions in the input file
 
-    if (jx*iy*lrz*n_d_rr /= jx_file*iy_file*lrz_file*n_d_rr_file) then
-      STOP '  WRONG DIMENSIONS IN _difus_io.nc file: STOP'
-    endif
+    if (jx*iy*lrz*n_d_rr /= jx_file*iy_file*lrz_file*n_d_rr_file) call run_error('diffus_io', &
+      'wrong mesh in the file "'//trim(t_)//'": iy,jx,lrz,species='// txt([iy_file,jx_file, &
+      lrz_file,n_d_rr_file])//', not '//txt([iy,jx,lrz,n_d_rr]))
 
 !     Could check rya, etc., in the _difus_io.nc file (but not yet done).
 
@@ -927,10 +908,11 @@ subroutine diffus_io(kopt)
       count1(2)=jx
       count1(3)=1
 
-      istatus= NF_INQ_VARID(ncid,'d_rr',vid)
+      call nc_var(ncid,'d_rr',vid)
       do ll=1,lrz
         start1(3)=ll
         istatus= NF_GET_VARA_DOUBLE(ncid,vid,start1,count1,wkpack)
+        call nc_check(istatus,ncid,vid)
         call unpack21(temp1,0,iyp1,0,jxp1,wkpack,iy,jx)
         do j=1,jx
           do i=1,iy
@@ -940,10 +922,11 @@ subroutine diffus_io(kopt)
       enddo  !On ll
 
       if (kopt == 4) then
-        istatus= NF_INQ_VARID(ncid,'d_r',vid)
+        call nc_var(ncid,'d_r',vid)
         do ll=1,lrz
           start1(3)=ll
           istatus= NF_GET_VARA_DOUBLE(ncid,vid,start1,count1,wkpack)
+          call nc_check(istatus,ncid,vid)
           call unpack21(temp1,0,iyp1,0,jxp1,wkpack,iy,jx)
           do j=1,jx
             do i=1,iy
@@ -961,12 +944,13 @@ subroutine diffus_io(kopt)
       countg(3)=1
       countg(4)=1
 
-      istatus= NF_INQ_VARID(ncid,'d_rr',vid)
+      call nc_var(ncid,'d_rr',vid)
       do k=1,n_d_rr
         startg(4)=k
         do ll=1,lrz
           startg(3)=ll
           istatus= NF_GET_VARA_DOUBLE(ncid,vid,startg,countg,wkpack)
+          call nc_check(istatus,ncid,vid)
           call unpack21(temp1,0,iyp1,0,jxp1,wkpack,iy,jx)
           do j=1,jx
             do i=1,iy
@@ -977,12 +961,13 @@ subroutine diffus_io(kopt)
       enddo  !On k
 
       if (kopt == 4) then
-        istatus= NF_INQ_VARID(ncid,'d_r',vid)
+        call nc_var(ncid,'d_r',vid)
         do k=1,n_d_rr
           startg(4)=k
           do ll=1,lrz
             startg(3)=ll
             istatus= NF_GET_VARA_DOUBLE(ncid,vid,startg,countg,wkpack)
+            call nc_check(istatus,ncid,vid)
             call unpack21(temp1,0,iyp1,0,jxp1,wkpack,iy,jx)
             do j=1,jx
               do i=1,iy
@@ -995,8 +980,8 @@ subroutine diffus_io(kopt)
 
     endif  !On n_d_rr
 
-    istatus = NF_CLOSE(ncid)
-    call check_err(istatus)
+    istatus=NF_CLOSE(ncid)
+    call check_err(istatus,'close the input file')
 
     start1(3)=1  !For safety
     startg(3)=1

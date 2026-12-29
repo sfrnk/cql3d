@@ -1,4 +1,5 @@
 module tdtravct_mod
+  use error_m, only: run_error, txt, warn
   use param_m, only: dp
   use tdtrsweep_mod, only: tdtrsweep
   implicit none
@@ -74,10 +75,10 @@ subroutine tdtravct
   real(dp), allocatable :: fold(:,:,:)
 
   if (pinch == "disabled") return
-  if (lrz /= lrzmax) stop 'tdtravct: Fixes reqd for lrz.ne.lrzmax'
-  if ((pinch == "simple" .or. pinch == "simplen" .or. pinch == "case1" &
-    .or. pinch == "case1n") .and. any(difus_vshape(1:4) /= 0.)) &
-    stop 'tdtravct: difus_vshape is not for pinch=simple or case1'
+  if (lrz /= lrzmax) call run_error('tdtravct','a pinch needs lrzdiff="disabled"')
+  if ((pinch == "simple" .or. pinch == "simplen" .or. pinch == "case1" .or. &
+    pinch == "case1n") .and. any(difus_vshape(1:4) /= 0.)) call run_error('tdtravct', &
+    'difus_vshape is not for pinch="'//trim(pinch)//'"')
 
   dt=dttr
   if (soln_method == 'it3drv') dt=dtreff
@@ -125,13 +126,11 @@ subroutine tdtravct
     enddo
     if (liter) then
       frn(:,:,k,1:lrz)=fold(:,:,1:lrz)
-      if (lroot) then
-        if (err < tol) then
-          write(*,'(a,2i5,i4)') 'tdtravct: n,species,iterations=',n,k,it
-        else
-          write(*,'(a,2i5,1pe10.2)') 'tdtravct: WARNING: the pinch does '// &
-            'not hold the density. n,species,error=',n,k,err
-        endif
+      if (err >= tol) then
+        call warn('tdtravct','the pinch does not hold the density','(step '//txt(n)// &
+          ', species '//txt(k)//': error '//txt(err)//')')
+      elseif (lroot) then
+        write(*,'(a,2i5,i4)') 'tdtravct: n,species,iterations=',n,k,it
       endif
     endif
   enddo

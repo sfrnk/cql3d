@@ -3,7 +3,7 @@ module diaggnde2_mod
   use cfpleg_mod, only: cfpleg
   use diagcfac_mod, only: diagcfac
   use diagdenz_mod, only: diagdenz
-  use diagwrng_mod, only: diagwrng
+  use error_m, only: run_error, txt
   implicit none
   private
   public :: diaggnde2
@@ -158,12 +158,13 @@ subroutine diaggnde2
     end do
 
 !..................................................................
-!     If density computed is negative call exit
+!     Stop if the density is negative or NaN
 !     Energies are in Kev or Kev/cm**3 (after multiplication by
 !     fions)
 !..................................................................
 
-    if (gn <= 0.)  call diagwrng(10)
+    if (.not.(gn > 0.)) call run_error('diaggnde2','the density of species '//txt(k)// &
+      ' is not positive: '//txt(gn)//'. A shorter time step (dtr) or a finer mesh may help')
     energym(k,l_)=en/gn*fions(k)
     enrgypa(k,ls_)=en/gn*fions(k)
     if (l_ == lmdpln_) then
@@ -433,7 +434,7 @@ subroutine diaggnde2
       enddo
 
     else
-      stop 'diaggnde2: Problem with izeff specification'
+      call run_error('diaggnde2','izeff="'//trim(izeff)//'" is not an option')
     endif
 
     if(cqlpmod /= "enabled")then !YuP[2021-02]

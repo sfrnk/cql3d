@@ -6,6 +6,7 @@ module cfpcoefn_mod
   use cfpsumlm_mod, only: cfpsumlm
   use cfpsymt_mod, only: cfpsymt
   use diagescl_mod, only: diagescl
+  use error_m, only: run_error
   implicit none
   private
   public :: cfp_integrals_maxw, cfpcoefn
@@ -983,8 +984,8 @@ subroutine cfp_integrals_maxw
       if(kionm(1) /= 0)then
         kion1=kionm(1)
       else
-        write(*,*)'cfp_integrals_maxw: kionm(1)=0; choose other.'
-        stop 'cfp_integrals_maxw'
+        call run_error('cfp_integrals_maxw','partially ionized impurities need a Maxwellian '// &
+          'ion species')
       endif
       temp_min_kbm=MINVAL(temp(kion1,:)) !min value of T, for kion1
       temp_max_kbm=MAXVAL(temp(kion1,:)) !max value of T

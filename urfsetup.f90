@@ -1,5 +1,6 @@
 module urfsetup_mod
   use bcast_mod, only: bcast, ibcast
+  use error_m, only: open_old
   use netcdfrf_mod, only: netcdfrf
   use urfalloc_mod, only: urfalloc
   use urfread__mod, only: urfread_i
@@ -17,7 +18,7 @@ subroutine urfsetup
   use surf_m
   use mpi_m
   use urf_m
-  integer :: i, io1, iray, istat, istat_tot, j, k, krf, l
+  integer :: i, iray, j, k, krf, l
 
 !..................................................................
 !     This routine sets up arrays unique to urf module
@@ -100,15 +101,10 @@ subroutine urfsetup
           if (rfread == "netcdf") then
             call netcdfrf(3,krf)
           else
-            open(unit=23,file='rayech',status='old',IOSTAT=io1)
-            if (io1 == 0) then
-               !-YuP: Part of call urfread_(krf,23)
-              read(23,1) nray(krf),nharm(krf),freqcy(krf)
-              close(unit=23)
-            else
-              write(*,*)'urfread: check that "rayech" file is present'
-              stop
-            endif
+            call open_old(23,'rayech','urfsetup')
+            !-YuP: Part of call urfread_(krf,23)
+            read(23,1) nray(krf),nharm(krf),freqcy(krf)
+            close(unit=23)
           endif
         endif ! ech
         if (fw == "enabled") then
@@ -116,15 +112,10 @@ subroutine urfsetup
           if (rfread == "netcdf") then
             call netcdfrf(3,krf)
           else
-            open(unit=24,file='rayfw',status='old',IOSTAT=io1)
-            if (io1 == 0) then
-               !-YuP: Part of call urfread_(krf,24)
-              read(24,1) nray(krf),nharm(krf),freqcy(krf)
-              close(unit=24)
-            else
-              write(*,*)'urfread: check that "rayfw" file is present'
-              stop
-            endif
+            call open_old(24,'rayfw','urfsetup')
+            !-YuP: Part of call urfread_(krf,24)
+            read(24,1) nray(krf),nharm(krf),freqcy(krf)
+            close(unit=24)
           endif
         endif ! fw
         if (lh == "enabled") then
@@ -132,15 +123,10 @@ subroutine urfsetup
           if (rfread == "netcdf") then
             call netcdfrf(3,krf)
           else
-            open(unit=20,file='raylh',status='old',IOSTAT=io1)
-            if (io1 == 0) then
-               !-YuP: Part of call urfread_(krf,20)
-              read(20,1) nray(krf),nharm(krf),freqcy(krf)
-              close(unit=20)
-            else
-              write(*,*)'urfread: check that "raylh" file is present'
-              stop
-            endif
+            call open_old(20,'raylh','urfsetup')
+            !-YuP: Part of call urfread_(krf,20)
+            read(20,1) nray(krf),nharm(krf),freqcy(krf)
+            close(unit=20)
           endif
         endif ! lh
       endif   ! on irftype.eq.0
@@ -173,63 +159,38 @@ subroutine urfsetup
 !---> Allocation of arrays with (nrayn,mrfn) size
 !---> is moved here from urfalloc.
 !---> They will be needed to read the value of nrayelt(nrayn,mrfn)
-    istat_tot=0
-    allocate(nrayelt(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(nrayelt,0,SIZE(nrayelt))
-    allocate(jslofas(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(jslofas,0,SIZE(jslofas))
-    allocate(nurefls(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(nurefls,0,SIZE(nurefls))
-    allocate(keiks(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(keiks,0,SIZE(keiks))
-    allocate(jpes(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(jpes,0,SIZE(jpes))
-    allocate(jpis(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(jpis,0,SIZE(jpis))
-    allocate(istarts(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(istarts,0,SIZE(istarts))
-    allocate(iprmt5(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(iprmt5,0,SIZE(iprmt5))
-    allocate(jhlfs(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(jhlfs,0,SIZE(jhlfs))
-    allocate(sxxrt(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call bcast(sxxrt,zero,SIZE(sxxrt))
-    allocate(skpsi(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call bcast(skpsi,zero,SIZE(skpsi))
-    allocate(skth(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call bcast(skth,zero,SIZE(skth))
-    allocate(skphi(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call bcast(skphi,zero,SIZE(skphi))
-    allocate(lrayelt(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(lrayelt,0,SIZE(lrayelt))
-    allocate(delpwr0(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call bcast(delpwr0,zero,SIZE(delpwr0))
-    allocate(nrayelt0(nrayn,mrfn),STAT=istat)
-    istat_tot=istat_tot+istat
-    if(istat == 0) call ibcast(nrayelt0,0,SIZE(nrayelt0))
-
-!     Check that allocations were OK
-!    (should not happen because (nrayn,mrfn)-size is quite small)
-    if (istat_tot /= 0) then
-      write(*,*)'urfsetup.f90:  Problem with allocation'
-      write(*,*)'urfsetup.f90:  Stopping. istat_tot=', istat_tot
-      STOP
-    endif
+    allocate(nrayelt(nrayn,mrfn))
+    call ibcast(nrayelt,0,SIZE(nrayelt))
+    allocate(jslofas(nrayn,mrfn))
+    call ibcast(jslofas,0,SIZE(jslofas))
+    allocate(nurefls(nrayn,mrfn))
+    call ibcast(nurefls,0,SIZE(nurefls))
+    allocate(keiks(nrayn,mrfn))
+    call ibcast(keiks,0,SIZE(keiks))
+    allocate(jpes(nrayn,mrfn))
+    call ibcast(jpes,0,SIZE(jpes))
+    allocate(jpis(nrayn,mrfn))
+    call ibcast(jpis,0,SIZE(jpis))
+    allocate(istarts(nrayn,mrfn))
+    call ibcast(istarts,0,SIZE(istarts))
+    allocate(iprmt5(nrayn,mrfn))
+    call ibcast(iprmt5,0,SIZE(iprmt5))
+    allocate(jhlfs(nrayn,mrfn))
+    call ibcast(jhlfs,0,SIZE(jhlfs))
+    allocate(sxxrt(nrayn,mrfn))
+    call bcast(sxxrt,zero,SIZE(sxxrt))
+    allocate(skpsi(nrayn,mrfn))
+    call bcast(skpsi,zero,SIZE(skpsi))
+    allocate(skth(nrayn,mrfn))
+    call bcast(skth,zero,SIZE(skth))
+    allocate(skphi(nrayn,mrfn))
+    call bcast(skphi,zero,SIZE(skphi))
+    allocate(lrayelt(nrayn,mrfn))
+    call ibcast(lrayelt,0,SIZE(lrayelt))
+    allocate(delpwr0(nrayn,mrfn))
+    call bcast(delpwr0,zero,SIZE(delpwr0))
+    allocate(nrayelt0(nrayn,mrfn))
+    call ibcast(nrayelt0,0,SIZE(nrayelt0))
 
     if (lroot) then
 !---> Read rays data file again to get nrayelt(1:nrayn,1:mrfn)
@@ -240,14 +201,9 @@ subroutine urfsetup
           if (rfread == "netcdf") then
             call netcdfrf(4,krf)
           else
-            open(unit=23,file='rayech',status='old',IOSTAT=io1)
-            if (io1 == 0) then
-              call urfread_i(krf,23)
-              close(unit=23)
-            else
-              write(*,*)'urfread: check that "rayech" file is present'
-              stop
-            endif
+            call open_old(23,'rayech','urfsetup')
+            call urfread_i(krf,23)
+            close(unit=23)
           endif
         endif ! ech
         if (fw == "enabled") then
@@ -255,14 +211,9 @@ subroutine urfsetup
           if (rfread == "netcdf") then
             call netcdfrf(4,krf)
           else
-            open(unit=24,file='rayfw',status='old',IOSTAT=io1)
-            if (io1 == 0) then
-              call urfread_i(krf,24)
-              close(unit=24)
-            else
-              write(*,*)'urfread: check that "rayfw" file is present'
-              stop
-            endif
+            call open_old(24,'rayfw','urfsetup')
+            call urfread_i(krf,24)
+            close(unit=24)
           endif
         endif ! fw
         if (lh == "enabled") then
@@ -270,14 +221,9 @@ subroutine urfsetup
           if (rfread == "netcdf") then
             call netcdfrf(4,krf)
           else
-            open(unit=20,file='raylh',status='old',IOSTAT=io1)
-            if (io1 == 0) then
-              call urfread_i(krf,20)
-              close(unit=20)
-            else
-              write(*,*)'urfread: check that "raylh" file is present'
-              stop
-            endif
+            call open_old(20,'raylh','urfsetup')
+            call urfread_i(krf,20)
+            close(unit=20)
           endif
         endif ! lh
       endif   ! on irftype.eq.0

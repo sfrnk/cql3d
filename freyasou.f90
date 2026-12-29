@@ -1,8 +1,8 @@
 module freyasou_mod
   use bcast_mod, only: bcast, ibcast
   use eqfpsi_mod, only: eqfpsi
+  use error_m, only: run_error, txt, warn
   use frsmooth_mod, only: frsmooth
-  use frwrong_mod, only: frwrong
   use ownsurf_mod, only: own_diag
   use sourcpwr_mod, only: sourcpwr
   use tdnflxs_mod, only: tdnflxs
@@ -30,8 +30,8 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   use work_m
   integer :: iqts, multiplyn, ibstart
   real(dp) :: curdep, bmsprd
-  integer :: i, ii, iless, imore, ipar, ipts, istat, iter, j, jj, jpar, k, l, ll, ma, &
-    mpar, mran, mrans
+  integer :: i, ii, iless, imore, ipar, ipts, iter, j, jj, jpar, k, l, ll, ma, mpar, mran, &
+      mrans
   real(dp) :: a, aa, apsi, bmag, bmag2, bmra, bpol_factor, bratio, bxcomp, bycomp, &
     bzcomp, bzero, cosp, cospitch, curnorm, dotprd, dpsidr, dpsidz, epsitst, err, &
     one_wcb, psb, psibrth, qmc, qmca, rbrth, rbrth2, rcon, rhox_gyro, rhoy_gyro, &
@@ -110,20 +110,20 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   mrans=ipts*3
 
   if (lserial) write(*,*)'freyasou: allocating ipts 6 times, ipts=',ipts
-  allocate(px(ipts),STAT=istat)
+  allocate(px(ipts))
   call bcast(px,zero,SIZE(px))
-  allocate(py(ipts),STAT=istat)
+  allocate(py(ipts))
   call bcast(py,zero,SIZE(py))
-  allocate(pz(ipts),STAT=istat)
+  allocate(pz(ipts))
   call bcast(pz,zero,SIZE(pz))
-  allocate(lbrth(ipts),STAT=istat)
+  allocate(lbrth(ipts))
   call ibcast(lbrth,0,SIZE(lbrth)) !-YuP: was 'zero', which is 0.d0
-  allocate(psipt(ipts),STAT=istat)
+  allocate(psipt(ipts))
   call bcast(psipt,zero,SIZE(psipt))
-  allocate(pr(ipts),STAT=istat)
+  allocate(pr(ipts))
   call bcast(pr,zero,SIZE(pr))
   if (multiply /= "disabled") then
-    allocate(ranvc(mrans),STAT=istat)
+    allocate(ranvc(mrans))
     call bcast(ranvc,zero,SIZE(ranvc))
 
 !..................................................................
@@ -154,7 +154,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
       pz(ipar)=qz(ipar)
     end do
   endif  !on multiply
-  if (nso <= 0) stop 'freyasou: a beam needs nso=1'
+  if (nso <= 0) call run_error('freyasou','a beam needs nso=1')
   allocate(srck(0:iy+1,0:jx+1))
   if (lserial) write(*,*)'freyasou: After allocate'
 
@@ -247,7 +247,8 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
 !..................................................................
 
   if ((n+1) >= nonvphi .and. (n+1) < noffvphi) then
-    if (multiply /= "disabled") stop 'rerun with multiply=disabled'
+    if (multiply /= "disabled") call run_error('freyasou','rotation (nonvphi) needs '// &
+      'multiply="disabled"')
     sum_vphipl= sum(abs(vphipl(1:lrz))) !YuP[2022-11-17] To verify
     if(sum_vphipl > 0.d0) then
       !YuP[2022-11-17] Added verification of vphipl - skip if no rotation
@@ -392,7 +393,7 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
             iless=i
             go to 111
           elseif (i == nnr) then
-            call frwrong(3)
+            call run_error('freyasou','the surface of a birth point is not on the mesh')
           endif
         end do
 111     continue
@@ -421,7 +422,8 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
         err=abs((psibrth-epsitst)/(epsi(imore,nzc)+epsi(iless,nzc)))
         if (err < 1.e-3) go to 120
         iter=iter+1
-        if (iter > 5 .and. err > .01) call frwrong(4)
+        if (iter > 5 .and. err > .01) call run_error('freyasou','no convergence for the '// &
+          'surface of a birth point')
         if (iter > 5) go to 120
         go to 115
 120     continue
@@ -448,9 +450,9 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
 !         numerically get .lt.1.
 !         Allowing for some tolerance, these cases are adjusted.
       if (bratio < 1.) then
+        if (bratio < 0.99) call warn('freyasou','B at a birth point of a beam ion is below the '// &
+          'minimum on the surface: reset')
         bratio=1.0
-        if (lserial .and. bratio < 0.99) &
-          write(*,*)'freyasou: bratio=[should be=1, else stop]',bratio
       endif
       tmdplne=asin(sqrt((1.-cospitch**2)/bratio))
       if (cospitch < 0.) then
@@ -469,9 +471,8 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
       if (j > jx) cycle
       i=luf_bin(tmdplne,ymid(1,l_),iy)
       if (i > iy) then
-        if (lserial) write(*,*)'freyasou: ll,i,j,iy,ipar,tmdplne=', &
-             ll,i,j,iy,ipar,tmdplne
-        call frwrong(5)
+        call run_error('freyasou','particle '//txt(ipar)//' is beyond the pitch angle mesh of '// &
+          'surface '//txt(ll)//': '//txt(tmdplne)//' rad')
       endif
 
 !..................................................................
@@ -523,14 +524,14 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
   end do !ll=1,lrz
 
 !_pc      Using unix library libU77.a.
-  deallocate(px,STAT=istat)
-  deallocate(py,STAT=istat)
-  deallocate(pz,STAT=istat)
-  deallocate(pr,STAT=istat)
-  deallocate(lbrth,STAT=istat)
-  deallocate(psipt,STAT=istat)
+  deallocate(px)
+  deallocate(py)
+  deallocate(pz)
+  deallocate(pr)
+  deallocate(lbrth)
+  deallocate(psipt)
   if (multiply /= "disabled") then
-    deallocate(ranvc,STAT=istat)
+    deallocate(ranvc)
   endif
   call bcast(tr3(1),one,lrz)
 
@@ -539,10 +540,9 @@ subroutine freyasou(qx,qy,qz,qr,vx,vy,vz,iqts,curdep, &
 !..................................................................
 
   call frsmooth(k,curnorm)
-  if(curnorm <= 0.d0)then !YuP[2022-12] added warning
-    if (lroot) write(*,'(a,1pe11.3)')' freyasou(565) WARNING: curnorm=', &
-      curnorm
-  endif
+  !SF[2026-12-29] Was a warning, and then a division by zero
+  if(.not.(curnorm > 0.d0)) call run_error('freyasou','no beam particles in the plasma: '// &
+    'curnorm='//txt(curnorm)//'. Check the beam geometry, energy and density')
 
 !..................................................................
 !     Compute the factor necessary to scale asor so that the source

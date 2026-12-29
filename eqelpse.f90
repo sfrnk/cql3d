@@ -7,6 +7,7 @@ end module eq_miller_m
 
 module eqelpse_mod
   use eqfn_mod, only: eqfn
+  use error_m, only: run_error, txt
   use frsubs_mod, only: zbrent
   implicit none
   private
@@ -110,7 +111,7 @@ subroutine eq_miller_set
   use equil_m
   use mpi_m
   use work_m
-  integer :: i, ipestg, ipol, ir, irho, istat, iz, j, nn
+  integer :: i, ipestg, ipol, ir, irho, iz, j, nn
   real(dp) :: akappa, bphi, br, bz, delta_e, dpsidr, drr0, fpsieq, polang, psi, psi_m, &
     psi_n, psimx1, psimx2, psisep, rlim, rminor, rr, rs, rst, xax1, xax2, xsep, &
     ymideqd, ysep, zax1, zax2, zlim, zs, zsep, zst, zz
@@ -228,9 +229,9 @@ subroutine eq_miller_set
   enddo
 
   ! Set LCFS : go along surface at r=radmin
+  ! This routine is called for each surface, so the arrays can be there already
   ncontr=100 ! 100 points along surface is good enough
-  allocate(rcontr(ncontr),STAT=istat)
-  allocate(zcontr(ncontr),STAT=istat)
+  if (.not.allocated(rcontr)) allocate(rcontr(ncontr),zcontr(ncontr))
   do ipol=1,ncontr
     rminor= radmin
     polang= twopi*(ipol-1)/(ncontr-1)
@@ -246,8 +247,7 @@ subroutine eq_miller_set
 
   ! Set limiter = LCFS+10%
   nlimiter=100
-  allocate(rlimiter(nlimiter),STAT=istat)
-  allocate(zlimiter(nlimiter),STAT=istat)
+  if (.not.allocated(rlimiter)) allocate(rlimiter(nlimiter),zlimiter(nlimiter))
   do ipol=1,ncontr
     rminor= radmin*1.10  ! 10% outside of LCFS
     polang= twopi*(ipol-1)/(ncontr-1)
@@ -362,8 +362,7 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
   ! Zs= zmag + akappa*r*sin(polang) ! Vertical coord [cm] along magnetic surface
 
   if(delta_e /= 0.d0) then
-    write(*,*)'eq_miller_RZ_to_rpol: Not ready for delta_e > 0.'
-    stop
+    call run_error('eq_miller_RZ_to_rpol','not ready for delta_e > 0')
   endif
 
   rmr= R-rmag
@@ -373,8 +372,7 @@ subroutine eq_miller_RZ_to_rpol(rmag,zmag, delta_e,akappa,drr0, &
   DDD= rmr**2*drr2 + (1.d0-drr2)*(rmr**2+zmz**2)
   ! If no Shafranov shift then drr0=0, then DDD=(rmr**2+zmz**2)
   if(DDD < 0.d0)then
-    if (lroot) write(*,*)'eq_miller_RZ_to_rpol: DDD<0'
-    stop
+    call run_error('eq_miller_RZ_to_rpol','no surface through R='//txt(R)//', Z='//txt(Z))
   endif
 
   rminor= ( -rmr*drr0 +sqrt(DDD) )/(1.d0-drr2) ! positive root
@@ -517,17 +515,10 @@ subroutine eq_miller_RZ_to_rpol_fnd(rmag,zmag, a, &
   Rs_fnd= rmag + drr0*r_fnd + r_fnd*cos(pol_fnd + beta_fnd*sint_fnd)
   Zs_fnd= zmag + akappa*r_fnd*sint_fnd
   err0= sqrt( (Rs_fnd-R)**2 + (Zs_fnd-Z)**2)/a
-  if (lroot) then
-    if((ier /= 0).or.(iter > 10).or.(err0 > 1.d-6))then
-      write(*,*)' '
-      write(*,*)'eq_miller_RZ_to_rpol_fnd: TARGET (R,Z)=', &
-!BH     &  (R,Z)
-        R,Z
-      write(*,*)'iter,ier=',iter,ier
-      write(*,*)'err0=',err0
-      pause
-    endif
-  endif
+  !SF[2026-12-29] Was: pause
+  if((ier /= 0).or.(iter > 10).or.(err0 > 1.d-6)) call run_error('eq_miller_RZ_to_rpol_fnd', &
+    'no convergence for R='//txt(R)//', Z='//txt(Z)// ': '//txt(iter)//' iterations, ier='// &
+    txt(ier)//', error='//txt(err0))
 
   return
 end subroutine eq_miller_rz_to_rpol_fnd
