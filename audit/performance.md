@@ -128,6 +128,16 @@ Other cases, GMRES time before and after, two runs each: test 3i at 300 x 600 x 
 
 At `gmres_tol=1e-5` the far tail (`f` below 1e-12 of its maximum) can have larger errors than before in the first steps with D = 100, by factors of up to 1e4 at some points; the median is smaller.
 
+Start and end of the work of 2026-12-28 (954e5d1 and c[423]): test 3, 300 x 600 x 32, one species, D = 1 m2/s, 3 steps of 5 ms, `chang="enabled"`, 1 x 10 threads, two runs each:
+
+| | Whole run | Time steps | GMRES | Iterations per step |
+|---|---|---|---|---|
+| `it3drv` at the start, 1e-5 (default then) | 16.7, 17.2 s | 14.1, 14.6 s | 9.8, 10.2 s | 17 |
+| `it3drv`, 1e-5 | 9.8, 9.4 s | 7.3, 6.9 s | 3.2, 3.0 s | 7 |
+| `it3drv`, 1e-3 (default now) | 8.7, 8.6 s | 6.1, 6.1 s | 2.2, 2.2 s | 5 |
+| `direct`, split, at the start | 9.7, 9.9 s | 7.2, 7.3 s | | |
+| `direct`, split | 9.2, 8.9 s | 6.6, 6.3 s | | |
+
 ### Which time step, and which tolerance
 ITER, 100 x 200 x 60, two species, D = 1 m2/s, RF, `lbdry="conserv"`, error after 40 ms against `it3drv` with steps of 0.6 ms. f: root mean square; current: largest error of the profile.
 
@@ -138,6 +148,16 @@ ITER, 100 x 200 x 60, two species, D = 1 m2/s, RF, `lbdry="conserv"`, error afte
 | 5 | 2.9e-2 | 1.5e-3 | 11% | 2.3% |
 | 2.5 | 2.1e-2 | 6.5e-4 | 6% | 1% |
 | 0.6 | 1.1e-2 | | | |
+
+**The gain comes from diffusion, not from RF.** ITER, 100 x 160 x 60, error after 20 ms against `it3drv` with 1.25 ms (c[423]). The errors of `f` are the same with and without RF. RF makes them important, since it drives the current:
+
+| Step (ms) | f, split | f, `it3drv` | Current with RF, split | Current with RF, `it3drv` |
+|---|---|---|---|---|
+| 10 | 3.8e-2 | 5.3e-3 | 24% | 11% |
+| 5 | 2.6e-2 | 2.4e-3 | 13% | 5% |
+| 1.25 | 1.4e-2 | reference | 3% | reference |
+
+Without radial diffusion, the iterative solvers solve the same equations as `direct` and allow no longer steps.
 
 Splitting converges to the same result, but slowly, most of all near the axis. So `it3drv` with steps of 20 ms is better than splitting with 2.5 ms in `f`, but not in the current. With steps of 5 ms, `gmres_tol` of 1e-2, 1e-3, 1e-4 and 1e-5 changes the current by 9e-4, 7e-5, 1e-6 and 4e-8, with 37, 62, 97 and 136 iterations in 8 steps for both species: 1e-3 is far below the error of the time step, and since c[422] it is the default, except with `chang="noneg"`, which needs 1e-7 with strong RF (`gmres_tol` in `cqlinput_help`). In the table of c[420] above, `gmres_tol=1e-7` takes 32.5 s, with 11-15 iterations.
 
