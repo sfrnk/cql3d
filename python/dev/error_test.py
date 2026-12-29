@@ -2,9 +2,9 @@
 """Runs that must stop with an error: checks that each one ends with a nonzero exit
 status, prints its message once, and leaves no rank behind (about 20 s).
 
-  error_test.py --exe ./xcql3d_mpi.wsl_gfortran --np 2 --threads 2 [--out DIR]
-  error_test.py --exe ./xcql3d_gfortran64 [--obj obj_gfortran64]
-  options: --only a,b   --obj DIR: also build and run audit/bench/error_ranks.f90 with
+  error_test.py --exe exec/xcql3d_mpi --np 2 --threads 2 [--out DIR]
+  error_test.py --exe exec/xcql3d_serial [--obj obj/serial]
+  options: --only a,b   --obj DIR: also build and run python/dev/bench/error_ranks.f90 with
            these objects (an error on one rank and thread, on all, and warnings)
 
 Each run is a regression case with a mistake put in. A new check of input files or
@@ -129,7 +129,7 @@ def one(name, a):
 
 
 def ranks(what, a):
-    """audit/bench/error_ranks.f90"""
+    """python/dev/bench/error_ranks.f90"""
     d = os.path.join(a.out, 'ranks_' + what)
     os.makedirs(d)
     code, out, wall = execute((rc.launcher(a) if a.np else []) + [os.path.join(a.out, 'error_ranks'), what], d, a)

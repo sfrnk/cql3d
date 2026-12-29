@@ -62,7 +62,7 @@ module work_m
 
   ! Each thread has its own copy of what the loops over the flux surfaces use.
   ! They are allocated by workalloc. (To see what else threads would share:
-  ! audit/shared_writes.py.)
+  ! python/dev/shared_writes.py.)
   !$omp threadprivate(tam1, tam2, tam3, tam4, tam5, tam6, tam7, tam8, tam9, tam10, &
   !$omp&  tam11, tam12, tam13, tam14, tam15, tam16, tam17, tam18, tam19, tam20, tam30, &
   !$omp&  sg, sgx, sgxx, sh, shx, shxx, shxxx, temc1, temc2, temc3, temc4, den_of_s, &

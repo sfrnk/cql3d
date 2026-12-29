@@ -9,7 +9,7 @@
 ! does not keep the threadprivate data of the threads.
 !
 ! What each thread has for itself is given by the threadprivate directives in the
-! data modules. audit/shared_writes.py lists what the threads would share.
+! data modules. python/dev/shared_writes.py lists what the threads would share.
 module threads_m
 !$ use omp_lib
   implicit none

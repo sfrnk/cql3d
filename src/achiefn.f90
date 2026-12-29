@@ -35,7 +35,7 @@ contains
 !       achief_diag    density, energy, currents, and plots
 !     achief_solve, _scale and _power are for the surfaces which belong to
 !     the MPI rank only (ownsurf), and threads call them at the same time
-!     for different surfaces: see audit/shared_writes.py.
+!     for different surfaces: see python/dev/shared_writes.py.
 
 subroutine achief_time
   use input_m

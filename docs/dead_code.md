@@ -1,6 +1,6 @@
 # Unused code
 
-`python3 audit/dead_code.py` finds nothing left that could be deleted safely: all routines of the code can be reached, and all variables of the data modules are used. The three routines it lists, `ddot`, `dlamc3` and `iparmq`, are in the library file `r8blas.f`. Its count of commented-out lines, about 800, is formulas and notes that look like code.
+`python3 python/dev/dead_code.py` finds nothing left that could be deleted safely: all routines of the code can be reached, and all variables of the data modules are used. The three routines it lists, `ddot`, `dlamc3` and `iparmq`, are in the library file `r8blas.f`. Its count of commented-out lines, about 800, is formulas and notes that look like code.
 
 What was removed in December 2026 is in c[382]-c[385], c[424], c[425] and c[428] of `a_change.h`. `git show 599bf14:FILE` prints a file removed in c[382]-c[385], and `git show e2efc6b:FILE` one removed later (plots, `achief1`).
 

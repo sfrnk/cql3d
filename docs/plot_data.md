@@ -3,10 +3,10 @@
 The code writes data, and `plot_cql3d.py` makes the plots. Everything is in the main output file, `<mnemonic>.nc`. Until 2026-12-28 the code made the plots itself, with PGPLOT, in `<mnemonic>.ps`.
 
 ```bash
-python3 plot_cql3d.py RUN.nc                      # all plots: RUN.pdf
-python3 plot_cql3d.py RUN.nc --pages density,contours --surfaces 1,10 --steps last
-python3 plot_cql3d.py RUN.nc --axis energy --xmax 80
-python3 plot_cql3d.py -h                          # all pages and options
+python3 python/plot_cql3d.py RUN.nc                      # all plots: RUN.pdf
+python3 python/plot_cql3d.py RUN.nc --pages density,contours --surfaces 1,10 --steps last
+python3 python/plot_cql3d.py RUN.nc --axis energy --xmax 80
+python3 python/plot_cql3d.py -h                          # all pages and options
 ```
 
 It needs numpy, scipy and matplotlib. It also reads the RF files next to `RUN.nc`, `RUN_krfNNN.nc` (rays, diffusion coefficients) and `RUN_rdc.N.nc`. Pages without data are left out, so files of older versions can be plotted too, with fewer pages.

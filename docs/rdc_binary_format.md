@@ -94,6 +94,6 @@ def read_rdc(name):
 
 ## Check, and existing files
 
-- `python3 audit/rdc_text2bin.py TEXTFILE BINARYFILE` converts an existing text file. CQL3D gives bitwise the same results with both.
+- `python3 python/rdc_text2bin.py TEXTFILE BINARYFILE` converts an existing text file. CQL3D gives bitwise the same results with both.
 - To check a new writer, write one case as text and as binary, convert the text file, and compare the two binary files with `read_rdc`. They must agree to about 1 part in 10^10, since the text has 11 digits. For the same reason, results of CQL3D then differ slightly from those with the text file.
 - `rdcmod="format2"` (separate files for each radius) reads text only.

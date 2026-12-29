@@ -10,7 +10,7 @@ matplotlib.
 
 What can be plotted depends on the input of the run: noplots and the plt*
 variables of cqlinput choose the data that the code writes for this script (the
-variables plt_* in the file, see doc/plot_data.md). netcdfshort and nsave choose
+variables plt_* in the file, see docs/plot_data.md). netcdfshort and nsave choose
 the time steps for which the file has the distribution function f. Pages without
 data are left out, so older files can be plotted too.
 

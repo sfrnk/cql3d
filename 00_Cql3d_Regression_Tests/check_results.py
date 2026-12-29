@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Compare regression test results with the reference results. Pass/fail.
 
-  python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --np 4 --out DIR
+  python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --np 4 --out DIR
   python3 00_Cql3d_Regression_Tests/check_results.py DIR
 
 DIR has one directory per test (test1.0, test1.1, test2, ... test7), as made by

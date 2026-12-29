@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-CQL3D is a bounce-averaged, multi-species, collisional/RF-quasilinear Fokker-Planck code for toroidal plasmas (2D in momentum, 1D in generalized radius). It is free-form Fortran 90 in a flat directory: data modules `*_m.f90`, and one main subroutine per file, each in a module `<file>_mod`. Until 2026-12-28 it was fixed-form Fortran 77 with common blocks. Changes from the original authors must be ported by hand; `audit/to_f90.py` converts their files first.
+CQL3D is a bounce-averaged, multi-species, collisional/RF-quasilinear Fokker-Planck code for toroidal plasmas (2D in momentum, 1D in generalized radius). It is free-form Fortran 90 in a flat directory: data modules `*_m.f90`, and one main subroutine per file, each in a module `<file>_mod`. Until 2026-12-28 it was fixed-form Fortran 77 with common blocks. Changes from the original authors must be ported by hand; `python/dev/to_f90.py` converts their files first.
 
 ## Build
 
@@ -10,13 +10,13 @@ Requires netCDF-Fortran, and OpenBLAS for the MPI version. PGPLOT and X11 are no
 
 ```bash
 # MPI, gfortran + OpenMPI -> xcql3d_mpi.wsl_gfortran
-make -j8 -f makefile_mpi.wsl_gfortran
+make -j8 cql3d
 
 # MPI, Intel ifx + Intel MPI -> xcql3d_mpi.wsl_intel (use a separate shell from the OpenMPI build)
 source /opt/intel/oneapi/setvars.sh && make -j8 -f makefile_mpi.wsl_intel
 
 # Serial, gfortran -> xcql3d_gfortran64
-make -j8 -f makefile_gfortran64.Ubuntu
+make -j8 cql3d BUILD=serial
 ```
 
 - Each makefile only sets compiler and flags, and includes `makefile_common`, which has the source list, the rules and the options. A new file goes in `SOURCES` there, once; the order does not matter (`moddep.py` finds the module dependencies). `makefile_mpi_gnu.perl` and `makefile_mpi_intel.perl` are for Perlmutter (NERSC), with batch scripts in `perlmutter/`. There is no OSX makefile at present.
@@ -28,24 +28,24 @@ make -j8 -f makefile_gfortran64.Ubuntu
 
 ## Run and test
 
-The executable takes no arguments. It reads the namelist file `cqlinput` and any files it names (eqdsk, ray data) from the current directory, and writes `<mnemonic>.nc` there. `python3 plot_cql3d.py <mnemonic>.nc` makes all plots, in one PDF. MPI executables run with any number of ranks, also one, and `OMP_NUM_THREADS` threads per rank (one if not set). Threads need much less memory than ranks. With Open MPI add `--bind-to none`, or all threads of a rank share one core. Cross-section data is looked up relative to the run directory (`./adas_dir/`, falling back to `/usr/local/adas_dir/`; `./ADPAK_data/`), so link these in when a case needs them.
+The executable takes no arguments. It reads the namelist file `cqlinput` and any files it names (eqdsk, ray data) from the current directory, and writes `<mnemonic>.nc` there. `python3 python/plot_cql3d.py <mnemonic>.nc` makes all plots, in one PDF. MPI executables run with any number of ranks, also one, and `OMP_NUM_THREADS` threads per rank (one if not set). Threads need much less memory than ranks. With Open MPI add `--bind-to none`, or all threads of a rank share one core. Cross-section data is looked up relative to the run directory (`./adas_dir/`, falling back to `/usr/local/adas_dir/`; `./ADPAK_data/`), so link these in when a case needs them.
 
 **What to verify:** build and test only the gfortran MPI makefile (`makefile_mpi.wsl_gfortran`), and compare it with the result of the serial gfortran build. Do not build or test the Intel and Perlmutter makefiles unless asked: checking every compiler has cost a lot of time.
 
 The cases are in `00_Cql3d_Regression_Tests/`, described in `README_cql3d_tests`. Run and check them with:
 
 ```bash
-python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --np 2 --threads 5 --out DIR    # serial without --np; --cases 1.0,2,6 for some
+python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --np 2 --threads 5 --out DIR    # serial without --np; --cases 1.0,2,6 for some
 python3 00_Cql3d_Regression_Tests/check_results.py DIR                         # PASSED or FAILED against the references
-python3 audit/compare_nc.py A.nc B.nc --ignore version                         # two outputs, exact
+python3 python/dev/compare_nc.py A.nc B.nc --ignore version                         # two outputs, exact
 ```
 
 - Each case takes seconds. The ray data for test 4 comes from `test_results_201026.zip`; test 7 is three runs in sequence. Cases 7i, 3i and 5i are tests 7, 3 and 5 with an iterative solver. Case 5t (test 5 with `it3drv`, two species) has no reference and runs only if asked for. `tests.sh` has the steps by hand.
-- `python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran` (30 s) compares radial transport, split and `it3drv`, with a 1D diffusion equation, for each boundary condition at the edge (`f_bc_out`), and for one and two general species, and checks that the pinch holds the density. Run it after changing `td*tr*`, `trans.h`, `it3dlu`, `it3dcrs` or the v=0 equation in `impavnc0`.
-- `python3 audit/tolerance_test.py --exe ./xcql3d_mpi.wsl_gfortran` (30 s) compares `it3drv` at its default `gmres_tol` with 1.d-12 in tests 3, 5 and 7. Run it after changing `it3dlu` or `it3dcrs`, and also test 5i against the references: an error that is the same with any `gmres_tol` shows only there. ITER alone is not enough: it uses `chang="enabled"`, while `"noneg"` and `ineg="enabled"` react to the sign of `f`, so to the smallest errors.
-- No regression test covers Ampere-Faraday, CQLP, `vlh`/`vlf`, the fully relativistic operator, knock-on electrons or restart. `audit/trial_runs.py` runs these too, several at once (about a minute), and compares with the output of an earlier run (`--against DIR`). Its runs `plot*` switch on all data for plots and also run `plot_cql3d.py`: use them after changing `pltfile.f90`, the script, or the content of the `.nc` file. It shows changes, not whether results are right; see `audit/coverage.md`.
-- `python3 audit/error_test.py --exe ./xcql3d_mpi.wsl_gfortran --np 2 --threads 2 --obj obj_wsl_gfortran` (15 s) has runs that must fail: exit status 1, one message, no rank left, earlier steps in the `.nc` file. Run it after changing `error_m`, `mpi_stop`, input checks or the reading of files.
-- `python3 audit/layout_scan.py --exe EXE --grid 300x600x60` finds the fastest number of ranks and threads for a machine and grid. Nothing else may run at the same time.
+- `python3 python/dev/diffusion_test.py --exe exec/xcql3d_mpi` (30 s) compares radial transport, split and `it3drv`, with a 1D diffusion equation, for each boundary condition at the edge (`f_bc_out`), and for one and two general species, and checks that the pinch holds the density. Run it after changing `td*tr*`, `trans.h`, `it3dlu`, `it3dcrs` or the v=0 equation in `impavnc0`.
+- `python3 python/dev/tolerance_test.py --exe exec/xcql3d_mpi` (30 s) compares `it3drv` at its default `gmres_tol` with 1.d-12 in tests 3, 5 and 7. Run it after changing `it3dlu` or `it3dcrs`, and also test 5i against the references: an error that is the same with any `gmres_tol` shows only there. ITER alone is not enough: it uses `chang="enabled"`, while `"noneg"` and `ineg="enabled"` react to the sign of `f`, so to the smallest errors.
+- No regression test covers Ampere-Faraday, CQLP, `vlh`/`vlf`, the fully relativistic operator, knock-on electrons or restart. `python/dev/trial_runs.py` runs these too, several at once (about a minute), and compares with the output of an earlier run (`--against DIR`). Its runs `plot*` switch on all data for plots and also run `plot_cql3d.py`: use them after changing `pltfile.f90`, the script, or the content of the `.nc` file. It shows changes, not whether results are right; see `docs/coverage.md`.
+- `python3 python/dev/error_test.py --exe exec/xcql3d_mpi --np 2 --threads 2 --obj obj/mpi` (15 s) has runs that must fail: exit status 1, one message, no rank left, earlier steps in the `.nc` file. Run it after changing `error_m`, `mpi_stop`, input checks or the reading of files.
+- `python3 python/dev/layout_scan.py --exe EXE --grid 300x600x60` finds the fastest number of ranks and threads for a machine and grid. Nothing else may run at the same time.
 - To compare MPI builds exactly after changing loops, build old and new with `-ffp-contract=off`: fused multiply-adds change rounding. If results change for no visible reason, look for a variable without a value with `valgrind --track-origins=yes` on the serial build (a few minutes for one step).
 - A completed run prints `>>> END OF CQL3D PROGRAM <<<`, and before it a list of all warnings. The present references are `test_results_261228.zip`. A change that should not affect results must give bitwise identical serial `.nc` files; serial and MPI agree to roundoff. One and ten threads must give bitwise identical files; repeat it a few times, since races show only sometimes.
 
@@ -66,7 +66,7 @@ The threads of a rank divide its surfaces or rays (`!$omp do` loops in `tdchief`
 
 - What each thread needs for itself is `threadprivate` in the data modules: the current surface (`surf_m`), work arrays (`work_m`, allocated in `workalloc`) and others. At the start of a parallel region these are undefined, so call `tdnflxs` first. After it, the master thread has some surface: select a definite one.
 - Below such a loop do not use a blanket `save`, a value in a declaration (it implies `save`) or `data` for anything that changes, and write to shared arrays only for the thread's own surface or ray.
-- **Run `python3 audit/shared_writes.py` after changing anything there.** It lists what threads would share by mistake and must print "0 items"; exceptions are entered in its table `ACCEPT` with the reason.
+- **Run `python3 python/dev/shared_writes.py` after changing anything there.** It lists what threads would share by mistake and must print "0 items"; exceptions are entered in its table `ACCEPT` with the reason.
 - The coefficients `cal`...`cfl`, `eal`, `ebl`, `scal`, `di`, `dj`, `fxsp` are kept for one surface per thread, unless `ownalloc` finds that an option needs them later. Their last index is `lcof_`, `ldj_` or `lfxsp_`, not `l_`. A new use outside of the solve of the same surface needs a new condition in `ownalloc`.
 - Parallel regions must have `nthreads` threads or one (`if` clause), else OpenMP loses the threadprivate data. OpenBLAS takes a global lock in every call: no small `dgemm` in threads.
 
@@ -80,18 +80,18 @@ All go through `error_m.f90`; its first lines say what each routine does. There 
 - Messages say what is wrong and what to set, with the names of `cqlinput`. `txt(x)` turns numbers into text.
 - **Files:** open input with `open_old`, or `iostat=` and `run_error`. Read netCDF with `nc_dim`, `nc_var`, and `nc_check(istatus,ncid,vid)` after each `NF_GET`. For a variable that older files do not have, test `NF_INQ_VARID` and `warn`. In output files use `nc_outdim`, `nc_outvar`, `ncvdef2`, `ncvpt_*` (`netcdfrw2`), which check themselves. `check_err(istatus,'text')` is for the rest. Failures in `pltfile` are only warnings.
 - **`allocate` without `stat=`**: the run then stops with file and line. An array that is allocated in a routine called more than once needs `if (.not.allocated(x))`.
-- **Run `python3 audit/error_sites.py` after adding or porting code.** It lists what does not follow these rules, with what to use instead, and must print "0 items"; exceptions are in its table `ACCEPT` with the reason.
+- **Run `python3 python/dev/error_sites.py` after adding or porting code.** It lists what does not follow these rules, with what to use instead, and must print "0 items"; exceptions are in its table `ACCEPT` with the reason.
 
 ## Architecture
 
 **Control flow.** `a_cqlp.f90` (main) -> `abchief` -> `tdchief`, which holds the whole run: read `setup0`, initialize, then the time-step loop (label 10 to `go to 10`). Each step does NBI (`frnfreya`), RF (`urfchief`), the velocity-space solve for each surface (`achiefn`), optional electric field iteration (`eflditer`) or Ampere-Faraday iteration (`ampf*`), radial transport (`tdtransp`), then diagnostics and netCDF output, with the data for plots.
 
 - `tdinitl` does the initialization, also for one flux surface (`lrzmax=1`).
-- **Plots:** `pltfile.f90` writes data for plots to the main `.nc` file, in variables `plt_*`, and `plot_cql3d.py` draws them. `pltf_def` defines the variables (called in `netcdfrw2(0)`), then `pltf_init` (once), `pltf_surf` (one surface, all ranks call it), `pltf_prof` and `pltf_hist` write them. Decisions of the user: everything in the main file, nothing twice (`f` at other steps comes from `netcdfshort` and `nsave`), and a run with plots but without netCDF output stops. The pages keep the order of the old PGPLOT files (time step, all pages of each flux surface, then radial profiles; `SURFACE` and `PROFILES` in the script), `f` is drawn in jet with contour lines, and `cqlinput` is not plotted. Variables and rules: `doc/plot_data.md`.
+- **Plots:** `pltfile.f90` writes data for plots to the main `.nc` file, in variables `plt_*`, and `plot_cql3d.py` draws them. `pltf_def` defines the variables (called in `netcdfrw2(0)`), then `pltf_init` (once), `pltf_surf` (one surface, all ranks call it), `pltf_prof` and `pltf_hist` write them. Decisions of the user: everything in the main file, nothing twice (`f` at other steps comes from `netcdfshort` and `nsave`), and a run with plots but without netCDF output stops. The pages keep the order of the old PGPLOT files (time step, all pages of each flux surface, then radial profiles; `SURFACE` and `PROFILES` in the script), `f` is drawn in jet with contour lines, and `cqlinput` is not plotted. Variables and rules: `docs/plot_data.md`.
 - `achiefn.f90` advances one surface in parts, which `tdchief` calls: `achief_time` (time step, for all surfaces first), `achief_solve(kopt)`, `achief_scale`, `achief_power` and `achief_diag`. `achief_solve` does sources (`sourcee`), collisional coefficients (`cfpcoefc`, which calls `cfpcoefn`, or `cfpcoefr` for the fully relativistic operator), then `impavnc0`, which builds and solves the implicit matrix (`exsweep` is the operator-splitting alternative, `implct="disabled"`). `kopt=3` is for the Ampere-Faraday iteration.
 - Several routines work on all pitch angles of one row at a time, so that loops vectorize: `ninept` (`impavnc0`) has the coefficients of inner points and must agree with the code for the boundary rows there; `fluxrow` (`diagentr`) must agree with `gfi` and `gfu`. `micxtab` sets the mesh tables that do not depend on the surface, before the threaded loop over `micxinil`.
 - `soln_method` selects the solver in `impavnc0`: `direct` (LU per surface; `lu_method` `grid`, the sparse `lu_grid.f90` through `lusp.f90`, or `lapack`, the original banded LU), or GMRES with `itsol` (per surface), `it3dv` (all surfaces at once), or `it3drv` (all surfaces including radial transport, with terms from `tdtranspn`). GMRES is in `it3dlu.f90`, with an LU for each surface as preconditioner. `tdchief` calls it after the loop over surfaces, for each general species in turn (`it3dall`); with `it3drv` each iteration starts from a coarse solution for all surfaces (`it3dcrs.f90`); it stops by an estimate of the error (`it3derr`), since the residual can be far too small. `gmres_tol` is 1.d-3 by default for `it3drv` (1.d-7 with `chang="noneg"`), else 1.d-5. Do not "clean" tiny negative values of `f` in the solver: they are real, and `chang="noneg"` gives other results without them. The default of `lu_method` (`"auto"`) is `grid` in the MPI build, and `lapack` in the serial build, for the reference results. `lusp.f90` uses LAPACK for a matrix in which `lu_grid` finds only very small pivots; this has only happened when forced in a test. Except with `it3drv`, transport is done by splitting in `tdtransp`.
-- `lu_grid.f90` takes the order of elimination from the grid. If the numbering of the unknowns in `impavnc0` changes, `lgrorder` must follow. The far tail of `f` is many decades below its maximum, so no single precision, and no row exchanges without need: judge a solver point by point in `f` (`audit/bench/lu_accuracy.f90`), not by the largest difference.
+- `lu_grid.f90` takes the order of elimination from the grid. If the numbering of the unknowns in `impavnc0` changes, `lgrorder` must follow. The far tail of `f` is many decades below its maximum, so no single precision, and no row exchanges without need: judge a solver point by point in `f` (`python/dev/bench/lu_accuracy.f90`), not by the largest difference.
 
 **CQL3D and CQLP modes share the code.** With `cqlpmod="enabled"` the code solves along the magnetic field line on one flux surface, without bounce averaging. The same arrays are used, but the spatial index runs over distance along the field instead of radius, and `lrors` is `ls` instead of `lrz`. Check which mode a routine is used in before changing how it uses `l_`.
 
@@ -103,16 +103,16 @@ All go through `error_m.f90`; its first lines say what each routine does. There 
 
 The `.f` files (`r8blas.f`, `r8lsode.f`, `zcunix.f`, `r8subs.f`, `znonsym.f`) are libraries by others, left in fixed form and outside of modules. `for_lsode` in `r8lsode.f` is called by nothing but must stay, because it initializes the ODE solver.
 
-Dead code, backup copies and old makefiles were removed on 2026-12-27; `audit/dead_code.md` says what looks unused but must stay. The last commit that has them is 599bf14. Do not add new ones: git has the history. `python3 audit/dead_code.py` lists unreachable routines and unused shared variables.
+Dead code, backup copies and old makefiles were removed on 2026-12-27; `docs/dead_code.md` says what looks unused but must stay. The last commit that has them is 599bf14. Do not add new ones: git has the history. `python3 python/dev/dead_code.py` lists unreachable routines and unused shared variables.
 
 ## Conventions
 
 - **Adding a namelist variable:** declare it and add it to a namelist in `input_m.f90`, set its default in `aindflt.f90` (`eqindflt.f90` for equilibrium, `urfindfl.f90` for RF), check it in `ainsetva.f90` if needed, and document it in `cqlinput_help`. NBI variables go in `fr_input_m.f90` and `frinitl.f90`.
 - `cqlinput_help` is the reference for all inputs. It is about 260 kB, so search it rather than reading it whole. Switches are mostly `character*8` strings, `"enabled"`/`"disabled"`.
-- **Change log:** code changes are recorded at the top of `a_change.h` as numbered `c[NNN]` entries, under the version string that is also set in `param_m.f90`. Changes in the code are marked with initials and date, e.g. `!YuP[2024-02-27]`. A change that alters results or needs other input also goes in `doc/changes_since_251215.md`, which is for users.
+- **Change log:** code changes are recorded at the top of `a_change.h` as numbered `c[NNN]` entries, under the version string that is also set in `param_m.f90`. Changes in the code are marked with initials and date, e.g. `!YuP[2024-02-27]`. A change that alters results or needs other input also goes in `docs/changes_since_251215.md`, which is for users.
 - Style: lower case, two blanks for each level, lines up to 100 characters, `real(dp)`, `==` and `/=`, `!` comments. `trans.h`, `advnce.h` and `wpadvnc.h` hold statement functions and are included after the declarations.
 - Do not leave old code in comments.
 - Units are cgs, with energies in keV and electric field in V/cm, unless `cqlinput_help` says otherwise.
-- `doc/rdc_binary_format.md` describes the binary form of `rdcfile` (RF coefficients from TORIC or AORSA). A change of the format in `rdc_multi` must also be made there and in `audit/rdc_text2bin.py`, with a new number in `CQLRDC01`.
-- What is still open, and decisions that stand: `audit/handoff.md`. Remove what is done from it.
-- Background on the physics: `README_cql3d_overview`, and the CQL3D manual, `doc/cql3d_manual.pdf`, or http://www.compxco.com/cql3d.html.
+- `docs/rdc_binary_format.md` describes the binary form of `rdcfile` (RF coefficients from TORIC or AORSA). A change of the format in `rdc_multi` must also be made there and in `python/rdc_text2bin.py`, with a new number in `CQLRDC01`.
+- What is still open, and decisions that stand: `docs/handoff.md`. Remove what is done from it.
+- Background on the physics: `README_cql3d_overview`, and the CQL3D manual, `docs/cql3d_manual.pdf`, or http://www.compxco.com/cql3d.html.

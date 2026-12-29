@@ -7,7 +7,7 @@
 !       gfortran $F lu_accuracy.f90 -o lu_accuracy -lopenblas
 !       export OMP_STACKSIZE=64M OPENBLAS_NUM_THREADS=1
 !       ./lu_accuracy grid|lapack NTHREADS SECONDS mat_l01_k1.bin ...
-!     (in audit/bench). SECONDS=0: errors, for each matrix once. Otherwise each
+!     (in python/dev/bench). SECONDS=0: errors, for each matrix once. Otherwise each
 !     thread solves its own matrices again and again for this time.
 !
 !     Files, access="stream", written in impavnc0 before the call of luspfac:
@@ -35,7 +35,7 @@ contains
     integer :: k
   end subroutine tmr_stop
 end module timers_m
-include '../../lu_grid.f90'
+include '../../../src/lu_grid.f90'
 
 program lu_accuracy
   use input_m, only: jx

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Radial transport against a one-dimensional diffusion equation.
 
-  python3 audit/diffusion_test.py --exe ./xcql3d_mpi.wsl_gfortran [--out DIR]
+  python3 python/dev/diffusion_test.py --exe exec/xcql3d_mpi [--out DIR]
 
 With a diffusion coefficient that does not depend on velocity, the density must
 follow V' dn/dt = d/drho (V' D dn/drho). This runs test 3 for 40 steps of 5 ms
@@ -18,7 +18,7 @@ import argparse, glob, os, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import netcdf_file
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 PINCH = [('3', 'direct', 'simple', 0.05), ('3', 'direct', 'case3', 0.02), ('3', 'direct', 'case2n', 1e-5),
          ('3', 'it3drv', 'case2', 1e-5), ('5', 'direct', 'case3n', 1e-5), ('5', 'it3drv', 'case3', 1e-5)]
 CASES = [('3', 'direct', -1.0), ('3', 'direct', 0.0), ('3', 'direct', 0.8), ('3', 'direct', 1.0),
@@ -28,7 +28,7 @@ D, DT, STEPS = 1.0e4, 5.0e-3, 40
 
 
 def command(a, out, case, soln, edge, pinch):
-    c = [sys.executable, os.path.join(REPO, 'audit/run_cases.py'), '--exe', a.exe, '--out', out,
+    c = [sys.executable, os.path.join(REPO, 'python/dev/run_cases.py'), '--exe', a.exe, '--out', out,
          '--cases', case, '--lrz', '15']
     if a.np:
         c += ['--np', str(a.np), '--threads', str(a.threads)]

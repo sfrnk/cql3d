@@ -11,7 +11,7 @@
 
  &setup
 !---------------------------------------------------------------- plots
-! Details: PLOT CONTROLS in cqlinput_help, and doc/plot_data.md
+! Details: PLOT CONTROLS in cqlinput_help, and docs/plot_data.md
  netcdfnm='enabled'       ! needed: all data are in <mnemonic>.nc
  nstop=4                  ! number of time steps
  dtr=1.                   ! time step, s

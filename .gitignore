@@ -6,10 +6,10 @@ ADC/  #Files have been moved to cql3d dir (and some corrected)
 #Compiled objects
 *.o
 *.mod
-obj_*/
+obj/
 
 #Executables
-xcql3d*
+exec/
 
 #Results of test runs
 00_Cql3d_Regression_Tests/test2/
@@ -27,5 +27,5 @@ xcql3d*
 #Python
 __pycache__/
 
-#Large input files for the ITER case (6.6 GB), see audit/handoff.md
+#Large input files for the ITER case (6.6 GB), see docs/handoff.md
 sample_data/

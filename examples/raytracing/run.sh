@@ -14,8 +14,8 @@ ln -sfn $CQL3D/ADPAK_data ADPAK_data
 
 # 2. Run: reads cqlinput here, writes raytracing.nc and raytracing_krf001.nc
 export OMP_NUM_THREADS=${THREADS:-10}
-mpirun.openmpi -n 1 --bind-to none $CQL3D/xcql3d_mpi.wsl_gfortran > log 2>&1 || { tail -20 log; exit 1; }
+mpirun.openmpi -n 1 --bind-to none $CQL3D/exec/xcql3d_mpi > log 2>&1 || { tail -20 log; exit 1; }
 grep "END OF CQL3D" log
 
 # 3. Plots: raytracing.pdf
-python3 $CQL3D/plot_cql3d.py raytracing.nc
+python3 $CQL3D/python/plot_cql3d.py raytracing.nc

@@ -1,6 +1,6 @@
 !     Report of the timers (timers_m.f90): tmr_report writes
 !     <mnemonic>_timing.csv, one line per timer, MPI rank and thread, with the
-!     peak memory of the rank. audit/timing_report.py summarizes it.
+!     peak memory of the rank. python/dev/timing_report.py summarizes it.
 module timers_mod
   implicit none
   private

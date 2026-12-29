@@ -7,10 +7,9 @@ documented defaults that differ from the ones set in the code. Text matching,
 so every line of the output needs a look at the source before acting on it.
 """
 import os, re
-from shared_writes import STRING, statements
+from shared_writes import REPO, SRC, STRING, statements
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-os.chdir(REPO)
+os.chdir(SRC)
 rd = lambda p: open(p, encoding='latin-1').read().replace('\r', '')
 
 
@@ -22,7 +21,7 @@ for f in ('input_m.f90', 'fr_input_m.f90'):
             groups[m.group(1).lower()] = [v.strip().lower() for v in m.group(2).split(',') if v.strip()]
 names = sorted({v for g in groups.values() for v in g})
 
-mk = rd('makefile_common')
+mk = rd(os.path.join(REPO, 'make', 'common.mk'))
 src = sorted(set(re.findall(r'\b(\w+\.f90)\b', mk[mk.index('SOURCES'):])))
 src = [s for s in src if os.path.exists(s)]
 code = {f: [s for _, s in statements(f, strings=True)] for f in src if not f.endswith('_m.f90')}
@@ -42,7 +41,7 @@ for f in ('aindflt.f90', 'aindflt1.f90', 'eqindflt.f90', 'urfindfl.f90', 'frinit
         for m in re.finditer(r'call\s+i?bcast\(\s*(\w+)[^,]*,\s*([^,]+),', s, re.I):
             deflt.setdefault(m.group(1).lower(), []).append((m.group(2), f))
 
-raw = rd('cqlinput_help')
+raw = rd(os.path.join(REPO, 'docs', 'cqlinput_help'))
 helpw = set(re.findall(r'[a-z_]\w*', raw.lower()))
 
 

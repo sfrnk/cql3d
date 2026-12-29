@@ -11,7 +11,7 @@ ITER case, 300 x 600 x 60 surfaces, two general species, one time step, i9-13900
 | Before, 3 MPI ranks | 224 s | 20 GB |
 | Now, 1 rank x 10 threads | 4.0-4.4 s | 3.9 GB |
 
-The equations and their discretization are the same, except for the corrections below. More in [audit/performance.md](../audit/performance.md).
+The equations and their discretization are the same, except for the corrections below. More in [docs/performance.md](../docs/performance.md).
 
 ## Results that are different now
 
@@ -61,7 +61,7 @@ Diagnostics only: the flux at the edge and the particle balance with a pinch had
 **The code does not make plots any more, and needs neither PGPLOT nor X11.** There is no `.ps` file. It writes the data to the main `.nc` file, and a script makes all plots, in one PDF:
 
 ```bash
-python3 plot_cql3d.py <mnemonic>.nc
+python3 python/plot_cql3d.py <mnemonic>.nc
 ```
 
 - **`netcdfnm="enabled"` is needed.** An input without it, and without `noplots="enabled1"`, now stops with a message. Both are "disabled" by default, so this concerns inputs that set neither.

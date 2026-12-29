@@ -16,7 +16,11 @@ export OMP_NUM_THREADS=1
 export OMP_PLACES=threads
 export OMP_PROC_BIND=spread
 
+#main directory of the code
+CQL3D=${CQL3D:-$HOME/cql3d_turbo}
+
+#directory with cqlinput
 cd $SLURM_SUBMIT_DIR
 
 #run the application (Perlmutter has 128x2 cpucores per node)
-srun -n 128 -c 2 --cpu_bind=cores --kill-on-bad-exit=1 ./xcql3d_mpi_gnu.perl
+srun -n 128 -c 2 --cpu_bind=cores --kill-on-bad-exit=1 $CQL3D/exec/xcql3d_perlmutter-gnu

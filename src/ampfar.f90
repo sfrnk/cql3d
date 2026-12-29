@@ -357,7 +357,7 @@ end subroutine ampfdiff
 !      reproduced for shaped plasmas.
 !      To do: ask B.Harvey and Yu.Petrov for the input and results of a
 !      run that is known to be correct (for example, from Harvey et al,
-!      2019), and add it as a test.  See audit/coverage.md.
+!      2019), and add it as a test.  See docs/coverage.md.
 
 subroutine ampfsoln(it,nn) ! Called from tdchief
                            ! here nn=nonampf,...,nstop

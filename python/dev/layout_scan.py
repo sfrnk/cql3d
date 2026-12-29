@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Which number of MPI ranks and threads is the fastest on this machine?
 
-  python3 audit/layout_scan.py --exe ./xcql3d_mpi.wsl_gfortran [--grid 300x600x32]
+  python3 python/dev/layout_scan.py --exe exec/xcql3d_mpi [--grid 300x600x32]
                                [--solver it3drv|direct] [--layouts 1x10,2x5] [--bind]
 
 Runs regression test 3 on a larger grid with radial diffusion (D = 1 m2/s, 2 steps of
@@ -10,7 +10,7 @@ ones. Use the grid (iy x jx x lrz) and the solver of the runs you plan: the best
 depends on both. On one node only. Nothing else should run at the same time.
 
 Perlmutter: in an interactive job on a CPU node (salloc -N 1 -C cpu ...),
-  python3 audit/layout_scan.py --exe ./xcql3d_mpi_gnu.perl --grid 300x600x60 --out $SCRATCH/scan
+  python3 python/dev/layout_scan.py --exe exec/xcql3d_perlmutter-gnu --grid 300x600x60 --out $SCRATCH/scan
 There srun is used, with the threads of a rank kept on its own cores. With Open MPI this
 needs --bind, which is the default if the machine has more than one NUMA domain.
 Another launcher: --mpirun "mpirun ...". {ranks}, {threads} and {cpus} (logical CPUs for

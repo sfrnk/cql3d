@@ -42,7 +42,7 @@ subroutine vlf(action)
 !            for the electron cyclotron resonance stop with "the resonance region goes",
 !            also with older versions. No working input is available.
 !            To do: ask B.Harvey and Yu.Petrov for a cqlinput for EC,
-!            and add it as a test.  See audit/coverage.md.
+!            and add it as a test.  See docs/coverage.md.
 
 !.................................................................
 !     subroutine vlf is a  cyclotron QL model

@@ -27,7 +27,7 @@ Edit `cqlinput` and start `run.sh` again. The settings for time steps and plots 
 
 ## Plots
 
-The pages have the order of the old PGPLOT files: for each time step all plots of the first flux surface, then of the second, and so on, and then the radial profiles. See [plot_data.md](../doc/plot_data.md).
+The pages have the order of the old PGPLOT files: for each time step all plots of the first flux surface, then of the second, and so on, and then the radial profiles. See [plot_data.md](../docs/plot_data.md).
 
 The RF power of `iter` comes from the coefficients of the full-wave code and the solution for `f`: 8.95 MW in total. There are no rays in this case.
 
@@ -36,7 +36,7 @@ The RF power of `iter` comes from the coefficients of the full-wave code and the
 The run need not be repeated for these:
 
 ```bash
-python3 ../../plot_cql3d.py raytracing.nc --pages geometry,power,contours --surfaces 8 --steps last -o some.pdf
-python3 ../../plot_cql3d.py iter.nc --pages cuts --species 1 --axis energy --xmax 1000 -o cuts.pdf
-python3 ../../plot_cql3d.py -h           # all pages and options
+python3 ../../python/plot_cql3d.py raytracing.nc --pages geometry,power,contours --surfaces 8 --steps last -o some.pdf
+python3 ../../python/plot_cql3d.py iter.nc --pages cuts --species 1 --axis energy --xmax 1000 -o cuts.pdf
+python3 ../../python/plot_cql3d.py -h           # all pages and options
 ```

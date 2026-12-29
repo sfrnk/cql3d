@@ -18,7 +18,7 @@ convert. Exit status 1 if anything is listed.
 import glob, os, re, sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from shared_writes import REPO, STRING, statements
+from shared_writes import SRC, STRING, statements
 
 # (file, text in the statement): why it is fine
 PLOT = 'a failed write of plot data is a warning, and attributes are not needed'
@@ -26,7 +26,7 @@ ACCEPT = {
     ('a_cqlp.f90', 'exit(0)'): 'normal end', ('a_cqlp.f90', 'stop'): 'normal end',
     ('mpi_m.f90', 'exit(1)'): 'mpi_stop', ('mpi_none.f90', 'exit(1)'): 'mpi_stop',
     ('timers_m.f90', 'error stop'): 'error_m uses this module',
-    ('lu_grid.f90', 'error stop'): 'also built alone, in audit/bench',
+    ('lu_grid.f90', 'error stop'): 'also built alone, in python/dev/bench',
     ('pltfile.f90', 'nf_'): PLOT, ('it3dlu.f90', 'resid*amp'): 'numbers of the iteration',
 }
 OLD = 'diagwrng|eqwrng|frwrong|tdwrng|urfwrong|wpwrng'
@@ -38,7 +38,7 @@ QUIET = re.compile(r'error *(=|\(accuracy\))|(relative|estimated|rms|max\w*) err
 
 def groups():
     names = set()
-    for p in glob.glob(os.path.join(REPO, '*_m.f90')):
+    for p in glob.glob(os.path.join(SRC, '*_m.f90')):
         for _, s in statements(p):
             names |= set(re.findall(r'namelist\s*/\s*(\w+)', s))
     return names
@@ -79,7 +79,7 @@ def sites(path, lists):
 
 
 def main():
-    files = sys.argv[1:] or sorted(glob.glob(os.path.join(REPO, '*.f90')))
+    files = sys.argv[1:] or sorted(glob.glob(os.path.join(SRC, '*.f90')))
     lists, found = groups(), 0
     for path in files:
         for num, use, text in sites(path, lists):

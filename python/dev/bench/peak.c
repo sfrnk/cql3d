@@ -1,5 +1,5 @@
 /* Per-core and all-core limits of this machine, for the floors in
-   audit/performance.md.
+   docs/performance.md.
    gcc -O3 -march=native -fopenmp peak.c -o peak -lopenblas -lm
    OPENBLAS_NUM_THREADS=1 ./peak [seconds per measurement, default 0.3]
    Each thread is pinned to one CPU and runs the serial kernel itself.

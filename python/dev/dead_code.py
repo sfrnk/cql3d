@@ -9,11 +9,11 @@ that no routine refers to. It works on text. A routine reached only through a
 branch that never runs still counts as reachable here (see coverage.md for those).
 """
 import os, re, sys
-from shared_writes import NAME, REPO, STRING, everything, parse, statements
+from shared_writes import NAME, REPO, SRC, STRING, everything, parse, statements
 
-os.chdir(REPO)
+os.chdir(SRC)
 rd = lambda p: open(p, encoding='latin-1').read()
-mk = rd('makefile_common')
+mk = rd(os.path.join(REPO, 'make', 'common.mk'))
 used = set(re.findall(r'\b(\w+\.(?:f90|f))\b', mk))      # with the alternatives for BLAS, LU and MPI
 src = sorted(f for f in used if os.path.exists(f))
 f90 = [f for f in src if f.endswith('.f90')]

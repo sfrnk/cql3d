@@ -4,16 +4,16 @@ State of 2026-12-29: version `git_cql3d_261228.6`, up to c[437]. The rework of t
 
 **Checked on this version, 2026-12-29:** regression tests, serial, MPI (2 ranks x 4 threads) and serial with bounds checks (`DEBUG=1`): PASSED. `diffusion_test.py`, `tolerance_test.py` and `error_test.py`: PASSED. All 41 trial runs end normally and give the results of the version before, bit by bit, except for the variables of c[436]. 1 and 10 threads agree. `shared_writes.py` and `error_sites.py`: 0 items. Not run after the change: reading of NUBEAM and NIMROD data, `eqsource="topeol"` and `"tsc"`, `wptrafx` (CQLP), and the Perlmutter batch scripts, which now have `--kill-on-bad-exit=1`.
 
-What changed for users is in [changes_since_251215.md](../doc/changes_since_251215.md).
+What changed for users is in [changes_since_251215.md](../docs/changes_since_251215.md).
 
 ## For you, in the order I recommend
 
 | # | What | Details |
 |---|---|---|
-| 1 | **Decide which earlier runs to repeat.** First those with knock-on electrons, `pltprpp="enabled"` and several surfaces: their source was wrong by factors of 2 to 3. Then radial transport and pinch, Ampere-Faraday, neutral beams, and the old iterative solvers | [changes_since_251215.md](../doc/changes_since_251215.md) |
+| 1 | **Decide which earlier runs to repeat.** First those with knock-on electrons, `pltprpp="enabled"` and several surfaces: their source was wrong by factors of 2 to 3. Then radial transport and pinch, Ampere-Faraday, neutral beams, and the old iterative solvers | [changes_since_251215.md](../docs/changes_since_251215.md) |
 | 2 | **Decisions about the physics:** D7 (bounce time), D8 (`fbcur`), D29 and D35 (bootstrap current), D34 (losses) | [formulation.md](formulation.md) |
 | 3 | **Perlmutter:** build, run the regression tests, find the best layout with `layout_scan.py`, and change the batch scripts. They start 128 ranks x 1 thread, but only as many ranks as there are surfaces get work | makefiles not tried since the conversion |
-| 4 | **Binary RF files:** change the writers in TORIC and AORSA | [rdc_binary_format.md](../doc/rdc_binary_format.md) |
+| 4 | **Binary RF files:** change the writers in TORIC and AORSA | [rdc_binary_format.md](../docs/rdc_binary_format.md) |
 | 5 | **What else to remove:** unused namelist variables, 13 more since the plots are gone. And the older plot scripts (`cqlp_plots.py`, `plot_CQL3D_nc*.py`, `cql3d_plot_elecfld_*.py`, `plots_f.py`), if `plot_cql3d.py` does all you need | [dead_code.md](dead_code.md) |
 | 6 | **Branch `aocl-blas`:** nothing left to merge. Its measurements are now in `performance.md`, which refers to its commit b9e25a9, so keep the branch or a tag | [performance.md](performance.md), AMD section |
 | 7 | **OSX makefile:** there is none at present, a new one is wanted later. It needs only a Fortran compiler, netCDF-Fortran, OpenBLAS and MPI now, no PGPLOT or X11 | |
@@ -32,7 +32,7 @@ What changed for users is in [changes_since_251215.md](../doc/changes_since_2512
 | 15 | **Intel makefile** `makefile_mpi.wsl_intel`: build and run the regression tests | not tried since the conversion |
 | 16 | **Speed:** nothing large that is simple is left. Runs with many steps could keep the LU, and machines with more than about 10 cores would gain from threads in the parts that now use one. | [performance.md](performance.md) |
 | 17 | **`xl` in the .nc file is shifted by one point** relative to `fl`: `netcdfrw2` writes `xlm` from index 0, `fl` starts at 1. `plot_cql3d.py` corrects it. Other scripts that plot `fl` against `xl` are wrong by one mesh point. Correcting it changes the file, so also the reference results | `netcdfrw2.f90`, search `'xl'` |
-| 18 | **Plots of X-ray spectra and fusion power at steps `nplt3d`:** the file has them for the first and last step only. The `.ps` file had them | [plot_data.md](../doc/plot_data.md) |
+| 18 | **Plots of X-ray spectra and fusion power at steps `nplt3d`:** the file has them for the first and last step only. The `.ps` file had them | [plot_data.md](../docs/plot_data.md) |
 
 ## Needed from B. Harvey and Yu. Petrov
 Also noted in `freya.f90`, `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.

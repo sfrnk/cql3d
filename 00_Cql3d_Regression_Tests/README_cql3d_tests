@@ -6,14 +6,14 @@ Type ./tests.sh, or scrape each test sequence into the terminal.
 Can compare results with the runs in test_results_yymmdd.zip.
 
 Automatic run and comparison (December 2026), from the main directory:
-  python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --np 4 --out DIR
+  python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --np 4 --out DIR
   python3 00_Cql3d_Regression_Tests/check_results.py DIR
 It compares all variables in the .nc files with test_results_261228.zip and
 prints PASSED or FAILED. Tolerances are based on the spread between serial
 gfortran, MPI gfortran and MPI Intel builds. After an intended change of
 results, make a new archive, see "check_results.py --help".
 A run that fails gives its reason in the file log, after ">>> ERROR in", and has
-exit status 1. Runs that must fail are in audit/error_test.py.
+exit status 1. Runs that must fail are in python/dev/error_test.py.
 
 test_results_261228.zip: present reference, version git_cql3d_261228.3, see
   c[366]-c[377], c[390], c[394], c[396], c[414], c[415] and, for test 3i,
@@ -33,7 +33,7 @@ Test data still needed (to be asked from B.Harvey and Yu.Petrov):
 - Runs known to be correct with knock-on electrons (test 3 has 
   knockon="enabled", but nso=0 turns the source off), with
   ampfmod="enabled", and with pellets.
-See audit/coverage.md for what is not tested.
+See docs/coverage.md for what is not tested.
 
 test1.0/test1.1   Dreicer runaway electron rates
 ===============
@@ -212,7 +212,7 @@ cpu: About 40s for the three runs.
 
 7i, 3i, 5i
 ==========
-Tests 7, 3 and 5 with an iterative solver, made by audit/run_cases.py
+Tests 7, 3 and 5 with an iterative solver, made by python/dev/run_cases.py
 from the input files above (--cases 7i,3i,5i):
 7i: soln_method="it3drv", radial transport not split from velocity space
 3i: same, and transp="enabled": diffusion together with RF, colmodl=3
@@ -221,7 +221,7 @@ All with gmres_tol=1.d-10. The reference is from the serial build
 with another preconditioner, "ilut", which was removed on 2026-12-28. So these
 tests are an independent check of the present one: keep the reference.
 The current of 7i differs from test 7 by about 30%: splitting error of
-test 7 at this time step, see audit/coverage.md.
+test 7 at this time step, see docs/coverage.md.
 
 test8
 =====

@@ -18,7 +18,8 @@ Exit status 1 if anything is listed.
 """
 import argparse, collections, glob, os, re, sys
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+SRC = os.path.join(REPO, 'src')
 SURFACE = {'l_', 'lr_', 'indxlr_', 'ls_', 'indxls_', 'lspas_', 'lsl_', 'lcof_', 'ldj_', 'lfxsp_'}
 
 # (routine or *, variable or module%*): why it is fine
@@ -315,7 +316,7 @@ def main():
     p.add_argument('--saved', action='store_true', help='only the saved local variables')
     p.add_argument('--tree', action='store_true', help='only the routines reached')
     a = p.parse_args()
-    os.chdir(REPO)
+    os.chdir(SRC)
     skip = {'mpi_none.f90', 'blas_system.f90'}
     tops = [u for f in sorted(glob.glob('*.f90')) if f not in skip for u in parse(f)]
     modules = {u.name: u for u in tops if u.kind == 'module'}

@@ -1,4 +1,4 @@
-# makefile for the MPI version of CQL3D on WSL2/Ubuntu with Intel ifx and Intel MPI
+# BUILD=intel: MPI and threads, Ubuntu (also WSL2), Intel ifx and Intel MPI
 #
 # NOT TRIED since the conversion to modules and OpenMP threads (2026-12-28).
 #
@@ -13,14 +13,11 @@
 # Other packages:  sudo apt install libnetcdf-dev libnetcdff-dev libopenblas-dev
 #
 # Build:     source /opt/intel/oneapi/setvars.sh
-#            make -j8 -f makefile_mpi.wsl_intel
-# Run:       mpirun -np 4 ./xcql3d_mpi.wsl_intel
+#            make -j8 cql3d BUILD=intel
+# Run:       mpirun -np 4 PATH/exec/xcql3d_intel
 # setvars.sh puts Intel's mpirun first in PATH; use a separate shell for the
 # gfortran/OpenMPI version.
-# Options:   see makefile_common
 
-NAME       = xcql3d_mpi.wsl_intel
-OBJDIR     = obj_wsl_intel
 MPI        = yes
 COMPILER   = mpiifx
 
@@ -31,5 +28,3 @@ COMPILER   = mpiifx
 CSPECIAL   = -real-size 64 -assume norealloc_lhs -fp-model precise -heap-arrays -nowarn -xHost
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -traceback -check bounds
-
-include makefile_common

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Convert a text file of RF diffusion coefficients (rdcfile, rdcmod="format1")
-to the binary format of doc/rdc_binary_format.md. CQL3D reads both, and gives
+to the binary format of docs/rdc_binary_format.md. CQL3D reads both, and gives
 the same results with both.
 
 usage: rdc_text2bin.py TEXTFILE BINARYFILE

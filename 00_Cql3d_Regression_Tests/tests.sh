@@ -1,7 +1,7 @@
 #~/cql3d/git/cql3d/00_Cql3d_Regression_Tests/tests
 
 #Adjust path to the cql3d executable.  For example:
-#XCQL3D="../../xcql3d_gfortran64"
+#XCQL3D="../.exec/xcql3d_serial"
 XCQL3D="/home/bobh/cql3d/git/git_cql3d_230113.4/xcql3d_gfortran64"
 
 #test1: Runaway electron rates vs rho

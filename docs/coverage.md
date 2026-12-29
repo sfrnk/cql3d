@@ -25,7 +25,7 @@ Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial
 | `cfpcoefn.f90`: `cfp_integrals_*` | 129 | tables of collision integrals |
 | `baviorbt.f90`, `lossegy.f90`, `lossorbm.f90` | 205 | orbit shift and loss models |
 
-`python3 audit/coverage.py` has the full list. Large parts not run inside of routines that are: `ainsetva` (408 of 859 lines), `profiles` (344 of 590, time-dependent profiles), `tdreadf` (257 of 314, restart), `cfpcoefr` (214 of 369, more than one general species).
+`python3 python/dev/coverage.py` has the full list. Large parts not run inside of routines that are: `ainsetva` (408 of 859 lines), `profiles` (344 of 590, time-dependent profiles), `tdreadf` (257 of 314, restart), `cfpcoefr` (214 of 369, more than one general species).
 
 ## Gaps in the regression tests
 - **Knock-on electrons are not tested.** Tests 1 and 6 set `knockon="enabled"` with `nonko=10000`. Test 3 sets `nonko=0`, but also has `nso=0`, and `sourcee.f90` then returns before `sourceko` is called, with a warning since c[435].
@@ -49,9 +49,9 @@ Measured on 2026-12-28 with c[429], before the run `miller` was added: all trial
 These run, but nothing says whether they are right: `ampfmod` (the field falls from 9.17e-5 to 6.5-9.0e-5 V/cm in 2 steps of test 2), `relativ="fully"` (current differs by 11% and runaway rate by 39% from `"disabled"` in test 1.0), knock-on electrons (too few steps for an avalanche), `vlhmod`, `bootcalc="method1"`, `npa_diag`, `efiter`.
 
 ## Radial transport against a 1D diffusion equation
-`audit/diffusion_test.py`, since c[416]. With D independent of velocity, the density must follow the 1D equation. Particles left after 200 ms, D=1 m2/s, edge density held: 0.539 (1D), 0.541 (both solvers); before c[414] 0.605 (split) and 0.854 (`it3drv`). The profile agrees within 2.4, 0.6 and 0.05% with `iy`=80, 160, 320. `f_bc_out`=0, 0.8 and 1 agree as well, and so do H and D as two general species (test 5): 0.453 and 0.452. Since c[421] it also checks that a pinch holds the initial density of each species. Not covered by it: D that depends on velocity, `meshy="fixed_mu"`.
+`python/dev/diffusion_test.py`, since c[416]. With D independent of velocity, the density must follow the 1D equation. Particles left after 200 ms, D=1 m2/s, edge density held: 0.539 (1D), 0.541 (both solvers); before c[414] 0.605 (split) and 0.854 (`it3drv`). The profile agrees within 2.4, 0.6 and 0.05% with `iy`=80, 160, 320. `f_bc_out`=0, 0.8 and 1 agree as well, and so do H and D as two general species (test 5): 0.453 and 0.452. Since c[421] it also checks that a pinch holds the initial density of each species. Not covered by it: D that depends on velocity, `meshy="fixed_mu"`.
 
-`audit/tolerance_test.py`, since c[422], compares `it3drv` at its default `gmres_tol` with 1e-12: energies within 0.15% in test 5 with RF and beam, and within 6e-6 in tests 3 and 7; currents within 4e-4. It cannot see an error that is the same with any `gmres_tol`. Only tests 3i, 5i and 7i can, because their references were made with another solver, `ilut`, which was removed in c[423].
+`python/dev/tolerance_test.py`, since c[422], compares `it3drv` at its default `gmres_tol` with 1e-12: energies within 0.15% in test 5 with RF and beam, and within 6e-6 in tests 3 and 7; currents within 4e-4. It cannot see an error that is the same with any `gmres_tol`. Only tests 3i, 5i and 7i can, because their references were made with another solver, `ilut`, which was removed in c[423].
 
 Two general species with `it3drv` (c[418]) were also checked by hand, with test 5 without RF and beam, `gmres_tol=1e-12`:
 - Two identical species, or H and D in the other order (`kenorm=2`): the same `f` within 5e-13, in the far tail too.

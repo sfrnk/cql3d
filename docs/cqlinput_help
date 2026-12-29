@@ -43,7 +43,7 @@
 **  is CQL: G.D. Kerbel and M.G. McCoy, Phys. Fluids 28, 3629 
 **  (1985).
 **  See also README.md (build, run, test), and for results and input that
-**  changed in December 2026: doc/changes_since_251215.md
+**  changed in December 2026: docs/changes_since_251215.md
 **
 **************************************************************
 **
@@ -2286,14 +2286,14 @@
 **********************************************************************
 **
 **  Plots are made after the run, from the netCDF file, by
-**      python3 plot_cql3d.py mnemonic.nc
+**      python3 python/plot_cql3d.py mnemonic.nc
 **  which writes all plots to mnemonic.pdf (option -h lists the pages and
 **  options). It needs numpy, scipy and matplotlib. Until 2026-12-28 the
 **  code made the plots, with the PGPLOT library, in the file mnemonic.ps.
 **
 **  The variables below choose the data for plots that the code writes to
 **  mnemonic.nc, in addition to its other content. Their names there start
-**  with plt_, see doc/plot_data.md. Data for single flux surfaces are
+**  with plt_, see docs/plot_data.md. Data for single flux surfaces are
 **  written for the surfaces given by nrskip or irzplt, at the steps nplot
 **  and the last one; radial profiles for n=0, the steps nplt3d and the
 **  last one. 
@@ -3636,8 +3636,8 @@
 **    in subroutine rdc_multi.
 **    The file can also be binary: smaller, faster to read, and with
 **    all digits. The code recognizes it by its first 8 characters. 
-**    See doc/rdc_binary_format.md, also for what to change in TORIC 
-**    and AORSA. audit/rdc_text2bin.py converts text files.
+**    See docs/rdc_binary_format.md, also for what to change in TORIC 
+**    and AORSA. python/rdc_text2bin.py converts text files.
 **
 **    The read in data is interpolated onto the code
 **    momentum-per-mass grid.
@@ -4836,7 +4836,7 @@ c ----------------------------------------------------------------------       @
 **    (solving on flux surface => periodic). [SF, 2026-12-28: corrected.
 **    Regression test 2 runs with them. With lrzmax.gt.1 the run stops in
 **    tdrmshst, because lrz=1. The results have not been checked, and they
-**    are sensitive to rounding, see audit/coverage.md.]
+**    are sensitive to rounding, see docs/coverage.md.]
 **      
 **    in first namelist setup:
 **      cqlpmod="enabled",

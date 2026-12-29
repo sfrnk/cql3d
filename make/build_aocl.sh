@@ -1,6 +1,6 @@
 #!/bin/sh
-# Builds AMD's BLAS and LAPACK (AOCL) for BLAS=aocl, see makefile_common.
-#   ./build_aocl.sh [DIRECTORY]      default: ~/opt/aocl/6.0.0
+# Builds AMD's BLAS and LAPACK (AOCL) for BLAS=aocl, see make/common.mk.
+#   make/build_aocl.sh [DIRECTORY]      default: ~/opt/aocl/6.0.0
 # Needs git, cmake (3.26 or later), gcc, g++ and python3, but no sudo.
 # JOBS=n: number of compilations at a time, default 8.
 # AOCL_SRC=dir: use the sources in dir/blis, dir/libflame, dir/aocl-utils.
@@ -8,7 +8,7 @@
 # ENABLE_THREADING=no: a call of the BLAS uses one thread. The threads of CQL3D each
 # call it for another flux surface. AMD's guide advises other memory switches for this
 # (ENABLE_PBA_POOLS=OFF, ENABLE_SBA_POOLS=OFF, ENABLE_AOCL_ALLOC=ON), but with them
-# each call for a small matrix took longer, see audit/performance.md.
+# each call for a small matrix took longer, see docs/performance.md.
 # "amdzen" has the code for all Zen processors, and takes the right one at run time.
 set -eu
 VERSION=6.0.0

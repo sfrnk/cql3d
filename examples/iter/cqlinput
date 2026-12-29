@@ -1,6 +1,6 @@
 ! ITER, 300 x 600 x 60 (pitch angle, momentum, surfaces), He3 and T as general
 ! species, RF diffusion coefficients from a full-wave code (rdcmod, rdcfile).
-! From sample_data/iter_sn2/cqlinput, by audit/iter_input.py --duplicates.
+! From sample_data/iter_sn2/cqlinput, by python/dev/iter_input.py --duplicates.
 ! run.sh runs it and makes the plots.
 
 &SETUP0
@@ -64,7 +64,7 @@
  /
 &SETUP
 !---------------------------------------------------------------- plots
-! Details: PLOT CONTROLS in cqlinput_help, and doc/plot_data.md
+! Details: PLOT CONTROLS in cqlinput_help, and docs/plot_data.md
  netcdfnm='enabled'       ! needed: all data are in <mnemonic>.nc
  nstop=1                  ! number of time steps
  dtr=5.e-3                ! time step, s

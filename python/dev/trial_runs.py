@@ -2,9 +2,9 @@
 """Run the regression tests and trial runs of options that no test covers, several at
 the same time, and compare the .nc files with those of an earlier run.
 
-  python3 audit/trial_runs.py --exe ./xcql3d_gfortran64 --out DIR
-  python3 audit/trial_runs.py --exe ./xcql3d_mpi.wsl_gfortran --np 4 --jobs 4 --out DIR2 --against DIR
-  python3 audit/trial_runs.py --compare DIR2 --against DIR
+  python3 python/dev/trial_runs.py --exe exec/xcql3d_serial --out DIR
+  python3 python/dev/trial_runs.py --exe exec/xcql3d_mpi --np 4 --jobs 4 --out DIR2 --against DIR
+  python3 python/dev/trial_runs.py --compare DIR2 --against DIR
 
 The trial runs have no reference: they only show whether a change alters results or
 stops a run. See coverage.md for what is known about each. --only selects runs.
@@ -12,7 +12,7 @@ stops a run. See coverage.md for what is known about each. --only selects runs.
 import argparse, concurrent.futures as cf, os, shutil, subprocess, sys, time
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path[:0] = [HERE, os.path.join(HERE, '..', '00_Cql3d_Regression_Tests')]
+sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', '00_Cql3d_Regression_Tests')]
 from check_results import difference, variables
 from run_cases import launcher
 
@@ -31,13 +31,14 @@ PLOTS = ['--set', "noplots='disabled'", '--add',
          'pltdn="enabled",pltra="enabled",nplot(1)=1,nplt3d(1)=1',
          '--add', 'sousetup:pltso="enabled"', '--add', 'trsetup:pltdrr="enabled"']
 # name: (case of run_cases.py, settings)
-RUNS = {
+RUNS = {                                     # the longest ones first
+    '5t': ('5t', []), 'pinch5': ('5t', ['--set', "pinch='case3'"]), 'beam': ('beam', []),
     't5': ('5', []), 't7': ('7', []), 'npa': ('5', ['--add', 'setup:npa_diag="enabled"']),
     # two species: also distributions in u_par, and densities along the orbit
     'plot5': ('5', PLOTS + ['--add', 'sousetup:flemodel="fsa"', '--add', 'setup:negyrg=2,eegy(1,1,1,1)=0.,'
                             'eegy(1,2,1,1)=20.,eegy(1,1,2,1)=0.,eegy(1,2,2,1)=20.']),
     'plot7': ('7', PLOTS),
-    '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []), '5t': ('5t', []),
+    '7i': ('7i', []), '5i': ('5i', []), '3i': ('3i', []),
     't4': ('4', []), 't3': ('3', []), 't2': ('2', []), 't6': ('6', []),
     't1.0': ('1.0', []), 't1.1': ('1.1', []),
     'plot2': ('2', PLOTS), 'plot3': ('3', PLOTS),
@@ -52,7 +53,7 @@ RUNS = {
     'ncoef': ('1.0', ['--set', 'ncoef=3']),
     'split': ('2', ['--set', "implct='disabled'"]),
     'trans3': ('3', ['--set', "transp='enabled'"]),
-    'pinch': ('7', ['--set', "pinch='case2n'"]), 'pinch5': ('5t', ['--set', "pinch='case3'"]),
+    'pinch': ('7', ['--set', "pinch='case2n'"]),
     'vlh': ('2', ['--add', 'rfsetup:vlhmod="enabled",nrf=1,vlhmodes=1,vparmin(1)=0.2,'
                   'vparmax(1)=0.4,vdalp=.03,dlndau(1)=1.']),
     'vlf': ('2', ['--add', 'rfsetup:vlfmod="enabled",nrf=1']),
@@ -60,7 +61,7 @@ RUNS = {
     'fully': ('1.0', ['--set', "relativ='fully'"]),
     'knock': ('1.0', ['--set', 'nonko=0']),
     'boot': ('2', ['--add', 'setup:bootcalc="method1"']),
-    'beam': ('beam', []), 'iters': ('iter', ['--set', 'iy=60', '--set', 'jx=80']),
+    'iters': ('iter', ['--set', 'iy=60', '--set', 'jx=80']),
     'one': ('2', ['--add', 'setup0:lrz=1,lrzmax=1', '--add', 'setup:rya(1)=0.4']),    # one surface
     'restart': ('1.0', []),
     'miller': ('4', ['--add', 'eqsetup:eqsource="miller",eq_miller_rmag=90.,eq_miller_zmag=0.,'

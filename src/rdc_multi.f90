@@ -30,7 +30,7 @@ subroutine rdc_multi
 !     from the files of a full-wave or orbit code (AORSA, DC),
 !     rdcmod="format1"/"aorsa": rdcfile(1:nrdc), or "format2":
 !     du0u0_grid and one file du0u0_r### for each radius.
-!     An rdcfile can be text or binary, see doc/rdc_binary_format.md.
+!     An rdcfile can be text or binary, see docs/rdc_binary_format.md.
 !     The first 8 characters of the file tell which it is.
 !
 !     Every MPI rank reads the data of the surfaces which it owns (see
@@ -106,7 +106,7 @@ subroutine rdc_multi
         lfile /= 48+8*(int(n_psi,i8)+n_uprp+n_upar) &
         +32*int(n_uprp,i8)*n_upar*n_psi) then
         call run_error('rdc_multi','wrong size or byte order of the binary file "'// &
-          trim(rdcfile(krf))//'", see doc/rdc_binary_format.md: n_uprp, n_upar, n_psi='// &
+          trim(rdcfile(krf))//'", see docs/rdc_binary_format.md: n_uprp, n_upar, n_psi='// &
           txt([n_uprp,n_upar,n_psi]))
       endif
     else

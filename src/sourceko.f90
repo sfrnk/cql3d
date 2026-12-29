@@ -51,7 +51,7 @@ subroutine sourceko ! must be called for k=kelecg only
 !       skips all sources, including this one.
 !       To do: ask B.Harvey and Yu.Petrov for a run with knock-ons that
 !       is known to be correct, and add it as a test.
-!       See audit/coverage.md.
+!       See docs/coverage.md.
 !
 !.......................................................................
 

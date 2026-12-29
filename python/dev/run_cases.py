@@ -13,7 +13,7 @@ For the Intel build, source setvars.sh first and pass --mpirun mpirun.
 """
 import argparse, concurrent.futures, os, re, shutil, subprocess, sys, time, zipfile
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TESTS = os.path.join(REPO, '00_Cql3d_Regression_Tests')
 EOVED = 'cqlinput_eoved_.16_multi-flux-surface'
 TRANSP = 'cqlinput_w_transp_short_'
@@ -45,7 +45,7 @@ if os.path.isdir(ITER):
 NSTX_EQDSK = [os.path.join(REPO, 'g128742.00335'),
               os.path.expanduser('~/codes/plasma_state/geq2ps/g104403.nstx')]
 for eq in filter(os.path.exists, NSTX_EQDSK):
-    CASES['beam'] = ([os.path.join(REPO, 'cqlinput_nstx_freya')], {'g128742.00335': eq})
+    CASES['beam'] = ([os.path.join(TESTS, 'cqlinput_nstx_freya')], {'g128742.00335': eq})
     break
 # Iterative solver: a case above with other settings. The references were
 # made with another solver (ilut, until c[422]), so gmres_tol is small.

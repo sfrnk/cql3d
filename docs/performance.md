@@ -74,7 +74,7 @@ The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of t
 Measured on 2026-12-28 on branch `aocl-blas` (commit b9e25a9): Ryzen 9 5950X (16 cores, WSL2, 32 GB), gfortran 13.3, OpenBLAS 0.3.26, AOCL 6.0.0 compiled by `build_aocl.sh`. That commit has the solver `grid` and c[404]-c[410], but not c[412]-c[423]. Case: test 3 at 300 x 600 x 32 surfaces, 1 species, 10 steps, 1 rank. **Not comparable with the ITER times above.**
 
 ```bash
-python3 audit/run_cases.py --exe ./xcql3d_mpi.wsl_gfortran --cases 3 --lrz 32 --set iy=300 --set jx=600 --set nstop=10 --np 1 --threads 8 --out DIR
+python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --cases 3 --lrz 32 --set iy=300 --set jx=600 --set nstop=10 --np 1 --threads 8 --out DIR
 ```
 
 | Solver | Threads | Whole run | LU | Ordering | Solution | Memory |

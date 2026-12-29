@@ -1,9 +1,9 @@
 ! Test of error_m: an error on one rank in one thread, on all ranks, and warnings.
 ! error_test.py builds and runs it. By hand, after building the code (for the serial version
-! gfortran, and OBJ=obj_gfortran64):
-!   OBJ=obj_wsl_gfortran
+! gfortran, and OBJ=obj/serial):
+!   OBJ=obj/mpi
 !   mpifort.openmpi -fopenmp -fdefault-real-8 -fdefault-double-8 -I$OBJ -J/tmp -o error_ranks \
-!     audit/bench/error_ranks.f90 $OBJ/{error,surf,param,threads,timers}_m.o $OBJ/mpi_*.o -lnetcdff
+!     python/dev/bench/error_ranks.f90 $OBJ/{error,surf,param,threads,timers}_m.o $OBJ/mpi_*.o -lnetcdff
 !   mpirun -np 2 ./error_ranks one       (or: all, warn, input)
 program error_ranks
   use mpi_m

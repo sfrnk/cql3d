@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Is the default gmres_tol of it3drv accurate enough?
 
-  python3 audit/tolerance_test.py --exe ./xcql3d_mpi.wsl_gfortran [--out DIR]
+  python3 python/dev/tolerance_test.py --exe exec/xcql3d_mpi [--out DIR]
 
 Runs tests 3, 5 and 7 with radial diffusion and soln_method="it3drv", with the default
 gmres_tol (1.d-3, or 1.d-7 for chang="noneg") and with 1.d-12, and compares energy and
@@ -16,7 +16,7 @@ import argparse, concurrent.futures, glob, os, subprocess, sys, tempfile
 import numpy as np
 from scipy.io import netcdf_file
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 DIFF = ["transp='enabled'", "pinch='disabled'", 'difusr=1.e4', 'dtr=0.005']
 # name, test, namelist changes, limits for the energy and the current
 CASES = [('test 3', '3', DIFF + ['nstop=8'], 1e-4, 1e-4),
@@ -40,7 +40,7 @@ base = os.path.abspath(a.out or tmp.name)
 def run(job):
     (name, test, changes, _, _), tol = job
     out = os.path.join(base, name.replace(' ', '_').replace(',', '') + (tol or '_default'))
-    c = [sys.executable, os.path.join(REPO, 'audit/run_cases.py'), '--exe', a.exe, '--out', out, '--cases', test,
+    c = [sys.executable, os.path.join(REPO, 'python/dev/run_cases.py'), '--exe', a.exe, '--out', out, '--cases', test,
          '--first', '--np', '1', '--threads', str(a.threads)]
     for s in changes:
         c += ['--set', s]
