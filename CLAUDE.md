@@ -110,7 +110,7 @@ All go through `error_m.f90`; its first lines say what each routine does. There 
 
 The `.f` files (`r8blas.f`, `r8lsode.f`, `zcunix.f`, `r8subs.f`, `znonsym.f`) are libraries by others, left in fixed form and outside of modules. `for_lsode` in `r8lsode.f` is called by nothing but must stay, because it initializes the ODE solver.
 
-Dead code, backup copies and old makefiles were removed on 2026-12-27; `docs/dead_code.md` says what looks unused but must stay. The last commit that has them is 599bf14. Do not add new ones: git has the history. `python3 python/dev/dead_code.py` lists unreachable routines and unused shared variables.
+Dead code, backup copies and old makefiles were removed on 2026-12-27; `docs/dead_code.md` says what looks unused but must stay. The last commit that has them is f1039e2. Do not add new ones: git has the history. `python3 python/dev/dead_code.py` lists unreachable routines and unused shared variables.
 
 ## Conventions
 

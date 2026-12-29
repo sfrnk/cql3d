@@ -774,7 +774,7 @@ c[382] Unused files and routines removed: 117 routines that nothing
   shared makefile_common with the source list, used by the Ubuntu,
   WSL and Perlmutter makefiles; new options DEBUG=1 and BLAS=system.
   Makefiles for other machines are removed. The last commit with all
-  of this is 599bf14. See audit/dead_code.md. No change in results.
+  of this is f1039e2. See audit/dead_code.md. No change in results.
   [SF, 2026-12-27]
 
 ------------------------------

@@ -14,7 +14,7 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 
 1 x 10 and 10 x 1 give the same output. Use threads within a machine, and MPI ranks to go beyond it. The first run after other work can take 1 s longer.
 
-**The solver and transport work after this table, c[411]-c[423], did not change these times.** In the evening of 2026-12-28 the version of the table (954e5d1) and c[423] were run in turn, four times each, 1 x 10, with text files: 4.46-4.62 s and 4.45-4.72 s by the timers in the code. The machine was slightly slower then than when the table was made.
+**The solver and transport work after this table, c[411]-c[423], did not change these times.** In the evening of 2026-12-28 the version of the table (d42e291) and c[423] were run in turn, four times each, 1 x 10, with text files: 4.46-4.62 s and 4.45-4.72 s by the timers in the code. The machine was slightly slower then than when the table was made.
 
 **With radial transport** (`it3drv`) the best layout is the same. `layout_scan.py`, test 3 at 300 x 600 x 32 surfaces, D = 1 m2/s, 2 steps, c[423]:
 
@@ -51,7 +51,7 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 - **Memory:** coefficients are stored for one surface per thread, unless an option needs them later (`ownalloc`). About 0.35 GB per rank are `f` and `f_`, which every rank needs complete.
 
 ## Sparse solvers
-The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of the MPI build) and `"lapack"` (banded, the original one). PARDISO and UMFPACK were used before `grid`, and were removed on 2026-12-28 (c[410]), since `grid` is faster and needs no library. On the ITER matrices, with ordering and solution, `grid` took 1.8 s and PARDISO 3.9 s (1 x 10). The last commit that has them is caf3c81, with the benchmark `bench/lu_solvers.c` for this table (test 3 at 300 x 600, 154,800 unknowns):
+The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of the MPI build) and `"lapack"` (banded, the original one). PARDISO and UMFPACK were used before `grid`, and were removed on 2026-12-28 (c[410]), since `grid` is faster and needs no library. On the ITER matrices, with ordering and solution, `grid` took 1.8 s and PARDISO 3.9 s (1 x 10). The last commit that has them is 0657d55, with the benchmark `bench/lu_solvers.c` for this table (test 3 at 300 x 600, 154,800 unknowns):
 
 | Solver | Analysis, 1 core | Factor, 1 core | Systems/s, 10 processes | Systems/s, 10 threads |
 |---|---|---|---|---|
@@ -103,11 +103,11 @@ python3 python/dev/run_cases.py --exe exec/xcql3d_mpi --cases 3 --lrz 32 --set i
 | present, OpenBLAS | 8 | 16.2 / 16.6 / 16.8 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
 | present, AOCL | 8 | 16.3 / 16.5 / 16.6 s | 3.5 s | 1.3 s | 0.4 s | 3.0 GB |
 | **present, `LTO=1` (default)** | 8 | 15.2 / 15.3 / 15.5 s | 3.6 s | 1.3 s | 0.4 s | 3.0 GB |
-| c[410] (b9e25a9) | 8 | 17.0 / 17.2 / 17.3 s | 3.5 s | 1.3 s | 0.5 s | 3.0 GB |
+| c[410] | 8 | 17.0 / 17.2 / 17.3 s | 3.5 s | 1.3 s | 0.5 s | 3.0 GB |
 | present, OpenBLAS | 16 | 14.7 / 15.0 / 15.6 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
 | present, AOCL | 16 | 14.4 / 14.6 / 14.8 s | 2.5 s | 1.1 s | 0.4 s | 4.8 GB |
 | **present, `LTO=1` (default)** | 16 | 14.0 / 14.2 / 14.4 s | 2.6 s | 1.2 s | 0.5 s | 4.8 GB |
-| c[410] (b9e25a9) | 16 | 15.4 / 15.5 / 16.5 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
+| c[410] | 16 | 15.4 / 15.5 / 16.5 s | 2.6 s | 1.1 s | 0.4 s | 4.8 GB |
 
 LU, ordering and solution are means per thread. The changes from c[411] to c[441] made this case 3 to 4% faster. PARDISO and UMFPACK, both removed since, took 34 s for the whole run with 8 threads (2026-12-28).
 
@@ -220,7 +220,7 @@ Other cases, GMRES time before and after, two runs each: test 3i at 300 x 600 x 
 
 At `gmres_tol=1e-5` the far tail (`f` below 1e-12 of its maximum) can have larger errors than before in the first steps with D = 100, by factors of up to 1e4 at some points; the median is smaller.
 
-Start and end of the work of 2026-12-28 (954e5d1 and c[423]): test 3, 300 x 600 x 32, one species, D = 1 m2/s, 3 steps of 5 ms, `chang="enabled"`, 1 x 10 threads, two runs each:
+Start and end of the work of 2026-12-28 (d42e291 and c[423]): test 3, 300 x 600 x 32, one species, D = 1 m2/s, 3 steps of 5 ms, `chang="enabled"`, 1 x 10 threads, two runs each:
 
 | | Whole run | Time steps | GMRES | Iterations per step |
 |---|---|---|---|---|

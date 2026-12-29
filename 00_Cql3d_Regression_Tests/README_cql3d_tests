@@ -24,7 +24,7 @@ test_results_261229.zip: present reference, version git_cql3d_261228.3, see
   the serial and the MPI version (gfortran) where that is larger.
 test_results_201026.zip: results of 2020, for the record. Differences from the
   present results: volume and area of the outermost bin are the same, while they 
-  were wrong in versions from a1ea4e9 to c[365]; Zeff (test 7), beam deposition 
+  were wrong in versions from b480aa2 to c[365]; Zeff (test 7), beam deposition 
   (test 5), Legendre coefficients for eqsym="none" (test 4), and order of 
   pol, z, bbpsi in the .nc files (all tests) were corrected.
 

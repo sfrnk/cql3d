@@ -2,7 +2,7 @@
 
 Guides for users are listed in the main [README](../README.md): `cqlinput_help` (all input variables), [changes_since_251215.md](changes_since_251215.md) (results and inputs that are different now), [plot_data.md](plot_data.md) and [rdc_binary_format.md](rdc_binary_format.md). The physics is in `cql3d_manual.pdf` and `papers/` (Ampere-Faraday: Harvey 2019; finite orbit width: Petrov 2016). `a_change.h` is the change log.
 
-**Reports for developers**, state of 2026-12-29. They list only what is still true and still open. What was fixed or changed is in `a_change.h`, from c[365] on. The complete audit of December 2026, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
+**Reports for developers**, state of 2026-12-29. They list only what is still true and still open. What was fixed or changed is in `a_change.h`, from c[365] on. The complete audit of December 2026, with line numbers and measurements from before the changes, is in git: `git show a76f640:audit/formulation.md`, and the same for the other reports.
 
 | Report | Content |
 |---|---|
