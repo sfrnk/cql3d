@@ -100,8 +100,8 @@ def add_settings(text, extra):
 
 def launcher(a):
     """mpirun command. Open MPI ties one or two ranks to one core each, with all their threads."""
-    free = ['--bind-to', 'none'] if a.threads > 1 and 'openmpi' in a.mpirun else []
-    return a.mpirun.split() + free + ['-np', str(a.np)]
+    free = ['--bind-to', 'none'] if a.threads > 1 and 'openmpi' in a.mpirun and '--bind-to' not in a.mpirun else []
+    return a.mpirun.split() + free + ['-n', str(a.np)]    # not -np, which srun does not know
 
 
 def run_case(name, a, settings):
