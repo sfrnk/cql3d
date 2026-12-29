@@ -44,7 +44,6 @@ source ~/.bashrc
 ```bash
 git clone https://github.com/sfrnk/cql3d.git
 cd cql3d
-git checkout f90-openmp                    # until this branch is merged into master
 make -j8 -f makefile_mpi.wsl_gfortran      # MPI and threads: xcql3d_mpi.wsl_gfortran
 make -j8 -f makefile_gfortran64.Ubuntu     # serial: xcql3d_gfortran64
 ```

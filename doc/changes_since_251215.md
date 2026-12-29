@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (`master`, version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.3`, branch `f90-openmp`. The c-numbers are entries in `a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `git_cql3d_261228.3`. The c-numbers are entries in `a_change.h`, which have the details.
 
 ## Speed and memory
 

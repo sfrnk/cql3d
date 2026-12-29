@@ -1,6 +1,6 @@
 # CQL3D audit
 
-State of 2026-12-28, branch `f90-openmp`. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[423]; what that means for users, with the results that are different now, in [changes_since_251215.md](../doc/changes_since_251215.md). The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
+State of 2026-12-28. These reports list only what is still true and still open. What was fixed or changed is in `a_change.h`, c[365]-c[423]; what that means for users, with the results that are different now, in [changes_since_251215.md](../doc/changes_since_251215.md). The complete original audit, with line numbers and measurements from before the changes, is in git: `git show bca8501:audit/formulation.md`, and the same for the other reports.
 
 | Report | Content |
 |---|---|
