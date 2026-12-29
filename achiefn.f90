@@ -17,6 +17,7 @@ module achiefn_mod
   use netcdfrw2_mod, only: netcdfmain
   use ntdstore_mod, only: ntdstore
   use ntloop_mod, only: ntloop
+  use pltfile_mod, only: pltf_surf
   use pltmain_mod, only: pltmain
   use restvty_mod, only: restvty
   use sourcee_mod, only: sourcee
@@ -259,6 +260,7 @@ subroutine achief_diag
     if (n >= nstop) then
       call tmr_start(kt_plots)
       call pltmain ! nstop
+      call pltf_surf
       call tmr_stop(kt_plots)
       call tmr_start(kt_netcdf)
       call netcdfmain
@@ -268,6 +270,7 @@ subroutine achief_diag
     if (iplot /= 0) then ! iplot>0 when n=nplot(i) for some i
       call tmr_start(kt_plots)
       call pltmain ! n<nstop
+      call pltf_surf
       call tmr_stop(kt_plots)
     endif
   endif

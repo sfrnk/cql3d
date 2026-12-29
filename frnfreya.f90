@@ -3,6 +3,7 @@ module frnfreya_mod
   use freya_mod, only: freya
   use freyasou_mod, only: freyasou
   use frplteq_mod, only: frplteq
+  use pltfile_mod, only: pltf_beam
   use frstup_mod, only: frstup
   implicit none
   private
@@ -211,6 +212,7 @@ subroutine frnfreya(frmod_,fr_gyro_,beamplse_,beampon_,beampoff_, &
 !     Plot the FREYA birth points.
 !..................................................................
     call tmr_start(kt_plots)
+    call pltf_beam(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,frplt,k)
     call frplteq(xpts,ypts,zpts,rpts,vx,vy,vz,ipts,curdep, &
       nfrplt,frplt,k)
     call tmr_stop(kt_plots)

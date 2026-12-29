@@ -2,6 +2,7 @@ module tdsxr0_mod
   use bcast_mod, only: bcast
   use eqfpsi_mod, only: eqfpsi
   use tdsetsxr_mod, only: tdsetsxr
+  use pltfile_mod, only: pltf_view
   use tdsxr_mod, only: tdsxr
   use tdsxrplt_mod, only: tdsxrplt, tdsxrvw
   use tdnflxs_mod, only: tdnflxs
@@ -723,6 +724,7 @@ subroutine tdsxr0(rb,ene,icall,iplotsxr)
   if (eqmod == "enabled" .and. icalls == "first" .and. &
        iplotsxr == 'yes') then
     call tdsxrvw(tempp4,tempp5,tempp6)
+    call pltf_view(1,tempp4,tempp5,tempp6,lensxr,nv)
   endif
 
   deallocate(tempp4,tempp5,tempp6,STAT=istat1)

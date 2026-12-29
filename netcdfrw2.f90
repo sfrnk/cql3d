@@ -14,6 +14,7 @@ module netcdfrw2_mod
   use lookup_mod, only: lookup_tdf
   use ownsurf_mod, only: own_swap
   use pack21_mod, only: ipack21, pack21
+  use pltfile_mod, only: pltf_def
   use prppr_mod, only: prppr
   use tdfinterp_mod, only: tdfinterp
   implicit none
@@ -377,7 +378,10 @@ subroutine netcdfrw2(kopt)
 !     istatus is 0, if no errors.
     write(t_,1000) mnemonic(1:length_char(mnemonic))
 1000 format(a,".nc")
-    istatus = NF_CREATE(t_, NF_CLOBBER, ncid) !-YuP: NetCDF-f77
+!     The arrays for plots can pass the 2 GB of the classic format !SF[2026-12-28]
+    i=NF_CLOBBER
+    if (noplots /= "enabled1") i=ior(i,NF_64BIT_OFFSET)
+    istatus = NF_CREATE(t_, i, ncid) !-YuP: NetCDF-f77
     call check_err(istatus)
 
 !.......................................................................
@@ -2272,6 +2276,7 @@ subroutine netcdfrw2(kopt)
 !l    1.1.4 end the define-mode and start the data-mode
 !     p. 51-2 of manual
 
+    call pltf_def(ncid) ! data for plots !SF[2026-12-28]
     istatus= NF_ENDDEF(ncid) !-YuP: NetCDF-f77
     call check_err(istatus)
 

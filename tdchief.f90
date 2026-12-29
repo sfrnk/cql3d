@@ -24,6 +24,7 @@ module tdchief_mod
   use ntdstore_mod, only: ntdstore
   use ownsurf_mod, only: own_diag, own_gthr
   use pltendn_mod, only: plt_fow_cons
+  use pltfile_mod, only: pltf_df, pltf_hist, pltf_init, pltf_prof, pltf_surf
   use pltinit_mod, only: pltinit
   use pltmain_mod, only: pltmain
   use pltrun_mod, only: pltrun
@@ -191,6 +192,13 @@ subroutine tdchief
       call tmr_stop(kt_netcdf)
     endif
   endif
+
+!..................................................................
+!     Data for plots: geometry, and results for n=0
+!..................................................................
+  call tmr_start(kt_plots)
+  call pltf_init
+  call tmr_stop(kt_plots)
 
 !.......................................................................
 !     LOOP OVER TIME-STEP n
@@ -1023,6 +1031,7 @@ subroutine tdchief
 !     plotting logic for 3-D code...
 !       (iplot set in subroutine achiefn)
 !..................................................
+      if (iplot /= 0 .or. n >= nstop) call pltf_df ! before tdtrfcop !SF[2026-12-28]
       if ((n >= nstop .or. iplot /= 0 .or. iplt3d /= 0).and. &
           n >= nontran .and. n <= nofftran) then
 
@@ -1062,6 +1071,11 @@ subroutine tdchief
           call tmr_stop(kt_plots)
         endif
       endif ! n.ge.nstop ...
+      if (iplot /= 0 .or. n >= nstop) then
+        call tmr_start(kt_plots)
+        call pltf_surf
+        call tmr_stop(kt_plots)
+      endif
 !.......................................................................
 !     write some radially dependent netcdf output, similar to pltmain.
 !.......................................................................
@@ -1178,6 +1192,13 @@ subroutine tdchief
       call plt_fow_cons ! Can be used for ZOW
       call tmr_stop(kt_plots)
     endif
+  endif
+
+  if (lroot .and. (iplot /= 0 .or. iplt3d /= 0 .or. n >= nstop)) then
+    call tmr_start(kt_plots)
+    call pltf_prof
+    call pltf_hist
+    call tmr_stop(kt_plots)
   endif
 
   if (n == nstop.and.pltra == "enabled") then

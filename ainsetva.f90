@@ -1529,6 +1529,32 @@ subroutine ainsetva(kopt)
     STOP 'ainsetva: adimeth with it3dv or it3drv'
   endif
 
+!     The plots are made from the main netCDF file and <mnemonic>_plt.nc
+!SF[2026-12-28]
+  if (noplots /= "enabled1" .and. netcdfnm == "disabled") then
+    if (lroot) then
+      write(*,*)'ainsetva: plots need the netCDF output. Set netcdfnm="enabled"'
+      write(*,*)'          in setup, or, for no plots, noplots="enabled1" in setup0'
+    endif
+    STOP 'ainsetva: plots (noplots) without netCDF output (netcdfnm)'
+  endif
+!     f is in the netCDF file for some steps only
+  if (noplots /= "enabled1" .and. pltd /= "disabled" .and. lroot) then
+    if (netcdfshort == "enabled") then
+      write(*,*)'ainsetva/WARNING: no plots of f with netcdfshort="enabled"'
+    elseif (netcdfshort /= "longer_f") then
+      do i=0,nplota
+        j=nstop
+        if (i > 0) j=nplot(i)
+        if (j < 1 .or. j > nstop) cycle
+        if (netcdfshort == "lngshrtf" .and. any(nsave == j)) cycle
+        if (netcdfshort /= "lngshrtf" .and. j == nstop) cycle
+        write(*,*)'ainsetva/WARNING: no plot of f for step',j, &
+          '. Set netcdfshort="lngshrtf" and nsave'
+      enddo
+    endif
+  endif
+
 !     LU solver for soln_method="direct" !SF[2026-12-27]
   if (lu_method /= "auto" .and. lu_method /= "grid" .and. &
       lu_method /= "lapack") then

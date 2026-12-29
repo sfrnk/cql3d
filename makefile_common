@@ -127,7 +127,7 @@ SOURCES  = param_m.f90  const_m.f90  input_m.f90  mesh_m.f90  species_m.f90  \
 	micxiniz.f90  netcdfrf.f90  netcdfrw2.f90 ntdstore.f90   \
 	ntloop.f90  ownsurf.f90  pack21.f90  pltcont.f90  pltdf.f90  \
 	pltdnz.f90  pltelec.f90  pltendn.f90   \
-	pltends.f90  pltfluxs.f90 pltfofvv.f90 pltfvsv.f90  pltgpcv.f90  pltinit.f90  pltlosc.f90  \
+	pltends.f90  pltfile.f90  pltfluxs.f90 pltfofvv.f90 pltfvsv.f90  pltgpcv.f90  pltinit.f90  pltlosc.f90  \
 	pltmain.f90  pltpower.f90  pltprppr.f90   \
 	pltrstv.f90  pltrun.f90 pltstrml.f90  pltvec.f90  pltvectr.f90  \
 	pltvflux.f90  profaxis.f90  profiles.f90 prppr.f90   \

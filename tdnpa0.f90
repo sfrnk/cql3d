@@ -1,6 +1,7 @@
 module tdnpa0_mod
   use bcast_mod, only: bcast
   use eqfpsi_mod, only: eqfpsi
+  use pltfile_mod, only: pltf_view
   use tdnpa_mod, only: tdnpa
   use tdnpalam_mod, only: lam
   use tdsetnpa_mod, only: tdsetnpa
@@ -858,6 +859,7 @@ subroutine tdnpa0(rb,ene,icall,iplotnbi)
     if (eqmod == "enabled") then
       nv=nv_npa
       call tdsxrvw(tempp4,tempp5,tempp6)
+      call pltf_view(2,tempp4,tempp5,tempp6,lensxr,nv_npa)
     endif
   endif ! On iplt3d, etc.
 
