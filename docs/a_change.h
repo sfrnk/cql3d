@@ -10,6 +10,21 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261229.7"
+------------------------------
+c[458] urfdamp2 (urfdmp="secondd") faster. (1) With one mode for a wave
+  type, the damping is not calculated any more for ray elements after
+  the point where urfdamp0 stops following the ray (power below 1.e-6
+  of the start value), which did not use it. Not with
+  urfrstrt="enabled". (2) db, dc and temp1 are not cleared completely
+  for each ray element, only what the element before has written.
+  EAST LH case, 400 rays of 10000 elements, 88% of them without power,
+  96 surfaces, 250 x 400, 35 steps, 1 rank x 10 threads: 273 s instead
+  of 3159 s. Main .nc file bit for bit the same. In the _krf file only
+  urfpwrc of the elements after the end is different. Several harmonics
+  gain from (2) only. [SF, 2026-12-29]
+
+------------------------------
 version="cql3d_turbo_261229.6"
 ------------------------------
 c[457] iprone, iprote, iproti="asdex" removed (exponential profiles of

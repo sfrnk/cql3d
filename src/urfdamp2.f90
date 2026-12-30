@@ -46,6 +46,10 @@ subroutine urfdamp2(krf)
 
                            ! that a ray element contributed any power
 
+  logical :: lcut
+  integer :: maxmodes, ktype
+  real(dp) :: pleft
+
   real(dp) :: gftp(0:jx)  !, fppj(0:iy+1,0:jx+1) ! local working arrays
 
   fppj(i,j)=g_(i,j+1,k,l_)  + &
@@ -107,12 +111,28 @@ subroutine urfdamp2(krf)
 !     Loop over rays
 !..................................................................
 
+!     urfdamp0 follows a ray only until its power is 1.e-6 of the start
+!     value, and does not use the elements after that. So with one mode
+!     the damping is not calculated there. With several modes the power
+!     is only known after the damping of all of them.
+  ktype=krfn(krf)
+  maxmodes=1
+  if (irffile(ktype) == "separate") maxmodes=nharms(ktype)
+  if (irffile(ktype) == "combine1" .or. irffile(ktype) == "combine2") maxmodes=irfm(ktype)
+  lcut= maxmodes <= 1 .and. urfrstrt /= "enabled"
+
   lsav=l_
-  !$omp parallel private(i,i1,i2,indx,iray,is,j,jmax,jmax0,jmaxp,jmin,jminm,ll, &
+  !$omp parallel private(pleft,i,i1,i2,indx,iray,is,j,jmax,jmax0,jmaxp,jmin,jminm,ll, &
   !$omp&  locatn,alfa_work,alfaj,arg_bssl,cl_itlm1,cl_itlp1,cl_itup1,dgfp,div, &
   !$omp&  prf_rayel,rrr,sinn_,slngth,sum_i,tem,thtf1i,thtf2i,urfp1,urfp2,urfp3, &
   !$omp&  urfpt,wce,wcen_omega,zfact,cwz,cwxyp,cwxym,gftp)
   call tmr_start(kt_urfdamp2)
+  ! db, dc and temp1 are 0 at the start of each ray element. What an
+  ! element has written is set to 0 again at its end: clearing all of
+  ! them for each element took most of the time
+  call bcast(db(1,0),zero,iyjxp1)
+  call bcast(dc(1,0),zero,iyjxp1)
+  call bcast(temp1(0,0),zero,iyjx2)
   !$omp do schedule(dynamic)
   do iray=nray0,nray(krf)
     if (mpi_worker(iray+nrayn*(krf-1)) /= mpirank) cycle
@@ -122,7 +142,16 @@ subroutine urfdamp2(krf)
 !     to current flux surface.
 !..................................................................
 
+    pleft=1.d0
     do is=1,nrayelt(iray,krf)
+
+      ! power at this element, as in urfdamp0
+      if (is > 1) pleft=pleft*(1.d0-(urfpwr(is-1,iray,krf) &
+        +urfpwrc(is-1,iray,krf)+urfpwrl(is-1,iray,krf)))
+      if (lcut .and. pleft <= 1.d-6) then
+        if (iurfcoll(krfn(krf)) == "damp_out") salphac(is:nrayelt(iray,krf),iray,krf)=zero
+        exit
+      endif
 
       jmin=jminray(is,iray,krf)
       if(jmin > jx)  cycle
@@ -138,8 +167,6 @@ subroutine urfdamp2(krf)
 
       ! Start of ray element is in the packed arrays
       locatn=jjx*(is-1)+1
-      call bcast(db(1,0),zero,iyjxp1)
-      call bcast(dc(1,0),zero,iyjxp1)
       call ibcast(ilim1d,0,jx)
       call ibcast(ilim2d,0,jx)
 
@@ -283,7 +310,6 @@ subroutine urfdamp2(krf)
         ilim1dd(j)=min0(ilim1dd(j),iy)
       end do
 
-      call bcast(temp1(0,0),zero,iyjx2)
       call urfmidv_db(jmin,jmax)
       call urfmidv_dc(jmin,jmax)
 
@@ -326,6 +352,21 @@ subroutine urfdamp2(krf)
         end do
         prf_rayel= prf_rayel +sum_i
       end do
+
+      ! set to 0 what this element has written
+      do j=jmin,jmax
+        i1=min0(iy,ilim1(j))
+        db(ilim2(j):i1,j)=zero
+        dc(ilim2(j):i1,j)=zero
+      end do
+      do j=jminm,jmax
+        db(ilim2d(j):ilim1d(j),j)=zero
+        dc(ilim2d(j):ilim1d(j),j)=zero
+        temp1(ilim2d(j):ilim1d(j),j)=zero
+        temp1(itl,j)=zero
+        temp1(itu,j)=zero
+      end do
+      db(1:iy,1)=zero
 
       urfpwr(is,iray,krf)=prf_rayel
 
