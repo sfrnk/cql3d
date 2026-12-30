@@ -1,5 +1,4 @@
 module urfalloc_mod
-  use bcast_mod, only: bcast, ccast, ibcast
   implicit none
   private
   public :: urfalloc
@@ -7,195 +6,69 @@ module urfalloc_mod
 contains
 
 subroutine urfalloc
-  use param_m
-  use const_m
+!     Arrays for the RF modules. For ray elements: (nrayelts,nrayn,mrfn).
   use input_m
   use mesh_m
-  use surf_m
-  use mpi_m
   use urf_m
-  integer :: ipack16, lni, lniyjx, lniylz, lnj, lnjj, lnurfdum, lnyxp2, nrm, nrnr2, nrnrm
-
-  complex(dp) :: czero
-!dir$ nobounds
-
-!..................................................................
-!     One measure of whether the following allocations are
-!     successful is whether code is entered, then exited without
-!     a code stopping fault (e.g. Segmentation fault). See istat_tot
-!     comments below.
-!..................................................................
-
-  if (lroot) write(*,*)'urfalloc:  Entering urfalloc'
-
-!.......................................................................
-!     Allocate allocatable arrays for rf modules
-!.......................................................................
-
-  lniyjx=iy*jx*lrz*mrfn
-  lniylz=iy*lz*lrzmax
-  lnyxp2=iyjx2*ngen*lrors
-  lnj=jx
-  lni=iy
-  lnjj=jjx
-  nrnrm=nrayelts*nrayn*mrfn
-  nrnr2=nrayelts*nrayn*2
-
-!     ipack16: length of ilowp, iupp, ifct1_ and ifct2_ for one ray.
-  ipack16=jjx*nrayelts
-
-  nrm=nrayn*mrfn
-
-    !subr. pack16() is not used by urfb_version.eq.2
-    !so - no need to define pack16 and to print this out.
-  if (lroot) write(*,*)'urfalloc: ipack16,mrfn=',ipack16,mrfn
-
-!...................................................................
-!     Note three complex*16 arrays, cosz1, sinz1, sinz2
-!     must be 2x longer than real*8 arrays.
-!     Same for cwexde,cweyde and cwezde.
-!     lnurfdum is length of urfdum measured in 8 byte words.
-!...................................................................
-
-  lnurfdum=4*lniyjx+lniylz+lnyxp2+8*lnj+(3*2+4)*lni+4*lnjj &
-    +1*nrnr2+(9+3*2+16)*nrnrm+2*ipack16*nrm/4+16*nrm
-
-  czero = (0.0,0.0)
-
-!..................................................................
-!     Check on the allocate by adding up istat.
-!     If not zero, problem has occurred.
-!BH100830:  But, this didn't work with gfortran when nrayn parameter
-!BH100830:  is  made excessively large.  Code gets Segmentation fault
-!BH100830:  [presumably in urfalloc.f90].  But this indicates that
-!BH100830:  checking on istat is not sufficient to catch a problem
-!BH100830:  of using too much memory.
-!-YuP 101121: Added if(istat.eq.0) in front of call bcast() or ibcast()
-!-YuP 101121: If istat=41 (not enough memory), cannot call bcast()
-!-YuP 101121: because array is not allocated => results in Seg.Fault.
-!..................................................................
-
-  allocate(urfb(iy,jx,lrz,mrfn))
-  call bcast(urfb,zero,SIZE(urfb))
-  allocate(urfc(iy,jx,lrz,mrfn))
-  call bcast(urfc,zero,SIZE(urfc))
-!YuP[03/18/2015] urfe,urff are expressed through urfb,urfc
-!No need to save them.
-
-  allocate(cosmz(iy,lz,lrzmax))
-  call bcast(cosmz,zero,SIZE(cosmz))
-  allocate(g_(0:iyp1,0:jxp1,ngen,lrors))
-  call bcast(g_,zero,SIZE(g_))
-  allocate(alfag(jx))
-  call bcast(alfag,zero,SIZE(alfag))
-  allocate(argmnt(jx))
-  call bcast(argmnt,zero,SIZE(argmnt))
-  !$omp parallel
-  allocate(ilim1d(jx),ilim2d(jx),ilim1dd(jx),ilim2dd(jx), &
-    ilim1(jjx),ilim2(jjx),ifct1(jjx),ifct2(jjx),source=0)
-  !$omp end parallel
-  allocate(sx(jx))
-  call bcast(sx,zero,SIZE(sx))
-  allocate(xmdx(jx))
-  call bcast(xmdx,zero,SIZE(xmdx))
-  allocate(cosz1(iy))
-  call ccast(cosz1,czero,SIZE(cosz1))
-  allocate(sinz1(iy))
-  call ccast(sinz1,czero,SIZE(sinz1))
-  allocate(sinz2(iy))
-  call ccast(sinz2,czero,SIZE(sinz2))
-  allocate(thtf1(iy))
-  call bcast(thtf1,zero,SIZE(thtf1))
-  allocate(thtf2(iy))
-  call bcast(thtf2,zero,SIZE(thtf2))
-  allocate(alfi(iy))
-  call bcast(alfi,zero,SIZE(alfi))
-  allocate(alfa(iy))
-  call bcast(alfa,zero,SIZE(alfa))
-  allocate(urftmp(nrayelts*nrayn*5))
-  !urftmp is also used for MPI, to recv 5 arrays nrayelts*nrayn size
-  call bcast(urftmp,zero,SIZE(urftmp))
-  allocate(urfpwr(nrayelts,nrayn,mrfn))
-  call bcast(urfpwr,zero,SIZE(urfpwr))
-  allocate(urfpwrc(nrayelts,nrayn,mrfn))
-  call bcast(urfpwrc,zero,SIZE(urfpwrc))
-  allocate(urfpwrl(nrayelts,nrayn,mrfn))
-  call bcast(urfpwrl,zero,SIZE(urfpwrl))
-  allocate(jminray(nrayelts,nrayn,mrfn))
-  if (lroot) write(*,*)'urfalloc: urfpwr* allocated'
-
-  call ibcast(jminray,0,SIZE(jminray))
-  allocate(jmaxray(nrayelts,nrayn,mrfn))
-  call ibcast(jmaxray,0,SIZE(jmaxray))
-  allocate(lloc(nrayelts,nrayn,mrfn))
-  call ibcast(lloc,0,SIZE(lloc))
-  allocate(llray(nrayelts,nrayn,mrfn))
-  call ibcast(llray,0,SIZE(llray))
-  allocate(psiloc(nrayelts,nrayn,mrfn))
-  call bcast(psiloc,zero,SIZE(psiloc))
-  allocate(scalurf(nrayelts,nrayn,mrfn))
-  call bcast(scalurf,zero,SIZE(scalurf))
-  allocate(cwexde(nrayelts,nrayn,mrfn))
-  call ccast(cwexde,czero,SIZE(cwexde))
-  allocate(cweyde(nrayelts,nrayn,mrfn))
-  call ccast(cweyde,czero,SIZE(cweyde))
-  allocate(cwezde(nrayelts,nrayn,mrfn))
-  call ccast(cwezde,czero,SIZE(cwezde))
-  allocate(delpwr(nrayelts,nrayn,mrfn))
-  call bcast(delpwr,zero,SIZE(delpwr))
-  allocate(fluxn(nrayelts,nrayn,mrfn))
-  call bcast(fluxn,zero,SIZE(fluxn))
-  allocate(seikon(nrayelts,nrayn,mrfn))
-  call bcast(seikon,zero,SIZE(seikon))
-  allocate(spsi(nrayelts,nrayn,mrfn))
-  call bcast(spsi,zero,SIZE(spsi))
-  allocate(sdpwr(nrayelts,nrayn,mrfn))
-  call bcast(sdpwr,zero,SIZE(sdpwr))
-  allocate(sbtot(nrayelts,nrayn,mrfn))
-  call bcast(sbtot,zero,SIZE(sbtot))
-  allocate(sene(nrayelts,nrayn,mrfn))
-  call bcast(sene,zero,SIZE(sene))
-  allocate(salphac(nrayelts,nrayn,mrfn))
-  call bcast(salphac,zero,SIZE(salphac))
-  allocate(salphal(nrayelts,nrayn,mrfn))
-  call bcast(salphal,zero,SIZE(salphal))
-  allocate(ws(nrayelts,nrayn,mrfn))
-  call bcast(ws,zero,SIZE(ws))
-  allocate(wr(nrayelts,nrayn,mrfn))
-  call bcast(wr,zero,SIZE(wr))
-  allocate(wz(nrayelts,nrayn,mrfn))
-  call bcast(wz,zero,SIZE(wz))
-  allocate(wnpar(nrayelts,nrayn,mrfn))
-  call bcast(wnpar,zero,SIZE(wnpar))
-  allocate(wdnpar(nrayelts,nrayn,mrfn))
-  call bcast(wdnpar,zero,SIZE(wdnpar))
-  allocate(wnper(nrayelts,nrayn,mrfn))
-  call bcast(wnper,zero,SIZE(wnper))
-  allocate(wphi(nrayelts,nrayn,mrfn))
-  call bcast(wphi,zero,SIZE(wphi))
-
-    ! if 1, it will use the original version
-    !-YuP 101121:  These are usually large arrays:
-  allocate(ilowp(ipack16,nrayn,mrfn))
-  !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
-  !and allocation - accordingly.
-  allocate(iupp(ipack16,nrayn,mrfn))
-  !BH,YuP[2020-12-18] Changed pack-->pack16(which uses integer*2),
-  !and allocation - accordingly.
-  allocate(ifct1_(ipack16,nrayn,mrfn))
-  allocate(ifct2_(ipack16,nrayn,mrfn))
-  ! istat=41 means not enough memory for allocation
-  ilowp=0
-  iupp=0
-  ifct1_=0
-  ifct2_=0
-
-!..................................................................
-!     Sucessful allocation
-!..................................................................
-  if (lroot) write(*,*)'urfalloc:  Leaving urfalloc'
-
-  return
+  integer :: ir, krf
+  allocate(urfb(iy,jx,lrz,mrfn),urfc(iy,jx,lrz,mrfn))
+  call clear(urfb,size(urfb,kind=8))
+  call clear(urfc,size(urfc,kind=8))
+  allocate(cosmz(iy,lz,lrzmax),sx(jx),source=0.d0)
+  if (urfdmp == "secondd") then
+    allocate(g_(0:iyp1,0:jxp1,ngen,lrors),source=0.d0)
+    allocate(nurfavg(lrors,ngen),source=-1)
+  endif
+  allocate(urftmp(2*nrayelts*nrayn),source=0.d0)
+  call newray(urfpwrc)
+  call newray(urfpwrl)
+  call newray(delpwr)
+  call newray(fluxn)
+  call newray(seikon)
+  call newray(spsi)
+  call newray(sdpwr)
+  call newray(sbtot)
+  call newray(sene)
+  call newray(salphac)
+  call newray(salphal)
+  call newray(ws)
+  call newray(wr)
+  call newray(wz)
+  call newray(wnpar)
+  call newray(wdnpar)
+  call newray(wnper)
+  call newray(wphi)
+  allocate(cwexde(nrayelts,nrayn,mrfn),cweyde(nrayelts,nrayn,mrfn),cwezde(nrayelts,nrayn,mrfn))
+  !$omp parallel do private(ir,krf) schedule(static) collapse(2)
+  do krf=1,mrfn
+    do ir=1,nrayn
+      cwexde(:,ir,krf)=0.d0
+      cweyde(:,ir,krf)=0.d0
+      cwezde(:,ir,krf)=0.d0
+    enddo
+  enddo
+  !$omp end parallel do
 end subroutine urfalloc
+
+subroutine newray(a)
+  use param_m, only: dp
+  use urf_m
+  real(dp), allocatable, intent(out) :: a(:,:,:)
+  allocate(a(nrayelts,nrayn,mrfn))
+  call clear(a,size(a,kind=8))
+end subroutine newray
+
+subroutine clear(a,na)
+!     Set a to 0, with all threads: these arrays can be very large
+  use param_m, only: dp, i8
+  integer(i8), intent(in) :: na
+  real(dp), intent(out) :: a(na)
+  integer(i8) :: i
+  !$omp parallel do private(i) schedule(static)
+  do i=1,na
+    a(i)=0.d0
+  enddo
+  !$omp end parallel do
+end subroutine clear
 
 end module urfalloc_mod

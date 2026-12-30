@@ -2,7 +2,7 @@
 # includes make/BUILD.mk and then this file; it also describes the options.
 #
 # make/BUILD.mk sets MPI (yes or no), COMPILER, CSPECIAL, OPTIMIZE, DEBUGFLAGS
-# and, if needed, BLAS, INCLUDE, NETCDF, LDSPECIAL and EXTRALIBS.
+# and, if needed, BLAS, INCLUDE, NETCDF, LDSPECIAL, EXTRALIBS and KERNFLAGS (for urfkern.f90).
 #
 # MPI=yes takes mpi_m.f90, and MPI=no the serial version of this module,
 # mpi_none.f90. Objects go in obj/BUILD, so different builds do not mix.
@@ -76,7 +76,7 @@ SOURCES   = \
 	error_m.f90 fpcoef_m.f90 fr_input_m.f90 fr_m.f90 freya_m.f90 impur_m.f90 \
 	input_m.f90 it3dlu_m.f90 mesh_m.f90 param_m.f90 plot_m.f90 sigma_m.f90 solver_m.f90 \
 	source_m.f90 species_m.f90 surf_m.f90 sxr_m.f90 threads_m.f90 timers_m.f90 \
-	trans_m.f90 urf_m.f90 work_m.f90 \
+	trans_m.f90 urf_m.f90 urfel_m.f90 work_m.f90 \
 	a_cqlp.f90 abchief.f90 achiefn.f90 aclear.f90 adcbrm.f90 adcdo.f90 adcdrc.f90 \
 	adce.f90 adcei.f90 adcerc.f90 adcexc.f90 adcfnm.f90 adcinit.f90 adcout.f90 \
 	adcrrc.f90 adcset.f90 adcstd.f90 adctip.f90 adcxxs.f90 ainalloc.f90 aindflt.f90 \
@@ -111,11 +111,11 @@ SOURCES   = \
 	tdtrmuy.f90 tdtrrsou.f90 tdtrrtov.f90 tdtrrtov2.f90 tdtrsavf.f90 tdtrsweep.f90 \
 	tdtrsym.f90 tdtrvint.f90 tdtrvsou.f90 tdtrvtor.f90 tdtrvtor2.f90 tdtrvtor3.f90 \
 	tdtrwtl.f90 tdtry.f90 tdxin13d.f90 tdxin23d.f90 \
-	tdxin33d.f90 tdxinitl.f90 timers.f90 urfalloc.f90 urfavg.f90 urfb0.f90 urfbes.f90 \
-	urfchief.f90 urfdamp0.f90 urfdamp1.f90 urfdamp2.f90 urfdampa.f90 urfedge.f90 \
-	urffflx.f90 urfindfl.f90 urfinitl.f90 urfmidv.f90 urfpack.f90 urfpackm.f90 \
+	tdxin33d.f90 tdxinitl.f90 timers.f90 urfalloc.f90 urfavg.f90 urfbes.f90 \
+	urfchief.f90 urfdamp0.f90 urfdampa.f90 urfedge.f90 urfelem.f90 \
+	urfindfl.f90 urfinitl.f90 urfkern.f90 urfpass.f90 \
 	urfread.f90 urfread_.f90 urfsetup.f90 urfwr0.f90 urfwr0c.f90 \
-	urfwrite.f90 urfwrite_.f90 vlf.f90 vlfalloc.f90 vlfsetup.f90 vlh.f90 vlhd.f90 \
+	urfwrite.f90 urfwgt.f90 urfwrite_.f90 vlf.f90 vlfalloc.f90 vlfsetup.f90 vlh.f90 vlhd.f90 \
 	workalloc.f90 wpalloc.f90 wparsou.f90 wpavg.f90 wpbdry.f90 wpcheck.f90 wpchgdy.f90 \
 	wpelecf.f90 wpinitl.f90 wploweq.f90 wpmshchk.f90 wpsavf.f90 wptrafx.f90 wptramu.f90 \
 	wptrmuy.f90 wpvptb.f90 zfreya.f90 nbstop.f90 frpart.f90 \
@@ -144,9 +144,11 @@ $(OBJDIR)/%.o: src/%.f $(OBJDIR)/options
 $(OBJDIR)/%.o: src/%.f90 $(OBJDIR)/options
 	$(COMPILE) $< -o $@
 
+$(OBJDIR)/urfkern.o: OPTIMIZE += $(KERNFLAGS)
+
 ifneq ($(BUILDING),)
 # This file changes only if the compiler or the options do, and all objects depend on it.
-OPTIONS   = $(COMPILE) $(LIBS) $(LDSPECIAL)
+OPTIONS   = $(COMPILE) $(LIBS) $(LDSPECIAL) $(KERNFLAGS)
 DRYRUN    = $(findstring n,$(firstword -$(MAKEFLAGS)))
 ifneq ($(shell cat $(OBJDIR)/options 2>/dev/null),$(strip $(OPTIONS)))
 ifeq ($(and $(DRYRUN),$(wildcard $(OBJDIR)/options)),)

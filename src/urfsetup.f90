@@ -104,8 +104,6 @@ subroutine urfsetup
     call bcast(skth,zero,SIZE(skth))
     allocate(skphi(nrayn,mrfn))
     call bcast(skphi,zero,SIZE(skphi))
-    allocate(lrayelt(nrayn,mrfn))
-    call ibcast(lrayelt,0,SIZE(lrayelt))
     allocate(delpwr0(nrayn,mrfn))
     call bcast(delpwr0,zero,SIZE(delpwr0))
     allocate(nrayelt0(nrayn,mrfn))
@@ -144,16 +142,11 @@ subroutine urfsetup
 !..................................................................
 !     Allocate arrays
 !..................................................................
-!       ibytes=8/machinea, a parameter.   machinea=2 works with
-!       present 32- and 64-bit machines, with 32-bit intergers.
-    jjx=((jx-1)/ibytes)*ibytes+ibytes
-
     call urfalloc
     call mpi_sync
 
     do j=1,jx
       sx(j)=x(j)/gamma(j)
-      xmdx(j)=xmidpt(j)**2
     end do
 
   endif !   if (lr_.eq.lrindx(lrz) .and. l_.eq.lrors) then

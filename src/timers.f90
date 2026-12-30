@@ -48,7 +48,7 @@ subroutine tmr_report
     'impavnc'  , 'coefstup' , 'coefmid'  , 'assemble' , 'dgbtrf', &
     'dgbtrs'   , 'gmres'    , 'unpack'   , 'tdtranspn', 'ampfsoln', &
     'frstup'   , 'freya'    , 'freyasou' , 'urfchief' , 'urfread', &
-    'urfpack'  , 'urfdamp0' , 'urfdamp1' , 'urfdamp2' , 'urfb0', &
+    'urfelem'  , 'urfdamp0' , 'urfwgt'   , 'urfpass'  , 'urfsum', &
     'diagscal' , 'diagcoef' , 'diagimpd' , 'diagnde'  , 'efiter', &
     'tdtransp' , 'wptrans'  , 'diagtr'   , 'fusion'   , 'sxr', &
     'npa'      , 'plots'    , 'output'   , 'netcdf'   , 'mpibcast', &

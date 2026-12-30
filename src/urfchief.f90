@@ -1,13 +1,9 @@
 module urfchief_mod
-  use error_m, only: run_error
-  use tdnflxs_mod, only: tdnflxs
-  use urfavg_mod, only: urfavg
-  use urfb0_mod, only: urfb0
   use urfbes_mod, only: urfbes
   use urfdamp0_mod, only: urfdamp0
-  use urffflx_mod, only: urffflx
-  use urfpack_mod, only: urfpack
+  use urfdampa_mod, only: urfdampa
   use urfread_mod, only: urfread
+  use urfwgt_mod, only: urfgeom
   use urfwrite_mod, only: urfwrite
   implicit none
   private
@@ -22,10 +18,7 @@ subroutine urfchief
   use mpi_m
   use timers_m
   use urf_m
-  use param_m, only: dp
-  integer :: iopt, iray, irfitr1, irfitr2, irfitr3, irfpwr, iurfncf, kk, krf, &
-    ll
-  real(dp) :: t_urf1, t_urf2
+  integer :: iopt, iray, irfitr1, irfitr2, irfitr3, irfpwr, iurfncf, kk, krf
   save
 
 !..................................................................
@@ -99,14 +92,6 @@ subroutine urfchief
   iopt=1
   if (urfrstrt == "enabled") iopt=2
 
-!pu      call cpu_time(t_urf1) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-
-!...................................................................
-!     Get a time average of the distribution function for purposes
-!     of computing wave deposition and damping.
-!...................................................................
-  call urfavg
-
   if(nurf == 0)  then
 
 !...................................................................
@@ -129,14 +114,6 @@ subroutine urfchief
     call tmr_stop(kt_urfread)
 
 !...................................................................
-!     Obtain segregation of ray data by flux surface
-!...................................................................
-
-    call tmr_start(kt_urfread)
-    call urffflx
-    call tmr_stop(kt_urfread)
-
-!...................................................................
 !     Save initial power in the rays
 !...................................................................
 
@@ -148,20 +125,10 @@ subroutine urfchief
     end do
 
 !...................................................................
-!     Initialize Bessel function table
+!     Tables of Bessel functions and collisional damping, then damping
 !...................................................................
 
-    call tmr_start(kt_urfread)
-    call urfbes
-    call tmr_stop(kt_urfread)
-
-!...................................................................
-!     Initialize packed data and do damping
-!...................................................................
-
-    call tmr_start(kt_urfpack)
-    call urfpack
-    call tmr_stop(kt_urfpack)
+    call urfnew
 
     call tmr_start(kt_urfdamp0)
     call urfdamp0(irfpwr,iopt)
@@ -196,15 +163,9 @@ subroutine urfchief
 !     do damping
 !...................................................................
 
-!pu      call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-!pu      write(*,*)'urfchief t2=', t_urf2-t_urf1
-
     call tmr_start(kt_urfdamp0)
     call urfdamp0(0,iopt)
     call tmr_stop(kt_urfdamp0)
-
-!pu      call cpu_time(t_urf3) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-!pu      write(*,*)'urfchief t3=', t_urf3-t_urf1
 
   elseif (irfitr3 > 0 .and. irfitr2 == 0)  then
     irfitr3=irfitr3-1
@@ -226,20 +187,10 @@ subroutine urfchief
     call tmr_stop(kt_urfread)
 
 !...................................................................
-!     Obtain re-segregation by flux surface of ray data
+!     Prepare the new rays and do damping
 !...................................................................
 
-    call tmr_start(kt_urfread)
-    call urffflx
-    call tmr_stop(kt_urfread)
-
-!...................................................................
-!     Extend packed data and do damping
-!...................................................................
-
-    call tmr_start(kt_urfpack)
-    call urfpack
-    call tmr_stop(kt_urfpack)
+    call urfnew
     call tmr_start(kt_urfdamp0)
     call urfdamp0(0,iopt)
     call tmr_stop(kt_urfdamp0)
@@ -256,35 +207,36 @@ subroutine urfchief
     call tmr_stop(kt_urfdamp0)
   endif
 
-!..................................................................
-!     Call the coefficient generator.
-!     Radial surfaces: lrz (and not lrors)
-!     Generate B,C,E and F
-!..................................................................
-  call cpu_time(t_urf1) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-  call tmr_start(kt_urfb0)
-  call urfb0  ! YuP-110222: Now includes all lr_ internally
-  call tmr_stop(kt_urfb0)
-  call cpu_time(t_urf2) !-.-.-.-.-.-.-.-.-.-.-.-.-.
-
-  if (lroot) write(*,'(a,f10.3)')'tcpu_URFB0=',t_urf2-t_urf1
-
-  do ll=1,lrz
-!..................................................................
-!     Read flux surface dependent data from disk.
-!     for midplane parameter values
-!..................................................................
-    call tdnflxs(lmdpln(ll))
-!%os
-    if (indxlr_ /= ll) then
-      call run_error('urfchief','error in the program: l_ and indxlr_ do not agree')
-    endif
-!%os
-  end do
-
   nurf=nurf+1
 
   return
 end subroutine urfchief
+
+subroutine urfnew
+!     After the rays were read: tables, collisional damping, and nothing yet
+!     known of the ray elements (urfpass sets them when it needs them).
+  use input_m
+  use timers_m
+  use urf_m
+  use urfel_m
+  integer :: krf, ktype
+  call tmr_start(kt_urfread)
+  call urfbes
+  call urfgeom
+  call urfdampa
+  if (.not.allocated(plans)) then
+    allocate(rel(nrayn,mrf),plans(mrf))
+    allocate(nrayset(nrayn,mrf),lrayscal(nrayn,mrf))
+  endif
+  plans%nset=0
+  rel%n=0
+  lrayscal=.false.
+  nrayset=0
+  do ktype=1,mrf
+    krf=irfn(ktype)
+    nrayset(1:nray(krf),ktype)=nrayelt(1:nray(krf),krf)
+  enddo
+  call tmr_stop(kt_urfread)
+end subroutine urfnew
 
 end module urfchief_mod

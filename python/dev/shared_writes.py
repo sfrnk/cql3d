@@ -26,7 +26,7 @@ SURFACE = {'l_', 'lr_', 'indxlr_', 'ls_', 'indxls_', 'lspas_', 'lsl_', 'lcof_', 
 # (routine or *, variable or module%*): why it is fine
 FIRST = 'first call, in a critical section, or at n=0 before there are threads'
 ADI = 'only for adimeth="enabled", for which tdchief uses one thread'
-RAY = 'the ray element belongs to one surface, and that to one thread'
+BATCH = 'a batch of rays belongs to one thread, and has its own arrays'
 EACH = 'each thread has another surface or key'
 BLOCK = 'each thread has another block'
 ROWS = 'icsr and ieq_ give each surface its own range'
@@ -54,9 +54,11 @@ ACCEPT = {
     ('tdinlegw', 'dcofleg'): EACH,
     ('tdtrsweep', 'frn'): 'idx(i,l) is another pitch angle for each i',
     ('sigsetup', 'csv'): 'jsum depends on jv1, the index of the loop', ('tmr_report', 'buf'): 'index it is the thread',
-    ('urfb0', 'jminray'): RAY,
     ('warn', 'error_m%*'): 'in a critical section',
-    ('urfpack', 'urf_m%*'): RAY,
+    ('urfpass', 'pl'): BATCH, ('urfpass', 'pw'): BATCH, ('urfpass', 'nel'): BATCH, ('urfpass', 'lend'): BATCH,
+    ('urfplans', 'pl'): BATCH, ('urfbatch', 'urf_m%*'): BATCH, ('urfbatch', 'urfel_m%*'): BATCH,
+    ('urfelem', 'urfel_m%*'): 'each thread has another ray', ('coefsurf', 'urf_m%*'): EACH, ('coefsurf', 'urfpass_mod%*'): EACH,
+    ('rawrows', 'urfpass_mod%*'): EACH, ('urfavg', 'urf_m%*'): EACH, ('wgtsurf', 'urfel_m%*'): EACH, ('wgtsecond', 'urfel_m%*'): EACH,
 }
 # (routine, called routine): why the call is not followed
 IGNORE = {
@@ -72,7 +74,7 @@ CHANGES = {
     'date_and_time': [1, 2, 3, 4], 'get_environment_variable': [2, 3, 4],
     'exit': [], 'pgend': [],
     'mpi_abort': [], 'txt': [], 'min': [], 'trim': [],      # in messages
-    'zcunix': [], 'dvode': None, 'terp1': [], 'size': [], 'dble': [], 'sqrt': [],
+    'zcunix': [], 'dvode': None, 'terp1': [], 'size': [], 'dble': [], 'sqrt': [], 'huge': [], 'merge': [], 'minval': [], 'maxval': [],
     'mpi_allgatherv': [], 'mpi_allreduce': [], 'mpi_irecv': [], 'mpi_isend': [], 'mpi_waitall': [],   # not from threads, see it3dlu
 }
 NAME = re.compile(r'[a-z_]\w*')

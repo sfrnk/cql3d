@@ -5,15 +5,22 @@ module urfavg_mod
 
 contains
 
-subroutine urfavg
+subroutine urfavg(k,l)
+!     g_: f averaged over the steps, for the damping with urfdmp="secondd". For species k
+!     on surface l, once in each call of urfchief: urfwgt asks for it just before it needs
+!     g_, which is then still in the cache.
   use input_m
   use mesh_m
   use surf_m
   use dist_m
   use urf_m
   use param_m, only: dp
-  integer :: i, j, k, l
+  integer, intent(in) :: k, l
+  integer :: i, j
   real(dp) :: alpha, alpha3
+
+  if (nurfavg(l,k) == nurf) return
+  nurfavg(l,k)=nurf
 
   alpha=1.
   if (n > 2) then
@@ -36,29 +43,12 @@ subroutine urfavg
   ! So, in case of restart it is better to use urfdmp='firstd' ;
   ! then this subr. is not called.
 
-  if (n == 3) then
-    do l=1,lrors
-      do k=1,ngen
-        do j=0,jxp1
-          do i=0,iyp1
-            g_(i,j,k,l)= f(i,j,k,l)
-          enddo
-        enddo
-      enddo
+  if (n == 3) g_(:,:,k,l)=f(:,:,k,l)
+  do j=1,jx
+    do i=1,iy
+      g_(i,j,k,l)=alpha*f(i,j,k,l)+(1.-alpha)*g_(i,j,k,l)
     enddo
-  endif
-
-  do k=1,ngen
-    do l=1,lrors
-      do j=1,jx
-        do i=1,iy
-          g_(i,j,k,l)=alpha*f(i,j,k,l)+(1.-alpha)*g_(i,j,k,l)
-        end do
-      end do
-    end do
   enddo
-
-  return
 end subroutine urfavg
 
 end module urfavg_mod

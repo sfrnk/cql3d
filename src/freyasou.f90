@@ -5,11 +5,11 @@ module freyasou_mod
   use error_m, only: run_error, txt, warn
   use frpart_mod, only: nbatch, part_collect, part_range, rnorm2, rstart, rstream
   use frsmooth_mod, only: frsmooth
+  use lookup_mod, only: luf_bin
   use ownsurf_mod, only: own_diag
   use sourcpwr_mod, only: sourcpwr
   use tdnflxs_mod, only: tdnflxs
   use tdtoaray_mod, only: tdtoaray
-  use urfb0_mod, only: luf_bin
   implicit none
   private
   public :: freyasou

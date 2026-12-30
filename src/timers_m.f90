@@ -42,12 +42,12 @@ module timers_m
   integer, parameter :: kt_freya = 27  ! freya: beam deposition
   integer, parameter :: kt_freyasou = 28  ! freyasou: beam source on the FP mesh
   integer, parameter :: kt_urfchief = 29  ! urfchief, except the parts below
-  integer, parameter :: kt_urfread = 30  ! urfread, urffflx, urfbes: ray data, tables
-  integer, parameter :: kt_urfpack = 31  ! urfpack: resonance regions of ray elements
+  integer, parameter :: kt_urfread = 30  ! urfread, urfnew: ray data, tables
+  integer, parameter :: kt_urfelem = 31  ! urfplans: ray elements, batches of rays
   integer, parameter :: kt_urfdamp0 = 32  ! urfdamp0, except the parts below
-  integer, parameter :: kt_urfdamp1 = 33  ! urfdamp1: ray damping
-  integer, parameter :: kt_urfdamp2 = 34  ! urfdamp2: ray damping
-  integer, parameter :: kt_urfb0 = 35  ! urfb0: quasilinear coefficients
+  integer, parameter :: kt_urfwgt = 33  ! urfavg, urfwgt: average of f, weights for the damping
+  integer, parameter :: kt_urfpass = 34  ! urfpass: damping and coefficients along the rays
+  integer, parameter :: kt_urfsum = 35  ! urfadd, urfcoef: sum over batches, urfb and urfc
   integer, parameter :: kt_diagscal = 36  ! rescale f after the solve
   integer, parameter :: kt_diagcoef = 37  ! coefficients computed again for diagnostics
   integer, parameter :: kt_diagimpd = 38  ! diagimpd, diagentr: power balance

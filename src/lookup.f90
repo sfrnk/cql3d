@@ -1,9 +1,8 @@
 module lookup_mod
   use error_m, only: run_error, txt
-  use urfb0_mod, only: luf_bin
   implicit none
   private
-  public :: lookup, lookup_tdf
+  public :: lookup, lookup_tdf, luf_bin
 
 contains
 
@@ -120,5 +119,64 @@ subroutine lookup_tdf(x,xarray,length,weightu,weightl,lement)
 
 10 return
 end subroutine lookup_tdf
+
+integer function luf_bin(px,parray,kn)
+  use param_m, only: dp
+  integer :: kn
+  real(dp) :: px
+  integer :: k1, k2, k3
+! YuP-2011
+!     LUF_BIN() is similar to LUF(), but with a BINARY SEARCH (faster).
+!     luf_bin(px,table,kn)  is a function returning the index
+!        of the first element in the parray that is greater than px.
+!
+!     Elements in parray must be strictly increasing !!!
+!
+  real(dp) :: parray(kn)
+!
+  if(px < parray(1)) then
+    luf_bin=1
+    return
+  endif
+
+  if(px >= parray(kn)) then
+    luf_bin=kn   ! Or should we set to kn+1 ?
+    return
+  endif
+
+!     find first index such that parray(luf_bin).gt.px
+
+  k1=1
+  k3=kn
+
+5 continue
+  k2= (k3-k1)/2 + k1   ! middle index between k1 and k3
+
+  if (px >= parray(k1) .and. px < parray(k2)) then
+     ! point px is within this interval;
+    if (k2 == k1+1) then
+        ! point px is between two adjacent indices
+      luf_bin=k2
+      goto 10 ! finish
+    endif
+    k3=k2 ! new k3  !  k1=k1 remains same
+    goto 5 !-> divide this interval, and check again
+  elseif(px >= parray(k2) .and. px < parray(k3)) then
+     ! point px is within this interval;
+    if (k3 == k2+1) then
+        ! point px is between two adjacent indices
+      luf_bin=k3
+      goto 10 ! finish
+    endif
+    k1=k2 ! new k1  !  k3=k3 remains same
+    goto 5 !-> divide this interval, and check again
+  else  ! Neither of two intervals => no index found.
+    luf_bin=kn  ! Or should we set to kn+1 ?
+    goto 10 ! finish
+  endif
+
+10 continue
+  return
+end function luf_bin
 
 end module lookup_mod

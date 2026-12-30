@@ -16,3 +16,6 @@ CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8 -fno-realloc-lhs -m
 # -O3 rather than -O2: gfortran 11 only vectorizes loops at -O3.
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -fbacktrace -fcheck=bounds
+# gfortran 11 takes Intel processors of 2021 and later for unknown ones with -march=native,
+# and then does not use their fast table lookups (gather) in the inner loops of the RF.
+KERNFLAGS  = $(if $(shell grep -m1 GenuineIntel /proc/cpuinfo 2>/dev/null),-mtune=haswell)
