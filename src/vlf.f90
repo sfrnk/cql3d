@@ -51,7 +51,7 @@ subroutine vlf(action)
 !     (Stix(1993), p. 498, Eq. 41).
 !
 !     It is primarily adapted from older urf... routines, which
-!     were replaced by urfpass and urfkern (c[459]).
+!     were replaced by urfpass and urfkern (c[461]).
 !
 !BH060314     Presently, several harmonics at a time are treated,
 !BH060314     or several modes (but not both simultaneously), but

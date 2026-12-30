@@ -15,7 +15,7 @@ Runs with many rays gain most. EAST LH case, 400 rays x 10000 elements, 96 surfa
 
 | | Time | of which RF | Memory |
 |---|---|---|---|
-| Before c[458] | 3159 s | about 3080 s | |
+| Before c[460] | 3159 s | about 3080 s | |
 | Now | 75 s | 6.1 s | 4.0 GB |
 
 The equations and their discretization are the same, except for the corrections below. More in [performance.md](performance.md).
@@ -69,7 +69,7 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | One flux surface, `lrzmax=1`, `rya` in the .nc file | The file had the input variable `rya`, while the code uses `rovera(1)` | Only this variable | c[449] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
 
-RF output, c[461]: for ray elements after the end of a ray, where less than 1e-6 of its power is left, `salphac` in the `_krf` file is now 0, and `urfpwrc` and `urfpwrl` are not scaled. They had old values there, which mean nothing.
+RF output, c[463]: for ray elements after the end of a ray, where less than 1e-6 of its power is left, `salphac` in the `_krf` file is now 0, and `urfpwrc` and `urfpwrl` are not scaled. They had old values there, which mean nothing.
 
 Missing in the `.nc` file before (c[436]): `mnemonic` and `eqdskin` with more than 64 characters, `hibrz` (hot ion birth rate), and for `npa_diag="enabled"` the energies `en_` if `nen_npa > nen` and the spectra of the last step.
 

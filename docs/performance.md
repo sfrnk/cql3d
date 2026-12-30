@@ -259,9 +259,9 @@ Tried and dropped: a better start for GMRES, by adding the best multiple of the 
 
 ## RF with many rays
 
-EAST LH case: 400 rays x 10000 elements, 96 surfaces, 250 x 400, electrons, one mode, `urfdmp="secondd"`, 35 steps, 1 rank x 10 threads, measured on 2026-12-30 on the same machine. c[459]-c[462].
+EAST LH case: 400 rays x 10000 elements, 96 surfaces, 250 x 400, electrons, one mode, `urfdmp="secondd"`, 35 steps, 1 rank x 10 threads, measured on 2026-12-30 on the same machine. c[461]-c[464].
 
-| | Before c[458] | c[458] | Now |
+| | Before c[460] | c[460] | Now |
 |---|---|---|---|
 | RF, all steps (`urfchief`) | about 3080 s | 200 s | **6.1 s** |
 | One step after the first | about 90 s | 4.9 s | 0.16 s |
@@ -294,7 +294,7 @@ One pass has 467,042 elements with power, 5.1e8 terms and 1.43e8 vectors of 4 sp
 
 - **First column:** 1.43e8 vectors at the rate of `bench/urf_kernel.f90`, with resonances like those of LH waves. **Second:** each element was repeated in the run, so that all its data were in the cache.
 - **What is left between the last two** is loading of data and waiting for the slowest thread (0.009 s).
-- **100 times faster than c[458] is not possible here.** It needs 0.049 s for a step. The inner loop alone takes twice that.
+- **100 times faster than c[460] is not possible here.** It needs 0.049 s for a step. The inner loop alone takes twice that.
 - **The inner loop** needs 19-20 cycles for each vector on a fast core. The two lookups in the Bessel tables alone take 9. The columns are short, 3.7 vectors, and each new one costs about as much as a vector. For long columns (wide resonances) it is 12 cycles.
 - **`urfsum` and `urfwgt`** move about 200 MB each per step, in 8 to 9 ms. At the full speed of the memory (75 GB/s with 10 threads) it would be 3 ms, so at most 0.4 s of the 75 s could still be gained.
 

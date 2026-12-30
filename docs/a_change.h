@@ -12,7 +12,7 @@ c***********************************************************************
 ------------------------------
 version="cql3d_turbo_261230.1"
 ------------------------------
-c[462] Smaller changes for c[459]. (1) New timers urfelem, urfwgt,
+c[464] Smaller changes for c[461]. (1) New timers urfelem, urfwgt,
   urfpass, urfsum instead of urfpack, urfdamp1, urfdamp2, urfb0. (2)
   make: KERNFLAGS, flags for urfkern.f90 only. On Intel
   -mtune=haswell, since gfortran 11 with -march=native does not use
@@ -21,7 +21,7 @@ c[462] Smaller changes for c[459]. (1) New timers urfelem, urfwgt,
   cqlinput_help said that the shifts of ndeltarho are applied to RF and
   beams. They are only written to the .nc file, also in older versions.
   [SF, 2026-12-30]
-c[461] RF details that are different after c[459]. (1) Edge weights were
+c[463] RF details that are different after c[461]. (1) Edge weights were
   packed into 16 bits, and those of the point at pitch angle 0 or pi
   could overflow. (2) The damping takes the absolute value of fluxn, as
   the diffusion coefficients did. No ray file here has fluxn < 0. (3)
@@ -30,10 +30,10 @@ c[461] RF details that are different after c[459]. (1) Edge weights were
   earlier steps, or of elements that the ray does not reach. (4) The
   line "urfdamp0: n, sum(urfb)=" replaces the output of urfdamp1 and
   urfb0. [SF, 2026-12-30]
-c[460] urfavg: average of f for urfdmp="secondd" surface by surface, by
+c[462] urfavg: average of f for urfdmp="secondd" surface by surface, by
   all threads, just before urfwgt needs it. Once in each call of
   urfchief (nurfavg), as before. [SF, 2026-12-30]
-c[459] RF damping and diffusion coefficients in one pass along the rays.
+c[461] RF damping and diffusion coefficients in one pass along the rays.
   urfpass replaces urfpack, urfdamp1, urfdamp2, urfmidv, urffflx and
   urfb0. Same equations, mesh, Bessel tables and rounding of the edge
   weights, so results change by roundoff only.
@@ -56,14 +56,10 @@ c[459] RF damping and diffusion coefficients in one pass along the rays.
   LH, EC and fast waves on ions, "firstd" and "secondd": urfb 1.e-11,
   power of the rays 4.e-13. EAST LH case (400 rays, 96 surfaces, 250 x
   400, 35 steps, 1 rank x 10 threads): urfchief 6.1 s instead of 200 s
-  (and about 3080 s before c[458]), whole run 75 s instead of 284 s,
+  (and about 3080 s before c[460]), whole run 75 s instead of 284 s,
   memory 4.0 GB instead of 16.6 GB. Why it is not much faster still:
   docs/performance.md. [SF, 2026-12-30]
-
-------------------------------
-version="cql3d_turbo_261229.7"
-------------------------------
-c[458] urfdamp2 (urfdmp="secondd") faster. (1) With one mode for a wave
+c[460] urfdamp2 (urfdmp="secondd") faster. (1) With one mode for a wave
   type, the damping is not calculated any more for ray elements after
   the point where urfdamp0 stops following the ray (power below 1.e-6
   of the start value), which did not use it. Not with
