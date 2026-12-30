@@ -19,7 +19,7 @@ import argparse, concurrent.futures as cf, json, os, shutil, subprocess, sys, ti
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [HERE, os.path.join(HERE, '..', '..', '00_Cql3d_Regression_Tests')]
 from check_results import REF, check, difference, files, variables
-from run_cases import CASES, VARIANTS, launcher
+from run_cases import CASES, VARIANTS, default_mpirun, launcher
 
 RUN = os.path.join(HERE, 'run_cases.py')
 PLOT = os.path.join(HERE, '..', 'plot_cql3d.py')
@@ -180,7 +180,7 @@ def main():
     p.add_argument('--out')
     p.add_argument('--np', type=int, default=0)
     p.add_argument('--threads', type=int, default=1, help='for each MPI rank')
-    p.add_argument('--mpirun', default='mpirun.openmpi', help='for Intel MPI: mpirun, after setvars.sh')
+    p.add_argument('--mpirun', default=default_mpirun(), help='for Intel MPI: mpirun, after setvars.sh')
     p.add_argument('--jobs', type=int, default=10, help='runs at the same time (times --np processes, times --threads)')
     p.add_argument('--timeout', type=float, default=150, help='seconds for each run')
     p.add_argument('--only', help='comma-separated names, default all: ' + ' '.join(RUNS))

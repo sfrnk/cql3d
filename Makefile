@@ -19,7 +19,7 @@
 ## Options
 ##   DEBUG=1       bounds checks, no optimization: exec/xcql3d_BUILD_debug
 ##   BLAS=         openblas (default for mpi and intel), reference (default for serial;
-##                 slower, needs no library), system (default on Perlmutter), aocl, mkl
+##                 slower, needs no library), aocl, mkl, system (default for perlmutter-intel)
 ##   OPENMP=0      without threads (default: 1 with MPI, 0 for serial)
 ##   OPTIMIZE=-O2  other optimization flags
 ## After a change of options everything is compiled again.
@@ -71,11 +71,11 @@ check-terminal: check-trial
 	$(PYTHON) python/dev/terminal_test.py $(TESTDIR)/trial
 
 check-error: $(EXE)
-	$(PYTHON) python/dev/error_test.py --exe $(EXE) --obj $(OBJDIR) \
+	$(PYTHON) python/dev/error_test.py --exe $(EXE) --obj $(OBJDIR) --fc $(COMPILER) \
 	  $(if $(filter yes,$(MPI)),--np $(NP) --threads 2)
 
 check-freya: $(EXE)
-	$(PYTHON) python/dev/freya_test.py --exe $(EXE) --obj $(OBJDIR)
+	$(PYTHON) python/dev/freya_test.py --exe $(EXE) --obj $(OBJDIR) --fc $(COMPILER)
 
 check-diffusion check-tolerance: check-%: $(EXE)
 	$(PYTHON) python/dev/$*_test.py --exe $(EXE)

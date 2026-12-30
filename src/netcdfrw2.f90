@@ -21,7 +21,9 @@ module netcdfrw2_mod
   implicit none
   private
   public :: f3dwrite, f4dwrite, length_char, nc_outdim, nc_outvar, ncaptc2, ncvdef2, &
-    ncvpt_doubl2, ncvpt_int2, ncvptc2, netcdfmain, netcdfrw2
+    ncvpt_doubl2, ncvpt_int2, ncvptc2, netcdfmain, netcdfrw2, netcdfvec_close
+
+  integer :: ncflux(4) = -1    ! open files of netcdfvec
 
 contains
 
@@ -5061,8 +5063,7 @@ subroutine netcdfvec(lefct,igrid)
 
     istatus=NF_ENDDEF(ncid)
     call check_err(istatus,'definition of the output file')
-    istatus=NF_CLOSE(ncid)
-    call check_err(istatus,'close the output file')
+    ncflux(lefct)=ncid
 
   endif
 
@@ -5273,11 +5274,7 @@ subroutine netcdfvec(lefct,igrid)
 
     if (netcdfnm /= "disabled" .and. n == nstop) then
 
-      write(t_,236) mnemonic(1:length_char(mnemonic)),lefct
-236   format(a,"_flux_",i1,".nc")
-!     Open the correct netcdf file, to get ncid.
-      istatus=NF_OPEN(t_,NF_WRITE,ncid)
-      call check_err(istatus,'cannot open the file "'//trim(t_)//'"')
+      ncid=ncflux(lefct)
 
 !     Write some data at head of the file:
 
@@ -5427,15 +5424,26 @@ subroutine netcdfvec(lefct,igrid)
 
       endif   !end igrid options
 
-      istatus=NF_CLOSE(ncid)
-      call check_err(istatus,'close the output file')
-
     endif
 
   end do  ! on k=1,ngen
 
   return
 end subroutine netcdfvec
+
+subroutine netcdfvec_close
+!     Close the files of netcdfvec, after the last surface. They stay
+!     open until then: on the file system of a cluster (Lustre), opening
+!     and closing them for each surface took 0.15 s each time.
+  include 'netcdf.inc'
+  integer :: lefct, istatus
+  do lefct=1,4
+    if (ncflux(lefct) < 0) cycle
+    istatus=NF_CLOSE(ncflux(lefct))
+    call check_err(istatus,'close the output file')
+    ncflux(lefct)=-1
+  enddo
+end subroutine netcdfvec_close
 
 integer function length_char(string)
   integer :: i

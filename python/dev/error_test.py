@@ -130,12 +130,18 @@ def stage(name, case, adds, change, a):
     return d
 
 
-def judge(code, out, texts, marks=1):
+def most(a):
+    """Messages of an error that all ranks have: one, but Slurm can take more than the 2 s for
+    which the other ranks wait (stop_all in error_m) to end them, and then they print it too"""
+    return max(a.np, 1) if a.mpirun.startswith('srun') else 1
+
+
+def judge(code, out, texts, most=1):
     bad = [f'no "{t}"' for t in texts if t not in out]
     if code in (0, 'timeout'):
         bad.append(f'exit status {code}')
-    if out.count(MARK) != marks:
-        bad.append(f'{out.count(MARK)} error messages, not {marks}')
+    if not 1 <= out.count(MARK) <= most:
+        bad.append(f'{out.count(MARK)} error messages, not 1' + (f' to {most}' if most > 1 else ''))
     if 'END OF CQL3D PROGRAM' in out or 'normal end' in out:
         bad.append('normal end')
     return bad
@@ -145,7 +151,7 @@ def one(name, a):
     case, adds, change, texts, *after = RUNS[name]
     d = stage(name, case, adds, change, a)
     code, out, wall = execute((rc.launcher(a) if a.np else []) + [a.exe], d, a)
-    bad = judge(code, out, texts)
+    bad = judge(code, out, texts, most(a))
     for check in after:
         why = check(d)
         bad += [why] if why else []
@@ -162,7 +168,7 @@ def ranks(what, a):
         bad += [] if out.count('on the last rank') == (2 if a.np < 2 else 1) else ['warning of the last rank']
         bad += [] if out.count('i=') == 5 else ['a warning must be printed 5 times']
     else:
-        bad = judge(code, out, {'one': ['only here'], 'all': ['everywhere']}[what])
+        bad = judge(code, out, {'one': ['only here'], 'all': ['everywhere']}[what], most(a) if what == 'all' else 1)
     return 'ranks_' + what, bad, wall
 
 
@@ -171,7 +177,7 @@ def main():
     p.add_argument('--exe', required=True)
     p.add_argument('--np', type=int, default=0)
     p.add_argument('--threads', type=int, default=1)
-    p.add_argument('--mpirun', default='mpirun.openmpi')
+    p.add_argument('--mpirun', default=rc.default_mpirun())
     p.add_argument('--jobs', type=int, default=4)
     p.add_argument('--timeout', type=float, default=60, help='seconds for each run')
     p.add_argument('--only', help='comma-separated names')

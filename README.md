@@ -45,6 +45,7 @@ See [docs/changes_since_251215.md](docs/changes_since_251215.md).
 | [docs/cqlinput_help](docs/cqlinput_help) | All input variables |
 | [examples/README.md](examples/README.md) | The examples, and how to start from them |
 | [docs/changes_since_251215.md](docs/changes_since_251215.md) | Results and inputs that changed since the version of CompX |
+| [docs/perlmutter.md](docs/perlmutter.md) | Best settings on Perlmutter (NERSC): build, ranks, threads, batch script |
 | [docs/plot_data.md](docs/plot_data.md) | What the `.nc` file has for plots |
 | [docs/rdc_binary_format.md](docs/rdc_binary_format.md) | Files with RF coefficients from TORIC or AORSA |
 | [docs/cql3d_manual.pdf](docs/cql3d_manual.pdf), `docs/papers` | Physics. Short overview: `archived_docs/README_cql3d_overview` |
@@ -107,7 +108,7 @@ make clean                          # removes one build; make cleanall removes a
 | `intel` | MPI and threads, Intel ifx and Intel MPI |
 | `perlmutter-gnu`, `perlmutter-intel` | Perlmutter (NERSC). Modules are listed in `make/<BUILD>.mk`, batch scripts are in `make/perlmutter` |
 
-The Intel and Perlmutter builds have not been tried since the conversion to Fortran 90 and threads in December 2026.
+`intel` and `perlmutter-intel` have not been tried since the conversion to Fortran 90 and threads in December 2026. `perlmutter-gnu` passes all tests; for its build and the best settings see [docs/perlmutter.md](docs/perlmutter.md).
 Processors from AMD need nothing special.
 
 ## Running
@@ -130,6 +131,8 @@ the fastest layout for a machine and grid, with nothing else running:
 ```bash
 python3 python/dev/layout_scan.py --exe exec/xcql3d_mpi --grid 300x600x60      # pitch angles x momenta x surfaces
 ```
+
+For Perlmutter this is done: see [docs/perlmutter.md](docs/perlmutter.md).
 
 **Errors and warnings.** A complete run ends with `>>> END OF CQL3D PROGRAM <<<` and exit status 0. Above it is a list of all
 warnings, which says, for example, which input was reset. A run that fails prints `>>> ERROR in ...` with the reason, and ends

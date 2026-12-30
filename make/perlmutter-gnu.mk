@@ -1,17 +1,14 @@
 # BUILD=perlmutter-gnu: MPI and threads, Perlmutter (NERSC), GNU compilers
 #
-# NOT YET TESTED on Perlmutter in this form (2026-12-27), and NOT TRIED anywhere
-# since the conversion to modules and OpenMP threads (2026-12-28). It replaces a makefile
-# used there in 2023-2026, which lacked several source files needed now. New
-# compared with that one: reals promoted to 8 bytes, and LibSci for BLAS.
-#
-# Modules:   module load PrgEnv-gnu cray-hdf5 cray-netcdf
+# Modules:   module load cpu python      (PrgEnv-gnu, cray-hdf5 and cray-netcdf are loaded
+#            at login). Without "cpu" the MPI library for GPUs is linked, and without
+#            "python" python3 is version 3.6, too old for make/moddep.py.
+# BLAS:      once, make/build_openblas.sh, which puts it in OPENBLASROOT.
+#            NOT LibSci, the default of ftn: its LU routines (dgbtrf, dgetrf) give wrong
+#            results or crash if several threads call them (26.03, 2026-12-29). With
+#            AOCL test 3i (it3drv) crashed, with 8 and 10 threads. See docs/performance.md.
 # Build:     make -j8 cql3d BUILD=perlmutter-gnu
 # Run:       see make/perlmutter/perl_batchscript_mpi_gnu
-# BLAS=reference if LibSci gives problems.
-#
-# Set FORT_BUFFERED=1 in your shell start-up file. Without it, runs that write
-# to one file from all ranks were about 3 times slower (YuP, 2017).
 
 MPI        = yes
 COMPILER   = ftn
@@ -21,7 +18,16 @@ CSPECIAL   = -std=legacy -fdefault-real-8 -fdefault-double-8 -fno-realloc-lhs
 OPTIMIZE   = -O3
 DEBUGFLAGS = -g -O0 -fbacktrace -fcheck=bounds
 
-# ftn finds and links netCDF and LibSci by itself.
+# ftn finds and links netCDF by itself.
 INCLUDE    = -Isrc
 NETCDF     =
-BLAS      ?= system
+BLAS      ?= openblas
+OPENBLASROOT ?= $(HOME)/opt/openblas/0.3.34
+ifeq ($(BLAS),openblas)
+LDSPECIAL  = -L$(OPENBLASROOT)/lib -Wl,-rpath,$(OPENBLASROOT)/lib
+ifeq ($(wildcard $(OPENBLASROOT)/lib/libopenblas.so),)
+ifneq ($(filter cql3d test check check-%,$(MAKECMDGOALS)),)
+$(error No libopenblas.so in $(OPENBLASROOT)/lib. Run make/build_openblas.sh, or set OPENBLASROOT)
+endif
+endif
+endif

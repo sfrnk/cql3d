@@ -2,7 +2,9 @@
 
 State of 2026-12-30: version `cql3d_turbo_261230.1`, up to c[464]. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo), the beams, and the RF routines for many rays. Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
 
-**Checked on this version, 2026-12-30:** regression tests, serial, MPI (2 ranks x 2 threads) and tests 3, 4 and 5 with `DEBUG=1`: PASSED. `trial_runs.py`, `tolerance_test.py`, `diffusion_test.py`, `error_test.py`, `terminal_test.py` and `freya_test.py`: PASSED. Runs with RF from rays differ from c[460] by roundoff (test 4 up to 1e-7, since `chang="noneg"` reacts to the sign of `f`). 1, 7 and 10 threads give the same files, bit by bit. Also compared with c[460], since no test covers them: `urfrstrt="enabled"`, and tests 3 and 5 with `urfdmp="firstd"` and test 4 with `"secondd"`.
+**Checked on this version, 2026-12-30:** regression tests, serial, MPI (2 ranks x 2 threads) and tests 3, 4 and 5 with `DEBUG=1`: PASSED. `trial_runs.py`, `tolerance_test.py`, `diffusion_test.py`, `error_test.py`, `terminal_test.py` and `freya_test.py`: PASSED. Runs with RF from rays differ from c[460] by roundoff (test 4 up to 1e-7, since `chang="noneg"` reacts to the sign of `f`). 1, 7 and 10 threads give the same files, bit by bit. Also compared with c[460], since no test covers them: `urfrstrt="enabled"`, and tests 3 and 5 with `urfdmp="firstd"` and test 4 with `"secondd"`. Not run: reading of NIMROD data, `wptrafx` (CQLP), and the Intel builds.
+
+**Version 261229.7 was checked on Perlmutter** (`perlmutter-gnu`, and a serial build with `ftn`): all tests PASSED, regression tests with 2 x 4 and 1 x 16. The serial `.nc` files of all trial runs are the same as before c[458], bit by bit. The RF routines of c[460]-c[464] came later and have not been tried there.
 
 What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
@@ -13,7 +15,7 @@ What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 | 1 | **Decide which earlier runs to repeat.** First those with knock-on electrons, `pltprpp="enabled"` and several surfaces: their source was wrong by factors of 2 to 3. Then radial transport and pinch, Ampere-Faraday, neutral beams, and the old iterative solvers | [changes_since_251215.md](changes_since_251215.md) |
 | 2 | **Decisions about the physics:** D7 (bounce time), D8 (`fbcur`), D29 and D35 (bootstrap current), D34 (losses) | [formulation.md](formulation.md) |
 | 3 | **Ask the support of GitHub to remove the old commits.** The files of ADAS were taken out of the history on 2026-12-29, but GitHub still gives out an old commit to anyone who knows its hash (tried on that day with 8ac399b) | ask for the removal of cached views and unreferenced commits, because of files that may not be passed on |
-| 4 | **Perlmutter:** build, run the regression tests, find the best layout with `layout_scan.py`, and change the batch scripts. They start 128 ranks x 1 thread, but only as many ranks as there are surfaces get work | builds `perlmutter-gnu` and `perlmutter-intel` not tried since the conversion |
+| 4 | **Perlmutter:** `perlmutter-gnu` is done, see [perlmutter.md](perlmutter.md). Not tried: the RF routines of c[461] with many rays (`KERNFLAGS` in `make/mpi.mk` is for Intel processors only), several nodes, and `perlmutter-intel`, whose batch script still starts 128 ranks and which links LibSci | [performance.md](performance.md) |
 | 5 | **Binary RF files:** change the writers in TORIC and AORSA | [rdc_binary_format.md](rdc_binary_format.md) |
 | 6 | **Convert your input files** with `python/update_cqlinput.py`. Inputs made with `cql3dui` of CompX need it too, and converted ones do not work in CQL3D-m or the original code | [changes_since_251215.md](changes_since_251215.md) |
 | 7 | **Build for OSX:** there is none at present, one is wanted later: a file `make/osx.mk`, like `make/mpi.mk`. It needs only a Fortran compiler, netCDF-Fortran, OpenBLAS and MPI now, no PGPLOT or X11 | |
@@ -42,7 +44,7 @@ Also noted in `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
 
 ## Decisions that stand
 - **Plots:** the code writes only data, all in the main `.nc` file and nothing twice; `plot_cql3d.py` makes the plots. No optional build with PGPLOT. Plots without netCDF output are an error. The order of the pages is that of the old `.ps` files: time step, then flux surface, then radial profiles. `f` in jet with contour lines; no text of `cqlinput` (2026-12-28).
-- **Solvers:** only `lu_method="grid"` and `"lapack"`, no other solver libraries, and no single precision in the LU.
+- **Solvers:** only `lu_method="grid"` and `"lapack"`, no other solver libraries, and no single precision in the LU. One thread for each surface: several gained only 9% with 24 surfaces, without output (2026-12-29).
 - **`it3drv`:** no coarser radial grids for the preconditioner, since very strong radial diffusion is an edge case (2026-12-28). See [performance.md](performance.md) for when they would help.
 - **Pinch:** it holds each general species at its own initial density, since it is used to keep a measured profile (2026-12-28). See `pinch` in `cqlinput_help`.
 - **Serial build:** `lu_method` stays `lapack` there, since it makes the reference results. `ilut` was removed for all builds (2026-12-28, c[423]).

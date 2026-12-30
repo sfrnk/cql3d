@@ -19,6 +19,7 @@ subroutine tdsetsxr(ien)
   integer :: ien
   integer :: i, j, m
   real(dp) :: hy2
+  real(dp), allocatable :: ds(:,:), thet(:)
   save
 
 !......................................................................
@@ -84,7 +85,20 @@ subroutine tdsetsxr(ien)
 !.......................................................................
 !     For e-ion emission, use Z=1, and adjust in loop
 !       using sigsxr for Zeff.ne.1, including Elwert factor
+!     The cross section does not depend on m: ds has it for all angles
+!     and velocities, calculated once, with all threads. (temc1 is the
+!     master thread's own.)
 !.......................................................................
+
+  allocate(ds(jval_(ien):jx,iy),thet(iy))
+  thet(1:iy)=temc1(1:iy)
+  !$omp parallel do private(i,j) schedule(dynamic)
+  do i=1,iy
+    do j=jval_(ien),jx
+      ds(j,i)=tddsig(enk(ien),x(j)*vnorm/clight,thet(i),one)
+    end do
+  end do
+  !$omp end parallel do
 
   do m=0,msxr
 
@@ -100,8 +114,7 @@ subroutine tdsetsxr(ien)
 
       do j=jval_(ien),jx
         sigsxr(j,m,ien,1)=sigsxr(j,m,ien,1)+temc3(i)*pleg(m,i)* &
-          tddsig(enk(ien),x(j)*vnorm/clight,temc1(i),one) &
-          *x(j)*cint2(j)*vnorm/gamma(j)*one_
+          ds(j,i)*x(j)*cint2(j)*vnorm/gamma(j)*one_
       end do
     end do
   end do
@@ -111,6 +124,14 @@ subroutine tdsetsxr(ien)
 !.......................................................................
 
   if (softxry /= "e-ion") then
+    !$omp parallel do private(i,j) schedule(dynamic)
+    do i=1,iy
+      do j=jval_(ien),jx
+        ds(j,i)=haugyp(gamm1(j)*restmkev,enk(ien)*restmkev,thet(i))
+        !YuP[01-2011] replaced 512 by restmkev
+      end do
+    end do
+    !$omp end parallel do
     do m=0,msxr
 
 !.......................................................................
@@ -125,13 +146,12 @@ subroutine tdsetsxr(ien)
 
         do j=jval_(ien),jx
           sigsxr(j,m,ien,2)=sigsxr(j,m,ien,2)+temc3(i)*pleg(m,i)* &
-            haugyp(gamm1(j)*restmkev,enk(ien)*restmkev,temc1(i)) &
-            *x(j)*cint2(j)*vnorm/gamma(j)*one_
-          !YuP[01-2011] replaced 512 by restmkev
+            ds(j,i)*x(j)*cint2(j)*vnorm/gamma(j)*one_
         end do
       end do
     end do
   endif
+  deallocate(ds,thet)
 
   return
 end subroutine tdsetsxr

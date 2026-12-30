@@ -72,8 +72,23 @@ c[460] urfdamp2 (urfdmp="secondd") faster. (1) With one mode for a wave
   gain from (2) only. [SF, 2026-12-29]
 
 ------------------------------
-version="cql3d_turbo_261229.6"
+version="cql3d_turbo_261229.7"
 ------------------------------
+c[459] Perlmutter: BUILD=perlmutter-gnu tried for the first time since
+  the conversion, all tests passed. It uses OpenBLAS now, compiled by
+  the new make/build_openblas.sh. LibSci 26.03 gave wrong LU factors,
+  or crashed, when several threads called it. Batch script: one rank
+  with 60 threads instead of 128 ranks (ITER: 3 s instead of 48 s).
+  The test scripts use srun in a Slurm job. See docs/performance.md.
+  [SF, 2026-12-29]
+c[458] Parts that used one thread, or waited for the disk. Same results,
+  bit by bit. (1) tdsetsxr: the bremsstrahlung cross sections were
+  calculated again for each Legendre polynomial; now once, with all
+  threads. (2) netcdfvec: the files *_flux_*.nc stay open until the last
+  surface is written; on Lustre, opening and closing them for each
+  surface took 0.1 s or more each time. (3) tdtravct: threads for the
+  pinch velocity. Test 3 at 300x600 with 24 surfaces, 2 steps, on
+  Perlmutter: (1) and (2) together 10.9 -> 4.1 s. [SF, 2026-12-29]
 c[457] iprone, iprote, iproti="asdex" removed (exponential profiles of
   ASDEX, not in use any more), with acoefne, acoefte and tdpro. Such an
   input stops with a message. Tests and examples converted; only

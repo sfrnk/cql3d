@@ -8,7 +8,9 @@
 # Modules:   module load PrgEnv-intel cray-hdf5 cray-netcdf
 # Build:     make -j8 cql3d BUILD=perlmutter-intel
 # Run:       see make/perlmutter/perl_batchscript_mpi_intel
-# BLAS=reference if LibSci gives problems.
+# BLAS:      LibSci, the default here, gave wrong results with threads in the GNU build
+#            (see make/perlmutter-gnu.mk). Not tried with Intel: use BLAS=reference, or
+#            OpenBLAS as there.
 #
 # Set FORT_BUFFERED=1 in your shell start-up file. Without it, runs that write
 # to one file from all ranks were about 3 times slower (YuP, 2017).
