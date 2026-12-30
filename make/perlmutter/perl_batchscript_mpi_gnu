@@ -1,26 +1,30 @@
-#!/bin/bash -l 
-
-
-#!/bin/bash
+#!/bin/bash -l
+# CQL3D Turbo on one CPU node of Perlmutter, BUILD=perlmutter-gnu.
+#   cd RUN_DIRECTORY; CQL3D_TURBO=/path/to/cql3d_turbo sbatch .../perl_batchscript_mpi_gnu
 #SBATCH -N 1
 #SBATCH -C cpu
 #SBATCH -q regular
 #SBATCH --account=m77
 #SBATCH -J CQL3D
-##SBATCH --mail-user=petrov@compxco.com
-##SBATCH --mail-type=ALL
 #SBATCH -t 01:20:00
 
-#OpenMP settings:
-export OMP_NUM_THREADS=1
-export OMP_PLACES=threads
+# One rank with one thread for each flux surface (lrz in cqlinput) is the fastest: 60 for
+# 60 surfaces, 24 for 24. More threads than surfaces, or more ranks, make it slower. See
+# docs/perlmutter.md.
+export OMP_NUM_THREADS=60
+
+# Threads on cores far from each other, so that all share the memory channels and L3 caches
+# of the node. With OMP_PROC_BIND=close runs took 10-15% longer.
+export OMP_PLACES=cores
 export OMP_PROC_BIND=spread
 
-#main directory of the code
-CQL3D=${CQL3D:-$HOME/cql3d_turbo}
+module load cpu
+ulimit -s unlimited
+
+#main directory of the code (not "CQL3D", which other setups at NERSC use)
+CQL3D_TURBO=${CQL3D_TURBO:-$HOME/cql3d_turbo}
 
 #directory with cqlinput
 cd $SLURM_SUBMIT_DIR
 
-#run the application (Perlmutter has 128x2 cpucores per node)
-srun -n 128 -c 2 --cpu_bind=cores --kill-on-bad-exit=1 $CQL3D/exec/xcql3d_perlmutter-gnu
+srun -n 1 -c 256 --cpu-bind=cores --kill-on-bad-exit=1 $CQL3D_TURBO/exec/xcql3d_perlmutter-gnu

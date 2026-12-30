@@ -9,11 +9,13 @@ reports wall time and whether the run reached the normal end of the program.
 
 --np 0 (default) runs a serial executable. --jobs runs that many cases at once;
 use --jobs 1 whenever the timing matters. --set edits namelist scalars.
-For the Intel build, source setvars.sh first and pass --mpirun mpirun.
+For the Intel build, source setvars.sh first and pass --mpirun mpirun. In a Slurm job
+without Open MPI (Perlmutter) srun is used, and each run gets cores of its own.
 """
 import argparse, concurrent.futures, os, re, shutil, subprocess, sys, time, zipfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+MEM_GB = 12        # with srun: memory of a run, at least; the runs at the same time share the node
 TESTS = os.path.join(REPO, '00_Cql3d_Regression_Tests')
 EOVED = 'cqlinput_eoved_.16_multi-flux-surface'
 TRANSP = 'cqlinput_w_transp_short_'
@@ -103,8 +105,29 @@ def add_settings(text, extra):
     return text
 
 
+def default_mpirun():
+    """srun in a Slurm job without Open MPI, else Open MPI"""
+    slurm = 'SLURM_JOB_ID' in os.environ and shutil.which('srun') and not shutil.which('mpirun.openmpi')
+    return 'srun' if slurm else 'mpirun.openmpi'
+
+
+def logical_cpus():
+    """Logical CPUs of each core, which is what Slurm counts"""
+    try:
+        text = open('/sys/devices/system/cpu/cpu0/topology/thread_siblings_list').read()
+    except OSError:
+        return 1
+    ends = [[int(x) for x in part.split('-')] for part in text.split(',')]
+    return sum(e[-1] - e[0] + 1 for e in ends)
+
+
 def launcher(a):
-    """mpirun command. Open MPI ties one or two ranks to one core each, with all their threads."""
+    """mpirun command. Open MPI ties one or two ranks to one core each, with all their threads.
+    A plain "srun" gets the options that let several runs share a node, each on its own cores."""
+    if a.mpirun == 'srun':
+        cpus = a.threads*logical_cpus()
+        return ['srun', '-N', '1', '-n', str(a.np), '-c', str(cpus), '--exact', '--cpu-bind=cores',
+                f'--mem={max(MEM_GB, a.np*a.threads*2)}G']
     free = ['--bind-to', 'none'] if a.threads > 1 and 'openmpi' in a.mpirun and '--bind-to' not in a.mpirun else []
     return a.mpirun.split() + free + ['-n', str(a.np)]    # not -np, which srun does not know
 
@@ -177,7 +200,7 @@ def main():
     p.add_argument('--out', required=True)
     p.add_argument('--np', type=int, default=0)
     p.add_argument('--threads', type=int, default=1, help='for each MPI rank (OMP_NUM_THREADS)')
-    p.add_argument('--mpirun', default='mpirun.openmpi')
+    p.add_argument('--mpirun', default=default_mpirun(), help='default here: %(default)s')
     p.add_argument('--cases', default=','.join(DEFAULT))
     p.add_argument('--jobs', type=int, default=1)
     p.add_argument('--timeout', type=float, default=900, help='seconds for each run')

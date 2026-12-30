@@ -19,7 +19,7 @@ module tdchief_mod
   use frnfreya_mod, only: frnfreya
   use it3dlu_mod, only: it3dall
   use netcdfrf_mod, only: netcdfrf
-  use netcdfrw2_mod, only: f3dwrite, f4dwrite, netcdfmain, netcdfrw2
+  use netcdfrw2_mod, only: f3dwrite, f4dwrite, netcdfmain, netcdfrw2, netcdfvec_close
   use ntdstore_mod, only: ntdstore
   use ownsurf_mod, only: own_diag, own_gthr
   use pltfile_mod, only: pltf_df, pltf_hist, pltf_init, pltf_prof, pltf_surf
@@ -1031,6 +1031,9 @@ subroutine tdchief
     call tdtoaray
   end do !  ll=1,lrors
   call tmr_stop(kt_diagtr)
+  call tmr_start(kt_netcdf)
+  call netcdfvec_close
+  call tmr_stop(kt_netcdf)
   call mpi_sync
 
 !YuP[2023-05-17]commented  call profiles  !YuP[2021-08-04] Moved here from line 954.

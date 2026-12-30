@@ -50,6 +50,64 @@ Measured on 2026-12-28 on an i9-13900H (6 fast and 8 slow cores, WSL2, 46 GB), g
 - **More threads than surfaces** in a rank are of no use.
 - **Memory:** coefficients are stored for one surface per thread, unless an option needs them later (`ownalloc`). About 0.35 GB per rank are `f` and `f_`, which every rank needs complete.
 
+## Perlmutter, one CPU node
+The settings to use are in [perlmutter.md](perlmutter.md); this section has the measurements behind them.
+
+Measured on 2026-12-29 (c[457]-c[459]) with `BUILD=perlmutter-gnu`: gfortran 14.3 at `-O3`, OpenBLAS 0.3.34. A node has two EPYC 7763 with 128 cores: 8 NUMA domains of 16 cores, and an L3 cache for each 8 cores. Versions to be compared ran in turn, one at a time. Times are medians of the whole run by the timers in the code; starting the run takes 2-3 s more.
+
+**One rank with one thread for each surface is the fastest,** for all cases tried: `srun -n 1 -c 256 --cpu-bind=cores`, `OMP_NUM_THREADS=` number of surfaces, `OMP_PLACES=cores`, `OMP_PROC_BIND=spread`, as in `make/perlmutter/perl_batchscript_mpi_gnu`. One rank for each NUMA domain, which one would expect to suit the memory, is slower.
+
+ITER, 1 step, 4 runs each:
+
+| Ranks x threads | Whole run | Memory, all ranks |
+|---|---|---|
+| **1 x 60** | **3.2 s** | 15 GB |
+| 1 x 32 | 3.1 s | 9 GB |
+| 2 x 30 | 3.3 s | 16 GB |
+| 4 x 15 | 3.9 s | 17 GB |
+| 8 x 8 | 4.1 s | 19 GB |
+| 8 x 4 | 4.6 s | 13 GB |
+| 16 x 4 | 5.4 s | 24 GB |
+| 32 x 2, one run | 14.4 s | |
+| 128 x 1, the old batch script, one run | 47.7 s | 85 GB |
+
+ITER is over after one step, and 1 x 32 is as fast only because reading and output take most of the time: the step takes 0.45 s with 60 threads and 0.67 s with 32.
+
+Test 3 at 300 x 600, 2 steps, `iactst="enabled"`, whole run (4 runs each for 24 surfaces, 3 and 2 for 60):
+
+| Surfaces | Solver | One rank, a thread for each surface | 2 ranks | 8 ranks |
+|---|---|---|---|---|
+| 24 | `direct` | **3.7 s** (1 x 24) | 3.9 s (2 x 12) | 4.6 s (8 x 3) |
+| 24 | `it3drv` | **4.6 s** (1 x 24) | 4.9 s (2 x 12) | 6.5 s (8 x 3) |
+| 60 | `direct` | **5.4 s** (1 x 60) | 5.7 s (2 x 30) | 6.7 s (8 x 8) |
+| 60 | `it3drv` | 6.6 s (1 x 60) | 6.5 s (2 x 30) | 8.0 s (8 x 8) |
+
+- **More ranks are slower** because the others wait while rank 0 writes, each rank repeats the setup, and opening files on Lustre takes up to 0.9 s with several ranks.
+- **Binding:** with `OMP_PROC_BIND=close` (threads packed in neighboring caches) the part without output took 16-27% longer. Huge pages, `--mem-bind=local`, and no binding at all make no difference beyond the scatter for one rank. Interleaved memory (`numactl --interleave=all`) gained 5% in test 3 with 60 surfaces, within the scatter, and nothing in ITER or with 24 surfaces.
+- **`iactst="enabled"`** is a check for debugging, and is on in several of the test inputs. In runs with radial transport it takes 0.46 s per step with 60 surfaces and 0.17 s with 24, on one thread. Leave it off otherwise.
+- **RF files on scratch:** the first read of the two binary files (1.2 GB) takes 0.4 s longer than later ones, once 4 s. Striping (`lfs setstripe`) makes no difference.
+
+**BLAS: not LibSci.** LU factorizations in LibSci 26.03 are not safe when several threads call them at the same time, which is what the code does. Of 240 factorizations with 8 threads, 135 (`dgetrf`) and 203 (`dgbtrf`) were wrong, also with the version without threads of its own; tests 3i and 7i crashed. It shows only with `lu_method="lapack"` and with the coarse solution of `it3drv`. OpenBLAS (`make/build_openblas.sh`) had no error with 8 and 16 threads, and passes all tests. AOCL had none in that test either, but its LAPACK starts threads of its own, and test 3i crashed with 8 and 10 threads. OpenBLAS and AOCL are equally fast (ITER 3.3 and 3.1 s, within the scatter).
+
+**Several threads for one surface in the LU** were tried, since 104 cores have no surface with 24 of them: `lu_grid` gives the independent parts of the grid to threads that wait (OpenMP tasks). Results are the same, bit by bit. The LU alone, 154,800 unknowns:
+
+| Surfaces at a time | 1 thread each | 2 | 4 | 5 | 8 | 16 |
+|---|---|---|---|---|---|---|
+| 1 | 104 ms | 72 | 57 | | 48 | 46 |
+| 8 | 114 ms | 111 | 68 | | 55 | 52 |
+| 16 | 117 ms | 118 | 76 | | 64 | |
+| 24 | 135 ms | 124 | 85 | 80 | | |
+
+It stops at about a factor of 2, because the last fronts are done by one thread; dividing these too was slower. The LU is only a part of a step, so runs gain less. Test 3 with 12 steps, 2 to 3 runs each, `iactst="disabled"`:
+
+| Surfaces | Threads | Without output | Whole run |
+|---|---|---|---|
+| 8 | 8, now 32 | 4.57 -> 3.47 s (-24%) | 8.7 -> 7.5 s |
+| 24 | 24, now 48 | 5.67 -> 5.14 s (-9%) | 8.8 -> 8.5 s |
+| 60 | 60 | 9.12 -> 8.93 s | 14.0 -> 13.7 s |
+
+This is not in the code: the gain is too small for about 124 more lines in `lu_grid.f90` (decided on 2026-12-29).
+
 ## Sparse solvers
 The code has two LU solvers: `lu_method="grid"` (`lu_grid.f90`, the default of the MPI build) and `"lapack"` (banded, the original one). PARDISO and UMFPACK were used before `grid`, and were removed on 2026-12-28 (c[410]), since `grid` is faster and needs no library. On the ITER matrices, with ordering and solution, `grid` took 1.8 s and PARDISO 3.9 s (1 x 10). The last commit that has them is 0657d55, with the benchmark `bench/lu_solvers.c` for this table (test 3 at 300 x 600, 154,800 unknowns):
 
@@ -264,11 +322,11 @@ Nothing large that is simple. The LU is 38% of the time.
 | # | Change | Gain in ITER | Remarks |
 |---|---|---|---|
 | 1 | LU of an earlier step as preconditioner, also for `itsol` | none with 1 step | Saves most factorizations in runs with many steps, but needs memory for all factors |
-| 2 | Several threads for one surface | none on 10 cores | For machines with more cores than surfaces, and faster memory |
+| 2 | Several threads for one surface | none on 10 cores | Tried on Perlmutter: 9% with 24 surfaces, 24% with 8, without output. Left out, see there |
 | 3 | Plots | none with `noplots` | Since c[428] the code only writes data: 0.7 s with default switches, of which 0.65 s for `pltprpp`, 1.4 s with everything on for 6 surfaces, 4.8 s for 60. Before: 0.9 s and 3.1 s for 6 surfaces, and about 5 s more outside of the timer |
 | 4 | Assembled coefficients straight into the fronts of `lu_grid` | not measured, at most a part of the 0.15 s | Saves the sparse format in between |
 
 Tried and dropped: keeping the coefficients of the solve for the power diagnostics (at most 0.11 s, for 25 MB per species and thread), and faster netCDF output (it is written once, without extra copies).
 
 ## Limits of these measurements
-One laptop, and one desktop for the AMD section. No hardware counters. Two or more runs for each time in the first table; the number of runs on AMD is given there. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).
+One laptop, one desktop for the AMD section, and single nodes of Perlmutter. No hardware counters. Two or more runs for each time in the first table; the number of runs on AMD is given there. Operation counts come from formulas, which were checked by single-stepping (`bench/flopcount.c`).

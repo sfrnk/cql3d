@@ -31,9 +31,12 @@ endif
 
 # BLAS and LAPACK
 #   openblas    tuned; sudo apt install libopenblas-dev
-#   aocl        from AMD, for AMD processors, in AOCLROOT: run make/build_aocl.sh
+#   aocl        from AMD, for AMD processors, in AOCLROOT: run make/build_aocl.sh. Its
+#               LAPACK starts threads of its own: test 3i (it3drv) crashed with 8 and
+#               10 threads
 #   mkl         Intel MKL, in MKLROOT
-#   system      whatever the compiler links by itself, such as LibSci with ftn
+#   system      whatever the compiler links by itself, such as LibSci with ftn (wrong
+#               results with threads, see make/perlmutter-gnu.mk)
 #   reference   src/r8blas.f; no library needed, but 5-50 times
 #               slower for matrix products
 BLAS     ?= openblas

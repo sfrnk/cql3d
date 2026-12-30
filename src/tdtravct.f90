@@ -88,7 +88,11 @@ subroutine tdtravct
 
   do k=1,ngen
     adv(k,:)=0.d0
-    d_r(:,:,k,:)=0.d0
+    !$omp parallel do private(l)
+    do l=lbound(d_r,4),ubound(d_r,4)
+      d_r(:,:,k,l)=0.d0
+    enddo
+    !$omp end parallel do
     if (.not.any(d_rr(:,:,k,1:lrz-1) /= 0.)) cycle !no transport
     call pinchden(k,den)
     dnew(:)=den(:)+relaxden*(dentarget(k,1:lrz)-den(:))
@@ -235,6 +239,7 @@ subroutine pinchdr(k)
   use trans_m
   integer, intent(in) :: k
   integer :: i, j, l
+  !$omp parallel do private(l,i,j) schedule(dynamic)
   do l=1,lrz-1
     do j=1,jx
       do i=1,iy_(l)
@@ -244,6 +249,7 @@ subroutine pinchdr(k)
       enddo
     enddo
   enddo
+  !$omp end parallel do
 end subroutine pinchdr
 
 end module tdtravct_mod
