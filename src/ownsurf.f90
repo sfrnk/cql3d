@@ -93,7 +93,7 @@ subroutine ownalloc
     .or. netcdfvecal /= "disabled" .or. netcdfvecrf /= "disabled" &
     .or. netcdfvece /= "disabled" .or. netcdfvecc /= "disabled" &
     .or. lrzmax == 1 .or. l2-l1+1 <= nthreads
-!     urfdamp2 needs dj at all surfaces
+!     urfwgt needs dj at all surfaces
   lalldj= urfmod /= "disabled" .and. urfdmp == "secondd"
   lkeepdj= lkeepc .or. lalldj
 !     tdtrchk, tdtrflx and wpcheck use fxsp at all surfaces

@@ -35,7 +35,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 
 ## Approximations, no action planned
 - **D9:** the factor 1+15/(8 theta) of K2 is dropped for theta > 100: 0.37% at 1 keV, 1.9% near 5 keV, electrons. `cfpcoefn.f90:101,1026`, `cfpcoefr.f90:121`.
-- **D23:** the ion resonance is non-relativistic, as the comments say but not the manual. `urfpack.f90:282`.
+- **D23:** the ion resonance is non-relativistic, as the comments say but not the manual. `setelem` in `urfelem.f90`.
 
 ## Switches and input traps
 
@@ -47,6 +47,7 @@ The code against the CQL3D manual, Harvey 2019 (Ampere-Faraday), Petrov 2016 (ze
 | S10 | `jhirsh=0` with a surface on the axis (`rya(1)=1.e-6`, test 2) gives NaN there. The old code did the same. `jhirsh=99` works | `tdbootst.f90` |
 | S12 | `rovsc_hi` in the .nc file is only updated in steps with plots and in the last step, so it depends on `noplots` | `tdoutput.f90:762`, `tdchief.f90` |
 | S13 | `restp` and `restnp` in the .nc file: the first value in time (n=0) means nothing, because the field is divided by a current that is zero up to rounding. In test 2 the serial and the MPI version differ there by up to a factor of 12, and by 5e-6 at later times | `restvty.f90:78`, `ntdstore.f90:71` |
+| S14 | `ndeltarho` only writes the orbit shifts to the .nc file. No part of the code applies them, neither RF nor NBI, and this was so before. It still sets `urfdmp="firstd"` | `baviorbt.f90`, `ainsetva.f90` |
 
 All namelist variables are in `cqlinput_help`; `check_help.py` checks this. The differences in default values it still prints are only a matter of notation.
 

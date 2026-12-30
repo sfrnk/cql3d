@@ -26,7 +26,7 @@ module species_m
   !   ainsetva. Added kg_copy.
   integer :: km_same(ntotala), kg_same(ntotala), kg_copy(ntotala)
 
-  real(dp) :: ekev(ngena), engain(ngena,lrorsa), tnorm(ngena), fions(ntotala)
+  real(dp) :: engain(ngena,lrorsa), tnorm(ngena), fions(ntotala)
 
 
   !..................................................................

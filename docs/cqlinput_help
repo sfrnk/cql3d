@@ -2517,16 +2517,9 @@
 **             The ndeltarho feature is not setup to run with 
 **             lrzmax.gt.lrz.
 **
-**             ndeltarho can take on several values limiting the
-**             application of the 1st order shift in cql3d to specified
-**             portions of the code (for testing purposes):
-**            ='enabled', then apply to available adjusted portions
-**                of cql3d:  that is, urf diffusion, urfdamp1 ray
-**                damping, freya NBI source.
-**            [Following for testing purposes:]
-**            ='urfb0', then just urf diffusion coeff calc
-**            ='urfdamp', then just urfdamp of rays
-**            ='freya', then just freya NBI source
+**            ='enabled', then calculate the shifts and write them to
+**                the .nc file. No part of the code applies them at
+**                present, neither RF nor NBI.
 **             
 **             
 **

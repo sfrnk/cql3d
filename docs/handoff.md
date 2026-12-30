@@ -1,10 +1,8 @@
 # Handoff: what is left to do
 
-State of 2026-12-29: version `cql3d_turbo_261229.7`, up to c[458]. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo), and the beams. Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
+State of 2026-12-30: version `cql3d_turbo_261230.1`, up to c[462]. Finished, with nothing half done: the errors in the physics, speed, memory, the conversion to Fortran 90, the iterative solver `it3drv`, the plots, the error handling, the tidy-up (directories, one Makefile, namelists, tools for the terminal, the name CQL3D Turbo), the beams, and the RF routines for many rays. Tags mark the last version of the original authors (`compx-251215.2`) and the last one in fixed form (`pre-f90`).
 
-**Checked on this version, 2026-12-29:** regression tests, serial and MPI (2 ranks x 4 threads): PASSED. Their references for tests 7 and 7i are new, and `h_r` in that of test 2 (c[455]). `tolerance_test.py`, `diffusion_test.py`, `error_test.py`, `terminal_test.py` and `freya_test.py`: PASSED. All 42 trial runs end normally, serial and MPI. Compared with version 261229.5, runs without transport give the same `.nc` files, bit by bit, except for `h_r` where `radcoord` is not `"sqtorflx"` or with `eqsource="miller"`; those with transport differ by roundoff with `"sqtorflx"`, and by a few percent with `"sqarea"` (test 7), see c[455]. One and ten threads give the same files. `shared_writes.py` and `error_sites.py`: 0 items. Not repeated on the AMD desktop since c[443]. Not run: reading of NIMROD data, `wptrafx` (CQLP), the Intel and Perlmutter builds, and the batch scripts for Perlmutter.
-
-**Tests reduced on 2026-12-29,** afterwards: duplicates dropped, 37 trial runs now, 14 of them with a known result, and `make check` for all tests. The code was not changed.
+**Checked on this version, 2026-12-30:** regression tests, serial, MPI (2 ranks x 2 threads) and tests 3, 4 and 5 with `DEBUG=1`: PASSED. `trial_runs.py`, `tolerance_test.py`, `diffusion_test.py`, `error_test.py`, `terminal_test.py` and `freya_test.py`: PASSED. Runs with RF from rays differ from c[458] by roundoff (test 4 up to 1e-7, since `chang="noneg"` reacts to the sign of `f`). 1, 7 and 10 threads give the same files, bit by bit. Also compared with c[458], since no test covers them: `urfrstrt="enabled"`, and tests 3 and 5 with `urfdmp="firstd"` and test 4 with `"secondd"`.
 
 What changed for users is in [changes_since_251215.md](changes_since_251215.md).
 
@@ -27,6 +25,7 @@ Numbers that are missing were done.
 | # | What | Details |
 |---|---|---|
 | 8 | **Tests with a pass criterion** for the ITER case, collisions and power balance (1, 8 and 13). The first is ready to run. Knock-on electrons, Ampere-Faraday, CQLP, `vlh`, `vlf`, `relativ="fully"` and restart are in no test with a reference | [coverage.md](coverage.md) |
+| 9 | **RF, flux through the trapped-passing boundary:** with `urfdmp="secondd"` a resonance with points on both sides of the trapped region counts part of this flux twice in the damping. So did the old code, and I kept it. Without it: test 3 and EAST LH the same, bit by bit, test 5 up to 8e-6 in the power of the rays. I would take it out, since it needs a routine of its own | `urfcorr` in `urfpass.f90`, and the last lines of `wgtsecond` in `urfwgt.f90` |
 | 10 | **Options that do not work:** `vlfmod` for electron cyclotron waves, `ngauss=9`, `jhirsh=0` with a surface on the axis | [coverage.md](coverage.md) |
 | 11 | **`adimeth="enabled"`** gives negative densities in test 3 with D=1 m2/s and steps of 5 ms, with and without a pinch, also before c[421]. It runs with D=0.01 m2/s. Not studied | |
 | 12 | **CQLP:** find out why it is so sensitive to rounding. Until then its trial run cannot be a reference. It has no restart either | [formulation.md](formulation.md) |
@@ -49,6 +48,7 @@ Also noted in `vlf.f90`, `sourceko.f90`, `ampfar.f90` and `README_cql3d_tests`.
 - **Serial build:** `lu_method` stays `lapack` there, since it makes the reference results. `ilut` was removed for all builds (2026-12-28, c[423]).
 - **Options:** Ampere-Faraday, the iterative solvers, CQLP and the simplified or external RF models must keep working, tested or not.
 - **Checking:** build and test only `BUILD=mpi`, against `BUILD=serial`.
+- **RF along the rays** (2026-12-30): results as before, up to roundoff. So no single precision, no merging of ray elements, and rays end at 1e-6 of their power. The kernel is not kept between steps, since this takes 4.6 GB in the EAST case for 1.3 s of 75. See [performance.md](performance.md).
 - **Priority for speed:** ITER-type runs with 1 step and plots off.
 - **Changes by the original authors** are ported by hand, with `to_f90.py`. Then `error_sites.py` shows which `stop` and `write` to convert.
 - **Namelists:** a variable that has no effect, or that another one decides, is removed. An old input stops with a list, and `update_cqlinput.py` converts it (2026-12-29). Kept on purpose, since each has a real choice in some mode: `efiter`/`efswtch`, `noncntrl`, `tmdmeth`, `meshy`/`soln_method`, `psimodel`, `jfl`/`knockon`, `locquas`/`qsineut`, `bootst`/`jhirsh`/`ampfadd`, `netcdfvec*`.

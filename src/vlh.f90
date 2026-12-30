@@ -120,7 +120,7 @@ subroutine vlh(action)
     do i=itl,iyh
       ii=iy+1-i
       !SF[2026-12-27] Average over i and ii (both directions of
-      !motion of a trapped particle), as in vlf and urfb0. Was:
+      !motion of a trapped particle), as in vlf and urfpass. Was:
       !half of the value at i, correct only if there is no
       !diffusion at v_par<0.
       cqlb(i,j,indxlr_,1)= &

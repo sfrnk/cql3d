@@ -44,14 +44,13 @@ module urf_m
   complex(dp), allocatable :: cwexde(:,:,:), cweyde(:,:,:), cwezde(:,:,:)
 
   real(dp), allocatable :: urfb(:,:,:,:), urfc(:,:,:,:), cosmz(:,:,:), g_(:,:,:,:), &
-    alfag(:), argmnt(:), sx(:), xmdx(:), alfi(:), &
+    alfag(:), argmnt(:), sx(:), alfi(:), &
     urftmp(:), urfpwrc(:,:,:), urfpwrl(:,:,:), &
     delpwr(:,:,:), fluxn(:,:,:), seikon(:,:,:), spsi(:,:,:), &
     sdpwr(:,:,:), sbtot(:,:,:), sene(:,:,:), salphac(:,:,:), salphal(:,:,:), &
     ws(:,:,:), wr(:,:,:), wz(:,:,:), wnpar(:,:,:), wdnpar(:,:,:), wnper(:,:,:), &
     wphi(:,:,:)
-  integer, allocatable :: ilim1d(:), ilim2d(:), ilim1dd(:), ilim2dd(:), ilim1(:), &
-    ilim2(:), ifct1(:), ifct2(:)
+  integer, allocatable :: ilim1(:), ilim2(:), ifct1(:), ifct2(:)
 
   integer, allocatable :: nurfavg(:,:)     ! nurf at the last average g_ of f, (lrors,ngen)
   integer, allocatable :: nrayelt(:,:), jslofas(:,:), nurefls(:,:), keiks(:,:), &
@@ -67,5 +66,5 @@ module urf_m
   real(dp), allocatable :: rdcb(:,:,:,:), rdcc(:,:,:,:), rdce(:,:,:,:), rdcf(:,:,:,:)
 
   ! For the present surface (vlf): each thread has its own
-  !$omp threadprivate(ilim1d, ilim2d, ilim1dd, ilim2dd, ilim1, ilim2, ifct1, ifct2)
+  !$omp threadprivate(ilim1, ilim2, ifct1, ifct2)
 end module urf_m

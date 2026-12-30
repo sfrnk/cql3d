@@ -10,6 +10,57 @@ c***********************************************************************
 
 
 ------------------------------
+version="cql3d_turbo_261230.1"
+------------------------------
+c[462] Smaller changes for c[459]. (1) New timers urfelem, urfwgt,
+  urfpass, urfsum instead of urfpack, urfdamp1, urfdamp2, urfb0. (2)
+  make: KERNFLAGS, flags for urfkern.f90 only. On Intel
+  -mtune=haswell, since gfortran 11 with -march=native does not use
+  gather instructions there, which are faster. (3) Arrays of vlf
+  without use removed (ilim1d, ilim2d, ilim1dd, ilim2dd, xmdx). (4)
+  cqlinput_help said that the shifts of ndeltarho are applied to RF and
+  beams. They are only written to the .nc file, also in older versions.
+  [SF, 2026-12-30]
+c[461] RF details that are different after c[459]. (1) Edge weights were
+  packed into 16 bits, and those of the point at pitch angle 0 or pi
+  could overflow. (2) The damping takes the absolute value of fluxn, as
+  the diffusion coefficients did. No ray file here has fluxn < 0. (3)
+  Elements after the end of a ray (power below 1.e-6 of the start):
+  salphac is 0, and urfpwrc, urfpwrl are not scaled. They had values of
+  earlier steps, or of elements that the ray does not reach. (4) The
+  line "urfdamp0: n, sum(urfb)=" replaces the output of urfdamp1 and
+  urfb0. [SF, 2026-12-30]
+c[460] urfavg: average of f for urfdmp="secondd" surface by surface, by
+  all threads, just before urfwgt needs it. Once in each call of
+  urfchief (nurfavg), as before. [SF, 2026-12-30]
+c[459] RF damping and diffusion coefficients in one pass along the rays.
+  urfpass replaces urfpack, urfdamp1, urfdamp2, urfmidv, urffflx and
+  urfb0. Same equations, mesh, Bessel tables and rounding of the edge
+  weights, so results change by roundoff only.
+  (1) The damping is linear in the coefficients of a ray element. So the
+  derivatives of f, the averages and the condition at the
+  trapped-passing boundary are applied once for each surface and step
+  (urfwgt), and the damping of an element is a sum with these weights.
+  "firstd" and "secondd" differ only in the weights.
+  (2) The power that arrives at an element is known when the ray gets
+  there. So the kernel is calculated once, for the damping and for urfb,
+  urfc. A ray ends where 1.e-6 of its power is left, now also with
+  several harmonics.
+  (3) No packed arrays (ilowp, iupp, ifct1_, ifct2_: 12.8 GB in the EAST
+  case). The part of a point that a resonance covers is calculated when
+  it is needed (urfkern), 4 speeds at a time.
+  (4) Rays are divided into batches, which depend on the case and not on
+  the threads: any number of threads gives the same result, bit by bit.
+  Different numbers of ranks agree to roundoff.
+  Checked for each ray element and point against the old routines, for
+  LH, EC and fast waves on ions, "firstd" and "secondd": urfb 1.e-11,
+  power of the rays 4.e-13. EAST LH case (400 rays, 96 surfaces, 250 x
+  400, 35 steps, 1 rank x 10 threads): urfchief 6.1 s instead of 200 s
+  (and about 3080 s before c[458]), whole run 75 s instead of 284 s,
+  memory 4.0 GB instead of 16.6 GB. Why it is not much faster still:
+  docs/performance.md. [SF, 2026-12-30]
+
+------------------------------
 version="cql3d_turbo_261229.7"
 ------------------------------
 c[458] urfdamp2 (urfdmp="secondd") faster. (1) With one mode for a wave

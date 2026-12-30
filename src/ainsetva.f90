@@ -88,12 +88,6 @@ subroutine ainsetva(kopt)
   if (urfmod /= "disabled" .and. meshy == "fixed_mu") call input_error('ainsetva', &
     'urfmod="enabled" is not possible with meshy="fixed_mu"')
 
-    !The above limitation - is it because of call pack() limitation?
-    !subr. pack() is not used anymore.
-    !YuP[2024-04-24] Removing this limitation -
-    !now CQL3D is using pack16() only,
-    !which has a much higher limit (32768).
-
 !     storage problem for calc of parallel distn function, if
 !     lrz.gt.lz
   if ((pltprpp == "enabled" .or.  knockon /= "disabled") .and. &
@@ -1431,14 +1425,6 @@ subroutine ainsetva(kopt)
     endif
 
   endif  ! on nv_npa
-
-!.......................................................................
-!     Check on structure of integer*1, if (urfmod.ne."disabled").
-!     The following has been set up for the Absoft fortran
-!     compiler.  Other compilers may be different.
-!.......................................................................
-! BH,YuP[2020-12-18] The above few lines are no longer needed:
-! switched to pack16/unpack16, which uses unteger*2
 
 !.......................................................................
 !l    4.3 Warnings about Changed Use of Variables

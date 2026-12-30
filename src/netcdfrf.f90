@@ -1316,7 +1316,7 @@ subroutine netcdf_rdcb(krf)
 !     (Had a problem with linking to netCDF-3 subroutines
 !      on account of embedded underscores in their names).
 
-!     This subroutine writes an DC file of urfb0 diffusion coeffs.
+!     This subroutine writes the diffusion coefficients urfb
 !       into a netCDF file with name "mnemonic"_rdc."krf".nc,
 !       where "krf" is numeric value of krf.
 !

@@ -257,6 +257,58 @@ A new LU takes the time of 2 to 5 iterations (15 surfaces of 200 x 300: 2; 32 of
 
 Tried and dropped: a better start for GMRES, by adding the best multiple of the change of `f` in the step before. It costs one iteration and saves none in test 3i (12 steps, 8 instead of 7 iterations), and at most 4 of 49 in test 7i with 30 surfaces.
 
+## RF with many rays
+
+EAST LH case: 400 rays x 10000 elements, 96 surfaces, 250 x 400, electrons, one mode, `urfdmp="secondd"`, 35 steps, 1 rank x 10 threads, measured on 2026-12-30 on the same machine. c[459]-c[462].
+
+| | Before c[458] | c[458] | Now |
+|---|---|---|---|
+| RF, all steps (`urfchief`) | about 3080 s | 200 s | **6.1 s** |
+| One step after the first | about 90 s | 4.9 s | 0.16 s |
+| Whole run | 3159 s | 284 s | 75 s |
+| Memory | | 16.6 GB | 4.0 GB |
+
+The parts add up to the 6.1 s of `urfchief`:
+
+| Part | Time | What it does |
+|---|---|---|
+| `urfpass` | 5.01 s | damping and coefficients along the rays, 53 passes: 35 steps, and 18 short ones for rays that get further than before |
+| `urfsum` | 0.32 s | sum over the batches, `urfb`, `urfc` |
+| `urfwgt` | 0.31 s | average of `f`, weights for the damping |
+| `urfread` | 0.23 s | ray data, Bessel tables |
+| `urfelem` | 0.13 s | data of the elements, batches |
+| `urfdamp0` | 0.09 s | one thread |
+
+With 3 steps, `urfchief` takes 1.05 s with 5 threads, 0.89 s with 10, 0.92 s with 20, and 1.07 s with 2 ranks x 5.
+
+### Why it is close to the limit
+
+One pass has 467,042 elements with power, 5.1e8 terms and 1.43e8 vectors of 4 speeds. Each term has its own Bessel index and edge weight, so none can be shared. Times for one pass:
+
+| Threads | Inner loop alone, data in L1 | Same elements in the run, data in L1 | Pass in the run | Ratio of the last two |
+|---|---|---|---|---|
+| 1 | 0.51 s | 0.56 s | 0.63 s | 1.13 |
+| 5 | 0.15 s | 0.16 s | 0.19 s | 1.19 |
+| **10** | **0.11 s** | **0.123 s** | **0.144 s** | **1.18** |
+| 20 | 0.09 s | 0.108 s | 0.129 s | 1.20 |
+
+- **First column:** 1.43e8 vectors at the rate of `bench/urf_kernel.f90`, with resonances like those of LH waves. **Second:** each element was repeated in the run, so that all its data were in the cache.
+- **What is left between the last two** is loading of data and waiting for the slowest thread (0.009 s).
+- **100 times faster than c[458] is not possible here.** It needs 0.049 s for a step. The inner loop alone takes twice that.
+- **The inner loop** needs 19-20 cycles for each vector on a fast core. The two lookups in the Bessel tables alone take 9. The columns are short, 3.7 vectors, and each new one costs about as much as a vector. For long columns (wide resonances) it is 12 cycles.
+- **`urfsum` and `urfwgt`** move about 200 MB each per step, in 8 to 9 ms. At the full speed of the memory (75 GB/s with 10 threads) it would be 3 ms, so at most 0.4 s of the 75 s could still be gained.
+
+What would still be faster, and is not in the code:
+
+| Change | Time of a pass, 10 threads | Why not |
+|---|---|---|
+| Keep the kernel of each element | 0.105 s instead of 0.143 | 4.6 GB more memory, and the first pass takes 0.51 s. It would save 1.3 s of 75 |
+| Inner loop by hand, in C with AVX2 | loop 10-15% faster | A second language for 0.5 s of 75, and not for other processors |
+
+Slower, or no gain: two passes, over elements sorted by surface (0.17 s); columns of fixed length; other numbers and sizes of batches (24 to 34 are equal). Not tried, since results would change by more than roundoff: single precision, merging of neighbouring elements, a higher limit for the end of a ray.
+
+**In this case the LU, collisions and power diagnostics are now the largest parts;** RF is 8% of the run.
+
 ## What is left
 
 Nothing large that is simple. The LU is 38% of the time.

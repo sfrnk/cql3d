@@ -1,6 +1,6 @@
 # What changed since version git_cql3d_251215.2
 
-For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261229.7`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
+For users who have results or input files from the original code (version `git_cql3d_251215.2` and before). The present version is `cql3d_turbo_261230.1`: the code is now called CQL3D Turbo. The c-numbers are entries in `docs/a_change.h`, which have the details.
 
 ## Speed and memory
 
@@ -10,6 +10,13 @@ ITER case, 300 x 600 x 60 surfaces, two general species, one time step, i9-13900
 |---|---|---|
 | Before, 3 MPI ranks | 224 s | 20 GB |
 | Now, 1 rank x 10 threads | 4.0-4.4 s | 3.9 GB |
+
+Runs with many rays gain most. EAST LH case, 400 rays x 10000 elements, 96 surfaces, 250 x 400, 35 steps, 1 rank x 10 threads:
+
+| | Time | of which RF | Memory |
+|---|---|---|---|
+| Before c[458] | 3159 s | about 3080 s | |
+| Now | 75 s | 6.1 s | 4.0 GB |
 
 The equations and their discretization are the same, except for the corrections below. More in [performance.md](performance.md).
 
@@ -61,6 +68,8 @@ If you have results that depend on one of these, decide whether to repeat the ru
 | `soln_method="it3drv"` with `chang="noneg"`, versions `cql3d_turbo` before 261229.4 | `gmres_tol` was too large by default, and in some runs a wrong solution was accepted, because the preconditioner was almost singular | Test 5 with diffusion: energy of one surface 1% off, in a few runs 30 to 80% | c[448] |
 | One flux surface, `lrzmax=1`, `rya` in the .nc file | The file had the input variable `rya`, while the code uses `rovera(1)` | Only this variable | c[449] |
 | 56 or more surfaces in test 7 | Bounce time 0/0 | NaN | c[412] |
+
+RF output, c[461]: for ray elements after the end of a ray, where less than 1e-6 of its power is left, `salphac` in the `_krf` file is now 0, and `urfpwrc` and `urfpwrl` are not scaled. They had old values there, which mean nothing.
 
 Missing in the `.nc` file before (c[436]): `mnemonic` and `eqdskin` with more than 64 characters, `hibrz` (hot ion birth rate), and for `npa_diag="enabled"` the energies `en_` if `nen_npa > nen` and the spectra of the last step.
 

@@ -50,8 +50,8 @@ subroutine vlf(action)
 !     drive, according to the relativistic quasilinear operator.
 !     (Stix(1993), p. 498, Eq. 41).
 !
-!     It is primarily adapted from urf... routines: urfbes,
-!     urfpack, and urfb0.
+!     It is primarily adapted from older urf... routines, which
+!     were replaced by urfpass and urfkern (c[459]).
 !
 !BH060314     Presently, several harmonics at a time are treated,
 !BH060314     or several modes (but not both simultaneously), but
@@ -192,8 +192,7 @@ subroutine vlf(action)
 !..................................................................
 
 !..................................................................
-!     The coding from here down through the do 64-loop closely
-!     follows subroutine urfpack.
+!     Limits of the resonance in pitch angle, as in urfkern
 !..................................................................
     do l=1,lz
 
@@ -411,7 +410,7 @@ subroutine vlf(action)
         jmin=luf(abs(upar21),x,jx)
         jmax=luf(upar22,x,jx)-1
 !***  if(jmin.gt.jx.or.jmin.eq.jmax)  go to 20
-!***  Try a less restricted condition, compatible with urfb0,...
+!***  Try a less restricted condition, compatible with urfpass,...
 
         if(jmin > jx)  cycle
 
@@ -578,7 +577,7 @@ subroutine vlf(action)
       endif
 
 !..................................................................
-!     The coding from here down closely follows subroutine urfb0.
+!     Coefficients, as in urfkern and urfpass
 !..................................................................
 
 !..................................................................
